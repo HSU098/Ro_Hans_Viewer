@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {compile} from '../tools/build.mjs';
 import book from '../site/skills.js';
 import calc from '../site/calculator.js';
+import model from '../site/skill-model.js';
+import createPlanner from '../site/talents.js';
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8');
 const db=JSON.parse(read('skills.json'));
 const {skills,jobs}=db;
@@ -83,6 +85,44 @@ test('火箭術五發升六發的 44% 代入 30% 原占比，整體提升 13.2%'
  assert.equal(calc.plain(r.options[0].overall),'13.2');
  assert.equal(calc.fmt(r.options[0].afterShares[0]),'38.16');
  assert.equal(r.options[0].newDps,null);
+});
+test('單一敵人全中時，環射逐發計算，折返投射物去回各算一段',()=>{
+ const base={huuma:2,spear_boomerang:2,shield_boomerang:2,axe_boomerang:2,kunai_splash:16,round_trip:24};
+ for(const [id,count] of Object.entries(base)){
+   const s=get(id),r=model.simulate(s);
+   assert.equal(r.count,count,id);
+   near(r.weight,model.simulate(s,{shots:1}).weight*count);
+ }
+});
+test('17 個天賦按投入點數增加全中段數，保留盾牌條件及終階增傷',()=>{
+ const trees=JSON.parse(read('talents.json'));
+ const cases=[
+   ['spear_boomerang',2,2],['shield_boomerang',2,2],['axe_boomerang',2,2],['round_trip',24,8],['kunai_splash',16,4],
+   ['jupitel_thunder'],['venom_knife'],['acid_terror'],['acid_terror',1,1,.35],['full_moon_kick',1,1,.30],
+   ['rolling_cutter'],['aimed_bolt'],['cannon_spear'],['ignition_break'],['wind_cutter'],['knuckle_arrow'],['comet']
+ ];
+ for(const [id,base=1,extra=1,dmg] of cases){
+   const s=get(id);
+   const n=trees[s.job].flatMap(b=>b.nodes).find(n=>n.skill===id&&n.hits&&n.dmg===dmg);
+   assert.equal(n?.hits,extra,id);
+   assert.match(n.desc,/全中同一敵人/);
+   if(id==='shield_boomerang')assert.match(n.desc,/需裝備盾牌/);
+   for(let i=1;i<=n.max;i++){
+     const r=model.project(s,{}, {hits:i*n.hits,dmg:i*(n.dmg??0)});
+     assert.equal(r.raw.count,base,id);
+     assert.equal(r.count,base+extra*i,id);
+     near(r.factor,r.count/base*(1+(dmg??0)*i));
+   }
+ }
+});
+test('往返射擊加裝子彈點滿，20 發全中同一敵人共 40 段',()=>{
+ const planner=createPlanner(JSON.parse(read('talents.json')),jobs,db.version);
+ const s=get('round_trip'),plan=planner.empty(s.job);
+ plan.points={'0:s1':1,'0:p0':5,'0:p1':5,'0:p2':5,'0:s1a1':3,'0:s2':1,'0:s2a1':2};
+ assert.equal(planner.rules.validate(s.job,plan.points),'');
+ const tal=planner.effects(new Map([[s.job,plan]]),s.job,s);
+ assert.equal(tal.hits,16);
+ assert.equal(model.simulate(s,{},tal).count,40);
 });
 test('本機版查表與 JSON 一致，所有必要資源都能離線使用',()=>{
  const html=read('skills.html').replaceAll('\r\n','\n');

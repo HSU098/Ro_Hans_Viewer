@@ -14,7 +14,10 @@ const HansModel=(()=>{
    fire_pillar:4,magnus_exorcismus:6,thunderstorm:7,meteor_storm:4,storm_gust:10,lord_of_vermilion:12,
    heavens_drive:5,adoramus:4,swirling_petal:5,severe_rainstorm:10,arrow_storm:3,genesis_ray:5,
    varetyr_spear:3,psychic_wave:8,diamond_dust:5,star_emperor_advent:6,jack_frost:3,ore_discovery:6,
-   beast_strafing:2,vulcan_arm:5,triangle_shot:3,arrow_vulcan:5,finger_offensive:3};
+   beast_strafing:2,vulcan_arm:5,triangle_shot:3,arrow_vulcan:5,finger_offensive:3,
+   huuma:2,spear_boomerang:2,shield_boomerang:2,axe_boomerang:2,kunai_splash:16,round_trip:24,
+   jupitel_thunder:1,venom_knife:1,acid_terror:1,full_moon_kick:1,rolling_cutter:1,aimed_bolt:1,
+   cannon_spear:1,ignition_break:1,wind_cutter:1,knuckle_arrow:1,comet:1};
  function attackStats(a,{atk=0,matk=0}={},intBonus=0){
    const effective=x=>x-Math.max(0,x-99)/2;
    const str=effective(a.str),dex=effective(a.dex),int=effective(a.int)+intBonus;
@@ -27,7 +30,11 @@ const HansModel=(()=>{
  }
  function sourcePower(s,p,tal){
    const x=p.attributes?attackStats(p.attributes,p,tal.int||0):{};
-   const power=k=>p.attributes?attackPower(x[k],p.stage):1;
+   const power=k=>{
+     if(p.attributes)return attackPower(x[k],p.stage);
+     const panel=k==='magic'?p.matk:k==='hybrid'?p.atk+p.matk:p.atk;
+     return panel>0?attackPower(panel,p.stage):1;
+   };
    const melee=power('melee')*(1+p.melee/100+(tal.melee||0));
    if(['tornado_kick','heel_drop','roundhouse','counter_kick'].includes(s.id))return Math.max(melee,power('ranged'),power('magic'));
    if(['raid','graffiti','demonstration','summon_flora','venom_dust'].includes(s.id))return Math.max(melee,power('ranged'));
@@ -69,11 +76,13 @@ const HansModel=(()=>{
    const cd=h=>s.cd/(1+Math.max(0,h));
    const before=cd(haste);
    const out={cast,before,odds,haste,castSpeed,gain:null};
-   if(!s.model||tal.blocked)return out;
+   const field=s.id==='signum_crucis'&&p.fieldEstimate;
+   if((!s.model&&!field)||tal.blocked)return out;
    const added=cards[aspect][rarity]/100;
    const after=cd(haste+(aspect===1?added:0));
    const pool=1+p.bonus/100+(tal.dmg||0);
    const magnitude=aspect===0?1+added/pool:1;
+   // Both base and talent hits count every outbound and returning hit on the same target.
    const count=s.rankStep?shots+(tal.bolts||0):hits[s.id]?shots+(tal.hits||0):1;
    const countFactor=s.rankStep?(count+1)/count:1;
    const frequency=(before+cast)/(after+cast);

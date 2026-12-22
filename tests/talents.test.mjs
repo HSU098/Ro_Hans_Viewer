@@ -83,6 +83,8 @@ function talentPage(hash='#talents',small=false){
  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g))elements.set(id,element('div'));
  for(const [,id,json] of html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g))elements.get(id).textContent=json;
  const by=id=>elements.get('tal-'+id);
+ const calcLink=html.match(/<a href="([^"]+)" id="tal-calc">([^<]+)<\/a>/);
+ by('calc').href=calcLink[1];by('calc').textContent=calcLink[2];
  const location=new URL(hash,'https://example.invalid/skills.html');
  const ctx={window:{addEventListener(){},matchMedia:()=>({matches:small})},location,URL,URLSearchParams,
    Option:class{constructor(text,value){this.text=text;this.value=value}},
@@ -106,6 +108,90 @@ function talentPage(hash='#talents',small=false){
  };
  return {by,api,ctx,choose,stage,panel,board,level,node};
 }
+test('從單段試算前往配點時直接選中指定技能，無須等待畫面捲動',()=>{
+ const {api,ctx,by}=talentPage();
+ ctx.requestAnimationFrame=()=>{};
+ api.focus('acolyte','signum_crucis');
+ api.activate();
+ const selectedName=()=>by('info').children.find(e=>e.className==='tal-heading').children[0].textContent;
+ assert.equal(selectedName(),'烈焰十字');
+ assert.equal(api.job(),'acolyte');
+ const job=get('round_trip').job;
+ api.focus(job,'round_trip');
+ api.activate();
+ assert.equal(selectedName(),'往返射擊');
+ assert.equal(api.job(),job);
+});
+test('一轉試算調整天賦保留一轉倍率，改選三轉才換用該職業',()=>{
+ const {api,stage,ctx}=talentPage();
+ api.useJob('acolyte');
+ api.activate();
+ assert.equal(api.job(),'acolyte');
+ ctx.location.hash=api.link();
+ api.activate();
+ assert.equal(api.job(),'acolyte');
+ stage(2).children[0].onclick();
+ assert.equal(api.job(),'arch_bishop');
+});
+test('烈焰十字標明天使之光每跳傷害，未配點也能比較下一點和點滿，試算連結沿用三轉職業',()=>{
+ const {by,node,panel,ctx}=talentPage();
+ const calls=[];
+ ctx.window.HansCalc={requestStrike:(...args)=>{calls.push(args);return false}};
+ panel(0).children.find(e=>e.className==='tal-branches').children[1].onclick();
+ const crucis=node(0,'烈焰十字');
+ crucis.select.onclick();
+ const detail=()=>by('info').children.find(el=>el.tag==='p').textContent;
+ const bonus=()=>by('info').children.find(el=>el.className==='tal-sum')?.textContent;
+ assert.equal(detail(),'「天使之光」法陣每跳傷害，每點 +6%');
+ assert.equal(bonus(),'天賦累計 · 傷害 0% → 下一點 +6% → 點滿 +30%');
+ assert.equal(by('calc').textContent,'估算天使之光單段傷害 →');
+ assert.equal(by('calc').href,'#calculator');
+ assert.equal(by('calc').onclick(),undefined);
+ assert.deepEqual(calls,[['arch_bishop','signum_crucis']]);
+ crucis.plus.onclick();
+ assert.equal(bonus(),'天賦累計 · 傷害 +6% → 下一點 +12% → 點滿 +30%');
+ by('max').onclick();
+ assert.equal(bonus(),'天賦累計 · 傷害 +30%');
+ node(0,'聖化大地').select.onclick();
+ assert.match(detail(),/「天使之光」、天使之淚與生命泉源/);
+ assert.equal(bonus(),'天賦累計 · 持續時間 0% → 下一點 +15% → 點滿 +45%');
+ node(0,'犧牲祈福').select.onclick();
+ assert.equal(bonus(),'天賦累計 · 詠唱速度 0 → 下一點 +5 → 點滿 +15');
+ assert.equal(by('calc').onclick,null);
+ assert.equal(by('calc').textContent,'查看單次技能傷害 →');
+ assert.equal(by('skill').hidden,true);
+});
+test('天賦說明保留裝備限制，不從名稱或路線猜測實際強化的技能',()=>{
+ const {by,node,panel,choose}=talentPage();
+ const branch=(i,j)=>panel(i).children.find(e=>e.className==='tal-branches').children[j].onclick();
+ const detail=()=>by('info').children.find(el=>el.tag==='p').textContent;
+ choose(by('job'),'rune_knight');
+ node(0,'進階狂擊').select.onclick();
+ assert.equal(detail(),'「狂擊」每投入 1 點，技能傷害 +6%');
+ branch(0,2);
+ node(0,'盾牌打擊').select.onclick();
+ assert.equal(detail(),'「盾擊」需裝備盾牌，每點傷害 +6%');
+ assert.equal(by('skill').href,'#skill-shield_bash');
+ branch(1,2);
+ node(1,'反刺').select.onclick();
+ assert.match(by('info').children[0].textContent,/反擊.*路線/);
+ assert.equal(detail(),'受擊後 3 秒內，每點普通攻擊傷害 +10%');
+ assert.equal(by('calc').onclick,null);
+ choose(by('job'),'warlock');
+ branch(0,1);
+ node(0,'暴風雪').select.onclick();
+ assert.match(detail(),/^「冰凍術」命中時/);
+ assert.equal(by('calc').textContent,'估算冰凍術單段傷害 →');
+});
+test('聖化大地只將已核對的法陣持續時間加成傳給天使之光，不混入每跳傷害',()=>{
+ const points={'1:demon_bane':5,'1:holy_dmg':5,'1:crucis_dmg':5,'1:holy_cd':3,'1:crucis_area':3,
+   '1:decagi_area':2,'1:lex_divina':2,'1:crucis_dur':3};
+ const plans=new Map([['acolyte',{...p.empty('acolyte'),branch:1,points}]]);
+ const field=p.effects(plans,'arch_bishop',get('signum_crucis'));
+ near(field.fieldDuration,.45);near(field.dmg,.3);
+ assert.ok(field.applied.includes('聖化大地 3 點'));
+ assert.equal(p.effects(plans,'arch_bishop',get('aqua_benedicta')).fieldDuration,undefined);
+});
 test('最小縮放只隱藏技能名稱，不隱藏圖示容器內的圖片',()=>{
  const {by,node}=talentPage();
  by('out').onclick();by('out').onclick();
@@ -342,6 +428,37 @@ test('六圍攻擊力僅自行配點超過 99 的部分減半，DEX 詠唱與雙
  const out=model.simulate(get('jupitel_thunder'),{...a,derive:true,attributes:a,stage:2});
  near(out.odds.twice,.155);near(out.odds.rate,.06);near(out.haste,2/3);near(out.cast,0);
  near(model.attackPower(3,2),1.50254172);near(model.attackPower(3,3),model.attackPower(3,2));
+});
+test('天使之光每滿一秒計一跳，同技增傷相加，雙重只影響持續輸出',()=>{
+ const s=get('signum_crucis'),c=jobs.find(j=>j.id==='acolyte');
+ function field(t={},params={}){
+   const result=model.project(s,{crit:0,fieldEstimate:true,...params},t);
+   return {s,c,t:{learned:true,...t},result,baseJob:c.id};
+ }
+ const single=predict.singleCast;
+ const base=single(field(),{boss:false});
+ near(base.hit,9*1.21);near(base.full,base.hit*6);
+ near(single(field({dmg:.06})).hit,9.54*1.21);
+ const max=field({dmg:.30,fieldDuration:.45},{repeat:100,bonus:20});
+ const x=single(max);
+ near(x.duration,8.7);near(x.hit,9*1.5*1.21);near(x.full,x.hit*8);
+ near(predict.predict(max).cast,2*x.full);
+ near(single(max,{enemyId:'ancient_mummy'}).hit,3*x.hit);
+ near(single(max,{boss:false,enemyId:'ancient_mummy'}).hit,x.hit);
+ assert.equal(single(field({learned:false})),null);
+ assert.equal(single(field({},{fieldEstimate:false})),null);
+});
+test('單次攻擊依物魔面板取值，含暴擊期望，天賦增發只改變全中合計',()=>{
+ const s=get('round_trip'),c=jobs.find(j=>j.id===s.job);
+ const calculate=(t,params)=>predict.singleCast({s,c,t:{learned:true,...t},result:model.project(s,{crit:0,...params},t)},{boss:false});
+ const base=calculate({},{});
+ near(base.full,base.hit*24);
+ const added=calculate({hits:16},{repeat:100,matk:999});
+ near(added.hit,base.hit);near(added.full,40*base.hit);
+ const panel=calculate({},{crit:50,critical:200,atk:100,stage:c.stage});
+ near(panel.hit,base.hit*1.5*model.attackPower(100,c.stage));
+ const holy=get('holy_light');
+ near(model.project(holy,{matk:100,atk:50,stage:1},{}).power,model.attackPower(100,1));
 });
 test('靜態遠征王傷害套用職業、技能、卡片三池及階段。對同一目標不重複算雙重',()=>{
  const s=get('bash'),c=jobs.find(j=>j.id==='swordsman');

@@ -32,15 +32,18 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
 .tal-dash:before,.tal-solid:before{content:"";display:inline-block;width:26px;margin-right:6px;border-top:2px dashed var(--t-edge);vertical-align:middle}
 .tal-solid:before{border-top:3px solid var(--mint)}
 .tal-layout{position:relative}
-.tal-box{position:sticky;top:calc(var(--section-tabs-height,68px) + 3px);z-index:2;box-shadow:0 6px 20px #04091918;overflow-anchor:none;overflow:auto;display:grid;grid-template-columns:1.32fr .87fr 1fr;align-items:start;gap:16px;height:130px;padding:12px 16px;margin:0 0 12px}
+.tal-box{position:sticky;top:calc(var(--section-tabs-height,68px) + 3px);z-index:2;box-shadow:0 6px 20px #04091918;overflow-anchor:none;overflow:auto;display:grid;grid-template-columns:1.36fr .8fr 1.1fr;align-items:start;gap:14px;height:130px;padding:9px 14px;margin:0 0 12px}
+.tal-box>*{min-width:0;overflow-wrap:anywhere}
+#tal-info{line-height:1.38}
 #tal-info small{display:block;font-size:13px}
+#tal-info .tal-sum{color:var(--mint);font-weight:600;font-variant-numeric:tabular-nums;text-wrap:balance}
 .tal-heading{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.4;margin:2px 0}
 .tal-heading b{font-size:14px;color:var(--gold);white-space:nowrap}
 #tal-info p{font-size:14px}
 .tal-buttons{justify-content:space-between}
 #tal-balance{color:var(--mint);font-size:14px;white-space:nowrap}
 #talents #tal-max{min-height:36px;padding:4px 14px}
-.tal-act,.tal-output{display:grid;gap:3px;line-height:1.45;font-size:14px;padding-left:16px;border-left:1px solid var(--line)}
+.tal-act,.tal-output{display:grid;gap:3px;line-height:1.38;font-size:14px;padding-left:12px;border-left:1px solid var(--line)}
 #tal-reason{color:var(--t-muted)}
 #talents #tal-preview{padding:0;border:none}
 #talents #tal-calc{text-align:left}
@@ -137,11 +140,17 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
  #tal-stages select{font-size:14px;width:51px;min-height:34px;padding:2px}
  .tal-key{font-size:12px;gap:2px 8px;margin:7px 0}
  .tal-dash:before,.tal-solid:before{width:16px;margin-right:3px}
- .tal-box{grid-template-columns:minmax(0,1fr);gap:5px;padding:8px 10px;height:clamp(122px,21dvh,170px);margin-bottom:8px}
+ .tal-box{grid-template-columns:1fr 1.05fr;gap:4px 8px;padding:8px 10px;height:clamp(152px,25dvh,200px);margin-bottom:8px;font-size:13px;line-height:1.38}
+ #tal-info,#tal-preview{grid-column:1/-1}
  .tal-heading{font-size:16px;margin:1px 0}
- .tal-act,.tal-output,#tal-info p,#tal-info small{font-size:13px}
- .tal-act,.tal-output{border:none;padding:0}
- .tal-act{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px}
+ #tal-info p,#tal-info small{font-size:13px}
+ .tal-act,.tal-output{display:contents;font-size:13px}
+ .tal-buttons{grid-area:2/1;justify-content:flex-start;flex-wrap:wrap;gap:4px}
+ #talents #tal-max{padding-inline:9px}
+ #tal-calc{grid-area:2/2;align-self:center}
+ #tal-reason{grid-area:3/1}
+ #tal-skill{grid-area:3/2}
+ #tal-preview{grid-row:4}
  .tal-panel{padding:6px 6px 10px}
  #tal-panels,#tal-panels[data-all=true]{--step:42px;--icon-base:26px;--name:13px;--pad:6px;--gap:20px}
  .tal-node{font-size:clamp(12px,calc(var(--name) * var(--zoom)),15px)}

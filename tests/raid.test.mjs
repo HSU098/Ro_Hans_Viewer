@@ -6,13 +6,14 @@ import raid from '../site/raid.js';
 const read=file=>JSON.parse(readFileSync(new URL('../site/'+file,import.meta.url),'utf8'));
 const {skills}=read('skills.json');
 const stages=read('world.json').stages.filter(s=>s.mode==='遠征副本');
-const models=skills.filter(s=>s.model);
+const supported=s=>s.model||s.id==='signum_crucis';
+const models=skills.filter(supported);
 const hit=(number,phase,id,options)=>raid.factor('raid_r'+number,phase,id,skills.find(s=>s.id===id)?.job,options);
 const near=(actual,expected)=>assert.ok(Number.isFinite(actual)&&Math.abs(actual-expected)<1e-10,actual+' ≠ '+expected);
 
-test('八個遠征首領共十五種狀態，129 招全部可計算，其他技能與無效輸入不猜值',()=>{
+test('八個遠征首領共十五種狀態，130 招全部可計算，其他技能與無效輸入不猜值',()=>{
   assert.equal(stages.length,8);
-  assert.equal(models.length,129);
+  assert.equal(models.length,130);
   let checks=0;
   for(const stage of stages){
     const phases=raid.phases(stage.id);
@@ -22,13 +23,13 @@ test('八個遠征首領共十五種狀態，129 招全部可計算，其他技�
       assert.match(p.name,/\p{Script=Han}/u);
       for(const skill of skills){
         const value=raid.factor(stage.id,p.id,skill.id,skill.job);
-        if(!skill.model){assert.equal(value,null);continue}
+        if(!supported(skill)){assert.equal(value,null);continue}
         assert.ok(Number.isFinite(value)&&value>0&&value<=3,stage.id+' '+p.id+' '+skill.id);
         checks++;
       }
     }
   }
-  assert.equal(checks,1935);
+  assert.equal(checks,1950);
   assert.deepEqual(raid.phases('solo_dg'),[]);
   assert.equal(raid.factor('solo_dg','base','bash','swordsman'),null);
   assert.equal(hit(5,'','bash'),null);
@@ -47,7 +48,25 @@ test('單體、範圍、遠程和近戰分別判定，含同招符合多項及�
   near(hit(3,'base','bash'),.15);
   near(hit(3,'base','magnum'),1.3);
   const count=(n,x)=>models.filter(s=>Math.abs(hit(n,'base',s.id)-x)<1e-9).length;
-  assert.deepEqual([count(1,.2),count(2,.3),count(3,.15),count(3,1.3)],[34,8,75,39]);
+  assert.deepEqual([count(1,.2),count(2,.3),count(3,.15),count(3,1.3)],[35,9,75,40]);
+});
+
+test('天使之光每跳是聖屬性範圍魔法，首領的近戰、遠程及魔法特性可同時作用',()=>{
+  const id='signum_crucis';
+  const expected=[
+    {base:.2},{base:.2*1.5},{base:1.3},{base:1.6},
+    {red:.1,yellow:.1,blue:1,green:.5},{base:1.5},
+    {normal:.5*.5*1.3,ethereal:.5*.5*1.3},
+    {physical:1,magic:.05,physical_half:1.3,magic_half:.05*1.3}
+  ];
+  for(const [i,phases] of expected.entries()){
+    for(const [phase,value] of Object.entries(phases))near(hit(i+1,phase,id),value);
+  }
+  near(raid.factor('raid_r7','ethereal',id,'monk'),.325);
+  near(hit(4,'base',id,{element:'holy',cap:1.2}),1.2);
+  near(hit(6,'base',id,{element:'neutral'}),1);
+  near(hit(6,'base',id,{element:'shadow'}),0);
+  assert.equal(hit(2,'base','aqua_benedicta'),null);
 });
 
 test('三轉按當前職業判定，繼承的一二轉技能仍沿用技能分類',()=>{

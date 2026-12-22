@@ -3,24 +3,34 @@ const HansProjection=(()=>{
  const undeadTargets=new Set(('ghostring osiris ancient_mummy wanderer dark_illusion dark_lord dullahan dark_priest necromancer maero_of_thanatos dolor_of_thanatos odium_of_thanatos despero_of_thanatos c4f_wanderer drake skeleton_general hyegun').split(' '));
  const holyHits=new Set(('soul_strike holy_light holy_cross grand_cross adoramus judex genesis_ray benedictio magnus_exorcismus').split(' '));
  const volatile=new Set(('thunderstorm arrow_rain flaming_petals meteor_storm storm_gust lord_of_vermilion heavens_drive adoramus swirling_petal severe_rainstorm arrow_storm genesis_ray varetyr_spear psychic_wave diamond_dust star_emperor_advent jack_frost ore_discovery kunai triple_action rapid_shower beast_strafing vulcan_arm triangle_shot arrow_vulcan finger_offensive huuma spear_boomerang shield_boomerang axe_boomerang kunai_splash round_trip').split(' '));
- function predict(item,{raid=false,lane=1,seconds=60,hits=null,correction=1,enemyId=''}={}){
+ // A second cast contributes to long-run DPS, never to one hit of the first cast.
+ function singleCast(item,{boss=true,raid=false,lane=1,correction=1,enemyId=''}={}){
    const {result:v,c,s,t,baseJob}=item;
-   if(!t.learned||v?.gain==null||![lane,seconds,correction].every(Number.isFinite)||seconds<=0||lane<0||correction<0)return null;
+   if(!t.learned||v?.gain==null||![lane,correction].every(Number.isFinite)||lane<0||correction<0)return null;
    const factors=c.factors[s.id]||[1,1,1];
-   const job=raid?c.raid:c.normal;
-   const skill=factors[raid?1:0],boss=factors[2];
-   const classHit=baseJob==='archer'?.85:s.area&&['swordsman','thief','merchant'].includes(baseJob)?1.4:1;
-   const count=hits??v.count;
+   const job=raid?c.raid:c.normal,skill=factors[raid?1:0],bossFactor=boss?factors[2]:1;
+   const classHit=baseJob==='archer'?.85:boss&&s.area&&['swordsman','thief','merchant'].includes(baseJob)?1.4:1;
+   const field=s.id==='signum_crucis';
+   const duration=field?6*(1+(t.fieldDuration||0)):null;
+   // Assume one tick per completed second. Do not count a fractional or free opening tick.
+   const count=field?Math.floor(duration+1e-9):v.count;
    if(!Number.isFinite(count)||count<=0)return null;
-   const target=!raid&&undeadTargets.has(enemyId)&&holyHits.has(s.id)?2:1;
-   const scale=job*skill*boss*classHit*lane*correction*target;
+   const target=boss&&!raid&&undeadTargets.has(enemyId)?(field?3:holyHits.has(s.id)?2:1):1;
+   const scale=job*skill*bossFactor*classHit*lane*correction*target;
    const hit=s.value*v.perHit*scale/(1+v.odds.twice);
-   const cast=hit*count*(1+v.odds.twice);
-   const cycle=v.before+v.cast,dps=cast/cycle;
-   const gain=(v.magnitude*v.frequency*(s.rankStep?(count+1)/count:1)-1)*100;
-   return {job,skill,boss,classHit,target,count,hit,cast,cycle,dps,gain,damage:dps*seconds,lane,uncertain:volatile.has(s.id)};
+   if(!Number.isFinite(hit)||hit<0)return null;
+   return {job,skill,boss:bossFactor,classHit,target,count,hit,full:hit*count,lane,duration,uncertain:volatile.has(s.id)};
  }
- function mount(root,api,change){
+ function predict(item,settings={}){
+   const {seconds=60}=settings;
+   const x=singleCast(item,settings),v=item.result;
+   if(!x||!Number.isFinite(seconds)||seconds<=0)return null;
+   const cycle=v.before+v.cast;
+   if(!Number.isFinite(cycle)||cycle<=0)return null;
+   const cast=x.full*(1+v.odds.twice),dps=cast/cycle;
+   return {...x,cast,cycle,dps,gain:v.gain,damage:dps*seconds};
+ }
+ function mount(root,api){
    const data=JSON.parse(document.getElementById('encounter-data').textContent);
    const el=(p,tag,text,cls)=>{
      const n=document.createElement(tag);
@@ -30,7 +40,6 @@ const HansProjection=(()=>{
    };
    const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('zh-TW',{maximumFractionDigits:d}):'待確認';
    const opt=(a,id,name)=>a.append(new Option(name,id));
-   const grid=el(root,'div',null,'hp-grid');
    function control(row,title,select=true,value=null){
      const label=el(row,'label',title);
      const input=el(label,select?'select':'input');
@@ -38,13 +47,25 @@ const HansProjection=(()=>{
      if(!select){
        input.type='number';input.min=0;input.max=1000000;input.step='any';input.inputMode='decimal';
        if(value!==null)input.value=String(value);
-       input.oninput=change;
+       input.required=true;
      }
      return input;
    }
+   const selection=el(root,'div',null,'hp-choice');
+   const pick=control(selection,'要試算的技能');
+   const bonus=control(selection,'同技增傷 %（不含天賦）',false,0);
+   bonus.min='-99.999';
+   const shots=control(selection,'配點前每目標發數',false,1);
+   shots.min=1;shots.step=1;shots.parentElement.hidden=true;
+   const targetMode=control(selection,'輸出目標');
+   opt(targetMode,'normal','一般單體');opt(targetMode,'boss','指定頭目');
+   const result=el(root,'div',null,'hp-strike');
+   result.setAttribute('aria-live','polite');
+   const settings=el(root,'div',null,'hp-settings');
+   const grid=el(settings,'div',null,'hp-grid');
    const mode=control(grid,'關卡模式'),stage=control(grid,'關卡或副本'),enemy=control(grid,'目標頭目');
-   const phase=control(grid,'首領階段'),period=control(grid,'估算秒數',false,60);
-   const correction=control(grid,'額外傷害倍率',false,1);
+   const phase=control(grid,'首領階段'),correction=control(grid,'額外傷害倍率',false,1);
+   const more=el(settings,'p',null,'hc-note');
    const which=()=>data.stages.find(x=>x.id===stage.value);
    for(const type of new Set(data.stages.map(x=>x.mode)))opt(mode,type,type);
    mode.value='遠征副本';
@@ -56,7 +77,7 @@ const HansProjection=(()=>{
      const choices=HansRaid.phases(s.id);
      phase.replaceChildren();
      for(const x of choices)opt(phase,x.id,x.name);
-     phase.parentNode.hidden=choices.length<2;
+     phase.parentElement.hidden=choices.length<2;
    }
    function updateMode(){
      stage.replaceChildren();
@@ -64,77 +85,109 @@ const HansProjection=(()=>{
      updateStage();
    }
    updateMode();
-   mode.onchange=()=>{updateMode();change()};
-   stage.onchange=()=>{updateStage();change()};
-   enemy.onchange=phase.onchange=change;
-   const details=el(root,'details',null,'hp-advanced');
-   el(details,'summary','命中段數與副本修正');
-   const settings=el(details,'div',null,'hc-fields');
-   const hits=['A','B'].map(letter=>control(settings,letter+' 每次實中段數',false));
-   el(details,'p','留空時假設全中，環射與折返預設僅中一次。可填實測平均段數，已含天賦。調整後只影響下方預估。額外倍率預設 1，可自行計入已知的承傷、屬性或模式修正。','hc-note');
-   const description=el(root,'p',null,'hc-note');
-   const total=el(root,'div',null,'hp-summary');total.setAttribute('aria-live','polite');
-   const output=el(root,'div',null,'hp-lines');
-   const note=el(root,'p',null,'hc-note');
-   const previous=[];
-   function render(links){
-     const s=which(),boss=data.bosses.find(x=>x.id===enemy.value),raid=s.mode==='遠征副本';
-     const seconds=period.valueAsNumber;
-     const current=links.map(link=>link&&api.calculate(link,true));
-     const seen=new Set();
-     const valid=period.validity.valid&&correction.validity.valid&&seconds>0&&correction.value!=='';
-     const reason=[];
-     const list=current.map((item,i)=>{
-       const id=item?.s.id;
-       if(id!==previous[i])hits[i].value='';
-       previous[i]=id;hits[i].disabled=!id;
-       if(!id){hits[i].placeholder='未選技能';return null}
-       hits[i].placeholder='預設 '+(item.result?.count||'待確認');
-       if(seen.has(id)){reason[i]='與另一欄重複，未計入';return null}
-       seen.add(id);
-       if(!item.t.learned){reason[i]='尚未點技能，請先到天賦樹學習';return null}
-       if(!valid||!hits[i].validity.valid||hits[i].value!==''&&hits[i].valueAsNumber<=0){reason[i]='請檢查秒數、段數與額外倍率';return null}
-       const lane=raid?HansRaid.factor(s.id,phase.value,id,item.c.id):1;
-       return predict(item,{raid,lane,seconds,hits:hits[i].value===''?null:hits[i].valueAsNumber,correction:correction.valueAsNumber,enemyId:enemy.value});
-     });
-     const available=list.filter(Boolean),sum=available.reduce((n,x)=>n+x.dps,0);
-     const stages=HansRaid.phases(s.id);
-     description.textContent=boss.name+' · '+boss.type+(boss.race?' · '+boss.race+'系':'')+(boss.element?' · '+boss.element+'屬性':'')+' · '+(raid?stages.find(a=>a.id===phase.value)?.name:'一般模式係數')+'。'+api.statSource();
-     total.replaceChildren();output.replaceChildren();
-     const metric=(name,val)=>{
-       const cell=el(total,'div');el(cell,'small',name);el(cell,'strong',val);
-     };
-     metric('已計入 '+available.length+' 招 · 預估 DPS',available.length?fmt(sum):'待確認');
-     metric(fmt(seconds)+' 秒 · 預估直擊總傷',available.length?fmt(sum*seconds):'待確認');
-     for(const [i,x] of current.entries()){
-       if(!x)continue;
-       const row=el(output,'article'),v=list[i];
-       el(row,'b','AB'[i]+'　'+x.c.name+'・'+x.s.name);
-       const go=el(row,'a',x.t.learned?'調整技能與選牌 →':'前往學習 →');
-       go.href=x.t.learned?'#skill-'+x.s.id:'#talents';
-       go.onclick=event=>{
-         if(!x.t.learned){event.preventDefault();window.HansTalents.focus(x.c.id,x.s.id)}
-         else api.edit(x.link,i);
-       };
-       el(row,'p',api.summaryOf(x),'hc-note');
-       if(!v){el(row,'strong',reason[i]||'此招直接輸出待確認，未列入合計');continue}
-       el(row,'strong',fmt(v.dps)+' DPS　·　'+(sum?fmt(v.dps*100/sum)+'%':'占比待確認'));
-       el(row,'div','每擊 '+fmt(v.hit)+' × '+fmt(v.count)+' 段　·　含雙重每次 '+fmt(v.cast));
-       el(row,'div','週期 '+fmt(v.cycle,4)+' 秒　·　'+fmt(seconds)+' 秒 '+fmt(v.damage));
-       const p=x.link.params||{};
-       const card=['普通','優良','稀有','史詩'][p.rarity||0]+(p.aspect?'急速':'傷害')+'牌';
-       el(row,'div',card+'後 '+fmt(v.dps*(1+v.gain/100))+' DPS　·　整體 '+(sum?'+'+fmt(v.gain*v.dps/sum)+'%':'待確認'));
-       const more=el(row,'details');el(more,'summary','倍率與機率明細');
-       el(more,'p','職業 ×'+fmt(v.job,5)+'　技能 ×'+fmt(v.skill,5)+'　對王 ×'+fmt(v.boss,5)+'　職業線 ×'+fmt(v.classHit,5)+'　副本 ×'+fmt(v.lane,5)+'　不死系 ×'+v.target+'　額外 ×'+fmt(correction.valueAsNumber,5),'hc-note');
-       el(more,'p',api.oddsText(x.s,x.result),'hc-note');
-       if(x.t.applied.length)el(more,'p','加成來源 · '+x.t.applied.join('、'),'hc-note');
-       if(x.t.omitted.length)el(more,'p','條件或換算待確認 · '+x.t.omitted.join('、'),'hc-note');
-       if(v.uncertain)el(row,'small','落點、彈道或折返的實中段數待確認，可在上方調整。');
-     }
-     note.textContent='僅估所選技能對存活單一頭目的長期平均，未含普攻、持續傷害、爆發時序、傷害上限及其他來源。實際階段、元素克制、特殊觸發與伺服器修正待確認。';
+   const byJob=new Map(),bySkill=new Map();
+   let current,choices=[],pending;
+   const selected=()=>choices.find(x=>x.s.id===pick.value);
+   const defaults=id=>({bonus:'0',shots:id==='soul_strike'?'3':'1'});
+   function request(jobId,skillId,params){
+     pending={jobId,skillId,params};
    }
-   return {render};
+   function choose(){
+     const item=selected();
+     if(!item)return;
+     const {s}=item;
+     byJob.set(current,s.id);
+     const values=bySkill.get(current+'/'+s.id)||defaults(s.id);
+     bonus.value=values.bonus;shots.value=values.shots;
+     shots.parentElement.hidden=!s.rankStep;
+   }
+   function refresh(job,options){
+     const changed=current!==job.id;
+     current=job.id;choices=options;
+     const existing=byJob.get(current);
+     const requested=pending?.jobId===current?pending:null;
+     const valid=id=>choices.some(x=>x.s.id===id);
+     const id=requested&&valid(requested.skillId)?requested.skillId:valid(existing)?existing:
+       (options.find(x=>x.t.learned&&x.t.specific&&x.enabled)||options.find(x=>x.t.learned&&x.enabled)||options[0]).s.id;
+     if(requested?.params&&requested.skillId===id){
+       const {bonus,shots}=requested.params;
+       const value=bySkill.get(current+'/'+id)||defaults(id);
+       if(Number.isFinite(bonus))value.bonus=String(bonus);
+       if(Number.isSafeInteger(shots))value.shots=String(shots);
+       bySkill.set(current+'/'+id,value);
+     }
+     const prev=pick.value;
+     pick.replaceChildren();
+     for(const x of options){
+       const caption=x.s.name+' · '+api.jobs.find(j=>j.id===x.s.job).name;
+       const tag=!x.t.learned?'（尚未學習）':!x.enabled&&(x.s.id!=='signum_crucis'||current==='super_novice')?'（待確認）':'';
+       opt(pick,x.s.id,caption+tag);
+     }
+     pick.value=id;
+     if(changed||requested||prev!==id)choose();
+     pending=null;
+     render();
+   }
+   function render(){
+     if(!selected())return;
+     const s=which(),boss=targetMode.value==='boss',raid=boss&&s.mode==='遠征副本';
+     const target=data.bosses.find(x=>x.id===enemy.value);
+     settings.hidden=!boss;
+     more.textContent=target.name+' · '+target.type+' · '+(target.race||'種族待確認')+'　額外倍率預設 1，可納入已知的承傷或屬性修正。';
+     const skill=selected().s,field=skill.id==='signum_crucis';
+     const params={bonus:bonus.valueAsNumber,fieldEstimate:field};
+     if(skill.rankStep)params.shots=shots.valueAsNumber;
+     const link={jobId:current,skillId:skill.id,params};
+     const item=api.calculate(link,boss);
+     const {t,result:v}=item;
+     const lane=raid?HansRaid.factor(s.id,phase.value,skill.id,current):1;
+     const opts={boss,raid,lane,correction:boss?correction.valueAsNumber:1,enemyId:enemy.value};
+     const valid=bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!boss||correction.validity.valid);
+     const x=valid?singleCast(item,opts):null;
+     result.replaceChildren();
+     const heading=el(result,'div',null,'hp-strike-head');
+     heading.append(window.HansTalents.skillIcon(skill.id,32));
+     el(heading,'b',skill.name);
+     el(heading,'small',skill.stat+' · '+(boss?target.name:'一般單體'));
+     const edit=el(heading,'a',t.learned?'查看天賦 →':'前往學習 →');
+     edit.href='#talents';
+     edit.onclick=event=>{event.preventDefault();window.HansTalents.focus(current,skill.id)};
+     if(!x){
+       const message=!t.learned?'尚未學習這招，請先到天賦樹配點。':
+         !valid||!v?'請檢查面板數值、同技增傷和發數，欄位不可留空。':
+         t.blocked||(!item.enabled?'此招的單段傷害公式待確認。':lane==null?'此目標的技能倍率待確認。':'單段傷害待確認。');
+       el(result,'strong',message,'hp-warn');return;
+     }
+     const unit=field?'跳':'段';
+     const label=el(result,'div',null,'hp-number');
+     el(label,'span','每'+unit+'期望傷害');el(label,'strong',fmt(x.hit,3));
+     const formula='一次施放全數命中 · '+fmt(x.hit,3)+' × '+x.count+' '+unit+' ≈ '+fmt(x.full,3);
+     el(result,'p',x.count===1?'單段技能，命中一次即為本次傷害。':formula,'hp-full');
+     const applied=t.applied.length?t.applied.join('、'):'尚無可套用的傷害天賦';
+     el(result,'p','天賦 · '+applied+(t.dmg?'　同技傷害 +'+fmt(t.dmg*100)+'%':''),'hc-note');
+     if(field)el(result,'p','法陣持續 '+fmt(x.duration)+' 秒，假設全程留在圈內，每滿 1 秒計 1 跳。首尾判定、易傷與追加傷害待確認。','hc-note');
+     if(x.uncertain)el(result,'p','按同一目標承受全部可命中的落點、投射物或往返段數估算。','hc-note');
+     const details=el(result,'details');
+     el(details,'summary','計算明細與 DPS');
+     const long=predict(item,opts);
+     el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+' × 暴擊與溢出期望 '+fmt(v.odds.hit,4)+'，另套用職業、卡片及目標修正。','hc-note');
+     el(details,'p','職業 ×'+fmt(x.job,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　額外 ×'+fmt(opts.correction,5),'hc-note');
+     el(details,'p','單次傷害已按暴擊率取期望，未含雙重施放。每段及合計皆使用未取整數值計算。','hc-note');
+     if(long)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');
+     if(t.omitted.length)el(details,'p','條件或換算待確認 · '+t.omitted.join('、'),'hc-note');
+   }
+   mode.onchange=()=>{updateMode();render()};
+   stage.onchange=()=>{updateStage();render()};
+   enemy.onchange=phase.onchange=targetMode.onchange=render;
+   correction.oninput=render;
+   pick.onchange=()=>{choose();render()};
+   bonus.oninput=shots.oninput=()=>{
+     bySkill.set(current+'/'+pick.value,{bonus:bonus.value,shots:shots.value});
+     render();
+   };
+   return {refresh,request};
  }
- return {predict,mount};
+ return {singleCast,predict,mount};
 })();
+
 if(typeof module==='object'&&module.exports)module.exports=HansProjection;

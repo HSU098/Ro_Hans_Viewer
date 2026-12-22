@@ -164,7 +164,7 @@ const asText=value=>Number.isFinite(value)?String(Number(value.toFixed(6))):'';
 const setup=add(root,'div','setup');
 root.prepend(setup);
 const buildTitle=add(setup,'div','head');
-add(buildTitle,'h2','','角色與對王輸出預估');
+add(buildTitle,'h2','','單次技能傷害');
 const jobControl=add(buildTitle,'select');
 jobControl.setAttribute('aria-label','試算職業');
 const talentBox=add(setup,'div','talents');
@@ -197,14 +197,16 @@ function connect(source){
   api=source;
   for(const j of api.jobs)jobControl.append(new Option(j.name+' · '+['','基礎與擴充','二轉','三轉'][j.stage],j.id));
   jobControl.onchange=()=>{window.HansTalents.useJob(jobControl.value);refresh(true)};
-  api.mountAttributes(pickers);
   const cardPanel=add(setup,'div','cards');
-  pickers.before(api.makeStats(),cardPanel);
+  api.mountAttributes(cardPanel);
+  const {basic,advanced}=api.makeStats(true);
+  forecast.before(basic);cardPanel.before(advanced);
   const catalog=JSON.parse(document.getElementById('encounter-data').textContent);
   HansCards.mount(cardPanel,catalog.cards,api.cardChange);
-  projection=HansProjection.mount(forecast,api,draw);
+  projection=HansProjection.mount(forecast,api);
 }
 function focusSlot(letter){
+  report.open=true;
   pickers.scrollIntoView({block:'center'});
   picks[letters.indexOf(letter)].focus({preventScroll:true});
 }
@@ -247,6 +249,7 @@ function refresh(enter=false){
     selected=0;autoFilled=true;
   }
   talentHeading.textContent='天賦連動 · '+(job?.name||'')+'職業線 '+spent+' 點'+(spent?'':' · 尚未配點');
+  projection?.refresh(job,options);
   for(const select of picks){
     select.replaceChildren(new Option('選擇技能或從圖鑑帶入',''));
     for(const x of options){
@@ -514,7 +517,6 @@ function draw(){
   status.textContent=demo?(edited?'含示範數值 · 非實測':'教學示範 · 非實測'):'手動試算 · 僅限本頁';
   legend.textContent='白線為原占比 · 選定 '+letters[selected];
   const tracked=syncRows();
-  projection?.render(tracked.slice(0,2).map(x=>x?.link));
   const linked=tracked.some(x=>x);
   const apply=linked&&!selectedPlan;
   const projected=tracked.map(x=>apply&&x?.t.learned?asText(x.result?.planGain):'');
@@ -648,6 +650,12 @@ function bind(i,{name,job,jobId,skillId,params,gainPct,cost,mult,cd}){
   if(cd>0)offer.fields.oldCd.value=asText(cd);
   if(skillId)offer.gain.dataset.source='plan';
 }
-window.HansCalc={selectSkill,focusSlot,connect,refresh,boss:()=>!!scope};
+const report=el('details','report');
+add(report,'summary','','進階試算 · 戰報占比與升級比較');
+titleLine.after(pickers);
+for(const child of [...root.children])if(child!==setup)report.append(child);
+root.append(report);
+function requestStrike(jobId,skillId,params){projection?.request(jobId,skillId,params)}
+window.HansCalc={selectSkill,focusSlot,connect,refresh,requestStrike,boss:()=>!!scope};
 reset(true);
 })();

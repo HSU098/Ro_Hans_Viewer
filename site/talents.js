@@ -118,6 +118,7 @@ function createPlanner(trees,jobs,version){
      if(n.element&&n.element!==element)continue;
      if(n.area&&!s.area||n.hybrid&&s.stat!=='混合')continue;
      let applied=false;
+     if(k==='acolyte/1/crucis_dur'&&s.id==='signum_crucis'){result.fieldDuration=.15*v;applied=true}
      if(k==='hunter/2/heavy_shot'){result.heavy=true;applied=true}
      if(k==='archer/1/insight'&&['魔法','混合'].includes(s.stat)){result.int=2*v;applied=true}
      if(n.melee&&(s.stat!=='近戰物理'||['raid','graffiti','demonstration','summon_flora','venom_dust'].includes(s.id)))continue;
@@ -144,6 +145,55 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
  const icons=JSON.parse(by('skill-icons').textContent);
  const {rules,empty,key,change,effects,finals,family,endpoint,share,restore,connections}=createPlanner(trees,jobs,version);
  const labels=new Map(skills.map(s=>[s.id,s.name]));
+ const defaultCalcText=el('calc').textContent;
+ // A path identifies a branch of the tree. Its passive may affect other skills.
+ function context(n,path){
+   if(n.skill)return path?'路線「'+path+'」':'';
+   if(n.path){
+     const source=labels.get(n.path.split('.')[0]);
+     return [source,path].filter(Boolean).join('／')+' 路線';
+   }
+   if(n.desc?.includes('裝備'))return '裝備條件';
+   if(/普攻|普通攻擊/.test(n.desc))return '普攻相關';
+   return '被動天賦';
+ }
+ function description(n,name){
+   if(n.learn)return '解鎖「'+(name||n.name)+'」';
+   const text=n.desc||'效果待確認';
+   if(!name)return text;
+   const target='「'+name+'」';
+   if(n.skill==='signum_crucis'&&n.id==='crucis_dmg'){
+     return target+'法陣每跳傷害，每點 +'+percentage(n.dmg)+'%';
+   }
+   if(text.includes(name))return text.replace(name,target);
+   if(text.startsWith('每點施放後'))return '施放'+target+'後，每點'+text.slice(5);
+   if(text.startsWith('每點受擊目標'))return target+'命中後，每點使'+text.slice(2);
+   if(text.startsWith('每點'))return target+'每投入 1 點，'+text.slice(2).replace(/^傷害 /,'技能傷害 ');
+   if(text.startsWith('普攻有'))return text.replace('觸發','觸發'+target);
+   if(text.startsWith('擊殺'))return '關聯技能'+target+' · '+text;
+   if(text.startsWith('延長技能'))return '延長'+target+text.slice(4);
+   return target+text;
+ }
+ const rates={dmg:'傷害',cd:'冷卻速度',general:'傷害',cast:'詠唱速度',skillCast:'詠唱速度',
+   crit:'暴擊率',critical:'暴擊傷害',repeat:'雙重施放率',echo:'雙重施放率',pierce:'穿透機率',
+   skillPierce:'穿透機率',melee:'近戰攻擊力',elite:'對王與菁英',undead:'對王與不死系',
+   area:'範圍技能傷害',hybrid:'混合傷害',bolts:'每目標發數',hits:'數量',fieldDuration:'持續時間'};
+ const percentage=x=>Number((100*x).toFixed(2));
+ function rankSummary(n,count){
+   // Only explicit per-rank values are safe to scale. Keep the description's units.
+   if(n.skill==='signum_crucis'&&n.id==='crucis_dur')n={...n,fieldDuration:.15};
+   const fields=Object.keys(rates).filter(k=>Number.isFinite(n[k]));
+   return fields.map(k=>{
+     const flat=k==='hits'||k==='bolts';
+     const points=(k==='cd'||k==='cast')&&!n.desc.includes('%');
+     const label=k==='cd'&&n.desc.includes('急速')?'急速':rates[k];
+     const at=i=>(i?'+':'')+(flat?n[k]*i:percentage(n[k]*i))+(flat||points?'':'%');
+     const parts=[label+' '+at(count)];
+     if(count+1<n.max)parts.push('下一點 '+at(count+1));
+     if(count<n.max)parts.push('點滿 '+at(n.max));
+     return parts.join(' → ');
+   });
+ }
  const plans=new Map(),undo=new Map(),panels=new Map();
  const msg=text=>{el('message').textContent=text;el('url').hidden=true};
  const stages=['','一轉','二轉','三轉'];
@@ -178,6 +228,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    try{history.replaceState(null,'',link())}catch{}
  }
  function selectStage(id,n){
+   if(!family(calculator).some(j=>j.id===id))calculator=job;
    active=id;
    const plan=current(),nodes=branchOf(plan).nodes;
    selected=n||nodes.find(x=>amount(plan,x))||nodes.find(x=>!x.row)||nodes[0];
@@ -291,14 +342,19 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    const head=make('div',null,'tal-heading');
    head.append(make('strong',n.name),make('b',count+' / '+n.max));
    const path=n.path&&branch.paths?.[n.path];
-   const title=[panels.get(active).j.name,branch.name,'第 '+(n.row+1)+' 排',path?'路線「'+path+'」':''].filter(Boolean).join(' · ');
-   const detail=n.desc||(n.learn?'解鎖「'+(labels.get(n.skill)||n.name)+'」':'效果待確認');
-   info.replaceChildren(make('small',title),head,make('p',detail));
-   const sum=window.HansSkills?.bonuses(n,count);
-   if(count&&sum)info.append(make('small','本節點累計 · '+sum,'tal-sum'));
+   const title=[panels.get(active).j.name,branch.name,'第 '+(n.row+1)+' 排',context(n,path)].filter(Boolean).join(' · ');
+   const name=labels.get(n.skill);
+   info.replaceChildren(make('small',title),head,make('p',description(n,name)));
+   rankSummary(n,count).forEach((line,i)=>{
+     const row=make('small',(i?'':'天賦累計 · ')+line,'tal-sum');
+     row.title='僅列本節點加成，單次傷害請查看試算。';
+     info.append(row);
+   });
    if(n.req.length)info.append(make('small','需點滿 '+n.req.map(id=>branch.nodes.find(p=>p.id===id)?.name??'待確認').join('、')));
-   el('skill').hidden=!labels.has(n.skill);
-   if(!el('skill').hidden){el('skill').href='#skill-'+n.skill;el('skill').textContent='查看'+labels.get(n.skill)+'與試算 →'}
+   el('skill').hidden=!name;
+   if(name){el('skill').href='#skill-'+n.skill;el('skill').textContent='查看'+name+'與試算 →'}
+   el('calc').textContent=name?'估算'+name+'單段傷害 →':defaultCalcText;
+   el('calc').onclick=name?()=>{window.HansCalc?.requestStrike?.(calculator,n.skill)}:null;
    const stop=problem(plan,n),remove=count?change(plan,n,-1).error:'';
    el('max').disabled=!!stop||n.max-count>left;
    el('reason').textContent=remove?'無法退點 · '+remove:count===n.max?'已點滿':stop||'可再投入 '+Math.min(left,n.max-count)+' 點';
@@ -382,36 +438,41 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    try{await navigator.clipboard.writeText(text);msg('已複製各轉配點'+(location.protocol==='file:'?'代碼':'連結'))}
    catch{msg('請手動複製配點連結。');el('url').hidden=false;el('url').value=text;el('url').select()}
  };
+ let pendingFocus;
  function activate(){
+   const requested=pendingFocus;
+   pendingFocus=null;
    if(location.hash.startsWith('#talents?')){
+     const samePlan=location.hash===link();
      const loaded=restore(location.hash);
      if(loaded.error){loadLine();msg(loaded.error);return}
      job=loaded.job;active=loaded.active;
+     if(!samePlan)calculator=job;
      for(const [id,plan] of loaded.plans){
        if(JSON.stringify(plan)!==JSON.stringify(get(id)))undo.set(id,[]);
        plans.set(id,plan);
      }
    }
-   calculator=job;
    loadLine();
+   if(!requested||active!==requested.target||location.hash!==requested.hash)return;
+   const n=branchOf(current()).nodes.find(x=>x.skill===requested.skill);
+   if(!n)return;
+   selectStage(active,n);render();
+   const button=panels.get(active).buttons.get(n.id).select;
+   requestAnimationFrame(()=>{
+     if(!button.isConnected||selected!==n)return;
+     button.focus({preventScroll:true});button.scrollIntoView({block:'center'});
+   });
  }
  function profile(id,skill){return effects(plans,id,skill)}
  function focus(id,skill){
    const target=family(id).reverse().find(j=>trees[j.id].some(b=>b.nodes.some(n=>n.skill===skill)))?.id||id;
    const i=trees[target].findIndex(b=>b.nodes.some(n=>n.skill===skill));
    if(i>=0)plans.set(target,{...get(target),branch:i});
-   job=endpoint(id,job);active=target;overview=false;
+   calculator=id;job=endpoint(id,job);active=target;overview=false;
    const hash=link();
+   pendingFocus={target,skill,hash};
    if(location.hash===hash)activate();else location.hash=hash;
-   requestAnimationFrame(()=>{
-     if(active!==target||!panels.has(target))return;
-     const n=branchOf(current()).nodes.find(x=>x.skill===skill);
-     if(n){
-       selectStage(target,n);render();
-       const button=panels.get(target).buttons.get(n.id).select;
-       button.focus({preventScroll:true});button.scrollIntoView({block:'center'});
-     }else by('talents').scrollIntoView({block:'start'});
-   });
  }
  function useJob(id){
    if(!Object.hasOwn(trees,id))return;

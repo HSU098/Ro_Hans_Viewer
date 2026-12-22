@@ -54,6 +54,8 @@ const HansRaid=(()=>{
   group('melee area holy','grand_cross');
   group('magic melee area holy','benedictio');
   group('magic ranged area holy','magnus_exorcismus');
+  // 天使之光每跳沿用法陣的技能分類。首領把持續型計入近戰，地面詠唱另計遠程。
+  group('magic melee ranged area holy','signum_crucis');
   group('melee','falling_star');
 
   // 三轉技能對首領按當前職業歸為單體。封印神殿的蠅巢屬機關，另有判定。
