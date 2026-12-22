@@ -1,18 +1,86 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
+import createAtlas from '../site/atlas.js';
 
 const site = file => new URL('../site/'+file,import.meta.url);
+const bossTypes=['MVP','隱藏王','小王'];
+const chapterName=n=>'第'+('一二三四五六七八九十'[n-1]??n)+'章';
+const unique=list=>[...new Set(list)];
+const categories=[
+  ['生存',/閃避|減傷|護甲|最大 HP|無敵|復活|護盾|致命傷害|受到傷害 -|受到的傷害 -|擋下/],
+  ['回復',/回復|恢復|吸血/],['暴擊',/暴擊/],['反擊',/反擊|反彈|被打破|受到傷害時/],
+  ['範圍',/範圍|公尺|濺射/],['控制',/暈眩|魅惑|凍結|冰凍|減速|緩速|定身/],
+  ['傷害',/傷害 \+|造成|該次傷害|單次傷害|對頭目|傷害 ×/],
+  ['技能',/急速|冷卻|詠唱|施放/],['移動',/移速|移動速度/],
+  ['穿透',/穿透/],['六圍',/STR|AGI|DEX|VIT|INT|LUK/],['資源',/拾取|Zeny|尋寶率/]
+];
+
+// Classify by the card album. Some MINI cards do not have a single boss as a source.
+export function bossCatalog(world){
+  const {source,verified,version,monsters,sprites,stages}=world;
+  const {sources}=createAtlas({...world,news:[]});
+  const names=new Map(monsters.map(m=>[m.id,m]));
+  const order=new Map(stages.map((s,i)=>[s.id,i]));
+  const cards=world.cards.filter(c=>bossTypes.includes(c.rarity)).map(c=>{
+    const {id,name,slot,stats,rarity,image}=c;
+    const m=names.get(c.monsterId);
+    const routes=sources.get(id);
+    const stageIds=routes.map(s=>s.id);
+    const chapters=c.chapters.map(chapterName);
+    if(c.raidStage)chapters.push('遠征副本');
+    const notes=[...c.notes];
+    const labels=routes.filter(s=>!s.hero).map(s=>s.mode==='遠征副本'?s.name+'（副本）':s.name);
+    const heroes=routes.filter(s=>s.hero);
+    if(heroes.length){
+      const groups=Map.groupBy(heroes,s=>s.name.slice(0,s.name.lastIndexOf('・')));
+      for(const [place,variants] of groups){
+        const modes=variants.map(s=>s.name.slice(place.length+1).replace(/^第.+?章/u,''));
+        labels.push(place+'（'+modes.join('／')+'）');
+      }
+    }
+    if(c.sources.includes('世界王'))labels.push('世界王');
+    if(c.sources.includes('節慶 NPC'))labels.push('節慶 NPC 抽獎');
+    const intruders=routes.filter(s=>s.intruders.includes(c.monsterId));
+    if(intruders.length)notes.push('此為可能出現的闖入王。');
+    const partners=unique(routes.flatMap(s=>s.duo.includes(c.monsterId)?s.duo.filter(other=>other!==c.monsterId):[]));
+    if(partners.length)notes.push('與'+partners.map(id=>names.get(id).name).join('、')+'組成雙王。');
+    if(c.dropRate.startsWith('V'))notes.push(c.dropRate+'。現行個人取得率待確認。');
+    if(c.sets.length)notes.push('可參與「'+c.sets.join('」、「')+'」組合。');
+    const special=c.effect.match(/^【([^】]+)】(.+)$/u);
+    const text=stats.join('、')+' '+c.effect;
+    const tags=categories.filter(([,rule])=>rule.test(text)).map(([tag])=>tag);
+    if(!tags.length)tags.push('其他');
+    return {
+      id,name,rarity,chapter:chapters[0]??'待確認',chapters,slot,
+      skill:special?.[1]??(c.effect?'特殊效果':'原卡屬性'),
+      effect:special?.[2]||(c.effect||stats.join('、')),stats,
+      boss:m?.name??(c.sources.includes('英雄')?'帶英雄詞綴的精英':'待確認'),
+      stage:labels.join('、')||'待確認',stageId:stageIds[0]??null,stageIds,
+      dropRate:'待確認',note:notes.join(''),tags,monsterId:m?.id??null,
+      sprite:m?{id:m.sprite,...sprites[m.sprite]}:null,image
+    };
+  });
+  const chapters=[...new Set(stages.map(s=>s.chapter).filter(Boolean))].sort((a,b)=>a-b).map(chapterName);
+  chapters.push('遠征副本','待確認');
+  cards.sort((a,b)=>chapters.indexOf(a.chapter)-chapters.indexOf(b.chapter)||
+    bossTypes.indexOf(a.rarity)-bossTypes.indexOf(b.rarity)||
+    (order.get(a.stageId)??Infinity)-(order.get(b.stageId)??Infinity)||a.id-b.id);
+  return {version,verified,source,cards};
+}
+
 export function compile(){
-  const catalog=JSON.parse(readFileSync(site('cards.json'),'utf8'));
+  const world=JSON.parse(readFileSync(site('world.json'),'utf8'));
+  const catalog=bossCatalog(world);
   const template=readFileSync(site('index.html'),'utf8').replaceAll('\r\n','\n');
   const block=/(<script type="application\/json" id="catalog">)[\s\S]*?(<\/script>)/;
   if(!block.test(template))throw new Error('找不到內嵌資料區塊');
   const json=JSON.stringify(catalog).replaceAll('<','\\u003c');
   const html=template.replace(block,(_,open,end)=>open+json+end);
-  const rows=[['卡片 ID','卡名','章節','部位','原卡屬性','特殊能力','效果','掉落 BOSS','關卡','實際掉率','補充','遊戲版本','核對日期','遊戲來源']];
+  const rows=[['卡片 ID','卡名','卡冊分類','章節與副本','部位','原卡屬性','特殊能力','特殊效果','關聯怪物','關卡與取得來源','實際個人掉率','補充','遊戲版本','核對日期','遊戲來源']];
   for(const c of catalog.cards){
-    rows.push([c.id,c.name,c.chapter,c.slot,c.stats.join('、'),c.skill,c.effect,c.boss,c.stage,c.dropRate,c.note,'V'+catalog.version,catalog.verified,catalog.source]);
+    const special=c.skill!=='原卡屬性';
+    rows.push([c.id,c.name,c.rarity,c.chapters.join('、'),c.slot,c.stats.join('、'),special?c.skill:'',special?c.effect:'',c.boss,c.stage,c.dropRate,c.note,'V'+catalog.version,catalog.verified,catalog.source]);
   }
   const field=v=>{
     const s=String(v);
@@ -25,7 +93,6 @@ export function compile(){
   const slot=/(<script type="application\/json" id="skill-data">)[\s\S]*?(<\/script>)/;
   if(!slot.test(sheet))throw new Error('技能頁缺少內嵌資料區塊');
   const skills=sheet.replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end);
-  const world=JSON.parse(readFileSync(site('world.json'),'utf8'));
   const announcements=readFileSync(new URL('../docs/GAME_UPDATES.md',import.meta.url),'utf8');
   const news=announcements.split(/\r?\n/).filter(line=>line.startsWith('| V')).map(line=>{
     const [version,date,type,name,summary]=line.slice(1,-1).split('|').map(x=>x.trim());
@@ -36,10 +103,11 @@ export function compile(){
   const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n');
   if(!atlasSlot.test(book)||!news.length)throw new Error('世界圖鑑缺少資料區塊或公告');
   const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify({...world,news}).replaceAll('<','\\u003c')+end);
-  return {html,csv,skills,atlas};
+  return {html,csv,skills,atlas,catalog};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
-  const {html,csv,skills,atlas}=compile();
+  const {html,csv,skills,atlas,catalog}=compile();
+  writeFileSync(site('cards.json'),JSON.stringify(catalog,null,2)+'\n');
   writeFileSync(site('atlas.html'),atlas);
   writeFileSync(site('index.html'),html);
   writeFileSync(site('cards.csv'),csv);

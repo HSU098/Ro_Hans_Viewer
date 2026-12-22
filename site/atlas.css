@@ -105,13 +105,12 @@ dd{font-weight:600;font-size:15px}
 .chips span{font-size:14px;background:#232c48;padding:5px 10px;border-radius:7px}
 .media{align-items:flex-start;flex-wrap:wrap;margin:16px 0}
 figure{flex:1;min-width:125px}
-figure>summary,figcaption{text-align:center}
+figcaption{text-align:center}
 .frame{justify-content:center;min-height:180px;padding:6px;border-radius:12px;background:radial-gradient(ellipse at center,#354063,#10182c);border:1px solid var(--line);overflow:hidden}
 .frame.card{min-height:252px}
+.frame:not(.card),.frame iframe{background:transparent;border:0}
 iframe{max-width:100%;border:0;display:block;pointer-events:none}
 .lead .frame{flex:0 0 68px;height:86px;min-height:0;padding:0}
-.media input{width:100%;font-size:13px;background:#121a31;color:#d8dbff;border:1px solid var(--line);padding:8px;border-radius:5px;cursor:text}
-.media details{margin-top:6px;text-align:center;font-size:13px}
 @media(max-width:935px){
  #results{grid-template-columns:repeat(2,minmax(0,1fr))}
  form select{flex:0 1 130px}

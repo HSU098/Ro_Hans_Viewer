@@ -81,10 +81,14 @@ test('卡池依模式分開，限制節慶抽獎、英雄及副本，保留特�
    }
  }
  for(const s of stages.filter(s=>['劇情','無限之塔','每日王','個人副本'].includes(s.mode)))assert.equal(a.available.get(s.id).length,0);
- for(const old of JSON.parse(read('cards.json')).cards){
-   const c=card(old.id);
-   assert.equal(c.name,old.name);assert.equal(c.monsterId,old.monsterId);
-   assert.ok(a.sources.get(c.id).some(s=>s.id===old.stageId));
+ const catalog=JSON.parse(read('cards.json')).cards;
+ assert.deepEqual(byId(catalog),byId(cards.filter(c=>['MVP','隱藏王','小王'].includes(c.rarity))));
+ for(const b of catalog){
+   const c=card(b.id);
+   assert.equal(c.name,b.name);assert.equal(c.monsterId??null,b.monsterId);
+   assert.deepEqual(ids(a.sources.get(c.id)),b.stageIds);
+   assert.equal(c.rarity,b.rarity);
+   if(b.monsterId)assert.equal(monsters.find(m=>m.id===b.monsterId).sprite,b.sprite.id);
  }
  assert.ok(card(4168).stats.includes('急速 +2'));
  assert.deepEqual(a.find('cards',{q:'<script>'}),[]);
@@ -136,8 +140,9 @@ test('PNG 座標均有效。圖像僅指向同站素材，無未隔離的跨站�
    assert.doesNotMatch(f,/<script|onload|javascript:|NaN/);
  }
  assert.throws(()=>a.mediaURL({path:'../out.png'}));
- assert.match(read('atlas.js'),/frame\.credentialless=true/);
- assert.match(read('atlas.js'),/frame\.setAttribute\('sandbox',''\)/);
+ assert.match(read('portraits.js'),/frame\.credentialless=true/);
+ assert.match(read('portraits.js'),/frame\.setAttribute\('sandbox',''\)/);
+ assert.match(read('portraits.js'),/background:transparent/);
  assert.doesNotMatch(html,/<img\b|<iframe\b|<script[^>]*src="https:/i);
 });
 test('所有頁籤、圖鑑項目、公告和明細的連結均能解析',()=>{
@@ -147,7 +152,7 @@ test('所有頁籤、圖鑑項目、公告和明細的連結均能解析',()=>{
    for(const row of rows){
      const body=a.tile(kind,row,true)+a.detail(kind,row);
      assert.match(body,/id="title"/);
-     assert.doesNotMatch(body,/undefined|NaN|\[object Object\]|<script|onerror=/i);
+     assert.doesNotMatch(body,/undefined|NaN|\[object Object\]|<script|onerror=|圖檔(位置|網址)|\/assets\/|\.png|<input[^>]+readonly/i);
      for(const [,k,id] of body.matchAll(/href="#(\w+)\/([^"]+)"/g))assert.ok(targets[k].has(id),k+'/'+id);
    }
  }

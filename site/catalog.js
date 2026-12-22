@@ -1,11 +1,11 @@
 'use strict';
 const words = v => String(v).normalize('NFKC').toLowerCase().replace(/[\s・·●．，、]/gu, '');
-function findCards(cards, {q='',chapter='',slot='',tag='',sort='chapter',saved=null}={}) {
+function findCards(cards, {q='',chapter='',rarity='',slot='',tag='',sort='chapter',saved=null}={}) {
   const terms=q.trim().split(/\s+/u).map(words).filter(Boolean);
   const result=cards.filter(c=>{
-    if ((saved && !saved.has(c.id)) || (chapter && c.chapter!==chapter) ||
+    if ((saved && !saved.has(c.id)) || (chapter && !c.chapters.includes(chapter)) || (rarity && c.rarity!==rarity) ||
         (slot && c.slot!==slot) || (tag && !c.tags.includes(tag))) return false;
-    const haystack=words([c.id,c.name,c.boss,c.chapter,c.slot,c.stage,c.skill,c.effect,c.monsterId,...c.stats,...c.tags].join(' '));
+    const haystack=words([c.id,c.name,c.boss,...c.chapters,c.rarity,c.slot,c.stage,c.skill,c.effect,c.monsterId,c.note,...c.stats,...c.tags].join(' '));
     return terms.every(t=>haystack.includes(t));
   });
   if(sort==='id') return result.sort((a,b)=>a.id-b.id);
@@ -22,6 +22,10 @@ function launch(){
  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const url=new URL(location.href);
  const storageKey='hans-boss-cards-v1';
+ const limit=18;
+ let page=Math.max(1,parseInt(url.searchParams.get('page'),10)||1);
+ const canDisplay=HansPortraits.supported();
+ if(!canDisplay){by('images').value='off';by('images').disabled=true}
  let stars=new Set(),temporary=false,starred=false,list=false,toastTimer;
  try{
    const prior=JSON.parse(localStorage.getItem(storageKey)||'[]');
@@ -35,11 +39,11 @@ function launch(){
  const pressed=(id,on)=>by(id).setAttribute('aria-pressed',String(on));
  by('version').textContent='HANS V'+version;
  by('date').textContent=verified.replaceAll('-','.')+' 核對';
- for(const key of ['chapter','slot','tag']){
+ for(const key of ['chapter','rarity','slot','tag']){
    const choices=new Set(cards.flatMap(c=>key==='tag'?c.tags:[c[key]]));
    for(const v of choices) by(key).add(new Option(v,v));
  }
- const active=['q','chapter','slot','tag','sort'];
+ const active=['q','chapter','rarity','slot','tag','sort'];
  for(const k of active){
    const v=url.searchParams.get(k);
    if(v && (k==='q'||Array.from(by(k).options).some(o=>o.value===v))) by(k).value=v.slice(0,100);
@@ -47,6 +51,7 @@ function launch(){
  function setURL(hash=''){
    const clean=new URL(location.href);
    clean.search='';
+   if(page>1)clean.searchParams.set('page',String(page));
    for(const key of active){
      const v=by(key).value.trim();
      if(v && !(key==='sort' && v==='chapter'))clean.searchParams.set(key,v);
@@ -54,8 +59,19 @@ function launch(){
    clean.hash=hash;
    try{history.replaceState(null,'',clean)}catch{}
  }
- const art=c=>'<span aria-hidden="true" class="picture art'+c.art+'"></span>';
- const labels=c=>'<div class="labels"><span>'+escape(c.chapter)+'</span><span>'+escape(c.slot)+'</span></div>';
+ const art=c=>by('images').value==='off'?'':'<span class="picture '+by('images').value+'" data-photo="'+c.id+'"></span>';
+ function images(root,detail=false){
+   if(!canDisplay||by('images').value==='off')return;
+   const isCard=by('images').value==='card';
+   for(const holder of root.querySelectorAll('[data-photo]')){
+     const c=cards.find(t=>t.id===Number(holder.dataset.photo));
+     if(!isCard&&!c.sprite){holder.textContent='無單一怪物';continue}
+     const info=isCard?{path:'cards/'+c.id+'.png',size:c.image,card:true,alt:c.name}:
+       {...c.sprite,path:'sprites/'+c.sprite.id+'.png',alt:c.boss};
+     HansPortraits.mount(holder,info,holder.clientWidth,holder.clientHeight,!detail);
+   }
+ }
+ const labels=c=>'<div class="labels"><span>'+escape(c.chapter)+'</span><span>'+escape(c.slot)+'</span><span class="rank'+(c.rarity==='小王'?' mini':'')+'">'+escape(c.rarity)+'</span></div>';
  function star(c){
    const on=stars.has(c.id),text=(on?'取消收藏':'收藏')+c.name;
    return '<button class="favorite" data-star="'+c.id+'" aria-pressed="'+on+'" aria-label="'+escape(text)+'" title="'+escape(text)+'">'+icon('star')+'</button>';
@@ -63,17 +79,23 @@ function launch(){
  function render(){
    const query=Object.fromEntries(active.map(k=>[k,by(k).value]));
    const all=findCards(cards,query),liked=all.filter(c=>stars.has(c.id)),shown=starred?liked:all;
+   const pageCount=Math.max(1,Math.ceil(shown.length/limit));
+   page=Math.min(page,pageCount);
+   const start=(page-1)*limit,visible=shown.slice(start,start+limit);
    by('total').textContent=all.length;
    by('saved').textContent=liked.length;
    pressed('starred',starred);pressed('all',!starred);
    pressed('grid',!list);pressed('list',list);
    results.classList.toggle('compact',list);
-   by('status').textContent='顯示 '+shown.length+' 張'+(starred?'收藏':'卡片');
-   results.innerHTML=shown.map(c=>
+   by('status').textContent=(shown.length?'顯示 '+(start+1)+'–'+(start+visible.length)+' 張，共 '+shown.length+' 張':'沒有符合條件的王卡')+
+     (!canDisplay?'　此瀏覽器不支援無憑證圖像。':by('images').value==='sprite'?'　使用怪物原有的透明待機圖。':by('images').value==='card'?'　原卡插畫保留原有背景。':'');
+   results.innerHTML=visible.map(c=>
      '<article><div class="identity">'+art(c)+'<div class="heading"><h2><button data-card="'+c.id+'" aria-haspopup="dialog">'+escape(c.name)+'</button></h2>'+labels(c)+'</div></div>'+star(c)+
      '<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>'+
      '<div class="location"><span>'+icon('crown')+escape(c.boss)+'</span><span>'+icon('pin')+escape(c.stage)+'</span></div></article>'
    ).join('');
+   images(results);
+   by('pager').innerHTML=pageCount>1?'<button class="btn" data-step="-1" '+(page===1?'disabled':'')+'>上一頁</button><span>'+page+' / '+pageCount+'</span><button class="btn" data-step="1" '+(page===pageCount?'disabled':'')+'>下一頁</button>':'';
    by('empty').hidden=!!shown.length;
    const none=starred&&!stars.size;
    by('empty').querySelector('h2').textContent=none?'還沒有收藏卡片':'找不到符合條件的卡片';
@@ -96,15 +118,16 @@ function launch(){
  function showCard(c){
    if(!c)return;
    setURL('card-'+c.id);
-   const rows=[['掉落 BOSS',c.boss],['關卡',c.stage],['實際掉率',c.dropRate]];
-   show('<div class="identity">'+art(c)+'<div class="heading"><small>MVP · #'+c.id+'</small><h2 id="title">'+escape(c.name)+'</h2>'+labels(c)+'</div></div>'+
+   const rows=[['關聯怪物',c.boss],['取得來源',c.stage],['個人掉率',c.dropRate]];
+   show('<div class="identity">'+art(c)+'<div class="heading"><small>卡片 #'+c.id+'</small><h2 id="title">'+escape(c.name)+'</h2>'+labels(c)+'</div></div>'+
    '<h3>原卡屬性</h3><ul class="stats">'+c.stats.map(s=>'<li>'+escape(s)+'</li>').join('')+'</ul>'+
    '<p class="note">尋寶率影響掉落品質，卡片間只取最高值。掉卡機率另列。</p>'+
-   '<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>'+
+   (c.skill==='原卡屬性'?'':'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>')+
    '<dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
-   '<a class="btn" href="./atlas.html#cards/'+c.id+'">查看卡圖、怪物與關卡 →</a>'+
-   '<div class="actions"><small>HANS V'+escape(version)+' · 一周目原卡</small><button id="copy" class="btn">'+icon('link')+(location.protocol==='file:'?'複製卡片資料':'複製連結')+'</button></div>');
+   '<a class="btn" href="./atlas.html#cards/'+c.id+'">比較卡片等級、查看原圖與關卡 →</a>'+
+   '<div class="actions"><small>HANS V'+escape(version)+' · 原卡</small><button id="copy" class="btn">'+icon('link')+(location.protocol==='file:'?'複製卡片資料':'複製連結')+'</button></div>');
+   images(by('body'),true);
    by('copy').onclick=async()=>{
      const share=new URL(location.href);share.search='';share.hash='card-'+c.id;
      const value=location.protocol==='file:'?[c.name,c.chapter,c.slot,c.boss,c.stage,...c.stats,c.skill,c.effect].join(' · '):share.href;
@@ -117,10 +140,10 @@ function launch(){
    };
  }
  by('about').onclick=()=>show('<h2 id="title">資料說明</h2>'+
-   '<p>本頁依 <a href="'+escape(source)+'" target="_blank" rel="noopener noreferrer">HANS 遊戲</a> V'+escape(version)+' 的公開用戶端資料與遊戲公告整理，核對日期為 '+escape(verified)+'。共 '+cards.length+' 張 MVP 卡，按一般遠征章節排列。</p>'+
-   '<h3>如何看效果</h3><p>點選卡片可看一周目原卡屬性及特殊效果。第四章的原卡屬性已乘上該章倍率。英雄、改造、副本與套裝加成另計。效果篩選是為查詢整理的分類。</p>'+
+   '<p>本頁依 <a href="'+escape(source)+'" target="_blank" rel="noopener noreferrer">HANS 遊戲</a> V'+escape(version)+' 公開卡冊分類整理，核對日期為 '+escape(verified)+'。共 '+cards.length+' 張 MVP、隱藏王及小王卡，包含英雄、節慶與副本來源。</p>'+
+   '<h3>如何看效果</h3><p>點卡片查看原卡屬性和特效，再從詳情連到世界圖鑑比較改造與副本等級。效果分類方便查詢，並非官方評級。</p>'+
    '<h3>掉落與限制</h3><p>依卡片登錄的頭目與關卡名單交叉核對。闖入王可能不會出現，雙頭目需注意同組擊破條件。實際掉率待確認，未進行擊殺測試。</p>'+
-   '<h3>資料與隱私</h3><p>本圖鑑不連接遊戲帳號。搜尋在本機完成，收藏只在這台裝置的瀏覽器儲存卡片編號。插畫與圖示為 AI 生成的示意圖。遊戲相關名稱及權利歸各自權利人所有。</p>'+
+   '<h3>圖像與隱私</h3><p>支援無憑證嵌入的瀏覽器可載入 HANS 怪物待機圖或卡片原圖。選「純文字」可停用列表圖像。兩張英雄精英卡沒有單一對應怪物。本機儲存收藏卡號及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>'+
    '<div class="actions"><a href="./cards.json" download>下載 JSON</a><a class="btn" href="./cards.csv" download>下載全部 CSV</a></div>');
  results.addEventListener('click',e=>{
    const el=e.target.closest('button');
@@ -128,11 +151,18 @@ function launch(){
    if(el.dataset.star)toggle(Number(el.dataset.star));
    if(el.dataset.card)showCard(cards.find(c=>c.id===Number(el.dataset.card)));
  });
- by('all').onclick=()=>{starred=false;render()};
- by('starred').onclick=()=>{starred=true;render()};
+ by('all').onclick=()=>{starred=false;refresh()};
+ by('starred').onclick=()=>{starred=true;refresh()};
+ by('images').onchange=render;
+ by('pager').onclick=e=>{
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   page+=Number(b.dataset.step);render();setURL();
+   by('filters').scrollIntoView({block:'start'});
+   results.querySelector('[data-card]')?.focus({preventScroll:true});
+ };
  by('grid').onclick=()=>{list=false;render()};
  by('list').onclick=()=>{list=true;render()};
- const refresh=()=>{render();setURL()};
+ const refresh=()=>{page=1;render();setURL()};
  filters.addEventListener('submit',e=>{e.preventDefault();refresh();by('q').blur()});
  filters.addEventListener('input',refresh);
  by('sort').onchange=refresh;
@@ -145,7 +175,7 @@ function launch(){
  by('clear').onclick=()=>filters.reset();
  panel.querySelector('.close').onclick=()=>panel.close();
  panel.onclick=e=>{if(e.target===panel)panel.close()};
- panel.onclose=()=>setURL();
+ panel.onclose=()=>{by('body').replaceChildren();setURL()};
  function fromLink(){
    const target=cards.find(c=>location.hash==='#card-'+c.id);
    if(target)showCard(target);else if(panel.open)panel.close();

@@ -6,10 +6,14 @@
     {
       "id": 4197,
       "name": "波利之王卡片",
+      "rarity": "MVP",
       "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
       "slot": "飾品",
       "skill": "果凍彈跳",
-      "effect": "致命傷害時保留 1 HP，並無敵 1.5 秒。冷卻 90 秒。",
+      "effect": "受到致命傷害時保留 1 HP，並無敵 1.5 秒（冷卻 90 秒）",
       "stats": [
         "閃避 +6%",
         "暴擊率 +3%",
@@ -18,47 +22,300 @@
       ],
       "boss": "波利之王",
       "stage": "普隆德拉原野",
+      "stageId": "prontera",
+      "stageIds": [
+        "prontera"
+      ],
       "dropRate": "待確認",
       "note": "",
       "tags": [
         "生存",
         "暴擊",
-        "傷害"
+        "傷害",
+        "技能",
+        "資源"
       ],
       "monsterId": "mastering",
-      "stageId": "prontera",
-      "art": 0
+      "sprite": {
+        "id": "mastering",
+        "size": [
+          2026,
+          86
+        ],
+        "rect": [
+          1342,
+          0,
+          37,
+          36
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4128,
       "name": "黃金蟲卡片",
+      "rarity": "MVP",
       "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
       "slot": "盾",
       "skill": "金甲",
-      "effect": "每 8 秒可完全擋下 1 次傷害，並向攻擊者反彈該次傷害的 3 倍。",
+      "effect": "每 8 秒完全擋下 1 次傷害，並把那一下的 3 倍反彈給攻擊者",
       "stats": [
         "減傷 +15%",
         "尋寶率 +3%"
       ],
       "boss": "黃金蟲",
       "stage": "普隆德拉地下水道",
+      "stageId": "sewer",
+      "stageIds": [
+        "sewer"
+      ],
       "dropRate": "待確認",
       "note": "",
       "tags": [
         "生存",
-        "反擊"
+        "反擊",
+        "資源"
       ],
       "monsterId": "golden_thief_bug",
-      "stageId": "sewer",
-      "art": 1
+      "sprite": {
+        "id": "golden_thief_bug",
+        "size": [
+          2034,
+          95
+        ],
+        "rect": [
+          688,
+          52,
+          50,
+          38
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4137,
+      "name": "海盜之王卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "skill": "掠奪",
+      "effect": "擊殺菁英怪或頭目後 12 秒內傷害 +20%",
+      "stats": [
+        "對頭目與菁英傷害 +15%",
+        "傷害 +7%",
+        "暴擊率 +2%",
+        "尋寶率 +3%"
+      ],
+      "boss": "海盜之王",
+      "stage": "失事輪",
+      "stageId": "sunken",
+      "stageIds": [
+        "sunken"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "drake",
+      "sprite": {
+        "id": "drake",
+        "size": [
+          2037,
+          455
+        ],
+        "rect": [
+          1263,
+          0,
+          54,
+          116
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4525,
+      "name": "魔鬼大烏賊卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "skill": "墨汁",
+      "effect": "被擊中時 25% 機率噴出墨汁，3 公尺內的非頭目敵人暈眩 1.5 秒（冷卻 6 秒）",
+      "stats": [
+        "閃避 +8%",
+        "暴擊率 +3%",
+        "減傷 +3.5%",
+        "尋寶率 +3%"
+      ],
+      "boss": "魔鬼大烏賊",
+      "stage": "柏伊亞嵐島",
+      "stageId": "byalan",
+      "stageIds": [
+        "byalan"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "暴擊",
+        "範圍",
+        "控制",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "kraken",
+      "sprite": {
+        "id": "kraken",
+        "size": [
+          2043,
+          709
+        ],
+        "rect": [
+          440,
+          282,
+          125,
+          117
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4123,
+      "name": "虎王卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "鞋",
+      "skill": "猛虎撲擊",
+      "effect": "連續移動 2 秒後，下一擊傷害 ×2，並震盪 2 公尺內的其他敵人（該次傷害 60%）（每 3 秒一次）",
+      "stats": [
+        "移動速度 +12%",
+        "護甲 +2",
+        "傷害 +3%",
+        "尋寶率 +3%"
+      ],
+      "boss": "虎王",
+      "stage": "斐揚森林",
+      "stageId": "payon",
+      "stageIds": [
+        "payon"
+      ],
+      "dropRate": "待確認",
+      "note": "移速越快，越快觸發。PVP、公會戰及主戰場的聯動效果減半。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "移動",
+        "資源"
+      ],
+      "monsterId": "eddga",
+      "sprite": {
+        "id": "eddga",
+        "size": [
+          2035,
+          998
+        ],
+        "rect": [
+          1202,
+          480,
+          90,
+          106
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4131,
+      "name": "月夜貓卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "鞋",
+      "skill": "九命",
+      "effect": "每施放 9 次技能，第 9 次必定雙重施放",
+      "stats": [
+        "移動速度 +8%",
+        "移動時每秒回復 HP +0.6",
+        "閃避 +5%",
+        "尋寶率 +3%"
+      ],
+      "boss": "月夜貓",
+      "stage": "斐揚洞穴",
+      "stageId": "payon_cave",
+      "stageIds": [
+        "payon_cave"
+      ],
+      "dropRate": "待確認",
+      "note": "不適用傭兵。",
+      "tags": [
+        "生存",
+        "回復",
+        "技能",
+        "移動",
+        "資源"
+      ],
+      "monsterId": "moonlight",
+      "sprite": {
+        "id": "moonlight",
+        "size": [
+          2042,
+          642
+        ],
+        "rect": [
+          0,
+          128,
+          69,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4143,
       "name": "獸人英雄卡片",
+      "rarity": "MVP",
       "chapter": "第一章",
+      "chapters": [
+        "第一章",
+        "遠征副本"
+      ],
       "slot": "頭飾",
       "skill": "英雄的意志",
-      "effect": "HP 低於 40% 時，6 秒內受到的傷害降低 25%，每秒回復最大 HP 的 3%。冷卻 40 秒。",
+      "effect": "HP 低於 40% 時，6 秒內受到的傷害 -25%、每秒回復 3% 最大 HP（冷卻 40 秒）",
       "stats": [
         "護甲 +3",
         "最大 HP +40",
@@ -66,73 +323,1830 @@
         "尋寶率 +3%"
       ],
       "boss": "獸人英雄",
-      "stage": "獸人村",
+      "stage": "獸人村、獸人的記憶（副本）",
+      "stageId": "orcs",
+      "stageIds": [
+        "orcs",
+        "raid_r1"
+      ],
       "dropRate": "待確認",
-      "note": "另有副本來源標籤，本頁列一般遠征關卡。",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
       "tags": [
         "生存",
-        "回復"
+        "回復",
+        "技能",
+        "資源"
       ],
       "monsterId": "orc_hero",
-      "stageId": "orcs",
-      "art": 2
+      "sprite": {
+        "id": "orc_hero",
+        "size": [
+          2018,
+          968
+        ],
+        "rect": [
+          455,
+          0,
+          62,
+          160
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4144,
+      "name": "俄塞里斯卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "飾品",
+      "skill": "重生之怒",
+      "effect": "每局第一次復活時無敵 3 秒，並對 4 公尺內的敵人造成平均單次傷害 8 倍的傷害（每局只觸發一次，插多張也只算一次）",
+      "stats": [
+        "每局滿血復活 1 次",
+        "尋寶率 +3%"
+      ],
+      "boss": "俄塞里斯",
+      "stage": "夢羅克金字塔",
+      "stageId": "pyramid",
+      "stageIds": [
+        "pyramid"
+      ],
+      "dropRate": "待確認",
+      "note": "不適用傭兵。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "osiris",
+      "sprite": {
+        "id": "osiris",
+        "size": [
+          2035,
+          199
+        ],
+        "rect": [
+          1827,
+          0,
+          42,
+          90
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4147,
       "name": "巴風特卡片",
+      "rarity": "MVP",
       "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
       "slot": "武器",
       "skill": "惡魔之鐮",
-      "effect": "暴擊時，對 1.2 公尺內的其他敵人造成該次傷害 30% 的濺射傷害。",
+      "effect": "暴擊時，對 1.2 公尺內的其他敵人造成該次傷害 30% 的濺射",
       "stats": [
         "技能範圍 +20%",
         "傷害 +10%",
         "尋寶率 +3%"
       ],
       "boss": "巴風特",
-      "stage": "迷宮森林",
+      "stage": "迷宮森林、世界王",
+      "stageId": "maze",
+      "stageIds": [
+        "maze"
+      ],
       "dropRate": "待確認",
-      "note": "另有世界王來源標籤，本頁列一般遠征關卡。",
+      "note": "",
       "tags": [
         "暴擊",
         "範圍",
-        "傷害"
+        "傷害",
+        "資源"
       ],
       "monsterId": "baphomet",
+      "sprite": {
+        "id": "baphomet",
+        "size": [
+          2028,
+          337
+        ],
+        "rect": [
+          494,
+          0,
+          83,
+          118
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4243,
+      "name": "安東尼奧卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盔甲",
+      "skill": "聖誕襪",
+      "effect": "每 30 秒收到一份禮物，回復 15% 最大 HP，並把禮物炸彈丟向附近敵人最多的地方（3 公尺內平均單次傷害 6 倍）",
+      "stats": [
+        "減傷 +8%",
+        "移動速度 +6%",
+        "Zeny +15%",
+        "尋寶率 +3%"
+      ],
+      "boss": "安東尼奧",
+      "stage": "聖誕節、世界王",
+      "stageId": "xmas",
+      "stageIds": [
+        "xmas"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "回復",
+        "範圍",
+        "傷害",
+        "移動",
+        "資源"
+      ],
+      "monsterId": "antonio",
+      "sprite": {
+        "id": "antonio",
+        "size": [
+          2025,
+          451
+        ],
+        "rect": [
+          451,
+          253,
+          118,
+          96
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4318,
+      "name": "冰暴騎士卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "skill": "冰封",
+      "effect": "命中時 8% 機率冰凍非頭目敵人 1.5 秒，對冰凍中的敵人傷害 ×1.3，擊殺冰凍中的敵人時碎裂，2 公尺內受到平均單次傷害 3 倍的傷害",
+      "stats": [
+        "技能範圍 +10%",
+        "傷害 +7%",
+        "命中暈眩機率 +3%",
+        "尋寶率 +3%"
+      ],
+      "boss": "冰暴騎士",
+      "stage": "聖誕節",
+      "stageId": "xmas",
+      "stageIds": [
+        "xmas"
+      ],
+      "dropRate": "待確認",
+      "note": "此為可能出現的闖入王。",
+      "tags": [
+        "範圍",
+        "控制",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "stormy_knight",
+      "sprite": {
+        "id": "stormy_knight",
+        "size": [
+          2037,
+          720
+        ],
+        "rect": [
+          206,
+          159,
+          141,
+          133
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4330,
+      "name": "墨蛇君卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "頭飾",
+      "skill": "蛇咒",
+      "effect": "範圍技能命中時，讓敵人受到該次傷害 12% 的持續傷害（3 秒，同一隻每 1 秒最多一次）",
+      "stats": [
+        "詠唱速度 +12",
+        "減傷 +8%",
+        "INT +3",
+        "尋寶率 +3%"
+      ],
+      "boss": "墨蛇君",
+      "stage": "元宵燈會、世界王",
+      "stageId": "louyang",
+      "stageIds": [
+        "louyang"
+      ],
+      "dropRate": "待確認",
+      "note": "不適用傭兵。此為可能出現的闖入王。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "技能",
+        "六圍",
+        "資源"
+      ],
+      "monsterId": "evil_snake_lord",
+      "sprite": {
+        "id": "evil_snake_lord",
+        "size": [
+          2035,
+          914
+        ],
+        "rect": [
+          1795,
+          243,
+          140,
+          178
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4372,
+      "name": "白素貞卡片",
+      "rarity": "MVP",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "頭飾",
+      "skill": "水漫金山",
+      "effect": "HP 低於 50% 時掀起大水，得到 25% 最大 HP 的護盾（6 秒），並沖擊 3 公尺內的敵人、造成平均單次傷害 2 倍的傷害（冷卻 25 秒）",
+      "stats": [
+        "肉的回復量 +50%",
+        "每秒回復 HP +2",
+        "最大 HP +6%",
+        "尋寶率 +3%"
+      ],
+      "boss": "白素貞",
+      "stage": "元宵燈會",
+      "stageId": "louyang",
+      "stageIds": [
+        "louyang"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "回復",
+        "範圍",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "white_lady",
+      "sprite": {
+        "id": "white_lady",
+        "size": [
+          2045,
+          299
+        ],
+        "rect": [
+          849,
+          121,
+          58,
+          91
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4179,
+      "name": "龍蠅卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "AGI +2、閃避 +7%",
+      "stats": [
+        "AGI +2",
+        "閃避 +7%"
+      ],
+      "boss": "龍蠅",
+      "stage": "普隆德拉原野",
+      "stageId": "prontera",
+      "stageIds": [
+        "prontera"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "六圍"
+      ],
+      "monsterId": "dragon_fly",
+      "sprite": {
+        "id": "dragon_fly",
+        "size": [
+          2020,
+          56
+        ],
+        "rect": [
+          55,
+          0,
+          33,
+          29
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4211,
+      "name": "蝗蟲之王卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "移動速度 +8%、閃避 +3%",
+      "stats": [
+        "移動速度 +8%",
+        "閃避 +3%"
+      ],
+      "boss": "蟋蟀王",
+      "stage": "普隆德拉原野",
+      "stageId": "prontera",
+      "stageIds": [
+        "prontera"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "移動"
+      ],
+      "monsterId": "vocal",
+      "sprite": {
+        "id": "vocal",
+        "size": [
+          2046,
+          803
+        ],
+        "rect": [
+          339,
+          115,
+          57,
+          105
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4266,
+      "name": "藍瘋兔卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +50、護甲 +1、移動速度 +3%",
+      "stats": [
+        "最大 HP +50",
+        "護甲 +1",
+        "移動速度 +3%"
+      ],
+      "boss": "月蝕兔",
+      "stage": "普隆德拉原野",
+      "stageId": "prontera",
+      "stageIds": [
+        "prontera"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "移動"
+      ],
+      "monsterId": "eclipse",
+      "sprite": {
+        "id": "eclipse",
+        "size": [
+          2036,
+          62
+        ],
+        "rect": [
+          1313,
+          0,
+          29,
+          26
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4306,
+      "name": "蛙王卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "閃避 +5%、最大 HP +3%",
+      "stats": [
+        "閃避 +5%",
+        "最大 HP +3%"
+      ],
+      "boss": "蛙王",
+      "stage": "普隆德拉原野",
+      "stageId": "prontera",
+      "stageIds": [
+        "prontera"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "toad",
+      "sprite": {
+        "id": "toad",
+        "size": [
+          2014,
+          192
+        ],
+        "rect": [
+          1919,
+          77,
+          44,
+          52
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4047,
+      "name": "幽靈波利卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "閃避 +12%、每秒回復 HP −0.5",
+      "stats": [
+        "閃避 +12%",
+        "每秒回復 HP −0.5"
+      ],
+      "boss": "幽靈波利",
+      "stage": "失事輪、夢羅克金字塔",
+      "stageId": "sunken",
+      "stageIds": [
+        "sunken",
+        "pyramid"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "ghostring",
+      "sprite": {
+        "id": "ghostring",
+        "size": [
+          2049,
+          283
+        ],
+        "rect": [
+          1818,
+          0,
+          37,
+          47
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4314,
+      "name": "梅納海葵卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +6%、每秒回復 HP +0.4",
+      "stats": [
+        "減傷 +6%",
+        "每秒回復 HP +0.4"
+      ],
+      "boss": "梅納海葵",
+      "stage": "失事輪",
+      "stageId": "sunken",
+      "stageIds": [
+        "sunken"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "penomena",
+      "sprite": {
+        "id": "penomena",
+        "size": [
+          2026,
+          145
+        ],
+        "rect": [
+          1091,
+          0,
+          58,
+          65
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4111,
+      "name": "海神卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "對頭目與菁英傷害 +12%、最大 HP +4%",
+      "stats": [
+        "對頭目與菁英傷害 +12%",
+        "最大 HP +4%"
+      ],
+      "boss": "海神",
+      "stage": "柏伊亞嵐島",
+      "stageId": "byalan",
+      "stageIds": [
+        "byalan"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "strouf",
+      "sprite": {
+        "id": "strouf",
+        "size": [
+          2044,
+          709
+        ],
+        "rect": [
+          1658,
+          0,
+          82,
+          223
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4125,
+      "name": "狄奧斯卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +6%",
+      "stats": [
+        "傷害 +6%"
+      ],
+      "boss": "狄奧斯",
+      "stage": "柏伊亞嵐島",
+      "stageId": "byalan",
+      "stageIds": [
+        "byalan"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "deviace",
+      "sprite": {
+        "id": "deviace",
+        "size": [
+          2019,
+          420
+        ],
+        "rect": [
+          1753,
+          238,
+          45,
+          52
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4524,
+      "name": "大腳龍蝦卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "STR +3、減傷 +5%",
+      "stats": [
+        "STR +3",
+        "減傷 +5%"
+      ],
+      "boss": "大腳龍蝦",
+      "stage": "柏伊亞嵐島",
+      "stageId": "byalan",
+      "stageIds": [
+        "byalan"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "六圍"
+      ],
+      "monsterId": "king_dramoh",
+      "sprite": {
+        "id": "king_dramoh",
+        "size": [
+          2045,
+          757
+        ],
+        "rect": [
+          742,
+          599,
+          98,
+          78
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4054,
+      "name": "天使波利卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +60、護甲 +2",
+      "stats": [
+        "最大 HP +60",
+        "護甲 +2"
+      ],
+      "boss": "天使波利",
+      "stage": "斐揚森林",
+      "stageId": "payon",
+      "stageIds": [
+        "payon"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "angeling",
+      "sprite": {
+        "id": "angeling",
+        "size": [
+          2049,
+          590
+        ],
+        "rect": [
+          1486,
+          373,
+          64,
+          44
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4174,
+      "name": "惡魔波利卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "減傷 +12%",
+      "stats": [
+        "減傷 +12%"
+      ],
+      "boss": "惡魔波利",
+      "stage": "斐揚森林、迷宮森林",
+      "stageId": "payon",
+      "stageIds": [
+        "payon",
+        "maze"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "deviling",
+      "sprite": {
+        "id": "deviling",
+        "size": [
+          2037,
+          331
+        ],
+        "rect": [
+          211,
+          233,
+          72,
+          33
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4183,
+      "name": "遊蕩狼卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "STR +2、傷害 +5%",
+      "stats": [
+        "STR +2",
+        "傷害 +5%"
+      ],
+      "boss": "流浪之狼",
+      "stage": "斐揚森林",
+      "stageId": "payon",
+      "stageIds": [
+        "payon"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "六圍"
+      ],
+      "monsterId": "vagabond_wolf",
+      "sprite": {
+        "id": "vagabond_wolf",
+        "size": [
+          2022,
+          287
+        ],
+        "rect": [
+          290,
+          227,
+          65,
+          59
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4221,
+      "name": "邪骸戰士長卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "鞋",
+      "skill": "原卡屬性",
+      "effect": "移動速度 +6%、對頭目與不死系傷害 +12%",
+      "stats": [
+        "移動速度 +6%",
+        "對頭目與不死系傷害 +12%"
+      ],
+      "boss": "邪骸戰士長",
+      "stage": "斐揚洞穴、夢羅克金字塔",
+      "stageId": "payon_cave",
+      "stageIds": [
+        "payon_cave",
+        "pyramid"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "移動"
+      ],
+      "monsterId": "skeleton_general",
+      "sprite": {
+        "id": "skeleton_general",
+        "size": [
+          2039,
+          377
+        ],
+        "rect": [
+          646,
+          0,
+          66,
+          98
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4290,
+      "name": "狂暴月夜貓卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "鞋",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +50、每秒回復 HP +0.5",
+      "stats": [
+        "最大 HP +50",
+        "每秒回復 HP +0.5"
+      ],
+      "boss": "狂暴月夜貓",
+      "stage": "斐揚洞穴",
+      "stageId": "payon_cave",
+      "stageIds": [
+        "payon_cave"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "cat_o_nine_tail",
+      "sprite": {
+        "id": "cat_o_nine_tail",
+        "size": [
+          2047,
+          644
+        ],
+        "rect": [
+          1951,
+          0,
+          69,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4328,
+      "name": "妖君卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "減傷 +6%、閃避 +3%",
+      "stats": [
+        "減傷 +6%",
+        "閃避 +3%"
+      ],
+      "boss": "妖君",
+      "stage": "斐揚洞穴",
+      "stageId": "payon_cave",
+      "stageIds": [
+        "payon_cave"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "hyegun",
+      "sprite": {
+        "id": "hyegun",
+        "size": [
+          2010,
+          201
+        ],
+        "rect": [
+          1389,
+          0,
+          33,
+          90
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4155,
+      "name": "哥布靈首領卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +8%、對頭目與菁英傷害 +6%",
+      "stats": [
+        "傷害 +8%",
+        "對頭目與菁英傷害 +6%"
+      ],
+      "boss": "哥布靈首領",
+      "stage": "獸人村",
+      "stageId": "orcs",
+      "stageIds": [
+        "orcs"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "goblin_leader",
+      "sprite": {
+        "id": "goblin_leader",
+        "size": [
+          2042,
+          402
+        ],
+        "rect": [
+          318,
+          112,
+          73,
+          80
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4291,
+      "name": "犬妖首領卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "暴擊率 +5%、傷害 +5%",
+      "stats": [
+        "暴擊率 +5%",
+        "傷害 +5%"
+      ],
+      "boss": "犬妖首領",
+      "stage": "獸人村",
+      "stageId": "orcs",
+      "stageIds": [
+        "orcs"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "kobold_leader",
+      "sprite": {
+        "id": "kobold_leader",
+        "size": [
+          2015,
+          223
+        ],
+        "rect": [
+          1561,
+          0,
+          63,
+          78
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4322,
+      "name": "獸人戰士長卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +6%、護甲 +2",
+      "stats": [
+        "減傷 +6%",
+        "護甲 +2"
+      ],
+      "boss": "獸人戰士長",
+      "stage": "獸人村",
+      "stageId": "orcs",
+      "stageIds": [
+        "orcs"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "high_orc",
+      "sprite": {
+        "id": "high_orc",
+        "size": [
+          2021,
+          293
+        ],
+        "rect": [
+          143,
+          110,
+          65,
+          96
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4248,
+      "name": "狂暴木乃伊卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "每秒回復 HP +1.2、最大 HP +30",
+      "stats": [
+        "每秒回復 HP +1.2",
+        "最大 HP +30"
+      ],
+      "boss": "狂暴木乃伊",
+      "stage": "夢羅克金字塔",
+      "stageId": "pyramid",
+      "stageIds": [
+        "pyramid"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」組合。",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "ancient_mummy",
+      "sprite": {
+        "id": "ancient_mummy",
+        "size": [
+          2047,
+          181
+        ],
+        "rect": [
+          711,
+          0,
+          49,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4188,
+      "name": "狂暴大腳熊卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "拾取範圍 +15%、Zeny +10%",
+      "stats": [
+        "拾取範圍 +15%",
+        "Zeny +10%"
+      ],
+      "boss": "狂暴大腳熊",
+      "stage": "迷宮森林",
       "stageId": "maze",
-      "art": 3
+      "stageIds": [
+        "maze"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "範圍",
+        "資源"
+      ],
+      "monsterId": "leib_olmai",
+      "sprite": {
+        "id": "leib_olmai",
+        "size": [
+          2023,
+          436
+        ],
+        "rect": [
+          640,
+          136,
+          64,
+          109
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4216,
+      "name": "雪熊卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "減傷 +6%、最大 HP +40",
+      "stats": [
+        "減傷 +6%",
+        "最大 HP +40"
+      ],
+      "boss": "雪熊",
+      "stage": "迷宮森林",
+      "stageId": "maze",
+      "stageIds": [
+        "maze"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "sasquatch",
+      "sprite": {
+        "id": "sasquatch",
+        "size": [
+          2037,
+          322
+        ],
+        "rect": [
+          1531,
+          0,
+          78,
+          109
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4319,
+      "name": "水靈龜卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "鞋",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +60、傷害 +3%",
+      "stats": [
+        "最大 HP +60",
+        "傷害 +3%"
+      ],
+      "boss": "水靈龜",
+      "stage": "聖誕節",
+      "stageId": "xmas",
+      "stageIds": [
+        "xmas"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "freezer",
+      "sprite": {
+        "id": "freezer",
+        "size": [
+          2018,
+          326
+        ],
+        "rect": [
+          119,
+          273,
+          56,
+          53
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4323,
+      "name": "卡崙寶寶卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "雙重施放機率 +6%、傷害 +4%",
+      "stats": [
+        "雙重施放機率 +6%",
+        "傷害 +4%"
+      ],
+      "boss": "卡崙寶寶",
+      "stage": "聖誕節",
+      "stageId": "xmas",
+      "stageIds": [
+        "xmas"
+      ],
+      "dropRate": "待確認",
+      "note": "與卡崙組成雙王。",
+      "tags": [
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "baby_hatii",
+      "sprite": {
+        "id": "baby_hatii",
+        "size": [
+          2032,
+          263
+        ],
+        "rect": [
+          1155,
+          90,
+          74,
+          61
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4324,
+      "name": "卡崙卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "命中暈眩機率 +6%、減傷 +7%",
+      "stats": [
+        "命中暈眩機率 +6%",
+        "減傷 +7%"
+      ],
+      "boss": "卡崙",
+      "stage": "聖誕節",
+      "stageId": "xmas",
+      "stageIds": [
+        "xmas"
+      ],
+      "dropRate": "待確認",
+      "note": "與卡崙寶寶組成雙王。",
+      "tags": [
+        "生存",
+        "控制"
+      ],
+      "monsterId": "hatii",
+      "sprite": {
+        "id": "hatii",
+        "size": [
+          2044,
+          1561
+        ],
+        "rect": [
+          919,
+          119,
+          144,
+          113
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4417,
+      "name": "冰巨人卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "鞋",
+      "skill": "原卡屬性",
+      "effect": "護甲 +3、最大 HP +40",
+      "stats": [
+        "護甲 +3",
+        "最大 HP +40"
+      ],
+      "boss": "冰巨人",
+      "stage": "聖誕節",
+      "stageId": "xmas",
+      "stageIds": [
+        "xmas"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "ice_titan",
+      "sprite": {
+        "id": "ice_titan",
+        "size": [
+          2035,
+          1747
+        ],
+        "rect": [
+          425,
+          481,
+          137,
+          151
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4418,
+      "name": "蓋俄斯提卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "飾品",
+      "skill": "原卡屬性",
+      "effect": "雙重施放機率 +6%、傷害 +4%",
+      "stats": [
+        "雙重施放機率 +6%",
+        "傷害 +4%"
+      ],
+      "boss": "蓋俄斯提",
+      "stage": "聖誕節",
+      "stageId": "xmas",
+      "stageIds": [
+        "xmas"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "gazeti",
+      "sprite": {
+        "id": "gazeti",
+        "size": [
+          2016,
+          466
+        ],
+        "rect": [
+          823,
+          159,
+          107,
+          104
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4172,
+      "name": "紙妖卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "暴擊傷害 +15%、傷害 +5%",
+      "stats": [
+        "暴擊傷害 +15%",
+        "傷害 +5%"
+      ],
+      "boss": "紙妖",
+      "stage": "元宵燈會",
+      "stageId": "louyang",
+      "stageIds": [
+        "louyang"
+      ],
+      "dropRate": "待確認",
+      "note": "與豬婆龍組成雙王。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "the_paper",
+      "sprite": {
+        "id": "the_paper",
+        "size": [
+          2046,
+          204
+        ],
+        "rect": [
+          987,
+          129,
+          42,
+          71
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4210,
+      "name": "邪骸浪人卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "閃避 +7%、命中暈眩機率 +4%",
+      "stats": [
+        "閃避 +7%",
+        "命中暈眩機率 +4%"
+      ],
+      "boss": "邪骸浪人",
+      "stage": "元宵燈會",
+      "stageId": "louyang",
+      "stageIds": [
+        "louyang"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "控制"
+      ],
+      "monsterId": "wanderer",
+      "sprite": {
+        "id": "wanderer",
+        "size": [
+          2032,
+          406
+        ],
+        "rect": [
+          1131,
+          0,
+          88,
+          113
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4259,
+      "name": "機木人卡片",
+      "rarity": "小王",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "護甲 +3、每秒回復 HP +1.1",
+      "stats": [
+        "護甲 +3",
+        "每秒回復 HP +1.1"
+      ],
+      "boss": "機木人",
+      "stage": "元宵燈會",
+      "stageId": "louyang",
+      "stageIds": [
+        "louyang"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "wooden_golem",
+      "sprite": {
+        "id": "wooden_golem",
+        "size": [
+          2043,
+          1216
+        ],
+        "rect": [
+          1068,
+          509,
+          90,
+          128
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4134,
       "name": "德古拉男爵卡片",
+      "rarity": "MVP",
       "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
       "slot": "武器",
       "skill": "蝙蝠群",
-      "effect": "吸血 +2%，每秒最多回復最大 HP 的 3%。普攻命中時有 8% 機率放出蝙蝠，彈跳攻擊 4 隻敵人，各造成該次傷害的 60%，每咬中一隻回復最大 HP 的 0.3%。",
+      "effect": "吸血 +2%（每秒最多回復 3% 最大 HP），普通攻擊命中時 8% 機率放出蝙蝠群，在 4 隻敵人之間彈跳，每隻受到該次傷害 60%，每咬中一隻回復 0.3% 最大 HP",
       "stats": [
-        "每秒回復 2 HP",
+        "每秒回復 HP +2",
         "傷害 +6%",
         "尋寶率 +3%"
       ],
       "boss": "德古拉男爵",
       "stage": "吉芬地下迷宮",
+      "stageId": "c2_gef",
+      "stageIds": [
+        "c2_gef"
+      ],
       "dropRate": "待確認",
       "note": "",
       "tags": [
+        "生存",
         "回復",
-        "傷害"
+        "傷害",
+        "資源"
       ],
       "monsterId": "dracula",
-      "stageId": "c2_gef",
-      "art": 4
+      "sprite": {
+        "id": "dracula",
+        "size": [
+          2044,
+          531
+        ],
+        "rect": [
+          65,
+          177,
+          63,
+          135
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4238,
+      "name": "鴞裊男爵卡片",
+      "rarity": "MVP",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "飾品",
+      "skill": "雷鳴",
+      "effect": "對同一個敵人每命中 5 次，打出連鎖閃電，在 4 隻敵人之間彈跳，每隻受到該次傷害 50%",
+      "stats": [
+        "對頭目與菁英傷害 +15%",
+        "傷害 +8%",
+        "急速 +3",
+        "尋寶率 +3%"
+      ],
+      "boss": "鴞裊男爵",
+      "stage": "時計塔地下",
+      "stageId": "c2_clock",
+      "stageIds": [
+        "c2_clock"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "owl_baron",
+      "sprite": {
+        "id": "owl_baron",
+        "size": [
+          2047,
+          1501
+        ],
+        "rect": [
+          1432,
+          780,
+          66,
+          110
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4386,
+      "name": "迪塔勒泰晤勒斯卡片",
+      "rarity": "MVP",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "盔甲",
+      "skill": "龍息反擊",
+      "effect": "每被擊中 10 次，對 3 公尺內的敵人噴火，造成平均單次傷害 4 倍的傷害",
+      "stats": [
+        "減傷 +10%",
+        "命中暈眩機率 +6%",
+        "傷害 +2%",
+        "尋寶率 +3%"
+      ],
+      "boss": "迪塔勒泰晤勒斯",
+      "stage": "深淵之湖",
+      "stageId": "c2_abyss",
+      "stageIds": [
+        "c2_abyss"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "反擊",
+        "範圍",
+        "控制",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "detardeurus",
+      "sprite": {
+        "id": "detardeurus",
+        "size": [
+          1999,
+          823
+        ],
+        "rect": [
+          781,
+          325,
+          185,
+          147
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4419,
       "name": "水晶龍卡片",
+      "rarity": "MVP",
       "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
       "slot": "盔甲",
       "skill": "冰晶護甲",
-      "effect": "每 12 秒獲得最大 HP 8% 的護盾。護盾破裂時，對 2 公尺內的敵人造成平均單次傷害的 2 倍。",
+      "effect": "每 12 秒得到 8% 最大 HP 的護盾，護盾被打破時冰晶爆開，2 公尺內受到平均單次傷害 2 倍的傷害",
       "stats": [
         "傷害 +8%",
         "減傷 +5%",
@@ -141,26 +2155,50 @@
       ],
       "boss": "水晶龍",
       "stage": "深淵之湖",
+      "stageId": "c2_abyss",
+      "stageIds": [
+        "c2_abyss"
+      ],
       "dropRate": "待確認",
-      "note": "水晶龍是可能出現的闖入王，關卡固定 MVP 是迪塔勒泰晤勒斯。",
+      "note": "此為可能出現的闖入王。",
       "tags": [
         "生存",
         "反擊",
         "範圍",
         "控制",
-        "傷害"
+        "傷害",
+        "資源"
       ],
       "monsterId": "ktullanux",
-      "stageId": "c2_abyss",
-      "art": 5
+      "sprite": {
+        "id": "ktullanux",
+        "size": [
+          2035,
+          1216
+        ],
+        "rect": [
+          803,
+          0,
+          141,
+          162
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4168,
       "name": "黑暗之王卡片",
+      "rarity": "MVP",
       "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
       "slot": "鞋",
       "skill": "隕石",
-      "effect": "每 15 秒在附近敵人最密集處落下隕石，對 2.5 公尺內的敵人造成平均單次傷害的 5 倍。",
+      "effect": "每 15 秒在附近敵人最密集的地方落下隕石，對 2.5 公尺內造成平均單次傷害 5 倍的傷害",
       "stats": [
         "減傷 +8%",
         "技能範圍 +12%",
@@ -169,24 +2207,1030 @@
       ],
       "boss": "黑暗之王",
       "stage": "克雷斯特漢姆修道院",
+      "stageId": "c2_glast",
+      "stageIds": [
+        "c2_glast"
+      ],
       "dropRate": "待確認",
       "note": "",
       "tags": [
         "生存",
         "範圍",
-        "傷害"
+        "傷害",
+        "技能",
+        "資源"
       ],
       "monsterId": "dark_lord",
+      "sprite": {
+        "id": "dark_lord",
+        "size": [
+          2040,
+          1031
+        ],
+        "rect": [
+          1682,
+          449,
+          139,
+          200
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4276,
+      "name": "死靈騎士卡片",
+      "rarity": "MVP",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "武器",
+      "skill": "死之烙印",
+      "effect": "燃燒傷害可以暴擊，對燃燒中的敵人傷害 +10%",
+      "stats": [
+        "命中暈眩機率 +8%",
+        "傷害 +8%",
+        "中毒、燃燒與流血傷害 +12%",
+        "尋寶率 +3%"
+      ],
+      "boss": "死靈騎士",
+      "stage": "尼芙菲姆原野",
+      "stageId": "c2_nif",
+      "stageIds": [
+        "c2_nif"
+      ],
+      "dropRate": "待確認",
+      "note": "不適用傭兵。",
+      "tags": [
+        "暴擊",
+        "控制",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "lord_of_the_dead",
+      "sprite": {
+        "id": "lord_of_the_dead",
+        "size": [
+          2047,
+          3001
+        ],
+        "rect": [
+          1262,
+          1873,
+          124,
+          127
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4441,
+      "name": "墮落大神官 悉潘卡片",
+      "rarity": "MVP",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "鞋",
+      "skill": "墮落祈禱",
+      "effect": "低 HP（40% 以下）時傷害 +20%",
+      "stats": [
+        "傷害 +11%",
+        "對頭目與菁英傷害 +19%",
+        "急速 −4",
+        "暴擊率 +2%",
+        "尋寶率 +3%"
+      ],
+      "boss": "墮落大神官 悉潘",
+      "stage": "尼芙菲姆原野",
+      "stageId": "c2_nif",
+      "stageIds": [
+        "c2_nif"
+      ],
+      "dropRate": "待確認",
+      "note": "不適用傭兵。此為可能出現的闖入王。",
+      "tags": [
+        "暴擊",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "fallen_bishop_hibram",
+      "sprite": {
+        "id": "fallen_bishop_hibram",
+        "size": [
+          2046,
+          652
+        ],
+        "rect": [
+          974,
+          0,
+          131,
+          136
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4142,
+      "name": "死靈卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "急速 +5、傷害 +4%",
+      "stats": [
+        "急速 +5",
+        "傷害 +4%"
+      ],
+      "boss": "死靈",
+      "stage": "吉芬地下迷宮",
+      "stageId": "c2_gef",
+      "stageIds": [
+        "c2_gef"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "doppelganger",
+      "sprite": {
+        "id": "doppelganger",
+        "size": [
+          2031,
+          217
+        ],
+        "rect": [
+          425,
+          0,
+          36,
+          92
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4254,
+      "name": "獸牙怪卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +5%、護甲 +3",
+      "stats": [
+        "減傷 +5%",
+        "護甲 +3"
+      ],
+      "boss": "獸牙怪",
+      "stage": "吉芬地下迷宮",
+      "stageId": "c2_gef",
+      "stageIds": [
+        "c2_gef"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "ogretooth",
+      "sprite": {
+        "id": "ogretooth",
+        "size": [
+          2012,
+          514
+        ],
+        "rect": [
+          1693,
+          246,
+          47,
+          93
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4303,
+      "name": "巨大白幽靈卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "閃避 +6%、傷害 +4%",
+      "stats": [
+        "閃避 +6%",
+        "傷害 +4%"
+      ],
+      "boss": "巨大白幽靈",
+      "stage": "吉芬地下迷宮",
+      "stageId": "c2_gef",
+      "stageIds": [
+        "c2_gef"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "giant_whisper",
+      "sprite": {
+        "id": "giant_whisper",
+        "size": [
+          2038,
+          510
+        ],
+        "rect": [
+          210,
+          352,
+          99,
+          80
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4207,
+      "name": "弒神者卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +6%、閃避 +3%",
+      "stats": [
+        "減傷 +6%",
+        "閃避 +3%"
+      ],
+      "boss": "弒神者",
+      "stage": "時計塔地下",
+      "stageId": "c2_clock",
+      "stageIds": [
+        "c2_clock"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "mysteltainn",
+      "sprite": {
+        "id": "mysteltainn",
+        "size": [
+          2039,
+          610
+        ],
+        "rect": [
+          1833,
+          292,
+          68,
+          114
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4229,
+      "name": "鐘塔守護者卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "詠唱速度 +12、急速 +5",
+      "stats": [
+        "詠唱速度 +12",
+        "急速 +5"
+      ],
+      "boss": "鐘塔守護者",
+      "stage": "時計塔地下",
+      "stageId": "c2_clock",
+      "stageIds": [
+        "c2_clock"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "技能"
+      ],
+      "monsterId": "clock_tower_manager",
+      "sprite": {
+        "id": "clock_tower_manager",
+        "size": [
+          2047,
+          814
+        ],
+        "rect": [
+          0,
+          444,
+          103,
+          128
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4237,
+      "name": "鴞裊首領卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "飾品",
+      "skill": "原卡屬性",
+      "effect": "傷害 +6%、雙重施放機率 +5%",
+      "stats": [
+        "傷害 +6%",
+        "雙重施放機率 +5%"
+      ],
+      "boss": "鴞裊首領",
+      "stage": "時計塔地下",
+      "stageId": "c2_clock",
+      "stageIds": [
+        "c2_clock"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "owl_duke",
+      "sprite": {
+        "id": "owl_duke",
+        "size": [
+          2048,
+          1341
+        ],
+        "rect": [
+          0,
+          870,
+          66,
+          105
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4250,
+      "name": "行刑者卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +7%、護甲 +1",
+      "stats": [
+        "減傷 +7%",
+        "護甲 +1"
+      ],
+      "boss": "行刑者",
+      "stage": "時計塔地下",
+      "stageId": "c2_clock",
+      "stageIds": [
+        "c2_clock"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "executioner",
+      "sprite": {
+        "id": "executioner",
+        "size": [
+          2017,
+          382
+        ],
+        "rect": [
+          1136,
+          0,
+          41,
+          104
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4378,
+      "name": "黃俄希托斯卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "鞋",
+      "skill": "原卡屬性",
+      "effect": "急速 +5、最大 HP +6%",
+      "stats": [
+        "急速 +5",
+        "最大 HP +6%"
+      ],
+      "boss": "黃俄希托斯",
+      "stage": "深淵之湖",
+      "stageId": "c2_abyss",
+      "stageIds": [
+        "c2_abyss"
+      ],
+      "dropRate": "待確認",
+      "note": "與紅貝勒斯組成雙王。",
+      "tags": [
+        "生存",
+        "技能"
+      ],
+      "monsterId": "acidus",
+      "sprite": {
+        "id": "acidus",
+        "size": [
+          2046,
+          430
+        ],
+        "rect": [
+          403,
+          128,
+          86,
+          84
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4380,
+      "name": "紅貝勒斯卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +7%、暴擊率 +5%",
+      "stats": [
+        "傷害 +7%",
+        "暴擊率 +5%"
+      ],
+      "boss": "紅貝勒斯",
+      "stage": "深淵之湖",
+      "stageId": "c2_abyss",
+      "stageIds": [
+        "c2_abyss"
+      ],
+      "dropRate": "待確認",
+      "note": "與黃俄希托斯組成雙王。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "ferus",
+      "sprite": {
+        "id": "ferus",
+        "size": [
+          2013,
+          493
+        ],
+        "rect": [
+          884,
+          124,
+          106,
+          98
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4384,
+      "name": "三頭龍卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "飾品",
+      "skill": "原卡屬性",
+      "effect": "雙重施放機率 +6%、傷害 +5%",
+      "stats": [
+        "雙重施放機率 +6%",
+        "傷害 +5%"
+      ],
+      "boss": "三頭龍",
+      "stage": "深淵之湖",
+      "stageId": "c2_abyss",
+      "stageIds": [
+        "c2_abyss"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "hydrolancer",
+      "sprite": {
+        "id": "hydrolancer",
+        "size": [
+          2042,
+          874
+        ],
+        "rect": [
+          1018,
+          299,
+          112,
+          128
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4140,
+      "name": "深淵騎士卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "對頭目與菁英傷害 +15%、傷害 +5%",
+      "stats": [
+        "對頭目與菁英傷害 +15%",
+        "傷害 +5%"
+      ],
+      "boss": "深淵騎士",
+      "stage": "克雷斯特漢姆修道院",
       "stageId": "c2_glast",
-      "art": 6
+      "stageIds": [
+        "c2_glast"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "abysmal_knight",
+      "sprite": {
+        "id": "abysmal_knight",
+        "size": [
+          2041,
+          3618
+        ],
+        "rect": [
+          1651,
+          1689,
+          176,
+          272
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4169,
+      "name": "迷幻之王卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "急速 +6、詠唱速度 +12、最大 HP −2%",
+      "stats": [
+        "急速 +6",
+        "詠唱速度 +12",
+        "最大 HP −2%"
+      ],
+      "boss": "迷幻之王",
+      "stage": "克雷斯特漢姆修道院",
+      "stageId": "c2_glast",
+      "stageIds": [
+        "c2_glast"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "技能"
+      ],
+      "monsterId": "dark_illusion",
+      "sprite": {
+        "id": "dark_illusion",
+        "size": [
+          2009,
+          1410
+        ],
+        "rect": [
+          1710,
+          485,
+          139,
+          200
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4300,
+      "name": "凱美拉卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "命中暈眩機率 +6%、減傷 +5%",
+      "stats": [
+        "命中暈眩機率 +6%",
+        "減傷 +5%"
+      ],
+      "boss": "凱美拉",
+      "stage": "克雷斯特漢姆修道院",
+      "stageId": "c2_glast",
+      "stageIds": [
+        "c2_glast"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "控制"
+      ],
+      "monsterId": "chimera",
+      "sprite": {
+        "id": "chimera",
+        "size": [
+          2017,
+          888
+        ],
+        "rect": [
+          1204,
+          192,
+          127,
+          140
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4320,
+      "name": "血腥騎士卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "技能範圍 +10%、傷害 +5%",
+      "stats": [
+        "技能範圍 +10%",
+        "傷害 +5%"
+      ],
+      "boss": "血腥騎士",
+      "stage": "克雷斯特漢姆修道院",
+      "stageId": "c2_glast",
+      "stageIds": [
+        "c2_glast"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "bloody_knight",
+      "sprite": {
+        "id": "bloody_knight",
+        "size": [
+          2029,
+          1572
+        ],
+        "rect": [
+          954,
+          605,
+          132,
+          132
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4176,
+      "name": "無顱武士卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "暴擊傷害 +15%、對頭目與菁英傷害 +15%",
+      "stats": [
+        "暴擊傷害 +15%",
+        "對頭目與菁英傷害 +15%"
+      ],
+      "boss": "無顱武士",
+      "stage": "尼芙菲姆原野",
+      "stageId": "c2_nif",
+      "stageIds": [
+        "c2_nif"
+      ],
+      "dropRate": "待確認",
+      "note": "與銀月魔女組成雙王。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "dullahan",
+      "sprite": {
+        "id": "dullahan",
+        "size": [
+          2002,
+          657
+        ],
+        "rect": [
+          1195,
+          146,
+          105,
+          107
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4191,
+      "name": "銀月魔女卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "每秒回復 HP +1.2、最大 HP +40",
+      "stats": [
+        "每秒回復 HP +1.2",
+        "最大 HP +40"
+      ],
+      "boss": "銀月魔女",
+      "stage": "尼芙菲姆原野",
+      "stageId": "c2_nif",
+      "stageIds": [
+        "c2_nif"
+      ],
+      "dropRate": "待確認",
+      "note": "與無顱武士組成雙王。",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "loli_ruri",
+      "sprite": {
+        "id": "loli_ruri",
+        "size": [
+          2039,
+          757
+        ],
+        "rect": [
+          603,
+          305,
+          98,
+          123
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4214,
+      "name": "嗜血怪人卡片",
+      "rarity": "小王",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "暴擊傷害 +15%、傷害 +5%",
+      "stats": [
+        "暴擊傷害 +15%",
+        "傷害 +5%"
+      ],
+      "boss": "嗜血怪人",
+      "stage": "尼芙菲姆原野",
+      "stageId": "c2_nif",
+      "stageIds": [
+        "c2_nif"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "bloody_murderer",
+      "sprite": {
+        "id": "bloody_murderer",
+        "size": [
+          2023,
+          1201
+        ],
+        "rect": [
+          1772,
+          338,
+          152,
+          117
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4263,
+      "name": "元靈武士卡片",
+      "rarity": "MVP",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "無念無想",
+      "effect": "HP 每少 10%，傷害 +3%（最多 +27%）",
+      "stats": [
+        "傷害 +12%",
+        "穿透機率 +25%",
+        "每秒回復 HP −1",
+        "急速 +2",
+        "尋寶率 +3%"
+      ],
+      "boss": "元靈武士",
+      "stage": "天津・百鬼夜行祭",
+      "stageId": "c3_amatsu",
+      "stageIds": [
+        "c3_amatsu"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「九尾」組合。",
+      "tags": [
+        "回復",
+        "傷害",
+        "技能",
+        "穿透",
+        "資源"
+      ],
+      "monsterId": "samurai_specter",
+      "sprite": {
+        "id": "samurai_specter",
+        "size": [
+          2039,
+          2424
+        ],
+        "rect": [
+          133,
+          291,
+          121,
+          277
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4407,
+      "name": "巴基力 蘭特克力斯卡片",
+      "rarity": "MVP",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "英靈審判",
+      "effect": "每擊殺 25 隻敵人，英靈之槍從天而降，3 公尺內受到平均單次傷害 5 倍的傷害，之後 8 秒內傷害 +10%",
+      "stats": [
+        "傷害 +11%",
+        "護甲 +2",
+        "減傷 +4%",
+        "尋寶率 +3%"
+      ],
+      "boss": "巴基力 蘭特克力斯",
+      "stage": "吉芬尼亞・魔界假面舞會",
+      "stageId": "c3_gefenia",
+      "stageIds": [
+        "c3_gefenia"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「夢魘」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "valkyrie_randgris",
+      "sprite": {
+        "id": "valkyrie_randgris",
+        "size": [
+          2041,
+          568
+        ],
+        "rect": [
+          1889,
+          0,
+          152,
+          142
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4430,
       "name": "伊夫利特卡片",
+      "rarity": "MVP",
       "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
       "slot": "飾品",
       "skill": "烈焰之魂",
-      "effect": "暴擊時點燃敵人，在 3 秒內累計造成該次傷害 12% 的燃燒傷害。",
+      "effect": "暴擊時點燃敵人，3 秒內造成該次傷害 12% 的燃燒傷害",
       "stats": [
         "傷害 +10%",
         "暴擊率 +8%",
@@ -195,24 +3239,890 @@
       ],
       "boss": "伊夫利特",
       "stage": "托爾火山・跨年煙火祭",
+      "stageId": "c3_thor",
+      "stageIds": [
+        "c3_thor"
+      ],
       "dropRate": "待確認",
-      "note": "",
+      "note": "可參與「焰王」組合。",
       "tags": [
         "暴擊",
         "範圍",
-        "傷害"
+        "傷害",
+        "資源"
       ],
       "monsterId": "ifrit",
+      "sprite": {
+        "id": "ifrit",
+        "size": [
+          2042,
+          488
+        ],
+        "rect": [
+          494,
+          195,
+          82,
+          157
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4399,
+      "name": "魔劍士 達納托斯的記憶卡片",
+      "rarity": "MVP",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "亡魂共鳴",
+      "effect": "命中的敵人留下亡魂印記 3 秒，帶印記的敵人死亡時，亡魂彈向附近 3 隻敵人，各造成平均單次傷害 1.5 倍的傷害並留下印記（被亡魂擊倒的會再擴散，最多連鎖 3 代）",
+      "stats": [
+        "傷害 +11%",
+        "對頭目與不死系傷害 +15%",
+        "穿透機率 +15%",
+        "每秒回復 HP −0.6",
+        "尋寶率 +3%"
+      ],
+      "boss": "魔劍士 達納托斯的記憶",
+      "stage": "達納托斯之塔・中元鬼門祭",
+      "stageId": "c3_thanatos",
+      "stageIds": [
+        "c3_thanatos"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「冥府之主」組合。",
+      "tags": [
+        "回復",
+        "傷害",
+        "穿透",
+        "資源"
+      ],
+      "monsterId": "memory_of_thanatos",
+      "sprite": {
+        "id": "memory_of_thanatos",
+        "size": [
+          2015,
+          930
+        ],
+        "rect": [
+          234,
+          690,
+          76,
+          122
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4490,
+      "name": "封印月夜貓卡片",
+      "rarity": "隱藏王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "鞋",
+      "skill": "九尾解放",
+      "effect": "成功閃避後 4 秒內傷害 +10%，接下來 3 次攻擊命中時放出狐火，在 3 隻敵人之間彈跳（每隻該次傷害 50%）（冷卻 6 秒）。套裝【九尾】（＋元靈武士卡片），狐火彈跳 5 隻、傷害 +15%",
+      "stats": [
+        "移動速度 +8%",
+        "急速 +10",
+        "閃避 +8%",
+        "尋寶率 +5%"
+      ],
+      "boss": "封印月夜貓",
+      "stage": "天津・百鬼夜行祭",
+      "stageId": "c3_amatsu",
+      "stageIds": [
+        "c3_amatsu"
+      ],
+      "dropRate": "待確認",
+      "note": "V0.17.0 公告記載，同關擊敗隱藏王 60 次仍未取得封印卡，將由信件補發一張。此為可能出現的闖入王。可參與「九尾」組合。",
+      "tags": [
+        "生存",
+        "傷害",
+        "技能",
+        "移動",
+        "資源"
+      ],
+      "monsterId": "sealed_cat_o_nine_tails",
+      "sprite": {
+        "id": "sealed_cat_o_nine_tails",
+        "size": [
+          2039,
+          432
+        ],
+        "rect": [
+          228,
+          128,
+          68,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4485,
+      "name": "封印幽暗夢魘卡片",
+      "rarity": "隱藏王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "盔甲",
+      "skill": "永夜",
+      "effect": "每 8 秒在附近的頭目或菁英怪身上放下夢魘標記 5 秒，對牠傷害 +25%，暴擊被標記的敵人時，夢魘擴散到另外 3 隻敵人（每隻該次傷害 40%）。套裝【夢魘】（＋巴基力 蘭特克力斯卡片），標記 7 秒、傷害 +35%",
+      "stats": [
+        "傷害 +10%",
+        "對頭目與菁英傷害 +20%",
+        "暴擊率 +8%",
+        "尋寶率 +5%"
+      ],
+      "boss": "封印幽暗夢魘",
+      "stage": "吉芬尼亞・魔界假面舞會",
+      "stageId": "c3_gefenia",
+      "stageIds": [
+        "c3_gefenia"
+      ],
+      "dropRate": "待確認",
+      "note": "V0.17.0 公告記載，同關擊敗隱藏王 60 次仍未取得封印卡，將由信件補發一張。此為可能出現的闖入王。可參與「夢魘」組合。",
+      "tags": [
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "sealed_gloom_under_night",
+      "sprite": {
+        "id": "sealed_gloom_under_night",
+        "size": [
+          2040,
+          1677
+        ],
+        "rect": [
+          511,
+          413,
+          130,
+          181
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4487,
+      "name": "封印伊夫利特卡片",
+      "rarity": "隱藏王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "地獄火柱",
+      "effect": "範圍技能暴擊時噴出火柱，2 公尺內受到該次傷害 60% 的傷害並點燃（燃燒 20%）（每 0.3 秒最多一次）。套裝【焰王】（＋伊夫利特卡片），火柱 80%、烈焰之魂改成 25%",
+      "stats": [
+        "傷害 +12%",
+        "暴擊率 +8%",
+        "技能範圍 +10%",
+        "尋寶率 +5%"
+      ],
+      "boss": "封印伊夫利特",
+      "stage": "托爾火山・跨年煙火祭",
       "stageId": "c3_thor",
-      "art": 7
+      "stageIds": [
+        "c3_thor"
+      ],
+      "dropRate": "待確認",
+      "note": "V0.17.0 公告記載，同關擊敗隱藏王 60 次仍未取得封印卡，將由信件補發一張。不適用傭兵。此為可能出現的闖入王。可參與「焰王」組合。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "sealed_ifrit",
+      "sprite": {
+        "id": "sealed_ifrit",
+        "size": [
+          2042,
+          488
+        ],
+        "rect": [
+          494,
+          195,
+          82,
+          157
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4488,
+      "name": "封印黑暗之王卡片",
+      "rarity": "隱藏王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "披風",
+      "skill": "冥王的僕從",
+      "effect": "每 8 秒召喚 1 個冥界亡魂環繞在身邊（最多 3 個），每個亡魂每 2 秒攻擊 3 公尺內最近的敵人（優先打不同隻），造成平均單次傷害 50% 的傷害。套裝【冥府之主】（＋魔劍士 達納托斯的記憶卡片），亡魂最多 5 個，亡魂的攻擊會留下亡魂印記，帶印記的敵人死亡時再召喚 1 個亡魂",
+      "stats": [
+        "傷害 +10%",
+        "最大 HP +8%",
+        "減傷 +5%",
+        "尋寶率 +5%"
+      ],
+      "boss": "封印黑暗之王",
+      "stage": "達納托斯之塔・中元鬼門祭",
+      "stageId": "c3_thanatos",
+      "stageIds": [
+        "c3_thanatos"
+      ],
+      "dropRate": "待確認",
+      "note": "V0.17.0 公告記載，同關擊敗隱藏王 60 次仍未取得封印卡，將由信件補發一張。此為可能出現的闖入王。可參與「冥府之主」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "sealed_dark_lord",
+      "sprite": {
+        "id": "sealed_dark_lord",
+        "size": [
+          2040,
+          1031
+        ],
+        "rect": [
+          1682,
+          449,
+          139,
+          200
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4262,
+      "name": "惡雲仙人卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "飾品",
+      "skill": "原卡屬性",
+      "effect": "雙重施放機率 +6%、急速 +4",
+      "stats": [
+        "雙重施放機率 +6%",
+        "急速 +4"
+      ],
+      "boss": "惡雲仙人",
+      "stage": "天津・百鬼夜行祭",
+      "stageId": "c3_amatsu",
+      "stageIds": [
+        "c3_amatsu"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "技能"
+      ],
+      "monsterId": "taoist_hermit",
+      "sprite": {
+        "id": "taoist_hermit",
+        "size": [
+          2037,
+          836
+        ],
+        "rect": [
+          1578,
+          501,
+          106,
+          121
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4282,
+      "name": "天狗卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +6%、對頭目與菁英傷害 +10%",
+      "stats": [
+        "傷害 +6%",
+        "對頭目與菁英傷害 +10%"
+      ],
+      "boss": "天狗",
+      "stage": "天津・百鬼夜行祭",
+      "stageId": "c3_amatsu",
+      "stageIds": [
+        "c3_amatsu"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "tengu",
+      "sprite": {
+        "id": "tengu",
+        "size": [
+          2046,
+          840
+        ],
+        "rect": [
+          1980,
+          250,
+          66,
+          93
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4302,
+      "name": "塔奧群卡卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +8%、減傷 +3%",
+      "stats": [
+        "最大 HP +8%",
+        "減傷 +3%"
+      ],
+      "boss": "塔奧群卡",
+      "stage": "天津・百鬼夜行祭",
+      "stageId": "c3_amatsu",
+      "stageIds": [
+        "c3_amatsu"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "tao_gunka",
+      "sprite": {
+        "id": "tao_gunka",
+        "size": [
+          2044,
+          563
+        ],
+        "rect": [
+          1233,
+          415,
+          118,
+          75
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4171,
+      "name": "暗黑祭司卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "對頭目與不死系傷害 +12%、傷害 +5%",
+      "stats": [
+        "對頭目與不死系傷害 +12%",
+        "傷害 +5%"
+      ],
+      "boss": "黑暗祭司",
+      "stage": "吉芬尼亞・魔界假面舞會",
+      "stageId": "c3_gefenia",
+      "stageIds": [
+        "c3_gefenia"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "dark_priest",
+      "sprite": {
+        "id": "dark_priest",
+        "size": [
+          2025,
+          193
+        ],
+        "rect": [
+          804,
+          0,
+          45,
+          99
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4440,
+      "name": "行妖術者卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "中毒、燃燒與流血傷害 +12%、傷害 +5%",
+      "stats": [
+        "中毒、燃燒與流血傷害 +12%",
+        "傷害 +5%"
+      ],
+      "boss": "行妖術者",
+      "stage": "吉芬尼亞・魔界假面舞會",
+      "stageId": "c3_gefenia",
+      "stageIds": [
+        "c3_gefenia"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "necromancer",
+      "sprite": {
+        "id": "necromancer",
+        "size": [
+          2045,
+          1551
+        ],
+        "rect": [
+          870,
+          889,
+          135,
+          147
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4426,
+      "name": "漂流浪人卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +6%、傷害 +5%",
+      "stats": [
+        "最大 HP +6%",
+        "傷害 +5%"
+      ],
+      "boss": "漂流浪人",
+      "stage": "托爾火山・跨年煙火祭",
+      "stageId": "c3_thor",
+      "stageIds": [
+        "c3_thor"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "byorgue",
+      "sprite": {
+        "id": "byorgue",
+        "size": [
+          2043,
+          268
+        ],
+        "rect": [
+          1061,
+          0,
+          61,
+          93
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4429,
+      "name": "火蜥蝪卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +6%、穿透機率 +12%",
+      "stats": [
+        "傷害 +6%",
+        "穿透機率 +12%"
+      ],
+      "boss": "火蜥蜴",
+      "stage": "托爾火山・跨年煙火祭",
+      "stageId": "c3_thor",
+      "stageIds": [
+        "c3_thor"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "穿透"
+      ],
+      "monsterId": "salamander",
+      "sprite": {
+        "id": "salamander",
+        "size": [
+          2020,
+          664
+        ],
+        "rect": [
+          161,
+          140,
+          141,
+          119
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4431,
+      "name": "火鳥卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "技能範圍 +10%、雙重施放機率 +6%",
+      "stats": [
+        "技能範圍 +10%",
+        "雙重施放機率 +6%"
+      ],
+      "boss": "卡薩",
+      "stage": "托爾火山・跨年煙火祭",
+      "stageId": "c3_thor",
+      "stageIds": [
+        "c3_thor"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "範圍",
+        "技能"
+      ],
+      "monsterId": "kasa",
+      "sprite": {
+        "id": "kasa",
+        "size": [
+          2004,
+          593
+        ],
+        "rect": [
+          1401,
+          207,
+          134,
+          104
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4394,
+      "name": "慰勞者卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "對頭目與不死系傷害 +15%、雙重施放機率 +6%",
+      "stats": [
+        "對頭目與不死系傷害 +15%",
+        "雙重施放機率 +6%"
+      ],
+      "boss": "慰勞者",
+      "stage": "達納托斯之塔・中元鬼門祭",
+      "stageId": "c3_thanatos",
+      "stageIds": [
+        "c3_thanatos"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "lady_solace",
+      "sprite": {
+        "id": "lady_solace",
+        "size": [
+          2031,
+          327
+        ],
+        "rect": [
+          1724,
+          124,
+          56,
+          98
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4395,
+      "name": "塔納托斯的悲哀卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +6%、命中暈眩機率 +5%",
+      "stats": [
+        "傷害 +6%",
+        "命中暈眩機率 +5%"
+      ],
+      "boss": "塔納托斯的悲哀",
+      "stage": "達納托斯之塔・中元鬼門祭",
+      "stageId": "c3_thanatos",
+      "stageIds": [
+        "c3_thanatos"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "控制",
+        "傷害"
+      ],
+      "monsterId": "maero_of_thanatos",
+      "sprite": {
+        "id": "maero_of_thanatos",
+        "size": [
+          2022,
+          297
+        ],
+        "rect": [
+          1169,
+          0,
+          83,
+          131
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4396,
+      "name": "塔納托斯的憎恨卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "鞋",
+      "skill": "原卡屬性",
+      "effect": "移動速度 +6%、傷害 +5%",
+      "stats": [
+        "移動速度 +6%",
+        "傷害 +5%"
+      ],
+      "boss": "塔納托斯的憎恨",
+      "stage": "達納托斯之塔・中元鬼門祭",
+      "stageId": "c3_thanatos",
+      "stageIds": [
+        "c3_thanatos"
+      ],
+      "dropRate": "待確認",
+      "note": "與塔納托斯的絕望組成雙王。",
+      "tags": [
+        "傷害",
+        "移動"
+      ],
+      "monsterId": "odium_of_thanatos",
+      "sprite": {
+        "id": "odium_of_thanatos",
+        "size": [
+          2038,
+          405
+        ],
+        "rect": [
+          671,
+          0,
+          116,
+          143
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4397,
+      "name": "塔納托斯的絕望卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +6%、最大 HP +4%",
+      "stats": [
+        "減傷 +6%",
+        "最大 HP +4%"
+      ],
+      "boss": "塔納托斯的絕望",
+      "stage": "達納托斯之塔・中元鬼門祭",
+      "stageId": "c3_thanatos",
+      "stageIds": [
+        "c3_thanatos"
+      ],
+      "dropRate": "待確認",
+      "note": "與塔納托斯的憎恨組成雙王。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "despero_of_thanatos",
+      "sprite": {
+        "id": "despero_of_thanatos",
+        "size": [
+          2040,
+          412
+        ],
+        "rect": [
+          808,
+          0,
+          97,
+          153
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4398,
+      "name": "塔納托斯的苦惱卡片",
+      "rarity": "小王",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "對頭目與菁英傷害 +15%、中毒、燃燒與流血傷害 +10%",
+      "stats": [
+        "對頭目與菁英傷害 +15%",
+        "中毒、燃燒與流血傷害 +10%"
+      ],
+      "boss": "塔納托斯的苦惱",
+      "stage": "達納托斯之塔・中元鬼門祭",
+      "stageId": "c3_thanatos",
+      "stageIds": [
+        "c3_thanatos"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "dolor_of_thanatos",
+      "sprite": {
+        "id": "dolor_of_thanatos",
+        "size": [
+          2025,
+          110
+        ],
+        "rect": [
+          0,
+          62,
+          40,
+          48
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4374,
       "name": "貝思波卡片",
+      "rarity": "MVP",
       "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
       "slot": "頭飾",
       "skill": "能量線",
-      "effect": "每 6 秒連結 5 公尺內最多 3 隻敵人，優先選頭目與菁英，持續 4 秒。命中其中一隻時，其餘連結目標各受該次傷害的 49.7%，每 0.2 秒最多觸發一次。",
+      "effect": "每 6 秒用能量線連起身邊 5 公尺內最多 3 隻敵人（頭目、菁英優先）4 秒，打中其中一隻時，其他連著的敵人各受到該次傷害 49.7%（每 0.2 秒最多一次）",
       "stats": [
         "對頭目與菁英傷害 +58.5%",
         "傷害 +32.5%",
@@ -221,24 +4131,148 @@
       ],
       "boss": "貝思波",
       "stage": "朱諾遺跡・過載核心",
+      "stageId": "c4_juperos",
+      "stageIds": [
+        "c4_juperos"
+      ],
       "dropRate": "待確認",
-      "note": "第四章 MVP 原卡的三項屬性依登錄值 18%、10%、4% 各乘 3.25。能量線採原卡專用數值。",
+      "note": "",
       "tags": [
         "暴擊",
         "範圍",
-        "傷害"
+        "傷害",
+        "資源"
       ],
       "monsterId": "vesper",
-      "stageId": "c4_juperos",
-      "art": 8
+      "sprite": {
+        "id": "vesper",
+        "size": [
+          2047,
+          1796
+        ],
+        "rect": [
+          1706,
+          1047,
+          128,
+          160
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4403,
+      "name": "齊爾-D-01卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "超頻",
+      "effect": "每擊殺 1 隻敵人，所有技能目前的冷卻減少 0.06 秒（每秒最多 0.28 秒），擊殺菁英怪或頭目時減少 1.42 秒",
+      "stats": [
+        "急速 +32.5",
+        "詠唱速度 +26",
+        "傷害 +19.5%",
+        "尋寶率 +3%"
+      ],
+      "boss": "齊爾-D-01",
+      "stage": "齊爾的機械工廠",
+      "stageId": "c4_kiel",
+      "stageIds": [
+        "c4_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "不適用傭兵。",
+      "tags": [
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "kiel_d01",
+      "sprite": {
+        "id": "kiel_d01",
+        "size": [
+          2036,
+          957
+        ],
+        "rect": [
+          265,
+          335,
+          137,
+          148
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4357,
+      "name": "闇●騎士領主 賽依連卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "斬殺",
+      "effect": "打中 HP 在 8% 以下的非頭目敵人時直接擊倒，每次斬殺得到 1 層嗜血（菁英 3 層），每層傷害 +2.13%，最多 12 層，6 秒內沒有再斬殺就消失",
+      "stats": [
+        "傷害 +39%",
+        "暴擊傷害 +48.75%",
+        "對頭目與菁英傷害 +48.75%",
+        "最大 HP −13%",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇●騎士領主 賽依連",
+      "stage": "生體工學研究所",
+      "stageId": "c4_biolab",
+      "stageIds": [
+        "c4_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "與闇●十字刺客 艾勒梅斯組成雙王。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "lord_knight_seyren",
+      "sprite": {
+        "id": "lord_knight_seyren",
+        "size": [
+          2012,
+          344
+        ],
+        "rect": [
+          785,
+          0,
+          47,
+          102
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     },
     {
       "id": 4359,
       "name": "闇●十字刺客 艾勒梅斯卡片",
+      "rarity": "MVP",
       "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
       "slot": "披風",
       "skill": "幻影分身",
-      "effect": "每 12 秒召喚分身，基礎持續 4 秒，閃避加成可延長時間。期間每次命中，分身都會對同一目標追加該次傷害的 49.7%。",
+      "effect": "每 12 秒召喚影子分身 4 秒，分身期間你每命中一次，分身再對同一個敵人打一次（該次傷害 49.7%）",
       "stats": [
         "閃避 +32.5%",
         "暴擊率 +16.25%",
@@ -247,16 +4281,5258 @@
       ],
       "boss": "闇●十字刺客 艾勒梅斯",
       "stage": "生體工學研究所",
+      "stageId": "c4_biolab",
+      "stageIds": [
+        "c4_biolab"
+      ],
       "dropRate": "待確認",
-      "note": "與闇●騎士領主 賽依連組成雙頭目。三項屬性依第四章 MVP 原卡登錄值 10%、5%、6% 各乘 3.25。幻影分身採原卡專用數值。",
+      "note": "閃避加成越高，分身越久。PVP、公會戰及主戰場的聯動效果減半。與闇●騎士領主 賽依連組成雙王。",
       "tags": [
         "生存",
         "暴擊",
-        "傷害"
+        "傷害",
+        "資源"
       ],
       "monsterId": "assassin_cross_eremes",
+      "sprite": {
+        "id": "assassin_cross_eremes",
+        "size": [
+          1990,
+          280
+        ],
+        "rect": [
+          875,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4363,
+      "name": "闇●神官 瑪嘉雷特卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "聖母之祈",
+      "effect": "受到傷害時展開聖母之祈 5 秒，受到的傷害 -49.7%、每秒回復 1.42% 最大 HP（冷卻 18 秒）",
+      "stats": [
+        "減傷 +22.75%",
+        "最大 HP +26%",
+        "每秒回復 HP +3.25",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇●神官 瑪嘉雷特",
+      "stage": "生體工學研究所・最深處",
+      "stageId": "c4_biolab3",
+      "stageIds": [
+        "c4_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "與闇●超魔導師 凱特莉娜組成雙王。",
+      "tags": [
+        "生存",
+        "回復",
+        "反擊",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "high_priest_margaretha",
+      "sprite": {
+        "id": "high_priest_margaretha",
+        "size": [
+          2046,
+          248
+        ],
+        "rect": [
+          875,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4365,
+      "name": "闇●超魔導師 凱特莉娜卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "魔力過載",
+      "effect": "每施放 1 個技能得到 1 層魔力（6 秒內沒有再施放就消失），每層傷害 +2.84%，疊到 8 層時過載，層數歸零，對 3.5 公尺內的敵人造成平均單次傷害 7.1 倍的傷害",
+      "stats": [
+        "詠唱速度 +39",
+        "傷害 +32.5%",
+        "技能範圍 +32.5%",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇●超魔導師 凱特莉娜",
+      "stage": "生體工學研究所・最深處",
+      "stageId": "c4_biolab3",
+      "stageIds": [
+        "c4_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "不適用傭兵。與闇●神官 瑪嘉雷特組成雙王。可參與「魔弓」組合。",
+      "tags": [
+        "範圍",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "high_wizard_kathryne",
+      "sprite": {
+        "id": "high_wizard_kathryne",
+        "size": [
+          2041,
+          245
+        ],
+        "rect": [
+          756,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4988,
+      "name": "闇●神射手的庇護卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "披風",
+      "skill": "開場庇護",
+      "effect": "每一場開始後的前 10 秒無敵（插多張也只有 10 秒）",
+      "stats": [
+        "最大 HP +8%",
+        "減傷 +6%",
+        "閃避 +6%",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇●神射手 迪文",
+      "stage": "生體工學研究所・最深處",
+      "stageId": "c4_biolab3",
+      "stageIds": [
+        "c4_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "V0.20.0 公告記載，第四章隱藏王另有機會掉落這張開場庇護卡。卡片分類為 MVP。PVP、公會戰、主戰場及世界王無效。此為可能出現的闖入王。",
+      "tags": [
+        "生存",
+        "資源"
+      ],
+      "monsterId": "sniper_cecil",
+      "sprite": {
+        "id": "sniper_cecil",
+        "size": [
+          2023,
+          277
+        ],
+        "rect": [
+          518,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4992,
+      "name": "冬至・卡崙卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "鞋",
+      "skill": "長夜狼嚎",
+      "effect": "每次命中在敵人身上疊 1 層霜咬（5 秒，最多 6 層），每層讓你對牠的傷害 +3.55%，疊滿的那一下狼嚎，該次傷害的 85.2% 打到 2.5 公尺內其他敵人，並給牠們各 1 層霜咬，原本那隻歸零（同一隻每 1 秒最多一次）",
+      "stats": [
+        "移動速度 +32.5%",
+        "閃避 +26%",
+        "傷害 +19.5%",
+        "尋寶率 +3%"
+      ],
+      "boss": "卡崙",
+      "stage": "冬至、節慶 NPC 抽獎",
+      "stageId": "c4f_dongzhi",
+      "stageIds": [
+        "c4f_dongzhi"
+      ],
+      "dropRate": "待確認",
+      "note": "活動開放期間由伺服器擲卡並寄信，也可能從節慶 NPC 獎池抽到。可參與「冬至長夜」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "移動",
+        "資源"
+      ],
+      "monsterId": "c4f_hatii",
+      "sprite": {
+        "id": "hatii",
+        "size": [
+          2044,
+          1561
+        ],
+        "rect": [
+          919,
+          119,
+          144,
+          113
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4994,
+      "name": "新年・豬婆龍卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "爆竹驅年",
+      "effect": "擊倒敵人時 25% 機率點燃爆竹，2 公尺內受到平均單次傷害 2.13 倍，擊倒菁英或頭目時必定放一串大爆竹，3.5 公尺內平均單次傷害 5.68 倍，之後 6 秒傷害 +17.04%（爆竹炸死的不會再點燃）",
+      "stats": [
+        "減傷 +19.5%",
+        "最大 HP +26%",
+        "傷害 +19.5%",
+        "尋寶率 +3%"
+      ],
+      "boss": "豬婆龍",
+      "stage": "新年、節慶 NPC 抽獎",
+      "stageId": "c4f_newyear",
+      "stageIds": [
+        "c4f_newyear"
+      ],
+      "dropRate": "待確認",
+      "note": "活動開放期間由伺服器擲卡並寄信，也可能從節慶 NPC 獎池抽到。PVP、公會戰、主戰場、世界王大爆竹倍數減半可參與「龍蛇賀歲」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "c4f_zhu_po_long",
+      "sprite": {
+        "id": "zhu_po_long",
+        "size": [
+          2045,
+          380
+        ],
+        "rect": [
+          1454,
+          270,
+          75,
+          51
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4972,
+      "name": "英雄・貝思波卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "能量線",
+      "effect": "每 6 秒用能量線連起身邊 5 公尺內最多 3 隻敵人（頭目、菁英優先）4 秒，打中其中一隻時，其他連著的敵人各受到該次傷害 99.45%（每 0.2 秒最多一次）",
+      "stats": [
+        "對頭目與菁英傷害 +67.275%",
+        "傷害 +52.325%",
+        "暴擊率 +14.95%",
+        "尋寶率 +3%"
+      ],
+      "boss": "貝思波",
+      "stage": "朱諾遺跡・過載核心（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_juperos",
+      "stageIds": [
+        "c4h1_juperos",
+        "c4h2_juperos",
+        "c4h3_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "vesper",
+      "sprite": {
+        "id": "vesper",
+        "size": [
+          2047,
+          1796
+        ],
+        "rect": [
+          1706,
+          1047,
+          128,
+          160
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4973,
+      "name": "英雄・齊爾-D-01卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "超頻",
+      "effect": "每擊殺 1 隻敵人，所有技能目前的冷卻減少 0.11 秒（每秒最多 0.5 秒），擊殺菁英怪或頭目時減少 2.84 秒",
+      "stats": [
+        "急速 +37.375",
+        "詠唱速度 +29.9",
+        "傷害 +37.375%",
+        "尋寶率 +3%"
+      ],
+      "boss": "齊爾-D-01",
+      "stage": "齊爾的機械工廠（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_kiel",
+      "stageIds": [
+        "c4h1_kiel",
+        "c4h2_kiel",
+        "c4h3_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。不適用傭兵。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "kiel_d01",
+      "sprite": {
+        "id": "kiel_d01",
+        "size": [
+          2036,
+          957
+        ],
+        "rect": [
+          265,
+          335,
+          137,
+          148
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4968,
+      "name": "英雄・闇●十字刺客 艾勒梅斯卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "披風",
+      "skill": "幻影分身",
+      "effect": "每 12 秒召喚影子分身 4 秒，分身期間你每命中一次，分身再對同一個敵人打一次（該次傷害 99.45%）",
+      "stats": [
+        "閃避 +37.375%",
+        "暴擊率 +18.6875%",
+        "傷害 +37.375%",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇●十字刺客 艾勒梅斯",
+      "stage": "生體工學研究所（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab",
+      "stageIds": [
+        "c4h1_biolab",
+        "c4h2_biolab",
+        "c4h3_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。閃避加成越高，分身越久。PVP、公會戰及主戰場的聯動效果減半。與闇●騎士領主 賽依連組成雙王。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "assassin_cross_eremes",
+      "sprite": {
+        "id": "assassin_cross_eremes",
+        "size": [
+          1990,
+          280
+        ],
+        "rect": [
+          875,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4974,
+      "name": "英雄・闇●騎士領主 賽依連卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "斬殺",
+      "effect": "打中 HP 在 8% 以下的非頭目敵人時直接擊倒，每次斬殺得到 1 層嗜血（菁英 3 層），每層傷害 +4.26%，最多 12 層，6 秒內沒有再斬殺就消失",
+      "stats": [
+        "傷害 +59.8%",
+        "暴擊傷害 +56.0625%",
+        "對頭目與菁英傷害 +56.0625%",
+        "最大 HP −14.95%",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇●騎士領主 賽依連",
+      "stage": "生體工學研究所（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab",
+      "stageIds": [
+        "c4h1_biolab",
+        "c4h2_biolab",
+        "c4h3_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。與闇●十字刺客 艾勒梅斯組成雙王。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "lord_knight_seyren",
+      "sprite": {
+        "id": "lord_knight_seyren",
+        "size": [
+          2012,
+          344
+        ],
+        "rect": [
+          785,
+          0,
+          47,
+          102
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4969,
+      "name": "英雄・闇●神官 瑪嘉雷特卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "聖母之祈",
+      "effect": "受到傷害時展開聖母之祈 5 秒，受到的傷害 -50%、每秒回復 2.84% 最大 HP（冷卻 18 秒）",
+      "stats": [
+        "減傷 +26.1625%",
+        "最大 HP +29.9%",
+        "每秒回復 HP +3.7375",
+        "傷害 +14.95%",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇●神官 瑪嘉雷特",
+      "stage": "生體工學研究所・最深處（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab3",
+      "stageIds": [
+        "c4h1_biolab3",
+        "c4h2_biolab3",
+        "c4h3_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。與闇●超魔導師 凱特莉娜組成雙王。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "回復",
+        "反擊",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "high_priest_margaretha",
+      "sprite": {
+        "id": "high_priest_margaretha",
+        "size": [
+          2046,
+          248
+        ],
+        "rect": [
+          875,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4975,
+      "name": "英雄・闇●超魔導師 凱特莉娜卡片",
+      "rarity": "MVP",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "魔力過載",
+      "effect": "每施放 1 個技能得到 1 層魔力（6 秒內沒有再施放就消失），每層傷害 +5.68%，疊到 8 層時過載，層數歸零，對 3.5 公尺內的敵人造成平均單次傷害 14.21 倍的傷害",
+      "stats": [
+        "詠唱速度 +44.85",
+        "傷害 +52.325%",
+        "技能範圍 +37.375%",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇●超魔導師 凱特莉娜",
+      "stage": "生體工學研究所・最深處（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab3",
+      "stageIds": [
+        "c4h1_biolab3",
+        "c4h2_biolab3",
+        "c4h3_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。不適用傭兵。與闇●神官 瑪嘉雷特組成雙王。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "範圍",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "high_wizard_kathryne",
+      "sprite": {
+        "id": "high_wizard_kathryne",
+        "size": [
+          2041,
+          245
+        ],
+        "rect": [
+          756,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4367,
+      "name": "闇●神射手 迪文卡片",
+      "rarity": "隱藏王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "鷹眼",
+      "effect": "離目標越遠傷害越高，超過 1 公尺的部分每公尺 +4.26%（最多 +25.56%），每命中 8 次放出獵鷹，撲向 8 公尺內 HP 最高的敵人，造成平均單次傷害 4.26 倍的傷害（每 0.5 秒最多一次）。套裝【魔弓】（＋闇●超魔導師 凱特莉娜卡片），距離增傷最多 +38.34%、每命中 6 次放獵鷹，獵鷹命中時得到 1 層魔力過載",
+      "stats": [
+        "傷害 +28.2%",
+        "暴擊率 +18.8%",
+        "穿透機率 +35.25%",
+        "尋寶率 +5%"
+      ],
+      "boss": "闇●神射手 迪文",
+      "stage": "生體工學研究所・最深處",
+      "stageId": "c4_biolab3",
+      "stageIds": [
+        "c4_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "此為可能出現的闖入王。可參與「魔弓」組合。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害",
+        "穿透",
+        "資源"
+      ],
+      "monsterId": "sniper_cecil",
+      "sprite": {
+        "id": "sniper_cecil",
+        "size": [
+          2023,
+          277
+        ],
+        "rect": [
+          518,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4993,
+      "name": "冬至・冰暴騎士卡片",
+      "rarity": "隱藏王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "冬至・晝長",
+      "effect": "冬至過後白天越來越長，這一場每過 60 秒，傷害 +2.84%（最多 +28.4%），滿了之後暴擊時打出冰暴，2 公尺內受到該次傷害 49.7%（每 0.5 秒最多一次）。套裝【冬至長夜】（＋冬至・卡崙卡片），每 60 秒 +4.26%、最多 +42.6%，狼嚎範圍 3.5 公尺",
+      "stats": [
+        "傷害 +28.2%",
+        "暴擊率 +14.1%",
+        "技能範圍 +28.2%",
+        "尋寶率 +5%"
+      ],
+      "boss": "冰暴騎士",
+      "stage": "冬至、節慶 NPC 抽獎",
+      "stageId": "c4f_dongzhi",
+      "stageIds": [
+        "c4f_dongzhi"
+      ],
+      "dropRate": "待確認",
+      "note": "活動開放期間由伺服器擲卡並寄信，也可能從節慶 NPC 獎池抽到。PVP、公會戰、主戰場、世界王上限減半。此為可能出現的闖入王。可參與「冬至長夜」組合。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "c4f_stormy_knight",
+      "sprite": {
+        "id": "stormy_knight",
+        "size": [
+          2037,
+          720
+        ],
+        "rect": [
+          206,
+          159,
+          141,
+          133
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4995,
+      "name": "新年・白素貞卡片",
+      "rarity": "隱藏王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "飾品",
+      "skill": "賀歲紅包",
+      "effect": "每 20 秒收到一個紅包，隨機一種，8 秒內傷害 +21.3%／回復 14.2% 最大 HP／下一次命中 ×3.13。套裝【龍蛇賀歲】（＋新年・豬婆龍卡片），每 15 秒一個，爆竹機率 +15%（合計最多 75%）",
+      "stats": [
+        "傷害 +23.5%",
+        "暴擊率 +18.8%",
+        "對頭目與菁英傷害 +47%",
+        "尋寶率 +5%"
+      ],
+      "boss": "白素貞",
+      "stage": "新年、節慶 NPC 抽獎",
+      "stageId": "c4f_newyear",
+      "stageIds": [
+        "c4f_newyear"
+      ],
+      "dropRate": "待確認",
+      "note": "活動開放期間由伺服器擲卡並寄信，也可能從節慶 NPC 獎池抽到。PVP、公會戰、主戰場、世界王「下一次命中」的加成減半（×3.13 變成 1＋(倍數−1)÷2）此為可能出現的闖入王。可參與「龍蛇賀歲」組合。",
+      "tags": [
+        "生存",
+        "回復",
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "c4f_white_lady",
+      "sprite": {
+        "id": "white_lady",
+        "size": [
+          2045,
+          299
+        ],
+        "rect": [
+          849,
+          121,
+          58,
+          91
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4242,
+      "name": "阿修羅機械戰士卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "機甲反震",
+      "effect": "每被擊中 10 次，對 3 公尺內的敵人造成平均單次傷害 3 倍 ×（1＋護甲 × 0.02）",
+      "stats": [
+        "最大 HP +206.5",
+        "護甲 +5.9"
+      ],
+      "boss": "阿修羅機械戰士",
+      "stage": "朱諾遺跡・過載核心",
+      "stageId": "c4_juperos",
+      "stageIds": [
+        "c4_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「齊爾工廠協定」、「巨獸之血」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "apocalipse",
+      "sprite": {
+        "id": "apocalipse",
+        "size": [
+          2027,
+          1154
+        ],
+        "rect": [
+          311,
+          412,
+          92,
+          125
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4354,
+      "name": "雙子星-S58卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "雙子同步",
+      "effect": "閃避或每 10 次命中時留下殘影 3 秒，殘影複製你命中的 30%（冷卻 5 秒）",
+      "stats": [
+        "護甲 +8.85",
+        "減傷 +8.85%"
+      ],
+      "boss": "雙子星-S58",
+      "stage": "朱諾遺跡・過載核心",
+      "stageId": "c4_juperos",
+      "stageIds": [
+        "c4_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "閃避加成越高，複製越多。PVP、公會戰及主戰場的聯動效果減半。可參與「齊爾工廠協定」組合。",
+      "tags": [
+        "生存",
+        "技能"
+      ],
+      "monsterId": "gemini_s58",
+      "sprite": {
+        "id": "gemini_s58",
+        "size": [
+          2048,
+          308
+        ],
+        "rect": [
+          1864,
+          0,
+          30,
+          96
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4392,
+      "name": "監視者卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "監視哨",
+      "effect": "站定 1.5 秒放出哨兵砲台（8 秒、最多 1 座，每多插 1 張同卡，再多 1 座），每 1 秒射擊 6 公尺內最近的敵人（平均單次傷害 0.6 倍）",
+      "stats": [
+        "減傷 +14.75%",
+        "暴擊率 +12.39%"
+      ],
+      "boss": "監視者",
+      "stage": "朱諾遺跡・過載核心",
+      "stageId": "c4_juperos",
+      "stageIds": [
+        "c4_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "攻速越快，射得越快。PVP、公會戰及主戰場的聯動效果減半。可參與「齊爾工廠協定」組合。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "dame_of_sentinel",
+      "sprite": {
+        "id": "dame_of_sentinel",
+        "size": [
+          2030,
+          335
+        ],
+        "rect": [
+          927,
+          0,
+          75,
+          106
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4669,
+      "name": "莫內慕斯卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "熔岩地面",
+      "effect": "擊殺時 20% 機率留下熔岩 4 秒（1.5 公尺，每 0.5 秒平均單次傷害 0.4 倍，最多 3 片）",
+      "stats": [
+        "傷害 +17.7%",
+        "中毒、燃燒與流血傷害 +14.75%"
+      ],
+      "boss": "莫內慕斯",
+      "stage": "朱諾遺跡・過載核心",
+      "stageId": "c4_juperos",
+      "stageIds": [
+        "c4_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「齊爾工廠協定」組合。",
+      "tags": [
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "monemus",
+      "sprite": {
+        "id": "monemus",
+        "size": [
+          2028,
+          682
+        ],
+        "rect": [
+          111,
+          582,
+          60,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4342,
+      "name": "RSX-0806卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "裝甲蓄能",
+      "effect": "受到傷害的 30% 存進能量槽（上限 15% 最大 HP），滿了衝撞 2.5 公尺內的敵人（槽 × 1.5）",
+      "stats": [
+        "護甲 +8.85",
+        "急速 +17.7"
+      ],
+      "boss": "RSX-0806",
+      "stage": "齊爾的機械工廠",
+      "stageId": "c4_kiel",
+      "stageIds": [
+        "c4_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「齊爾工廠協定」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "技能"
+      ],
+      "monsterId": "rsx_0806",
+      "sprite": {
+        "id": "rsx_0806",
+        "size": [
+          1989,
+          1760
+        ],
+        "rect": [
+          395,
+          430,
+          177,
+          204
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4672,
+      "name": "愛麗瑟原型機卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "鞋",
+      "skill": "原型殘影",
+      "effect": "閃避時留下殘影 3 秒（複製命中 30%），消失時爆炸，2 公尺內平均單次傷害 2 倍（冷卻 5 秒）",
+      "stats": [
+        "閃避 +20.65%",
+        "移動速度 +8.85%"
+      ],
+      "boss": "愛麗瑟原型機",
+      "stage": "齊爾的機械工廠",
+      "stageId": "c4_kiel",
+      "stageIds": [
+        "c4_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "閃避加成越高，爆炸越強。PVP、公會戰及主戰場的聯動效果減半。可參與「齊爾工廠協定」、「血脈相承」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "技能",
+        "移動"
+      ],
+      "monsterId": "alicel_prototype",
+      "sprite": {
+        "id": "alicel_prototype",
+        "size": [
+          2042,
+          186
+        ],
+        "rect": [
+          1869,
+          0,
+          57,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4673,
+      "name": "愛麗俄守衛卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "披風",
+      "skill": "守衛反擊",
+      "effect": "受擊時反彈 80% 傷害，並得到 3% 最大 HP 的護盾（同一個攻擊者每 0.5 秒一次）（護盾完全擋下也算受擊）",
+      "stats": [
+        "閃避 +16.225%",
+        "傷害 +8.85%"
+      ],
+      "boss": "愛麗俄守衛",
+      "stage": "齊爾的機械工廠",
+      "stageId": "c4_kiel",
+      "stageIds": [
+        "c4_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「齊爾工廠協定」、「血脈相承」組合。",
+      "tags": [
+        "生存",
+        "反擊",
+        "傷害"
+      ],
+      "monsterId": "aliot_guardian",
+      "sprite": {
+        "id": "aliot_guardian",
+        "size": [
+          1978,
+          262
+        ],
+        "rect": [
+          182,
+          154,
+          93,
+          107
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4674,
+      "name": "愛麗莎女僕長卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "女僕長的命令",
+      "effect": "命中時 6% 機率魅惑非頭目敵人 3 秒（同時最多 3 隻）",
+      "stats": [
+        "命中暈眩機率 +17.7%",
+        "減傷 +14.75%"
+      ],
+      "boss": "愛麗莎女僕長",
+      "stage": "齊爾的機械工廠",
+      "stageId": "c4_kiel",
+      "stageIds": [
+        "c4_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "PVP 類不會觸發魅惑。可參與「齊爾工廠協定」、「血脈相承」組合。",
+      "tags": [
+        "生存",
+        "控制"
+      ],
+      "monsterId": "aliza_head_maid",
+      "sprite": {
+        "id": "aliza_head_maid",
+        "size": [
+          2037,
+          362
+        ],
+        "rect": [
+          1466,
+          115,
+          40,
+          92
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4358,
+      "name": "闇●騎士領主卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "傷害 +23.6%、STR +6",
+      "stats": [
+        "傷害 +23.6%",
+        "STR +6"
+      ],
+      "boss": "賽依連",
+      "stage": "生體工學研究所",
       "stageId": "c4_biolab",
-      "art": 9
+      "stageIds": [
+        "c4_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「齊爾工廠協定」組合。",
+      "tags": [
+        "傷害",
+        "六圍"
+      ],
+      "monsterId": "seyren_windsor",
+      "sprite": {
+        "id": "seyren_windsor",
+        "size": [
+          2030,
+          285
+        ],
+        "rect": [
+          280,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4360,
+      "name": "闇●十字刺客卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "暴擊率 +17.7%、傷害 +14.75%",
+      "stats": [
+        "暴擊率 +17.7%",
+        "傷害 +14.75%"
+      ],
+      "boss": "艾勒梅斯",
+      "stage": "生體工學研究所",
+      "stageId": "c4_biolab",
+      "stageIds": [
+        "c4_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「齊爾工廠協定」組合。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "eremes_guile",
+      "sprite": {
+        "id": "eremes_guile",
+        "size": [
+          2047,
+          278
+        ],
+        "rect": [
+          400,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4361,
+      "name": "闇●神工匠 哈沃得卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "對頭目與菁英傷害 +44.25%、傷害 +11.8%",
+      "stats": [
+        "對頭目與菁英傷害 +44.25%",
+        "傷害 +11.8%"
+      ],
+      "boss": "闇●神工匠 哈沃得",
+      "stage": "生體工學研究所",
+      "stageId": "c4_biolab",
+      "stageIds": [
+        "c4_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「齊爾工廠協定」組合。",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "whitesmith_howard",
+      "sprite": {
+        "id": "whitesmith_howard",
+        "size": [
+          2014,
+          318
+        ],
+        "rect": [
+          606,
+          0,
+          47,
+          104
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4352,
+      "name": "變異的闇●劍士卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "鞋",
+      "skill": "變異之軀",
+      "effect": "每 10 次命中震地，3 公尺內平均單次傷害 1.5 倍 ×（1＋最大 HP 加成 × 0.4）",
+      "stats": [
+        "急速 +14.75",
+        "最大 HP +20.65%"
+      ],
+      "boss": "變異的闇●劍士",
+      "stage": "生體工學研究所・最深處",
+      "stageId": "c4_biolab3",
+      "stageIds": [
+        "c4_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "舊名為闇●劍士賽尼亞卡片。可參與「生體實驗體」、「齊爾工廠協定」、「巨獸之血」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "mutated_egnigem",
+      "sprite": {
+        "id": "mutated_egnigem",
+        "size": [
+          2024,
+          284
+        ],
+        "rect": [
+          756,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4675,
+      "name": "變異的闇●弓箭手卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "變異連射",
+      "effect": "每 8 次命中彈跳 3 隻（4 公尺內，平均單次傷害 1 倍），每擊殺一隻再 +1 跳（最多 7）",
+      "stats": [
+        "傷害 +17.7%",
+        "暴擊率 +8.85%"
+      ],
+      "boss": "變異的闇●弓箭手",
+      "stage": "生體工學研究所・最深處",
+      "stageId": "c4_biolab3",
+      "stageIds": [
+        "c4_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "彈跳可以暴擊。PVP、公會戰及主戰場的聯動效果減半。可參與「生體實驗體」、「齊爾工廠協定」、「血脈相承」組合。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "mutated_kavach",
+      "sprite": {
+        "id": "mutated_kavach",
+        "size": [
+          2036,
+          269
+        ],
+        "rect": [
+          518,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4676,
+      "name": "變異的闇●服事卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盾",
+      "skill": "變異祝福",
+      "effect": "受到傷害的 25% 存進槽（上限 15% 最大 HP），滿了轉成護盾，並對 2.5 公尺內的敵人造成槽 × 1",
+      "stats": [
+        "減傷 +17.7%",
+        "每秒回復 HP +1.475"
+      ],
+      "boss": "變異的闇●服事",
+      "stage": "生體工學研究所・最深處",
+      "stageId": "c4_biolab3",
+      "stageIds": [
+        "c4_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「生體實驗體」、「齊爾工廠協定」、「血脈相承」組合。",
+      "tags": [
+        "生存",
+        "回復",
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "mutated_errende",
+      "sprite": {
+        "id": "mutated_errende",
+        "size": [
+          2047,
+          273
+        ],
+        "rect": [
+          350,
+          0,
+          47,
+          102
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4640,
+      "name": "英雄・監視者卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "監視哨",
+      "effect": "站定 1.5 秒放出哨兵砲台（8 秒、最多 1 座，每多插 1 張同卡，再多 1 座），每 1 秒射擊 6 公尺內最近的敵人（平均單次傷害 0.6 倍）",
+      "stats": [
+        "DEX +15",
+        "減傷 +14.75%",
+        "暴擊率 +13.275%"
+      ],
+      "boss": "監視者",
+      "stage": "朱諾遺跡・過載核心（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_juperos",
+      "stageIds": [
+        "c4h1_juperos",
+        "c4h2_juperos",
+        "c4h3_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。攻速越快，射得越快。PVP、公會戰及主戰場的聯動效果減半。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "範圍",
+        "傷害",
+        "六圍"
+      ],
+      "monsterId": "dame_of_sentinel",
+      "sprite": {
+        "id": "dame_of_sentinel",
+        "size": [
+          2030,
+          335
+        ],
+        "rect": [
+          927,
+          0,
+          75,
+          106
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4641,
+      "name": "英雄・雙子星-S58卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "雙子同步",
+      "effect": "閃避或每 10 次命中時留下殘影 3 秒，殘影複製你命中的 30%（冷卻 5 秒）",
+      "stats": [
+        "護甲 +11.8",
+        "減傷 +8.85%",
+        "最大 HP +44.25"
+      ],
+      "boss": "雙子星-S58",
+      "stage": "朱諾遺跡・過載核心（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_juperos",
+      "stageIds": [
+        "c4h1_juperos",
+        "c4h2_juperos",
+        "c4h3_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。閃避加成越高，複製越多。PVP、公會戰及主戰場的聯動效果減半。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "技能"
+      ],
+      "monsterId": "gemini_s58",
+      "sprite": {
+        "id": "gemini_s58",
+        "size": [
+          2048,
+          308
+        ],
+        "rect": [
+          1864,
+          0,
+          30,
+          96
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4642,
+      "name": "英雄・莫內慕斯卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +20.65%、技能範圍 +23.6%、命中暈眩機率 +7.375%",
+      "stats": [
+        "傷害 +20.65%",
+        "技能範圍 +23.6%",
+        "命中暈眩機率 +7.375%"
+      ],
+      "boss": "莫內慕斯",
+      "stage": "朱諾遺跡・過載核心（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_juperos",
+      "stageIds": [
+        "c4h1_juperos",
+        "c4h2_juperos",
+        "c4h3_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "範圍",
+        "控制",
+        "傷害"
+      ],
+      "monsterId": "monemus",
+      "sprite": {
+        "id": "monemus",
+        "size": [
+          2028,
+          682
+        ],
+        "rect": [
+          111,
+          582,
+          60,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4643,
+      "name": "英雄・阿修羅機械戰士卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "機甲反震",
+      "effect": "每被擊中 10 次，對 3 公尺內的敵人造成平均單次傷害 3 倍 ×（1＋護甲 × 0.02）",
+      "stats": [
+        "最大 HP +259.6",
+        "護甲 +5.9"
+      ],
+      "boss": "阿修羅機械戰士",
+      "stage": "朱諾遺跡・過載核心（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_juperos",
+      "stageIds": [
+        "c4h1_juperos",
+        "c4h2_juperos",
+        "c4h3_juperos"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "apocalipse",
+      "sprite": {
+        "id": "apocalipse",
+        "size": [
+          2027,
+          1154
+        ],
+        "rect": [
+          311,
+          412,
+          92,
+          125
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4667,
+      "name": "英雄精英・闇之研究所卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "飾品",
+      "skill": "原卡屬性",
+      "effect": "對頭目與菁英傷害 +59%、傷害 +20.65%",
+      "stats": [
+        "對頭目與菁英傷害 +59%",
+        "傷害 +20.65%"
+      ],
+      "boss": "帶英雄詞綴的精英",
+      "stage": "朱諾遺跡・過載核心（英雄／英雄改+1／英雄改+2）、齊爾的機械工廠（英雄／英雄改+1／英雄改+2）、生體工學研究所（英雄／英雄改+1／英雄改+2）、生體工學研究所・最深處（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_juperos",
+      "stageIds": [
+        "c4h1_juperos",
+        "c4h1_kiel",
+        "c4h1_biolab",
+        "c4h1_biolab3",
+        "c4h2_juperos",
+        "c4h2_kiel",
+        "c4h2_biolab",
+        "c4h2_biolab3",
+        "c4h3_juperos",
+        "c4h3_kiel",
+        "c4h3_biolab",
+        "c4h3_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "需擊敗至少 5 隻帶英雄詞綴的精英。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.33%／0.45%／0.60%。現行個人取得率待確認。",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": null,
+      "sprite": null,
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4644,
+      "name": "英雄・RSX-0806卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "裝甲蓄能",
+      "effect": "受到傷害的 30% 存進能量槽（上限 15% 最大 HP），滿了衝撞 2.5 公尺內的敵人（槽 × 1.5）",
+      "stats": [
+        "護甲 +11.8",
+        "急速 +25.96"
+      ],
+      "boss": "RSX-0806",
+      "stage": "齊爾的機械工廠（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_kiel",
+      "stageIds": [
+        "c4h1_kiel",
+        "c4h2_kiel",
+        "c4h3_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "範圍",
+        "技能"
+      ],
+      "monsterId": "rsx_0806",
+      "sprite": {
+        "id": "rsx_0806",
+        "size": [
+          1989,
+          1760
+        ],
+        "rect": [
+          395,
+          430,
+          177,
+          204
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4645,
+      "name": "英雄・愛麗瑟原型機卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "閃避 +26.55%、護甲 +5.9",
+      "stats": [
+        "閃避 +26.55%",
+        "護甲 +5.9"
+      ],
+      "boss": "愛麗瑟原型機",
+      "stage": "齊爾的機械工廠（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_kiel",
+      "stageIds": [
+        "c4h1_kiel",
+        "c4h2_kiel",
+        "c4h3_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "alicel_prototype",
+      "sprite": {
+        "id": "alicel_prototype",
+        "size": [
+          2042,
+          186
+        ],
+        "rect": [
+          1869,
+          0,
+          57,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4646,
+      "name": "英雄・愛麗俄守衛卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "閃避 +14.75%、急速 +20.65",
+      "stats": [
+        "閃避 +14.75%",
+        "急速 +20.65"
+      ],
+      "boss": "愛麗俄守衛",
+      "stage": "齊爾的機械工廠（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_kiel",
+      "stageIds": [
+        "c4h1_kiel",
+        "c4h2_kiel",
+        "c4h3_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "技能"
+      ],
+      "monsterId": "aliot_guardian",
+      "sprite": {
+        "id": "aliot_guardian",
+        "size": [
+          1978,
+          262
+        ],
+        "rect": [
+          182,
+          154,
+          93,
+          107
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4647,
+      "name": "英雄・愛麗莎女僕長卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "命中暈眩機率 +23.6%、減傷 +23.6%",
+      "stats": [
+        "命中暈眩機率 +23.6%",
+        "減傷 +23.6%"
+      ],
+      "boss": "愛麗莎女僕長",
+      "stage": "齊爾的機械工廠（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_kiel",
+      "stageIds": [
+        "c4h1_kiel",
+        "c4h2_kiel",
+        "c4h3_kiel"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "控制"
+      ],
+      "monsterId": "aliza_head_maid",
+      "sprite": {
+        "id": "aliza_head_maid",
+        "size": [
+          2037,
+          362
+        ],
+        "rect": [
+          1466,
+          115,
+          40,
+          92
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4648,
+      "name": "英雄・賽倫卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "傷害 +26.55%、STR +12",
+      "stats": [
+        "傷害 +26.55%",
+        "STR +12"
+      ],
+      "boss": "賽依連",
+      "stage": "生體工學研究所（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab",
+      "stageIds": [
+        "c4h1_biolab",
+        "c4h2_biolab",
+        "c4h3_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "傷害",
+        "六圍"
+      ],
+      "monsterId": "seyren_windsor",
+      "sprite": {
+        "id": "seyren_windsor",
+        "size": [
+          2030,
+          285
+        ],
+        "rect": [
+          280,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4649,
+      "name": "英雄・艾勒梅斯卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "暴擊率 +23.6%、傷害 +19.175%",
+      "stats": [
+        "暴擊率 +23.6%",
+        "傷害 +19.175%"
+      ],
+      "boss": "艾勒梅斯",
+      "stage": "生體工學研究所（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab",
+      "stageIds": [
+        "c4h1_biolab",
+        "c4h2_biolab",
+        "c4h3_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "eremes_guile",
+      "sprite": {
+        "id": "eremes_guile",
+        "size": [
+          2047,
+          278
+        ],
+        "rect": [
+          400,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4650,
+      "name": "英雄・闇●神工匠 哈沃得卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "對頭目與菁英傷害 +59%、傷害 +19.175%",
+      "stats": [
+        "對頭目與菁英傷害 +59%",
+        "傷害 +19.175%"
+      ],
+      "boss": "闇●神工匠 哈沃得",
+      "stage": "生體工學研究所（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab",
+      "stageIds": [
+        "c4h1_biolab",
+        "c4h2_biolab",
+        "c4h3_biolab"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "whitesmith_howard",
+      "sprite": {
+        "id": "whitesmith_howard",
+        "size": [
+          2014,
+          318
+        ],
+        "rect": [
+          606,
+          0,
+          47,
+          104
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4651,
+      "name": "英雄・變異的闇●劍士卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "鞋",
+      "skill": "變異之軀",
+      "effect": "每 10 次命中震地，3 公尺內平均單次傷害 1.5 倍 ×（1＋最大 HP 加成 × 0.4）",
+      "stats": [
+        "急速 +30.68",
+        "最大 HP +21.24%"
+      ],
+      "boss": "變異的闇●劍士",
+      "stage": "生體工學研究所・最深處（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab3",
+      "stageIds": [
+        "c4h1_biolab3",
+        "c4h2_biolab3",
+        "c4h3_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "mutated_egnigem",
+      "sprite": {
+        "id": "mutated_egnigem",
+        "size": [
+          2024,
+          284
+        ],
+        "rect": [
+          756,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4652,
+      "name": "英雄・變異的闇●弓箭手卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "閃避 +29.5%、暴擊率 +11.8%",
+      "stats": [
+        "閃避 +29.5%",
+        "暴擊率 +11.8%"
+      ],
+      "boss": "變異的闇●弓箭手",
+      "stage": "生體工學研究所・最深處（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab3",
+      "stageIds": [
+        "c4h1_biolab3",
+        "c4h2_biolab3",
+        "c4h3_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "暴擊"
+      ],
+      "monsterId": "mutated_kavach",
+      "sprite": {
+        "id": "mutated_kavach",
+        "size": [
+          2036,
+          269
+        ],
+        "rect": [
+          518,
+          0,
+          47,
+          100
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4653,
+      "name": "英雄・變異的闇●服事卡片",
+      "rarity": "小王",
+      "chapter": "第四章",
+      "chapters": [
+        "第四章"
+      ],
+      "slot": "飾品",
+      "skill": "原卡屬性",
+      "effect": "命中暈眩機率 +17.7%、減傷 +20.65%、每秒回復 HP +1.18",
+      "stats": [
+        "命中暈眩機率 +17.7%",
+        "減傷 +20.65%",
+        "每秒回復 HP +1.18"
+      ],
+      "boss": "變異的闇●服事",
+      "stage": "生體工學研究所・最深處（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c4h1_biolab3",
+      "stageIds": [
+        "c4h1_biolab3",
+        "c4h2_biolab3",
+        "c4h3_biolab3"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "回復",
+        "控制"
+      ],
+      "monsterId": "mutated_errende",
+      "sprite": {
+        "id": "mutated_errende",
+        "size": [
+          2047,
+          273
+        ],
+        "rect": [
+          350,
+          0,
+          47,
+          102
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4121,
+      "name": "皮里恩卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "鑽地突刺",
+      "effect": "每命中 6 次，朝目標放出一條長 7 公尺的直線突刺，穿透整排敵人，每隻受到該次傷害 4.08 倍的傷害（每 0.4 秒最多一次）",
+      "stats": [
+        "穿透機率 +67.275%",
+        "傷害 +44.85%",
+        "暴擊率 +18.6875%",
+        "尋寶率 +3%"
+      ],
+      "boss": "皮里恩",
+      "stage": "索格拉特沙漠・沙暴",
+      "stageId": "c5_sograt",
+      "stageIds": [
+        "c5_sograt"
+      ],
+      "dropRate": "待確認",
+      "note": "",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害",
+        "穿透",
+        "資源"
+      ],
+      "monsterId": "phreeoni",
+      "sprite": {
+        "id": "phreeoni",
+        "size": [
+          2027,
+          611
+        ],
+        "rect": [
+          0,
+          280,
+          137,
+          116
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4146,
+      "name": "蟻后卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "蟻群",
+      "effect": "擊殺敵人時 30% 機率放出兵蟻（每 1.5 秒最多一次），從最近的敵人開始彈跳咬 4 隻，每隻受到平均單次傷害 2.45 倍的傷害",
+      "stats": [
+        "減傷 +37.375%",
+        "最大 HP +29.9%",
+        "護甲 +7.475",
+        "尋寶率 +3%"
+      ],
+      "boss": "蟻后",
+      "stage": "螞蟻地獄・女王巢穴",
+      "stageId": "c5_anthell",
+      "stageIds": [
+        "c5_anthell"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「蟻之帝國」組合。",
+      "tags": [
+        "生存",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "maya",
+      "sprite": {
+        "id": "maya",
+        "size": [
+          2022,
+          1180
+        ],
+        "rect": [
+          1104,
+          352,
+          128,
+          162
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4148,
+      "name": "法老王卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "頭飾",
+      "skill": "法老詛咒",
+      "effect": "命中時在敵人身上疊 1 層詛咒（6 秒沒再疊就消失），疊滿 5 層時引爆，對牠和 2.5 公尺內的敵人造成該次傷害 4.08 倍的傷害",
+      "stats": [
+        "急速 +37.375",
+        "詠唱速度 +37.375",
+        "傷害 +29.9%",
+        "尋寶率 +3%"
+      ],
+      "boss": "法老王",
+      "stage": "人面獅身像・王之試煉",
+      "stageId": "c5_sphinx",
+      "stageIds": [
+        "c5_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "與古埃及王組成雙王。",
+      "tags": [
+        "範圍",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "pharaoh",
+      "sprite": {
+        "id": "pharaoh",
+        "size": [
+          2031,
+          1266
+        ],
+        "rect": [
+          510,
+          713,
+          34,
+          142
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4236,
+      "name": "古埃及王卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "鞋",
+      "skill": "太陽審判",
+      "effect": "每 12 秒在 9 公尺內敵人最密集的地方落下光柱，對 3 公尺內的敵人造成平均單次傷害 9.8 倍的傷害",
+      "stats": [
+        "技能範圍 +44.85%",
+        "傷害 +37.375%",
+        "每秒回復 HP +3.7375",
+        "尋寶率 +3%"
+      ],
+      "boss": "古埃及王",
+      "stage": "人面獅身像・王之試煉",
+      "stageId": "c5_sphinx",
+      "stageIds": [
+        "c5_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "與法老王組成雙王。",
+      "tags": [
+        "回復",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "amon_ra",
+      "sprite": {
+        "id": "amon_ra",
+        "size": [
+          2035,
+          737
+        ],
+        "rect": [
+          1094,
+          0,
+          95,
+          141
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4989,
+      "name": "受傷的莫洛克卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盔甲",
+      "skill": "魔王之血",
+      "effect": "HP 低於 30% 時傷害 +40.83%，命中時回復 1.63% 最大 HP（每 0.5 秒最多一次）",
+      "stats": [
+        "傷害 +44.85%",
+        "最大 HP +22.425%",
+        "對頭目與菁英傷害 +44.85%",
+        "尋寶率 +3%"
+      ],
+      "boss": "受傷的莫洛克",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "與莫洛克化身・真組成雙王。可參與「魔王之軀」組合。",
+      "tags": [
+        "生存",
+        "回復",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "wounded_morocc",
+      "sprite": {
+        "id": "wounded_morocc",
+        "size": [
+          2035,
+          2174
+        ],
+        "rect": [
+          1665,
+          259,
+          211,
+          195
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4990,
+      "name": "莫洛克化身・真卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "披風",
+      "skill": "化身",
+      "effect": "受到傷害或閃避時得到 1 層化身（每 0.3 秒最多 1 層），疊滿 6 層時放出暗影彈，從最近的敵人開始連鎖彈射 5 隻，每隻受到平均單次傷害 4.08 倍的傷害",
+      "stats": [
+        "閃避 +37.375%",
+        "暴擊傷害 +56.0625%",
+        "傷害 +29.9%",
+        "尋寶率 +3%"
+      ],
+      "boss": "莫洛克化身・真",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "與受傷的莫洛克組成雙王。可參與「魔王再臨」組合。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "morocc_incarnation_true",
+      "sprite": {
+        "id": "morocc_incarnation_true",
+        "size": [
+          2004,
+          244
+        ],
+        "rect": [
+          1952,
+          0,
+          52,
+          113
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4976,
+      "name": "英雄・皮里恩卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "鑽地突刺",
+      "effect": "每命中 6 次，朝目標放出一條長 7 公尺的直線突刺，穿透整排敵人，每隻受到該次傷害 8.16 倍的傷害（每 0.4 秒最多一次）",
+      "stats": [
+        "穿透機率 +134.55%",
+        "傷害 +119.6%",
+        "暴擊率 +37.375%",
+        "尋寶率 +3%"
+      ],
+      "boss": "皮里恩",
+      "stage": "索格拉特沙漠・沙暴（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sograt",
+      "stageIds": [
+        "c5h1_sograt",
+        "c5h2_sograt",
+        "c5h3_sograt"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害",
+        "穿透",
+        "資源"
+      ],
+      "monsterId": "phreeoni",
+      "sprite": {
+        "id": "phreeoni",
+        "size": [
+          2027,
+          611
+        ],
+        "rect": [
+          0,
+          280,
+          137,
+          116
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4977,
+      "name": "英雄・蟻后卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "蟻群",
+      "effect": "擊殺敵人時 30% 機率放出兵蟻（每 1.5 秒最多一次），從最近的敵人開始彈跳咬 4 隻，每隻受到平均單次傷害 4.9 倍的傷害",
+      "stats": [
+        "減傷 +74.75%",
+        "最大 HP +59.8%",
+        "護甲 +14.95",
+        "傷害 +29.9%",
+        "尋寶率 +3%"
+      ],
+      "boss": "蟻后",
+      "stage": "螞蟻地獄・女王巢穴（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_anthell",
+      "stageIds": [
+        "c5h1_anthell",
+        "c5h2_anthell",
+        "c5h3_anthell"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "maya",
+      "sprite": {
+        "id": "maya",
+        "size": [
+          2022,
+          1180
+        ],
+        "rect": [
+          1104,
+          352,
+          128,
+          162
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4970,
+      "name": "英雄・古埃及王卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "鞋",
+      "skill": "太陽審判",
+      "effect": "每 12 秒在 9 公尺內敵人最密集的地方落下光柱，對 3 公尺內的敵人造成平均單次傷害 19.6 倍的傷害",
+      "stats": [
+        "技能範圍 +89.7%",
+        "傷害 +104.65%",
+        "每秒回復 HP +7.475",
+        "尋寶率 +3%"
+      ],
+      "boss": "古埃及王",
+      "stage": "人面獅身像・王之試煉（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sphinx",
+      "stageIds": [
+        "c5h1_sphinx",
+        "c5h2_sphinx",
+        "c5h3_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。與法老王組成雙王。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "回復",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "amon_ra",
+      "sprite": {
+        "id": "amon_ra",
+        "size": [
+          2035,
+          737
+        ],
+        "rect": [
+          1094,
+          0,
+          95,
+          141
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4978,
+      "name": "英雄・法老王卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "頭飾",
+      "skill": "法老詛咒",
+      "effect": "命中時在敵人身上疊 1 層詛咒（6 秒沒再疊就消失），疊滿 5 層時引爆，對牠和 2.5 公尺內的敵人造成該次傷害 8.16 倍的傷害",
+      "stats": [
+        "急速 +74.75",
+        "詠唱速度 +74.75",
+        "傷害 +89.7%",
+        "尋寶率 +3%"
+      ],
+      "boss": "法老王",
+      "stage": "人面獅身像・王之試煉（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sphinx",
+      "stageIds": [
+        "c5h1_sphinx",
+        "c5h2_sphinx",
+        "c5h3_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。與古埃及王組成雙王。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "範圍",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "pharaoh",
+      "sprite": {
+        "id": "pharaoh",
+        "size": [
+          2031,
+          1266
+        ],
+        "rect": [
+          510,
+          713,
+          34,
+          142
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4971,
+      "name": "英雄・莫洛克化身・真卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "披風",
+      "skill": "化身",
+      "effect": "受到傷害或閃避時得到 1 層化身（每 0.3 秒最多 1 層），疊滿 6 層時放出暗影彈，從最近的敵人開始連鎖彈射 5 隻，每隻受到平均單次傷害 8.16 倍的傷害",
+      "stats": [
+        "閃避 +74.75%",
+        "暴擊傷害 +112.125%",
+        "傷害 +89.7%",
+        "尋寶率 +3%"
+      ],
+      "boss": "莫洛克化身・真",
+      "stage": "次元裂縫・魔王甦醒（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_rift",
+      "stageIds": [
+        "c5h1_rift",
+        "c5h2_rift",
+        "c5h3_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。與受傷的莫洛克組成雙王。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "morocc_incarnation_true",
+      "sprite": {
+        "id": "morocc_incarnation_true",
+        "size": [
+          2004,
+          244
+        ],
+        "rect": [
+          1952,
+          0,
+          52,
+          113
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4979,
+      "name": "英雄・受傷的莫洛克卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盔甲",
+      "skill": "魔王之血",
+      "effect": "HP 低於 30% 時傷害 +60%，命中時回復 3% 最大 HP（每 0.5 秒最多一次）",
+      "stats": [
+        "傷害 +119.6%",
+        "最大 HP +44.85%",
+        "對頭目與菁英傷害 +89.7%",
+        "尋寶率 +3%"
+      ],
+      "boss": "受傷的莫洛克",
+      "stage": "次元裂縫・魔王甦醒（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_rift",
+      "stageIds": [
+        "c5h1_rift",
+        "c5h2_rift",
+        "c5h3_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。主戰場、世界王及 PVP 採一般版本的機制參數。與一般版本同時裝備時，機制只取較強者。與莫洛克化身・真組成雙王。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.8%／1.2%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "回復",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "wounded_morocc",
+      "sprite": {
+        "id": "wounded_morocc",
+        "size": [
+          2035,
+          2174
+        ],
+        "rect": [
+          1665,
+          259,
+          211,
+          195
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4462,
+      "name": "硬石猛瑪卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "冰原踐踏",
+      "effect": "每 8 次命中踩地，3 公尺內的敵人受到平均單次傷害 3.27 倍的傷害（再乘上 1＋最大 HP 加成 × 0.82），非頭目移速減半（2 秒）",
+      "stats": [
+        "減傷 +8%",
+        "最大 HP +12%",
+        "傷害 +3%",
+        "尋寶率 +3%"
+      ],
+      "boss": "硬石猛瑪",
+      "stage": "冰原長夜",
+      "stageId": "c5f_frost",
+      "stageIds": [
+        "c5f_frost"
+      ],
+      "dropRate": "待確認",
+      "note": "活動開放期間由伺服器擲卡。PVP、公會戰、主戰場、世界王踐踏傷害減半可參與「巨獸之血」、「長夜寒冬」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "移動",
+        "資源"
+      ],
+      "monsterId": "c5f_hardrock_mammoth",
+      "sprite": {
+        "id": "hardrock_mammoth",
+        "size": [
+          2042,
+          924
+        ],
+        "rect": [
+          986,
+          315,
+          142,
+          135
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4376,
+      "name": "嗒妮小姐卡片",
+      "rarity": "MVP",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "披風",
+      "skill": "豐收供品",
+      "effect": "擊倒菁英或頭目時掉下一顆供品（10 秒內撿起），撿到後 8 秒傷害 +9.8%（最多疊 3 層）",
+      "stats": [
+        "急速 +8",
+        "傷害 +8%",
+        "閃避 +4%",
+        "尋寶率 +3%"
+      ],
+      "boss": "嗒妮小姐",
+      "stage": "新春聚會",
+      "stageId": "c5f_lunar",
+      "stageIds": [
+        "c5f_lunar"
+      ],
+      "dropRate": "待確認",
+      "note": "活動開放期間由伺服器擲卡。PVP、公會戰、主戰場、世界王供品的傷害加成減半可參與「新春賀歲」組合。",
+      "tags": [
+        "生存",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "c5f_lady_tanee",
+      "sprite": {
+        "id": "lady_tanee",
+        "size": [
+          1991,
+          623
+        ],
+        "rect": [
+          1412,
+          206,
+          144,
+          142
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4991,
+      "name": "魔王莫洛克卡片",
+      "rarity": "隱藏王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "魔王降臨",
+      "effect": "普攻命中時 15% 機率（每 0.8 秒最多一次）隨機施放一個技能（0.98 倍威力），並連鎖彈射 4 隻敵人，每隻受到該次傷害 3.59 倍的傷害。套裝【魔王之軀】（＋受傷的莫洛克卡片），魔王之血發動中機率 30%、彈射 6 隻",
+      "stats": [
+        "傷害 +32.43%",
+        "暴擊率 +21.62%",
+        "對頭目與菁英傷害 +54.05%",
+        "尋寶率 +5%"
+      ],
+      "boss": "魔王莫洛克",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "此為可能出現的闖入王。可參與「魔王之軀」組合。",
+      "tags": [
+        "暴擊",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "satan_morocc",
+      "sprite": {
+        "id": "satan_morocc",
+        "size": [
+          2035,
+          2174
+        ],
+        "rect": [
+          1665,
+          259,
+          211,
+          195
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4996,
+      "name": "不死的柯謝伊卡片",
+      "rarity": "隱藏王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "飾品",
+      "skill": "不死之心",
+      "effect": "受到致命傷害時保留 1 HP，並放出冰霜新星，3.5 公尺內受到平均單次傷害 6.53 倍，非頭目凍結 1.5 秒（冷卻 120 秒）。套裝【長夜寒冬】（＋硬石猛瑪卡片），踐踏範圍 +1.5 公尺，冰霜新星再連鎖 3 隻（每隻 3.27 倍）",
+      "stats": [
+        "傷害 +12%",
+        "最大 HP +10%",
+        "暴擊率 +6%",
+        "尋寶率 +5%"
+      ],
+      "boss": "不死的柯謝伊",
+      "stage": "冰原長夜",
+      "stageId": "c5f_frost",
+      "stageIds": [
+        "c5f_frost"
+      ],
+      "dropRate": "待確認",
+      "note": "活動開放期間由伺服器擲卡。PVP、公會戰、主戰場、世界王冰霜新星（含連鎖）傷害減半此為可能出現的闖入王。可參與「長夜寒冬」組合。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "範圍",
+        "控制",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "c5f_koshei",
+      "sprite": {
+        "id": "gopinich_frost",
+        "size": [
+          2004,
+          2106
+        ],
+        "rect": [
+          389,
+          987,
+          194,
+          173
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4997,
+      "name": "讓特卡片",
+      "rarity": "隱藏王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "火山爆竹",
+      "effect": "暴擊時點燃爆竹（每 0.6 秒最多一次），從目標彈跳到 4 公尺內 3 隻敵人，每隻受到該次傷害 1.96 倍。套裝【新春賀歲】（＋嗒妮小姐卡片），供品必定是「大吉」（加成 ×2）",
+      "stats": [
+        "傷害 +12%",
+        "暴擊率 +8%",
+        "技能範圍 +15%",
+        "尋寶率 +5%"
+      ],
+      "boss": "讓特",
+      "stage": "新春聚會",
+      "stageId": "c5f_lunar",
+      "stageIds": [
+        "c5f_lunar"
+      ],
+      "dropRate": "待確認",
+      "note": "活動開放期間由伺服器擲卡。PVP、公會戰、主戰場、世界王爆竹傷害減半此為可能出現的闖入王。可參與「新春賀歲」組合。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "c5f_leak",
+      "sprite": {
+        "id": "leak",
+        "size": [
+          2009,
+          335
+        ],
+        "rect": [
+          392,
+          0,
+          111,
+          118
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4677,
+      "name": "沙漠之狼首領卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "狼群",
+      "effect": "每 10 秒召喚 1 隻沙狼（最多 3 隻），每 1.5 秒咬一次（平均單次傷害 0.5 倍）",
+      "stats": [
+        "傷害 +20.355%",
+        "暴擊率 +6.785%"
+      ],
+      "boss": "沙漠之狼首領",
+      "stage": "索格拉特沙漠・沙暴",
+      "stageId": "c5_sograt",
+      "stageIds": [
+        "c5_sograt"
+      ],
+      "dropRate": "待確認",
+      "note": "咬擊可以暴擊。PVP、公會戰及主戰場的聯動效果減半。可參與「沙之王朝的詛咒」、「血脈相承」組合。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "desert_wolf_alpha",
+      "sprite": {
+        "id": "desert_wolf_alpha",
+        "size": [
+          2045,
+          151
+        ],
+        "rect": [
+          231,
+          91,
+          65,
+          59
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4678,
+      "name": "傘蜥王卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "披風",
+      "skill": "伏擊",
+      "effect": "2.5 秒沒受到傷害時，下一擊傷害 ×2.2，並濺射 1.5 公尺內 50%",
+      "stats": [
+        "閃避 +20.355%",
+        "暴擊傷害 +40.71%"
+      ],
+      "boss": "傘蜥王",
+      "stage": "索格拉特沙漠・沙暴",
+      "stageId": "c5_sograt",
+      "stageIds": [
+        "c5_sograt"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」、「血脈相承」組合。",
+      "tags": [
+        "生存",
+        "暴擊",
+        "反擊",
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "frilldora_king",
+      "sprite": {
+        "id": "frilldora_king",
+        "size": [
+          2030,
+          156
+        ],
+        "rect": [
+          345,
+          66,
+          57,
+          51
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4679,
+      "name": "泥人巨像卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "巨像踐踏",
+      "effect": "每 10 次命中踐踏，3 公尺內平均單次傷害 1.8 倍 ×（1＋最大 HP 加成 × 0.4）",
+      "stats": [
+        "最大 HP +27.14%",
+        "護甲 +6.785"
+      ],
+      "boss": "泥人巨像",
+      "stage": "索格拉特沙漠・沙暴",
+      "stageId": "c5_sograt",
+      "stageIds": [
+        "c5_sograt"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」、「血脈相承」、「巨獸之血」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "sandman_colossus",
+      "sprite": {
+        "id": "sandman_colossus",
+        "size": [
+          2043,
+          567
+        ],
+        "rect": [
+          428,
+          488,
+          40,
+          52
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4198,
+      "name": "狂暴蟻后卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "傷害 +23.7475%、閃避 +13.57%",
+      "stats": [
+        "傷害 +23.7475%",
+        "閃避 +13.57%"
+      ],
+      "boss": "狂暴蟻后",
+      "stage": "螞蟻地獄・女王巢穴",
+      "stageId": "c5_anthell",
+      "stageIds": [
+        "c5_anthell"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」、「蟻之帝國」組合。",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "maya_purple",
+      "sprite": {
+        "id": "maya_purple",
+        "size": [
+          2038,
+          1207
+        ],
+        "rect": [
+          1703,
+          360,
+          128,
+          162
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4681,
+      "name": "兵蟻隊長卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "兵蟻隊",
+      "effect": "擊殺時 20% 機率召喚 1 隻兵蟻 10 秒（最多 4 隻），每 1.5 秒咬一次（平均單次傷害 0.5 倍）",
+      "stats": [
+        "傷害 +20.355%",
+        "技能範圍 +10.1775%"
+      ],
+      "boss": "兵蟻隊長",
+      "stage": "螞蟻地獄・女王巢穴",
+      "stageId": "c5_anthell",
+      "stageIds": [
+        "c5_anthell"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」、「血脈相承」、「蟻之帝國」組合。",
+      "tags": [
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "soldier_ant_captain",
+      "sprite": {
+        "id": "soldier_ant_captain",
+        "size": [
+          1283,
+          54
+        ],
+        "rect": [
+          1041,
+          0,
+          49,
+          30
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4682,
+      "name": "巨卵巢卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "孵化",
+      "effect": "每被擊中 10 次孵出 2 隻工蟻，碰到敵人自爆，1.5 公尺內平均單次傷害 1.5 倍 ×（1＋最大 HP 加成 × 0.3）",
+      "stats": [
+        "最大 HP +23.7475%",
+        "減傷 +10.1775%"
+      ],
+      "boss": "巨卵巢",
+      "stage": "螞蟻地獄・女王巢穴",
+      "stageId": "c5_anthell",
+      "stageIds": [
+        "c5_anthell"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」、「血脈相承」、「蟻之帝國」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "ant_egg_nest",
+      "sprite": {
+        "id": "ant_egg_nest",
+        "size": [
+          2009,
+          48
+        ],
+        "rect": [
+          1794,
+          0,
+          23,
+          15
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4138,
+      "name": "安畢斯卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +23.7475%、每秒回復 HP +2.0355",
+      "stats": [
+        "減傷 +23.7475%",
+        "每秒回復 HP +2.0355"
+      ],
+      "boss": "胡狼頭神",
+      "stage": "人面獅身像・王之試煉",
+      "stageId": "c5_sphinx",
+      "stageIds": [
+        "c5_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」組合。",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "anubis",
+      "sprite": {
+        "id": "anubis",
+        "size": [
+          2025,
+          1036
+        ],
+        "rect": [
+          1784,
+          0,
+          112,
+          163
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4683,
+      "name": "瘋●伊希斯卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盔甲",
+      "skill": "蛇髮反噬",
+      "effect": "受擊時反彈 120% 傷害（頭目也會被反彈）｜代價，受到的傷害 +6%",
+      "stats": [
+        "減傷 +16.9625%",
+        "閃避 +10.1775%"
+      ],
+      "boss": "伊希斯",
+      "stage": "人面獅身像・王之試煉",
+      "stageId": "c5_sphinx",
+      "stageIds": [
+        "c5_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "圖鑑分類為小王卡，對應的瘋●怪物在 V0.28.30 公告列為一般怪。插在傭兵身上時，代價由主人承擔。可參與「瘋狂共鳴」組合。",
+      "tags": [
+        "生存",
+        "反擊",
+        "傷害"
+      ],
+      "monsterId": "c5_isis",
+      "sprite": {
+        "id": "c5_isis",
+        "size": [
+          1981,
+          220
+        ],
+        "rect": [
+          826,
+          128,
+          76,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4684,
+      "name": "瘋●牛頭人卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "狂牛化",
+      "effect": "擊殺 20 隻後變身 7 秒，傷害 +30%、普攻濺射 50%｜代價，變身中移速 -25%，結束後 3 秒傷害 -20%",
+      "stats": [
+        "傷害 +23.7475%",
+        "對頭目與菁英傷害 +16.9625%"
+      ],
+      "boss": "牛頭人",
+      "stage": "人面獅身像・王之試煉",
+      "stageId": "c5_sphinx",
+      "stageIds": [
+        "c5_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "圖鑑分類為小王卡，對應的瘋●怪物在 V0.28.30 公告列為一般怪。插在傭兵身上時，代價由主人承擔。可參與「瘋狂共鳴」組合。",
+      "tags": [
+        "範圍",
+        "傷害",
+        "移動"
+      ],
+      "monsterId": "c5_minorous",
+      "sprite": {
+        "id": "c5_minorous",
+        "size": [
+          2022,
+          1271
+        ],
+        "rect": [
+          672,
+          590,
+          119,
+          123
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4685,
+      "name": "瘋●狂暴木乃伊卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "亡者軍團",
+      "effect": "擊殺時 12% 機率讓屍體變成僕從 10 秒（最多 4 隻），每 1 秒攻擊一次（平均單次傷害 0.6 倍）｜代價，每召出 1 隻，損失目前 HP 的 2%（不會致死）",
+      "stats": [
+        "每秒回復 HP +4.071",
+        "最大 HP +135.7"
+      ],
+      "boss": "狂暴木乃伊",
+      "stage": "人面獅身像・王之試煉",
+      "stageId": "c5_sphinx",
+      "stageIds": [
+        "c5_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "插在傭兵身上時，代價由主人承擔。可參與「沙之王朝的詛咒」、「瘋狂共鳴」組合。",
+      "tags": [
+        "生存",
+        "回復",
+        "傷害"
+      ],
+      "monsterId": "c5_ancient_mummy",
+      "sprite": {
+        "id": "c5_ancient_mummy",
+        "size": [
+          2047,
+          181
+        ],
+        "rect": [
+          711,
+          0,
+          49,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4686,
+      "name": "瘋●邪惡箱卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "飾品",
+      "skill": "假寶箱",
+      "effect": "擊殺菁英／頭目必定留下假寶箱，1 秒後爆炸（3 公尺內平均單次傷害 5 倍），一般怪 10% 機率留小寶箱（1.5 倍）｜代價，所有技能冷卻 +8%",
+      "stats": [
+        "Zeny +50.8875%",
+        "對頭目與菁英傷害 +33.925%"
+      ],
+      "boss": "邪惡箱",
+      "stage": "人面獅身像・王之試煉",
+      "stageId": "c5_sphinx",
+      "stageIds": [
+        "c5_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "插在傭兵身上時，代價由主人承擔。可參與「沙之王朝的詛咒」、「瘋狂共鳴」組合。",
+      "tags": [
+        "範圍",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "c5_mimic",
+      "sprite": {
+        "id": "c5_mimic",
+        "size": [
+          2022,
+          288
+        ],
+        "rect": [
+          891,
+          218,
+          35,
+          36
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4203,
+      "name": "半龍人卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +20.355%、技能範圍 +33.925%",
+      "stats": [
+        "傷害 +20.355%",
+        "技能範圍 +33.925%"
+      ],
+      "boss": "半龍人",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」組合。",
+      "tags": [
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "mutant_dragonoid",
+      "sprite": {
+        "id": "mutant_dragonoid",
+        "size": [
+          2035,
+          2034
+        ],
+        "rect": [
+          1914,
+          0,
+          100,
+          177
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4687,
+      "name": "瘋●黑狐卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "鞋",
+      "skill": "狐火足跡",
+      "effect": "每移動 1.5 公尺留下狐火 2.5 秒（最多 8 點，1 公尺，每 0.5 秒平均單次傷害 0.5 倍）｜代價，站定時傷害 -15%",
+      "stats": [
+        "移動速度 +16.9625%",
+        "閃避 +23.7475%"
+      ],
+      "boss": "黑狐",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "圖鑑分類為小王卡，對應的瘋●怪物在 V0.28.30 公告列為一般怪。移速越快，狐火越強。PVP、公會戰及主戰場的聯動效果減半。插在傭兵身上時，代價由主人承擔。可參與「瘋狂共鳴」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "傷害",
+        "移動"
+      ],
+      "monsterId": "c5_matyr",
+      "sprite": {
+        "id": "c5_matyr",
+        "size": [
+          2020,
+          157
+        ],
+        "rect": [
+          703,
+          119,
+          83,
+          36
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4688,
+      "name": "瘋●木乃伊卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "繃帶汲取",
+      "effect": "命中疊汲取，滿 8 層回復 1.5% 最大 HP＋護盾 5%｜代價，自然回血與移動回血 -50%",
+      "stats": [
+        "穿透機率 +27.14%",
+        "傷害 +20.355%"
+      ],
+      "boss": "木乃伊",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "圖鑑分類為小王卡，對應的瘋●怪物在 V0.28.30 公告列為一般怪。插在傭兵身上時，代價由主人承擔。可參與「瘋狂共鳴」組合。",
+      "tags": [
+        "生存",
+        "回復",
+        "傷害",
+        "穿透"
+      ],
+      "monsterId": "c5_mummy",
+      "sprite": {
+        "id": "c5_mummy",
+        "size": [
+          2038,
+          176
+        ],
+        "rect": [
+          694,
+          0,
+          42,
+          84
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4689,
+      "name": "瘋●木乃伊犬卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "鞋",
+      "skill": "冥犬",
+      "effect": "每 10 秒召喚冥犬（最多 3 隻），每 1.5 秒咬一次（平均單次傷害 0.5 倍）｜代價，最大 HP -6%",
+      "stats": [
+        "移動速度 +27.14%",
+        "傷害 +20.355%"
+      ],
+      "boss": "木乃伊犬",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "圖鑑分類為小王卡，對應的瘋●怪物在 V0.28.30 公告列為一般怪。插在傭兵身上時，代價由主人承擔。可參與「瘋狂共鳴」組合。",
+      "tags": [
+        "生存",
+        "傷害",
+        "移動"
+      ],
+      "monsterId": "c5_verit",
+      "sprite": {
+        "id": "c5_verit",
+        "size": [
+          1923,
+          70
+        ],
+        "rect": [
+          591,
+          0,
+          69,
+          63
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4690,
+      "name": "莫洛克化身・憤怒卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "憤怒化身",
+      "effect": "受擊 15 次後進入憤怒形態 6 秒，傷害 +20%、普攻濺射 40%（冷卻 35 秒）",
+      "stats": [
+        "傷害 +23.7475%",
+        "暴擊率 +10.1775%"
+      ],
+      "boss": "莫洛克化身・憤怒",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」、「魔王再臨」組合。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "morocc_incarnation_1",
+      "sprite": {
+        "id": "morocc_incarnation_1",
+        "size": [
+          1940,
+          422
+        ],
+        "rect": [
+          974,
+          0,
+          145,
+          147
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4691,
+      "name": "莫洛克化身・暗影卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "披風",
+      "skill": "暗影領域",
+      "effect": "每 25 秒凍結 3 公尺內的非頭目敵人 2 秒，解凍時受到期間傷害的 30%",
+      "stats": [
+        "閃避 +20.355%",
+        "減傷 +10.1775%"
+      ],
+      "boss": "莫洛克化身・暗影",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "PVP 類無法觸發時間凍結。可參與「沙之王朝的詛咒」、「魔王再臨」組合。",
+      "tags": [
+        "生存",
+        "範圍",
+        "控制"
+      ],
+      "monsterId": "morocc_incarnation_2",
+      "sprite": {
+        "id": "morocc_incarnation_2",
+        "size": [
+          2007,
+          290
+        ],
+        "rect": [
+          387,
+          134,
+          77,
+          96
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4692,
+      "name": "莫洛克化身・不死卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盔甲",
+      "skill": "不死之身",
+      "effect": "受到致命傷害時 5 秒不死、吸血 5%，時間到 HP 低於 20% 就倒下（冷卻 120 秒）",
+      "stats": [
+        "最大 HP +20.355%",
+        "每秒回復 HP +3.3925"
+      ],
+      "boss": "莫洛克化身・不死",
+      "stage": "次元裂縫・魔王甦醒",
+      "stageId": "c5_rift",
+      "stageIds": [
+        "c5_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "可參與「沙之王朝的詛咒」、「魔王再臨」組合。",
+      "tags": [
+        "生存",
+        "回復",
+        "技能"
+      ],
+      "monsterId": "morocc_incarnation_3",
+      "sprite": {
+        "id": "morocc_incarnation_3",
+        "size": [
+          2028,
+          255
+        ],
+        "rect": [
+          1684,
+          83,
+          68,
+          56
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4654,
+      "name": "英雄・沙漠之狼首領卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +30.5325%、暴擊率 +15.26625%",
+      "stats": [
+        "傷害 +30.5325%",
+        "暴擊率 +15.26625%"
+      ],
+      "boss": "沙漠之狼首領",
+      "stage": "索格拉特沙漠・沙暴（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sograt",
+      "stageIds": [
+        "c5h1_sograt",
+        "c5h2_sograt",
+        "c5h3_sograt"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "desert_wolf_alpha",
+      "sprite": {
+        "id": "desert_wolf_alpha",
+        "size": [
+          2045,
+          151
+        ],
+        "rect": [
+          231,
+          91,
+          65,
+          59
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4655,
+      "name": "英雄・傘蜥王卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "閃避 +33.925%、移動速度 +25.44375%",
+      "stats": [
+        "閃避 +33.925%",
+        "移動速度 +25.44375%"
+      ],
+      "boss": "傘蜥王",
+      "stage": "索格拉特沙漠・沙暴（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sograt",
+      "stageIds": [
+        "c5h1_sograt",
+        "c5h2_sograt",
+        "c5h3_sograt"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "移動"
+      ],
+      "monsterId": "frilldora_king",
+      "sprite": {
+        "id": "frilldora_king",
+        "size": [
+          2030,
+          156
+        ],
+        "rect": [
+          345,
+          66,
+          57,
+          51
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4656,
+      "name": "英雄・泥人巨像卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +32.22875%、護甲 +13.57",
+      "stats": [
+        "最大 HP +32.22875%",
+        "護甲 +13.57"
+      ],
+      "boss": "泥人巨像",
+      "stage": "索格拉特沙漠・沙暴（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sograt",
+      "stageIds": [
+        "c5h1_sograt",
+        "c5h2_sograt",
+        "c5h3_sograt"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "sandman_colossus",
+      "sprite": {
+        "id": "sandman_colossus",
+        "size": [
+          2043,
+          567
+        ],
+        "rect": [
+          428,
+          488,
+          40,
+          52
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4668,
+      "name": "英雄精英・沙之王朝卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "對頭目與菁英傷害 +67.85%、傷害 +28.83625%",
+      "stats": [
+        "對頭目與菁英傷害 +67.85%",
+        "傷害 +28.83625%"
+      ],
+      "boss": "帶英雄詞綴的精英",
+      "stage": "索格拉特沙漠・沙暴（英雄／英雄改+1／英雄改+2）、螞蟻地獄・女王巢穴（英雄／英雄改+1／英雄改+2）、人面獅身像・王之試煉（英雄／英雄改+1／英雄改+2）、次元裂縫・魔王甦醒（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sograt",
+      "stageIds": [
+        "c5h1_sograt",
+        "c5h1_anthell",
+        "c5h1_sphinx",
+        "c5h1_rift",
+        "c5h2_sograt",
+        "c5h2_anthell",
+        "c5h2_sphinx",
+        "c5h2_rift",
+        "c5h3_sograt",
+        "c5h3_anthell",
+        "c5h3_sphinx",
+        "c5h3_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "需擊敗至少 5 隻帶英雄詞綴的精英。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.33%／0.45%／0.60%。現行個人取得率待確認。",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": null,
+      "sprite": null,
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4657,
+      "name": "英雄・狂暴蟻后卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "傷害 +27.14%、閃避 +13.57%",
+      "stats": [
+        "傷害 +27.14%",
+        "閃避 +13.57%"
+      ],
+      "boss": "狂暴蟻后",
+      "stage": "螞蟻地獄・女王巢穴（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_anthell",
+      "stageIds": [
+        "c5h1_anthell",
+        "c5h2_anthell",
+        "c5h3_anthell"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "maya_purple",
+      "sprite": {
+        "id": "maya_purple",
+        "size": [
+          2038,
+          1207
+        ],
+        "rect": [
+          1703,
+          360,
+          128,
+          162
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4658,
+      "name": "英雄・兵蟻隊長卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "護甲 +10.1775、減傷 +20.355%、最大 HP +54.28",
+      "stats": [
+        "護甲 +10.1775",
+        "減傷 +20.355%",
+        "最大 HP +54.28"
+      ],
+      "boss": "兵蟻隊長",
+      "stage": "螞蟻地獄・女王巢穴（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_anthell",
+      "stageIds": [
+        "c5h1_anthell",
+        "c5h2_anthell",
+        "c5h3_anthell"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "soldier_ant_captain",
+      "sprite": {
+        "id": "soldier_ant_captain",
+        "size": [
+          1283,
+          54
+        ],
+        "rect": [
+          1041,
+          0,
+          49,
+          30
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4659,
+      "name": "英雄・巨卵巢卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +40.71%、減傷 +15.26625%",
+      "stats": [
+        "最大 HP +40.71%",
+        "減傷 +15.26625%"
+      ],
+      "boss": "巨卵巢",
+      "stage": "螞蟻地獄・女王巢穴（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_anthell",
+      "stageIds": [
+        "c5h1_anthell",
+        "c5h2_anthell",
+        "c5h3_anthell"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "ant_egg_nest",
+      "sprite": {
+        "id": "ant_egg_nest",
+        "size": [
+          2009,
+          48
+        ],
+        "rect": [
+          1794,
+          0,
+          23,
+          15
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4660,
+      "name": "英雄・胡狼頭神卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +30.5325%、每秒回復 HP +2.0355",
+      "stats": [
+        "減傷 +30.5325%",
+        "每秒回復 HP +2.0355"
+      ],
+      "boss": "胡狼頭神",
+      "stage": "人面獅身像・王之試煉（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sphinx",
+      "stageIds": [
+        "c5h1_sphinx",
+        "c5h2_sphinx",
+        "c5h3_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "anubis",
+      "sprite": {
+        "id": "anubis",
+        "size": [
+          2025,
+          1036
+        ],
+        "rect": [
+          1784,
+          0,
+          112,
+          163
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4661,
+      "name": "英雄・狂暴木乃伊卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "每秒回復 HP +4.41025、最大 HP +142.485、減傷 +6.785%",
+      "stats": [
+        "每秒回復 HP +4.41025",
+        "最大 HP +142.485",
+        "減傷 +6.785%"
+      ],
+      "boss": "狂暴木乃伊",
+      "stage": "人面獅身像・王之試煉（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sphinx",
+      "stageIds": [
+        "c5h1_sphinx",
+        "c5h2_sphinx",
+        "c5h3_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "c5_ancient_mummy",
+      "sprite": {
+        "id": "c5_ancient_mummy",
+        "size": [
+          2047,
+          181
+        ],
+        "rect": [
+          711,
+          0,
+          49,
+          88
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4662,
+      "name": "英雄・邪惡箱卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "飾品",
+      "skill": "原卡屬性",
+      "effect": "Zeny +67.85%、拾取範圍 +127.21875%、暴擊率 +27.14%",
+      "stats": [
+        "Zeny +67.85%",
+        "拾取範圍 +127.21875%",
+        "暴擊率 +27.14%"
+      ],
+      "boss": "邪惡箱",
+      "stage": "人面獅身像・王之試煉（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_sphinx",
+      "stageIds": [
+        "c5h1_sphinx",
+        "c5h2_sphinx",
+        "c5h3_sphinx"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "暴擊",
+        "範圍",
+        "資源"
+      ],
+      "monsterId": "c5_mimic",
+      "sprite": {
+        "id": "c5_mimic",
+        "size": [
+          2022,
+          288
+        ],
+        "rect": [
+          891,
+          218,
+          35,
+          36
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4663,
+      "name": "英雄・半龍人卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +27.14%、技能範圍 +33.925%",
+      "stats": [
+        "傷害 +27.14%",
+        "技能範圍 +33.925%"
+      ],
+      "boss": "半龍人",
+      "stage": "次元裂縫・魔王甦醒（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_rift",
+      "stageIds": [
+        "c5h1_rift",
+        "c5h2_rift",
+        "c5h3_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "範圍",
+        "傷害"
+      ],
+      "monsterId": "mutant_dragonoid",
+      "sprite": {
+        "id": "mutant_dragonoid",
+        "size": [
+          2035,
+          2034
+        ],
+        "rect": [
+          1914,
+          0,
+          100,
+          177
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4664,
+      "name": "英雄・莫洛克化身・憤怒卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "傷害 +30.5325%、暴擊傷害 +54.28%",
+      "stats": [
+        "傷害 +30.5325%",
+        "暴擊傷害 +54.28%"
+      ],
+      "boss": "莫洛克化身・憤怒",
+      "stage": "次元裂縫・魔王甦醒（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_rift",
+      "stageIds": [
+        "c5h1_rift",
+        "c5h2_rift",
+        "c5h3_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "morocc_incarnation_1",
+      "sprite": {
+        "id": "morocc_incarnation_1",
+        "size": [
+          1940,
+          422
+        ],
+        "rect": [
+          974,
+          0,
+          145,
+          147
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4665,
+      "name": "英雄・莫洛克化身・暗影卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "披風",
+      "skill": "原卡屬性",
+      "effect": "閃避 +30.5325%、急速 +15.26625",
+      "stats": [
+        "閃避 +30.5325%",
+        "急速 +15.26625"
+      ],
+      "boss": "莫洛克化身・暗影",
+      "stage": "次元裂縫・魔王甦醒（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_rift",
+      "stageIds": [
+        "c5h1_rift",
+        "c5h2_rift",
+        "c5h3_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存",
+        "技能"
+      ],
+      "monsterId": "morocc_incarnation_2",
+      "sprite": {
+        "id": "morocc_incarnation_2",
+        "size": [
+          2007,
+          290
+        ],
+        "rect": [
+          387,
+          134,
+          77,
+          96
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4666,
+      "name": "英雄・莫洛克化身・不死卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "減傷 +30.5325%、最大 HP +20.355%",
+      "stats": [
+        "減傷 +30.5325%",
+        "最大 HP +20.355%"
+      ],
+      "boss": "莫洛克化身・不死",
+      "stage": "次元裂縫・魔王甦醒（英雄／英雄改+1／英雄改+2）",
+      "stageId": "c5h1_rift",
+      "stageIds": [
+        "c5h1_rift",
+        "c5h2_rift",
+        "c5h3_rift"
+      ],
+      "dropRate": "待確認",
+      "note": "每隻小王各擲一次。勝利結算時由伺服器判定，組隊按人數平分機率後各自擲卡，信件發放。V0.26.0 公告中，英雄／改+1／改+2 分別為 0.5%／0.6%／0.9%。現行個人取得率待確認。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "morocc_incarnation_3",
+      "sprite": {
+        "id": "morocc_incarnation_3",
+        "size": [
+          2028,
+          255
+        ],
+        "rect": [
+          1684,
+          83,
+          68,
+          56
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4463,
+      "name": "藤獅卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +8%、減傷 +4%",
+      "stats": [
+        "最大 HP +8%",
+        "減傷 +4%"
+      ],
+      "boss": "藤獅",
+      "stage": "節慶 NPC 抽獎",
+      "stageId": null,
+      "stageIds": [],
+      "dropRate": "待確認",
+      "note": "僅可在節慶 NPC 抽獎取得，對應小王不會直接掉落此卡。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "c5f_tendrilion",
+      "sprite": {
+        "id": "tendrilion",
+        "size": [
+          1989,
+          611
+        ],
+        "rect": [
+          0,
+          368,
+          109,
+          85
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4998,
+      "name": "新年娃娃卡片",
+      "rarity": "小王",
+      "chapter": "第五章",
+      "chapters": [
+        "第五章"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "傷害 +7%、暴擊率 +5%",
+      "stats": [
+        "傷害 +7%",
+        "暴擊率 +5%"
+      ],
+      "boss": "新年娃娃",
+      "stage": "節慶 NPC 抽獎",
+      "stageId": null,
+      "stageIds": [],
+      "dropRate": "待確認",
+      "note": "僅可在節慶 NPC 抽獎取得，對應小王不會直接掉落此卡。",
+      "tags": [
+        "暴擊",
+        "傷害"
+      ],
+      "monsterId": "c5f_new_year_doll",
+      "sprite": {
+        "id": "new_year_doll",
+        "size": [
+          2035,
+          310
+        ],
+        "rect": [
+          1193,
+          0,
+          57,
+          129
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4534,
+      "name": "邪惡章魚卡片",
+      "rarity": "MVP",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "盾",
+      "skill": "八爪纏繞",
+      "effect": "被擊中時 10% 機率用觸手反擊，2.5 公尺內的敵人受到平均單次傷害 2 倍的傷害，非頭目暈眩 1 秒",
+      "stats": [
+        "減傷 +6%",
+        "護甲 +2",
+        "傷害 +8%",
+        "尋寶率 +3%"
+      ],
+      "boss": "邪惡章魚",
+      "stage": "章魚洞穴（副本）",
+      "stageId": "raid_r2",
+      "stageIds": [
+        "raid_r2"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "生存",
+        "反擊",
+        "範圍",
+        "控制",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "md_giant_octopus",
+      "sprite": {
+        "id": "md_giant_octopus",
+        "size": [
+          2022,
+          1578
+        ],
+        "rect": [
+          273,
+          802,
+          140,
+          162
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4980,
+      "name": "賽琳‧基米卡片",
+      "rarity": "MVP",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "武器",
+      "skill": "操線人偶",
+      "effect": "普通攻擊命中時 10% 機率，免費施放一個你這局已經學會的隨機技能（60% 傷害，每 1 秒最多一次）",
+      "stats": [
+        "技能範圍 +12%",
+        "傷害 +8%",
+        "尋寶率 +3%"
+      ],
+      "boss": "賽琳‧基米",
+      "stage": "恐怖玩具工廠（副本）",
+      "stageId": "raid_r3",
+      "stageIds": [
+        "raid_r3"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。不適用傭兵。",
+      "tags": [
+        "範圍",
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "celine_kimi",
+      "sprite": {
+        "id": "celine_kimi",
+        "size": [
+          2048,
+          679
+        ],
+        "rect": [
+          1133,
+          0,
+          88,
+          187
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4456,
+      "name": "尼德霍格之影卡片",
+      "rarity": "MVP",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "盔甲",
+      "skill": "龍鱗",
+      "effect": "HP 高於 80% 時，受到的傷害 -15%、傷害 +8%",
+      "stats": [
+        "最大 HP +6%",
+        "傷害 +5%",
+        "減傷 +5%",
+        "尋寶率 +3%"
+      ],
+      "boss": "尼德霍格之影",
+      "stage": "尼德霍格之巢（副本）",
+      "stageId": "raid_r4",
+      "stageIds": [
+        "raid_r4"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "生存",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "nidhoggrs_shadow",
+      "sprite": {
+        "id": "nidhoggrs_shadow",
+        "size": [
+          2045,
+          1701
+        ],
+        "rect": [
+          205,
+          352,
+          173,
+          293
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4983,
+      "name": "驚駭森靈皇后卡片",
+      "rarity": "MVP",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "披風",
+      "skill": "蟲后",
+      "effect": "成功閃避時回復 1% 最大 HP（每 1 秒最多一次）",
+      "stats": [
+        "閃避 +4%",
+        "減傷 +2%",
+        "尋寶率 +3%"
+      ],
+      "boss": "驚駭森靈皇后",
+      "stage": "驚駭森靈之巢（副本）",
+      "stageId": "raid_r5",
+      "stageIds": [
+        "raid_r5"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "生存",
+        "回復",
+        "資源"
+      ],
+      "monsterId": "faceworm_queen",
+      "sprite": {
+        "id": "faceworm_queen",
+        "size": [
+          1996,
+          590
+        ],
+        "rect": [
+          1841,
+          128,
+          125,
+          120
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4601,
+      "name": "闇答萊屍卡片",
+      "rarity": "MVP",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "頭飾",
+      "skill": "詛咒刻印",
+      "effect": "命中頭目或不死系時疊加刻印，每層受到的傷害 +2%，最多 5 層，持續 5 秒",
+      "stats": [
+        "對頭目與不死系傷害 +12%",
+        "傷害 +8%",
+        "尋寶率 +3%"
+      ],
+      "boss": "闇答萊屍",
+      "stage": "舊格拉斯特海姆（副本）",
+      "stageId": "raid_r6",
+      "stageIds": [
+        "raid_r6"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "mg_amdarais",
+      "sprite": {
+        "id": "mg_amdarais",
+        "size": [
+          2047,
+          1764
+        ],
+        "rect": [
+          1630,
+          0,
+          230,
+          212
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4985,
+      "name": "死神 安庫卡片",
+      "rarity": "MVP",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "武器",
+      "skill": "收割",
+      "effect": "對 HP 低於 15% 的非頭目敵人傷害 ×2，對 HP 低於 15% 的頭目傷害 ×1.3",
+      "stats": [
+        "暴擊率 +4%",
+        "暴擊傷害 +8%",
+        "傷害 +2%",
+        "尋寶率 +3%"
+      ],
+      "boss": "死神 安庫",
+      "stage": "死者之國（副本）",
+      "stageId": "raid_r7",
+      "stageIds": [
+        "raid_r7"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "暴擊",
+        "傷害",
+        "資源"
+      ],
+      "monsterId": "grim_reaper_ankou",
+      "sprite": {
+        "id": "grim_reaper_ankou",
+        "size": [
+          1995,
+          1883
+        ],
+        "rect": [
+          234,
+          0,
+          229,
+          270
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4145,
+      "name": "別西卜卡片",
+      "rarity": "MVP",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "飾品",
+      "skill": "蠅王之觸",
+      "effect": "每 8 秒，下一個施放的技能冷卻減半",
+      "stats": [
+        "詠唱速度 +6",
+        "急速 +8",
+        "傷害 +5%",
+        "尋寶率 +3%"
+      ],
+      "boss": "別西卜",
+      "stage": "封印神殿（副本）",
+      "stageId": "raid_r8",
+      "stageIds": [
+        "raid_r8"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。不適用傭兵。",
+      "tags": [
+        "傷害",
+        "技能",
+        "資源"
+      ],
+      "monsterId": "beelzebub",
+      "sprite": {
+        "id": "beelzebub",
+        "size": [
+          2040,
+          1245
+        ],
+        "rect": [
+          579,
+          0,
+          171,
+          178
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4533,
+      "name": "章魚腳卡片",
+      "rarity": "小王",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "鞋",
+      "skill": "原卡屬性",
+      "effect": "移動速度 +4%",
+      "stats": [
+        "移動速度 +4%"
+      ],
+      "boss": "章魚腳",
+      "stage": "章魚洞穴（副本）",
+      "stageId": "raid_r2",
+      "stageIds": [
+        "raid_r2"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "移動"
+      ],
+      "monsterId": "md_octopus_leg",
+      "sprite": {
+        "id": "md_octopus_leg",
+        "size": [
+          2039,
+          125
+        ],
+        "rect": [
+          1322,
+          0,
+          37,
+          60
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4981,
+      "name": "發條士兵長卡片",
+      "rarity": "小王",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "飾品",
+      "skill": "原卡屬性",
+      "effect": "傷害 +3%",
+      "stats": [
+        "傷害 +3%"
+      ],
+      "boss": "發條士兵長",
+      "stage": "恐怖玩具工廠（副本）",
+      "stageId": "raid_r3",
+      "stageIds": [
+        "raid_r3"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "raid_toy_captain",
+      "sprite": {
+        "id": "raid_toy_captain",
+        "size": [
+          2033,
+          989
+        ],
+        "rect": [
+          432,
+          481,
+          38,
+          98
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4982,
+      "name": "尼德霍格的記憶卡片",
+      "rarity": "小王",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "頭飾",
+      "skill": "原卡屬性",
+      "effect": "每秒回復 HP +0.8",
+      "stats": [
+        "每秒回復 HP +0.8"
+      ],
+      "boss": "尼德霍格的記憶",
+      "stage": "尼德霍格之巢（副本）",
+      "stageId": "raid_r4",
+      "stageIds": [
+        "raid_r4"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "回復"
+      ],
+      "monsterId": "nydhog_memory1_1",
+      "sprite": {
+        "id": "nydhog_memory1_1",
+        "size": [
+          2000,
+          141
+        ],
+        "rect": [
+          1747,
+          0,
+          61,
+          62
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4984,
+      "name": "暗黑驚駭森靈卡片",
+      "rarity": "小王",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "武器",
+      "skill": "原卡屬性",
+      "effect": "穿透機率 +5%",
+      "stats": [
+        "穿透機率 +5%"
+      ],
+      "boss": "暗黑驚駭森靈",
+      "stage": "驚駭森靈之巢（副本）",
+      "stageId": "raid_r5",
+      "stageIds": [
+        "raid_r5"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "穿透"
+      ],
+      "monsterId": "faceworm_dark",
+      "sprite": {
+        "id": "faceworm_dark",
+        "size": [
+          2014,
+          361
+        ],
+        "rect": [
+          782,
+          206,
+          82,
+          80
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4603,
+      "name": "墮落根莖卡片",
+      "rarity": "小王",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "盾",
+      "skill": "原卡屬性",
+      "effect": "減傷 +4%",
+      "stats": [
+        "減傷 +4%"
+      ],
+      "boss": "墮落根莖",
+      "stage": "舊格拉斯特海姆（副本）",
+      "stageId": "raid_r6",
+      "stageIds": [
+        "raid_r6"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "mg_corruption_root",
+      "sprite": {
+        "id": "mg_corruption_root",
+        "size": [
+          2036,
+          886
+        ],
+        "rect": [
+          1347,
+          242,
+          229,
+          178
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4986,
+      "name": "無顱武士長卡片",
+      "rarity": "小王",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "盔甲",
+      "skill": "原卡屬性",
+      "effect": "最大 HP +4%",
+      "stats": [
+        "最大 HP +4%"
+      ],
+      "boss": "無顱武士",
+      "stage": "死者之國（副本）",
+      "stageId": "raid_r7",
+      "stageIds": [
+        "raid_r7"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "生存"
+      ],
+      "monsterId": "dullahan",
+      "sprite": {
+        "id": "dullahan",
+        "size": [
+          2002,
+          657
+        ],
+        "rect": [
+          1195,
+          146,
+          105,
+          107
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4987,
+      "name": "使徒卡片",
+      "rarity": "小王",
+      "chapter": "遠征副本",
+      "chapters": [
+        "遠征副本"
+      ],
+      "slot": "鞋",
+      "skill": "原卡屬性",
+      "effect": "移動速度 +3%、閃避 +2%",
+      "stats": [
+        "移動速度 +3%",
+        "閃避 +2%"
+      ],
+      "boss": "使徒",
+      "stage": "封印神殿（副本）",
+      "stageId": "raid_r8",
+      "stageIds": [
+        "raid_r8"
+      ],
+      "dropRate": "待確認",
+      "note": "副本卡有獨立編號與屬性倍率，此處列原卡數值。",
+      "tags": [
+        "生存",
+        "移動"
+      ],
+      "monsterId": "raid_apostle",
+      "sprite": {
+        "id": "raid_apostle",
+        "size": [
+          2045,
+          1551
+        ],
+        "rect": [
+          870,
+          889,
+          135,
+          147
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
     }
   ]
 }

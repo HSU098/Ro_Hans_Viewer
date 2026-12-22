@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,lstatSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {compile} from '../tools/build.mjs';
 import search from '../site/catalog.js';
 const url=path=>new URL('../site/'+path,import.meta.url);
@@ -13,13 +14,19 @@ test('公開資料結構與 ID',()=>{
  assert.match(data.version,/^\d+\.\d+\.\d+$/);
  assert.match(data.verified,/^\d{4}-\d{2}-\d{2}$/);
  assert.deepEqual(Object.keys(data).sort(),['cards','source','verified','version']);
- assert.ok(cards.length>=10);
+ assert.equal(cards.length,199);
+ assert.deepEqual(['MVP','隱藏王','小王'].map(rarity=>find({rarity}).length),[60,10,129]);
+ assert.deepEqual(cards.filter(c=>!c.sprite).map(c=>c.id).sort(),[4667,4668]);
+ assert.deepEqual(cards.filter(c=>!c.stageId).map(c=>c.id).sort(),[4463,4998]);
  assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
  for(const c of cards){
-   const fields='name chapter slot skill effect boss stage dropRate monsterId stageId'.split(' ');
-   assert.deepEqual(Object.keys(c).sort(),[...fields,'id','art','stats','tags','note'].sort());
+   const fields='name chapter slot skill effect boss stage dropRate rarity'.split(' ');
+   assert.deepEqual(Object.keys(c).sort(),[...fields,'id','sprite','image','monsterId','stageId','stageIds','chapters','stats','tags','note'].sort());
    assert.ok(Number.isInteger(c.id)&&c.id>0);
-   assert.ok(Number.isInteger(c.art)&&c.art>=0&&c.art<10);
+   assert.deepEqual(c.image,[300,400]);
+   assert.ok(c.chapters.includes(c.chapter));
+   assert.equal(c.stageIds[0]??null,c.stageId);
+   if(c.sprite)assert.ok(c.sprite.id&&c.sprite.rect.length===4&&c.sprite.size.length===2&&c.monsterId);
    for(const k of fields) assert.ok(typeof c[k]==='string'&&c[k].trim(),k);
    for(const k of ['tags','stats']) assert.ok(Array.isArray(c[k])&&c[k].length&&c[k].every(x=>typeof x==='string'&&x.trim()));
    assert.doesNotMatch(JSON.stringify(c),/[<>\r\n]|https?:|cookie|password|token|authorization/i);
@@ -41,10 +48,16 @@ test('核對卡片及一般遠征來源',()=>{
 });
 test('關鍵字、全形數字、卡名分隔符、章節與部位可組合',()=>{
  assert.deepEqual(find({q:'水晶 深淵',chapter:'第二章',slot:'盔甲',tag:'控制'}),[4419]);
- assert.deepEqual(find({q:'闇十字刺客艾勒梅斯'}),[4359]);
+ assert.deepEqual(find({q:'闇十字刺客艾勒梅斯',slot:'披風'}),[4359,4968]);
+ assert.ok(find({q:'闇十字刺客艾勒梅斯'}).includes(4359));
  assert.deepEqual(find({q:'４１９７'}),[4197]);
  assert.deepEqual(find({q:'冷卻 90秒'}),[4197]);
- assert.deepEqual(find({q:'血',slot:'盾'}),[]);
+ assert.ok(find({q:'血',slot:'盾'}).includes(4462));
+ assert.deepEqual(find({q:'水晶龍',chapter:'第二章',slot:'盔甲',rarity:'MVP'}),[4419]);
+ assert.deepEqual(find({q:'水晶龍',chapter:'第二章',slot:'盔甲',rarity:'小王'}),[]);
+ assert.equal(find({chapter:'遠征副本'}).length,15);
+ assert.ok(find({chapter:'遠征副本'}).includes(4143));
+ assert.ok(find({chapter:'第一章'}).includes(4143));
  assert.deepEqual(find({q:'<script>'}),[]);
 });
 test('收藏與排序不更動原資料',()=>{
@@ -53,8 +66,45 @@ test('收藏與排序不更動原資料',()=>{
  assert.deepEqual(find({saved:new Set()}),[]);
  assert.equal(JSON.stringify(cards),initial);
 });
+test('首頁以三個下拉選單篩選，支援重設、圖像模式及分頁',()=>{
+ const html=read('index.html'),elements={},frames=[];
+ for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g)){
+   elements[id]={value:'',options:[],classList:{toggle(){}},add(o){this.options.push(o)},
+    addEventListener(type,fn){this[type]=fn},setAttribute(){},focus(){},scrollIntoView(){},querySelector:()=>({focus(){}}),
+    querySelectorAll(){
+      return [...this.innerHTML.matchAll(/data-photo="(\d+)"/g)].map(([,photo])=>({
+       dataset:{photo},clientHeight:80,clientWidth:80,append:f=>frames.push(f)
+      }));
+    }};
+ }
+ elements.images.value='sprite';elements.sort.value='chapter';
+ elements.catalog.textContent=html.match(/id="catalog">([\s\S]*?)<\/script>/)[1];
+ const ctx={URL,location:{href:'https://example.invalid/'},history:{replaceState(){}},
+   document:{getElementById:id=>elements[id],createElement:()=>({credentialless:false,setAttribute(k,v){this[k]=v}})},
+   window:{isSecureContext:true,addEventListener(){}},Option:class{constructor(label,value){this.value=value}}
+ };
+ runInNewContext(read('portraits.js')+'\n'+read('catalog.js'),ctx);
+ assert.equal(elements.total.textContent,199);
+ assert.equal(frames.length,18);
+ assert.ok(frames.every(f=>f.credentialless&&f.sandbox===''&&f.referrerPolicy==='no-referrer'));
+ elements.pager.onclick({target:{closest:()=>({dataset:{step:'1'}})}});
+ assert.match(elements.status.textContent,/19–36/);
+ for(const [id,v] of Object.entries({chapter:'第二章',rarity:'MVP',slot:'盔甲'})){
+   assert.ok(elements[id].options.some(o=>o.value===v));elements[id].value=v;
+ }
+ elements.q.value='水晶龍';elements.filters.input();
+ assert.equal(elements.total.textContent,1);
+ assert.match(frames.at(-1).srcdoc,/sprites\/ktullanux\.png/);
+ elements.images.value='card';elements.images.onchange();
+ assert.match(frames.at(-1).srcdoc,/cards\/4419\.png/);
+ elements.images.value='off';elements.images.onchange();
+ assert.doesNotMatch(elements.results.innerHTML,/data-photo/);
+ elements.filters.onreset({preventDefault(){}});
+ assert.equal(elements.total.textContent,199);
+});
 test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
- const {html,csv}=compile();
+ const {html,csv,catalog}=compile();
+ assert.deepEqual(catalog,data);
  assert.equal(html,read('index.html').replaceAll('\r\n','\n'));
  assert.equal(csv,read('cards.csv').replaceAll('\r\n','\n').replaceAll('\n','\r\n'));
  assert.equal(csv.trimEnd().split('\n').length,cards.length+1);
@@ -63,7 +113,7 @@ test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
 });
 test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資料',()=>{
  const files=readdirSync(url(''),{recursive:true,encoding:'utf8'}).map(s=>s.replaceAll('\\','/'));
- assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','index.html','site.css','skills.css','skills.html','skills.js','skills.json','world.json']);
+ assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','index.html','portraits.js','site.css','skills.css','skills.html','skills.js','skills.json','theme.css','theme.js','world.json']);
  for(const f of files){
    const stat=lstatSync(url(f));assert.ok(!stat.isSymbolicLink());
    if(f==='art')continue;

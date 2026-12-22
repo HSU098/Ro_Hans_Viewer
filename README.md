@@ -24,11 +24,11 @@
 
 [技能核對範圍](docs/SKILLS.md) · [公式與職業係數](docs/COMBAT.md) · [技能 JSON](site/skills.json)
 
-## 首批精選 BOSS 卡片
+## 王卡圖鑑
 
-[核對表與完整效果](docs/VERIFICATION.md) · [CSV](site/cards.csv) · [JSON](site/cards.json) · [維護計畫](docs/PLAN.md) · [GitHub Pages 發布指南](docs/GITHUB_PAGES.md)
+[首批十張核對紀錄](docs/VERIFICATION.md) · [CSV](site/cards.csv) · [JSON](site/cards.json) · [維護計畫](docs/PLAN.md) · [GitHub Pages 發布指南](docs/GITHUB_PAGES.md)
 
-首批依 [HANS 遊戲](https://ro.hans-webgametw.com/) V0.28.42 整理 10 張一般遠征 MVP 原卡，涵蓋四章、七個裝備部位。2026-12-22 核對。資料來自同站公開用戶端與遊戲公告，實際掉率待確認。
+[王卡首頁](https://hsu098.github.io/Ro_Hans_Viewer/) 與世界圖鑑共用 HANS V0.28.42 的卡冊資料。共 199 張王卡，含 60 張 MVP、10 張隱藏王及 129 張小王卡。卡冊分類與實際取得條件分開。英雄、節慶與副本來源見各卡詳情，個人掉率待確認。
 
 ## 規劃與歷史公告
 
@@ -36,16 +36,18 @@
 
 `docs/PREVIEW.html` 是第一版設計留存，包含關卡與版本搜尋示範。最新技能資料和試算以 `site/skills.html` 為準。
 
-## 精選卡查詢與收藏
+## 王卡查詢與收藏
 
 1. 使用手機或電腦開啟線上圖鑑。也可[下載專案](https://github.com/HSU098/Ro_Hans_Viewer/archive/refs/heads/main.zip)並解壓縮，直接開啟 `site/index.html`。
 2. 輸入「護盾」、「水晶龍」或「深淵」，也可以空白分隔多個詞。搜尋同時比對屬性、特效、頭目、關卡、章節、部位及卡片 ID。
-3. 依章節、部位、效果組合篩選。選取卡片查看完整效果和來源備註。按星號加入本機收藏，換裝置時不會同步。
-4. 從線上版的卡片明細複製連結。離線檔案開啟時改為複製卡片文字。CSV 與 JSON 下載都包含完整清單。
+3. 用下拉選單組合章節、分類、部位與效果。選取卡片查看完整效果和來源備註。按星號加入本機收藏，換裝置時不會同步。
+4. 從線上版的卡片明細複製連結。離線檔案開啟時改為複製卡片文字。CSV 與 JSON 下載都包含完整王卡清單。
+5. 圖像可切換為透明怪物、原卡圖或純文字。怪物待機格保留原生透明區域，卡片插畫保留原有背景。
+6. 三頁都有淺色與深色背景切換按鈕。首次依系統設定顯示，切換後在本機保留偏好。
 
 ## 維護
 
-使用 Node.js 24，網站無須安裝套件。檢查目前遊戲來源版本時另需 curl。更新 `site/world.json`、`docs/GAME_UPDATES.md`、`site/cards.json` 或 `site/skills.json` 後，先產生三頁的內嵌資料與精選卡片 CSV，再跑測試。
+使用 Node.js 24，網站無須安裝套件。檢查目前遊戲來源版本時另需 curl。更新 `site/world.json`、`docs/GAME_UPDATES.md` 或 `site/skills.json` 後，先產生三頁的內嵌資料與王卡 JSON 與 CSV，再跑測試。
 
 ```sh
 node tools/build.mjs
@@ -56,4 +58,4 @@ node --test tests/*.test.mjs
 
 ## 使用範圍
 
-玩家自製的非官方查詢工具。頁首與精選卡示意插畫為 AI 生成。世界圖鑑的卡圖、怪物待機格由支援無憑證嵌入的瀏覽器按需從 HANS 公開素材載入，Git 只收錄圖檔索引、尺寸和座標。遊戲相關名稱與圖片權利屬各權利人。更正資料時請提供遊戲版號、卡片 ID 和可公開的遊戲內依據，不要提供帳號、聊天或私人畫面。
+玩家自製的非官方查詢工具。頁首示意插畫為 AI 生成。王卡及世界圖鑑的卡圖、怪物待機格由支援無憑證嵌入的瀏覽器按需從 HANS 公開素材載入，Git 只收錄圖檔索引、尺寸和座標。遊戲相關名稱與圖片權利屬各權利人。更正資料時請提供遊戲版號、卡片 ID 和可公開的遊戲內依據，不要提供帳號、聊天或私人畫面。

@@ -8,13 +8,15 @@
 <title>職業技能與輸出試算｜RO 倖存者・HANS</title>
 <link rel="stylesheet" href="./skills.css">
 <link rel="stylesheet" href="./calculator.css">
+<link rel="stylesheet" href="./theme.css">
+<script src="./theme.js"></script>
 <script defer src="./calculator.js"></script>
 <script defer src="./skills.js"></script>
 </head>
-<body>
+<body class="skills-page">
 <header><div class="wrap row">
  <a href="./index.html" class="brand"><svg viewBox="0 0 38 32" aria-hidden="true"><path fill="#d99148" d="M1 6h36v23H23v2h-8v-2H1z"/><path fill="#ffe29a" d="M3 3h10v2h4v2h4V5h4V3h10v23H24v2H14v-2H3z"/><path fill="#483259" d="M6 6h6v2h4v2h2v15h-3v-2H6zm26 0h-6v2h-4v2h-2v15h3v-2h9z"/><path fill="#ffd985" d="M9 10h2v2h2v2h-2v2H9v-2H7v-2h2zm16 0h5v2h-5zm0 4h5v2h-5zM8 19h6v2H8zM17 0h4v4h-4z"/></svg>RO 倖存者 <span>HANS</span></a>
- <nav aria-label="圖鑑導覽"><a href="./atlas.html">世界圖鑑</a><a href="#calculator">輸出試算</a><a href="#library">職業技能</a><a href="#methods">計算說明</a></nav>
+ <nav aria-label="圖鑑導覽"><a href="./atlas.html">世界圖鑑</a><a href="#calculator">輸出試算</a><a href="#library">職業技能</a><a href="#methods">計算說明</a><button type="button" id="theme-toggle" aria-label="切換背景"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span>背景</span></button></nav>
 </div></header>
 <main>
  <div class="mast"><div class="wrap">
@@ -61,7 +63,7 @@
    <p>不連線到你的遊戲，不讀帳號或戰報。輸入只用於本頁運算，離開後不另存。資料可核對至公開用戶端，伺服器結算與動態平衡待確認。</p>
   </details>
  </section>
- <footer class="row"><span>HANS 玩家自製圖鑑 · 非官方</span><a href="./index.html">返回 BOSS 卡片圖鑑</a></footer>
+ <footer class="row"><span>HANS 玩家自製圖鑑 · 非官方</span><a href="./index.html">返回王卡圖鑑</a></footer>
  </div>
 </main>
 <dialog id="sheet" aria-labelledby="skill-title">

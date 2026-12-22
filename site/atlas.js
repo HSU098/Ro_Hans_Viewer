@@ -77,24 +77,10 @@ function createAtlas(data){
  }
  function media(x,isCard=false){
    if(!x)return;
-   if(isCard&&x.image)return {path:'cards/'+x.id+'.png',size:x.image,card:true,alt:name(x)};
-   if(!isCard&&sprites[x.sprite])return {path:'sprites/'+x.sprite+'.png',...sprites[x.sprite],alt:name(x)};
+   if(isCard&&x.image)return {key:'c-'+x.id,path:'cards/'+x.id+'.png',size:x.image,card:true,alt:name(x)};
+   if(!isCard&&sprites[x.sprite])return {key:'m-'+x.id,path:'sprites/'+x.sprite+'.png',...sprites[x.sprite],alt:name(x)};
  }
- function mediaURL(info){
-   if(!/^(cards\/\d+|sprites\/[a-zA-Z0-9_-]+)\.png$/.test(info.path))throw Error('圖片路徑無效');
-   return 'https://ro.hans-webgametw.com/assets/'+info.path;
- }
- // No credentials, scripts or navigation in the isolated image document.
- function frameHTML(info,width,height){
-   const [x,y,w,h]=info.rect||[0,0,...info.size];
-   const scale=Math.min(width/w,height/h,info.card?1:3);
-   const style='position:absolute;left:'+(-x*scale)+'px;top:'+(-y*scale)+'px;width:'+info.size[0]*scale+'px;height:'+info.size[1]*scale+'px;'+(info.card?'':'image-rendering:pixelated');
-   return '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'+
-    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src https://ro.hans-webgametw.com/assets/; style-src \'unsafe-inline\'">'+
-    '<body style="margin:0;overflow:hidden;display:grid;height:100vh;place-items:center;color:#adb9d9">'+
-    '<div style="position:relative;overflow:hidden;width:'+w*scale+'px;height:'+h*scale+'px">'+
-    '<img referrerpolicy="no-referrer" alt="圖片待確認" style="'+style+'" src="'+mediaURL(info)+'"></div></body>';
- }
+ const {frameHTML,mediaURL}=typeof module==='object'&&module.exports?require('./portraits.js'):HansPortraits;
  const tag=(v,t='')=>'<span class="tag '+t+'">'+esc(v)+'</span>';
  const tags=arr=>'<div class="tags">'+arr.join('')+'</div>';
  const pill=(kind,x,suffix='')=>'<a class="pill" href="#'+kind+'/'+esc(x.id)+'">'+esc(name(x))+(suffix?'<b>'+esc(suffix)+'</b>':'')+'</a>';
@@ -107,9 +93,8 @@ function createAtlas(data){
  const para=(s,cl='sub')=>s?'<p class="'+cl+'">'+esc(s)+'</p>':'';
  const img=(info,mini=false)=>{
    if(!info)return '';
-   const mark='<div class="frame'+(info.card?' card':'')+'" data-image="'+esc(info.path)+'" data-mini="'+(mini?'1':'0')+'"></div>';
-   return mini?mark:'<figure>'+mark+'<figcaption>'+esc(info.alt)+(info.card?' · 卡圖':' · 待機')+'</figcaption>'+
-     '<details><summary>公開圖檔網址</summary><input type="text" readonly aria-label="複製圖檔網址" value="'+mediaURL(info)+'"></details></figure>';
+   const mark='<div class="frame'+(info.card?' card':'')+'" data-image="'+esc(info.key)+'" data-mini="'+(mini?'1':'0')+'"></div>';
+   return mini?mark:'<figure>'+mark+'<figcaption>'+esc(info.alt)+(info.card?' · 卡圖':' · 待機')+'</figcaption></figure>';
  };
  const screen=infos=>infos.some(Boolean)?'<div class="media">'+infos.map(i=>img(i)).join('')+'</div>':'';
  const focusCard=c=>[...c.sources,c.rarity,c.slot].join(' · ');
@@ -227,10 +212,10 @@ if(typeof document!=='undefined'){
  const photos=new Map();
  for(const list of [data.cards,data.monsters])for(const item of list){
    const info=app.media(item,list===data.cards);
-   if(info)photos.set(info.path,info);
+   if(info)photos.set(info.key,info);
  }
  const pageSize=18,dialog=by('panel'),fields=['q','chapter','type','slot'];
- const imagesOK='credentialless' in document.createElement('iframe')&&window.isSecureContext;
+ const imagesOK=HansPortraits.supported();
  let kind='stages',page=1,back='',origin=null;
  const hints={
    stages:['搜尋關卡、怪物、卡片或副本裝備','時間從開場算起。每日王為輪替候選，特殊關卡開放狀態待確認。'],
@@ -244,18 +229,9 @@ if(typeof document!=='undefined'){
  function renderImages(el){
    for(const holder of el.querySelectorAll('[data-image]')){
      const info=photos.get(holder.dataset.image);
-     if(!info||!imagesOK){holder.textContent='此瀏覽器不支援無憑證圖片，請展開圖檔網址。';continue}
+     if(!info||!imagesOK){holder.textContent='此瀏覽器不支援無憑證圖片。';continue}
      const mini=holder.dataset.mini==='1',w=mini?64:info.card?180:Math.min(holder.clientWidth-16,240),h=mini?82:info.card?240:168;
-     const frame=document.createElement('iframe');
-     frame.credentialless=true;
-     frame.setAttribute('sandbox','');
-     frame.referrerPolicy='no-referrer';
-     frame.title=info.alt;
-     frame.width=w;frame.height=h;
-     frame.tabIndex=-1;
-     frame.loading=mini?'lazy':'eager';
-     frame.srcdoc=app.frameHTML(info,w,h);
-     holder.append(frame);
+     HansPortraits.mount(holder,info,w,h,mini);
    }
  }
  const state=()=>Object.fromEntries(fields.map(id=>[id,by(id).value]));
@@ -326,7 +302,6 @@ if(typeof document!=='undefined'){
    by('close').focus({preventScroll:true});
    renderImages(by('detail'));
    if(by('grade'))by('grade').onchange=()=>{by('power').innerHTML=app.levelText(row,Number(by('grade').value))};
-   for(const input of by('detail').querySelectorAll('input[readonly]'))input.onclick=()=>input.select();
  }
  const close=()=>{location.replace(back)};
  by('return').onclick=e=>{e.preventDefault();close()};
