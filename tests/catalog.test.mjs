@@ -86,7 +86,7 @@ test('王卡來源採用遊戲標記，分類列內取聯集，與章節、部�
  assert.deepEqual(find(options),selected);
  assert.deepEqual(find({categories:'英雄卡',chapter:'第一章'}),[]);
 });
-test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和分頁後一律顯示原卡圖',()=>{
+function launchCatalog(query=''){
  const html=read('boss.html'),elements={},frames=[];
  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g)){
    elements[id]={value:'',options:[],classList:{toggle(){}},add(o){this.options.push(o)},
@@ -103,20 +103,97 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
    group.querySelector=()=>group.clear;
    group.querySelectorAll=()=>group.boxes=[...group.innerHTML.matchAll(/type="checkbox" value="([^"]+)"/g)].map(([,value])=>({value,checked:false}));
  }
- elements.sort.value=html.match(/<select id="sort"[^>]*><option value="([^"]+)"/)[1];
- assert.equal(elements.sort.value,'gs-desc');
+ for(const id of ['lap','difficulty','gs-job','sort']){
+   const group=elements[id];
+   group.firstLabel={};
+   group.querySelector=()=>group.firstLabel;
+   let current;
+   group.querySelectorAll=()=>group.boxes=[...group.innerHTML.matchAll(/type="radio" name="[^"]+" value="([^"]*)"/g)].map(([,value])=>({
+     value,get checked(){return current===value},set checked(on){if(on)current=value}
+   }));
+ }
  elements['boss-levels'].textContent=html.match(/id="boss-levels">([\s\S]*?)<\/script>/)[1];
  elements.catalog.textContent=html.match(/id="catalog">([\s\S]*?)<\/script>/)[1];
  const stored=new Map([['hans-card-job-v1','劍士'],['hans-boss-art-v1','sprite']]);
- const location=new URL('https://example.invalid/boss.html?job=弓箭手');
+ const location=new URL('https://example.invalid/boss.html'+query);
  const ctx={URL,URLSearchParams,location,history:{replaceState(_state,_title,url){location.href=url}},
    localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},
    document:{getElementById:id=>elements[id],querySelectorAll:()=>[],createElement:()=>({credentialless:false,setAttribute(k,v){this[k]=v}})},
    window:{isSecureContext:true,addEventListener(){}},Option:class{constructor(label,value){this.value=value}}
  };
  runInNewContext(read('gs.js')+'\n'+read('portraits.js')+'\n'+read('catalog.js'),ctx);
+ const check=(id,v,on=true)=>{
+   const box=elements[id].boxes.find(o=>o.value===v);
+   assert.ok(box,id+' '+v);box.checked=on;elements[id].onchange();
+ };
+ const selected=id=>elements[id].boxes.find(b=>b.checked)?.value;
+ return {elements,frames,location,stored,check,selected};
+}
+test('周目、難度、GS 與排序都在上方，依王卡分類切換分支與實際數值',()=>{
+ const html=read('boss.html'),filters=html.match(/<form id="filters"[\s\S]*?<\/form>/)[0];
+ assert.doesNotMatch(html,/class="card-tools"|<select id="(?:sort|gs-job|lap|difficulty)"/);
+ for(const id of ['lap','difficulty','gs-job','sort'])assert.match(filters,new RegExp('id="'+id+'" [^>]*role="radiogroup"'));
+ const {elements:e,location,stored,check,selected}=launchCatalog('?job=all');
+ const search=q=>{e.q.value=q;e.q.input()};
+ const shown=()=>e.results.innerHTML.replace(/<[^>]+>/g,' ');
+ const values=()=>[...e.results.innerHTML.matchAll(/<li class="[^"]+"><span>([^<]+)<\/span> <b>([^<]+)<\/b><\/li>/g)].map(m=>m[1]+' '+m[2]);
+ const branch=(lap,raid)=>assert.deepEqual([!e.lap.hidden,!e.difficulty.hidden],[lap,raid]);
+ branch(true,true);
+ check('card-groups','一般 BOSS 卡');branch(true,false);
+ assert.equal(e.total.textContent,32);
+ search('水晶龍');
+ e.list.onclick();
+ assert.match(shown(),/GS 49.*每 12 秒得到 8%/s);
+ assert.equal(values()[0],'傷害 +8%');
+ check('lap','6');
+ assert.match(shown(),/GS 153.*改⁵.*每 12 秒得到 12%/s);
+ assert.equal(values()[0],'傷害 +28%');
+ e.grid.onclick();
+ assert.equal(values()[0],'傷害 +28%');
+ check('card-groups','副本卡');branch(true,true);
+ assert.equal(selected('difficulty'),'nightmare');
+ assert.equal(stored.has('hans-card-difficulty-v1'),false);
+ assert.match(e.results.innerHTML,/GS 153/);
+ search('獸人英雄');
+ assert.match(shown(),/GS 378.*惡夢/s);
+ assert.ok(values().includes('護甲 +18.9'));
+ check('difficulty','hell5');
+ assert.match(shown(),/GS 1008.*地獄 V/s);
+ assert.ok(values().includes('護甲 +50.4'));
+ search('水晶龍');
+ assert.match(e.results.innerHTML,/GS 153/);
+ search('');check('card-groups','一般 BOSS 卡',false);branch(false,true);
+ assert.equal(e.total.textContent,15);
+ assert.doesNotMatch(e.status.textContent,/周目/);
+ check('gs-job','魔法');check('sort','gs-asc');
+ assert.equal(location.searchParams.get('difficulty'),'hell5');
+ const reload=launchCatalog(location.search);
+ assert.deepEqual(['lap','difficulty','gs-job','sort'].map(reload.selected),['6','hell5','魔法','gs-asc']);
+ assert.equal(reload.elements.results.innerHTML,e.results.innerHTML);
+ assert.equal(reload.elements.lap.hidden,true);
+ e['card-groups'].clear.onclick();branch(true,true);
+ check('difficulty','');search('獸人英雄');
+ assert.match(shown(),/GS 118.*改⁵/s);
+});
+test('王卡比較列凸顯完整的傷害種類與百分比，負值另標，特殊技能保留在清單',()=>{
+ const {elements:e}=launchCatalog('?lap=6&q=4276');
+ const html=()=>e.results.innerHTML;
+ const bonuses=()=>[...html().matchAll(/<li class="(damage|gain|penalty)"><span>([^<]+)<\/span> <b>([^<]+)<\/b>/g)].map(x=>x.slice(1));
+ assert.equal(bonuses().length,4);
+ assert.deepEqual(bonuses().slice(0,2),[['damage','傷害','+28%'],['damage','中毒、燃燒與流血傷害','+42%']]);
+ e.q.value='4974';e.q.input();
+ assert.deepEqual(bonuses().filter(([type])=>type==='penalty'),[['penalty','最大 HP','−28.98%']]);
+ assert.deepEqual(bonuses().filter(([type])=>type==='damage').map(x=>x[1]),['傷害','暴擊傷害','對頭目與菁英傷害']);
+ const values=bonuses();
+ e.list.onclick();
+ assert.deepEqual(bonuses(),values);
+ assert.match(html(),/class="ability".*<p>.*class="location"/s);
+});
+test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和分頁後一律顯示原卡圖',()=>{
+ const {elements,frames,location,stored,check,selected}=launchCatalog('?job=弓箭手');
  assert.equal(elements.total.textContent,199);
- assert.equal(elements['gs-job'].value,'遠程');
+ assert.equal(selected('gs-job'),'遠程');
+ assert.equal(selected('sort'),'gs-desc');
  const visibleIDs=()=>[...elements.results.innerHTML.matchAll(/data-card="(\d+)"/g)].map(m=>Number(m[1]));
  const topRanged=[...cards].sort((a,b)=>b.gs[1]-a.gs[1]||a.id-b.id).slice(0,18).map(c=>c.id);
  assert.deepEqual(visibleIDs(),topRanged);
@@ -125,10 +202,6 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.ok(frames.every(f=>f.credentialless&&f.sandbox===''&&f.referrerPolicy==='no-referrer'));
  elements.pager.onclick({target:{closest:()=>({dataset:{step:'1'}})}});
  assert.match(elements.status.textContent,/19–36/);
- const check=(id,v)=>{
-   const box=elements[id].boxes.find(o=>o.value===v);
-   assert.ok(box,v);box.checked=true;elements[id].onchange();
- };
  check('card-groups','英雄卡');check('card-groups','副本卡');
  assert.equal(elements.total.textContent,56);
  assert.equal(location.searchParams.get('categories'),'英雄卡,副本卡');
@@ -142,10 +215,10 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.match(frames.at(-1).srcdoc,/cards\/4419\.png/);
  assert.equal(elements.images,undefined);
  assert.ok(frames.every(f=>f.srcdoc.includes('/cards/')&&!f.srcdoc.includes('/sprites/')));
- elements.sort.value='chapter';elements.sort.onchange();
+ check('sort','chapter');
  assert.equal(location.searchParams.get('sort'),'chapter');
  elements.filters.onreset({preventDefault(){}});
- assert.equal(elements.sort.value,'gs-desc');
+ assert.equal(selected('sort'),'gs-desc');
  assert.equal(location.searchParams.has('sort'),false);
  assert.deepEqual(visibleIDs(),topRanged);
  assert.equal(elements.total.textContent,199);
@@ -163,7 +236,7 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.match(elements.body.innerHTML,/單卡 GS 115/);
  elements['detail-job'].value='魔法';elements['detail-job'].onchange();
  assert.match(elements['gs-power'].innerHTML,/單卡 GS 107/);
- assert.equal(elements['gs-job'].value,'魔法');
+ assert.equal(selected('gs-job'),'魔法');
  assert.equal(location.searchParams.get('job'),'魔法');
  assert.equal(location.hash,'#card-4640');
  assert.equal(new URLSearchParams(elements['atlas-card'].href.split('?')[1]).get('job'),'魔法');

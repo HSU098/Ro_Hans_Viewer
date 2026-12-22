@@ -10,13 +10,13 @@
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./site.css?v=244909f54975">
-<link rel="stylesheet" href="./theme.css?v=88aa601baa2d">
+<link rel="stylesheet" href="./site.css?v=767fda5baa72">
+<link rel="stylesheet" href="./theme.css?v=26e8983f19a0">
 <link rel="stylesheet" href="./navigation.css?v=1310c75c27fe">
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./portraits.js?v=971195111fcc"></script>
-<script defer src="./gs.js?v=0bcd574e273f"></script>
-<script defer src="./catalog.js?v=88cabb69f6d2"></script>
+<script defer src="./gs.js?v=ca9499bfaccc"></script>
+<script defer src="./catalog.js?v=beead67dbd1d"></script>
 </head>
 <body class="boss-page">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -57,11 +57,20 @@
   <form id="filters" role="search" autocomplete="off">
    <label class="query"><svg class="ic"><use href="#i-find"/></svg><input id="q" type="search" aria-label="搜尋卡名、BOSS、關卡或效果" placeholder="卡名、頭目或效果" maxlength="100" enterkeyhint="search"></label>
    <div id="rarity" class="card-groups" role="group" aria-label="卡冊稀有度"></div>
-   <button class="reset" type="reset" title="重設所有條件" aria-label="重設所有條件"><svg class="ic"><use href="#i-reset"/></svg><span>重設</span></button>
+   <div class="filter-actions">
+    <button class="reset" type="reset" title="重設所有條件" aria-label="重設所有條件"><svg class="ic"><use href="#i-reset"/></svg><span>重設</span></button>
+    <button id="fold-filters" type="button" aria-expanded="true" aria-controls="rarity chapter card-groups grade-branches slot tag gs-job sort">收合篩選</button>
+   </div>
    <div id="chapter" class="card-groups filter-row" role="group" aria-label="章節，可複選"></div>
    <div id="card-groups" class="card-groups filter-row" role="group" aria-label="分類，可複選"></div>
+   <div id="grade-branches">
+    <div id="lap" class="card-groups choice-row grade-branch" role="radiogroup" aria-label="一般卡片周目"></div>
+    <div id="difficulty" class="card-groups choice-row grade-branch" role="radiogroup" aria-label="副本難度"></div>
+   </div>
    <div id="slot" class="card-groups filter-row" role="group" aria-label="部位，可複選"></div>
    <div id="tag" class="card-groups filter-row" role="group" aria-label="效果，可複選"></div>
+   <div id="gs-job" class="card-groups filter-row choice-row" role="radiogroup" aria-label="GS 類型"></div>
+   <div id="sort" class="card-groups filter-row choice-row" role="radiogroup" aria-label="排序"></div>
   </form>
   <div class="bar">
    <div class="tabs">
@@ -71,12 +80,6 @@
    <div class="views">
     <div class="switch" role="group" aria-label="檢視模式"><button id="grid" title="格狀檢視" aria-label="格狀檢視" aria-pressed="true"><svg class="ic"><use href="#i-grid"/></svg></button><button id="list" title="清單檢視" aria-label="清單檢視" aria-pressed="false"><svg class="ic"><use href="#i-list"/></svg></button></div>
    </div>
-  </div>
-  <div class="card-tools">
-   <label class="gs-choice">卡片周目<select id="lap" aria-label="卡片周目"></select></label>
-   <label class="gs-choice">副本難度<select id="difficulty" aria-label="副本難度"></select></label>
-   <label class="gs-choice">GS 類型<select id="gs-job" aria-label="GS 類型"></select></label>
-   <label class="gs-choice">排序<select id="sort" aria-label="排序"><option value="gs-desc">GS 高到低</option><option value="gs-asc">GS 低到高</option><option value="chapter">依章節排序</option><option value="id">依編號排序</option><option value="name">依卡名排序</option><option value="slot">依部位排序</option></select></label>
   </div>
   <p id="status" aria-live="polite"></p>
   <section id="results" aria-label="卡片搜尋結果"></section>

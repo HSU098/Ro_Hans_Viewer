@@ -82,7 +82,7 @@ html[data-theme="light"] .boss-page :is(.reset,.switch button,.tabs b,.favorite,
 @media(prefers-reduced-motion:reduce){.portrait-loading::after{animation:none}}
 html[data-theme="light"] .boss-page .tabs b{background:#e4eaf5}
 html[data-theme="light"] .boss-page .location{border-color:var(--line)}
-html[data-theme="light"] .boss-page :is(.labels span,.stats li){color:var(--blue);background:var(--sky)}
+html[data-theme="light"] .boss-page .labels span{color:var(--blue);background:var(--sky)}
 html[data-theme="light"] .boss-page .labels .rank.mini{color:var(--mint);background:var(--seafoam)}
 html[data-theme="light"] .boss-page .favorite[aria-pressed=true] .ic{fill:#edaa2c;color:#86510a}
 html[data-theme="light"] .boss-page :is(.favorite:hover,.reset:hover){color:var(--gold)}
@@ -248,8 +248,6 @@ html[data-theme="light"] .card-groups{
 }
 .boss-page .bar{margin-bottom:10px}
 .boss-page #status{margin:6px 0 10px;line-height:1.5}
-.boss-page article .ability p{display:block;overflow:visible}
-.boss-page article .ability .bonuses{font-size:14px;color:var(--muted);margin-top:8px}
 @media(max-width:800px){
  .card-tools:not([hidden]){gap:9px 8px}
 }

@@ -32,33 +32,29 @@ function createCardGS(groups,data){
     job=aliases.get(name)??'';
     try{localStorage.setItem(key,job)}catch{}
   }
-  function bind(select,update){
-    select.innerHTML='<option value="">全部</option>'+display.map(name=>
-      '<option value="'+name+'">'+name+'</option>').join('');
-    select.value=job;
-    select.onchange=()=>{choose(select.value);update()};
+  const options={
+    job:[['','全部'],...display.map(name=>[name,name])],
+    lap:grades.map((name,i)=>[String(i+1),lapName(i+1)+'（'+name+'）']),
+    difficulty:[['','未指定'],...Object.entries(difficulties).map(([value,label])=>[value,gradeName(label)])]
+  };
+  function bindSelect(select,items,current,apply,update){
+    select.innerHTML=items.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
+    select.value=current;
+    select.onchange=()=>{apply(select.value,true);update()};
   }
+  function bind(select,update){bindSelect(select,options.job,job,choose,update)}
   function setLap(value,save=false){
     if(!validLap(value))return;
     lap=Number(value);
     if(save)try{localStorage.setItem(lapKey,String(lap))}catch{}
   }
-  function bindLap(select,update){
-    select.innerHTML=grades.map((name,i)=>'<option value="'+(i+1)+'">'+lapName(i+1)+'（'+name+'）</option>').join('');
-    select.value=String(lap);
-    select.onchange=()=>{setLap(select.value,true);update()};
-  }
+  function bindLap(select,update){bindSelect(select,options.lap,String(lap),setLap,update)}
   function setDifficulty(value,save=false){
     if(value!==''&&!Object.hasOwn(difficulties,value))return;
     difficulty=value;
     if(save)try{localStorage.setItem(difficultyKey,value)}catch{}
   }
-  function bindDifficulty(select,update){
-    select.innerHTML='<option value="">未指定</option>'+Object.entries(difficulties).map(([value,label])=>
-      '<option value="'+value+'">'+gradeName(label)+'</option>').join('');
-    select.value=difficulty;
-    select.onchange=()=>{setDifficulty(select.value,true);update()};
-  }
+  function bindDifficulty(select,update){bindSelect(select,options.difficulty,difficulty,setDifficulty,update)}
   function level(c,i=0){
     const r=data.levels.rows[c.id];
     if(!r)return {labels:['補償卡'],stats:c.stats.join('、'),effect:c.effect};
@@ -114,11 +110,12 @@ function createCardGS(groups,data){
     return '<div class="gs-box"><div class="gs-total"><strong>單卡 '+label(scores)+'</strong><span>'+escape(job||'全部')+'</span></div>'+
       '<div class="gs-breakdown">'+row+'</div><small>'+(original?'增減值與同類型原卡比較。':'')+'依 HANS 公開公式推算，未計整件裝備加成。</small></div>';
   }
-  return {label,format,picker,detail,bind,choose,setJob,restore,bindLap,setLap,level,preview,score,order,hint,
+  return {label,format,picker,detail,bind,choose,setJob,restore,bindLap,setLap,level,preview,score,order,hint,options,
     category:createCardGS.cardCategory,effectTags:createCardGS.effectTags,
     get params(){return {lap:String(lap),difficulty:difficulty||'none',job:job||'all'}},
-    gradeName,bindDifficulty,setDifficulty,get difficulty(){return difficulty},
-    get summary(){return this.lapTitle+(difficulty?' · 副本 '+gradeName(difficulties[difficulty]):'')},
+    gradeName,lapName,bindDifficulty,setDifficulty,get difficulty(){return difficulty},
+    get difficultyTitle(){return difficulty?'副本 '+gradeName(difficulties[difficulty]):''},
+    get summary(){return [this.lapTitle,this.difficultyTitle].filter(Boolean).join(' · ')},
     get lap(){return lap},get lapTitle(){return lapName(lap)+'（'+grades[lap-1]+'）'},get job(){return job}};
 }
 const cardEffects=[
