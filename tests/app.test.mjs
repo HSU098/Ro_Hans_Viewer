@@ -80,7 +80,8 @@ test('主導覽回到使用者上次的清單或技能區，明確的分享連�
   for(const [page,last] of [
     ['atlas','atlas.html#cards?q=波利&lap=5&page=2'],['skills','skills.html#talents?job=archbishop'],
     ['boss','boss.html?job=魔法&lap=3'],['equipment','equipment.html#equipment?set=b1_marsh'],
-    ['myths','myths.html#myths/mammoth'],['sets','sets.html#sets?kind=雙卡組合'],['updates','updates.html#news?page=3']
+    ['myths','myths.html#myths/mammoth'],['myths','myths.html#myths/overflow'],['myths','myths.html#myths/kiel'],
+    ['sets','sets.html#sets?kind=雙卡組合'],['updates','updates.html#news?page=3']
   ]){
     const entry=new URL(page+'.html',root);
     const view={url:href(last)};

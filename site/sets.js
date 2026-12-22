@@ -129,6 +129,8 @@ function mountSetList(){
     by('return').href=hash();
     detail.innerHTML='<small>'+esc(s.kind)+' · '+s.cards.length+' 張成員卡</small><h2 id="title">'+esc(s.name)+'</h2>'+select+
       '<ul id="conditions" class="thresholds"></ul>'+pairs+(s.note?'<p class="set-note">'+esc(s.note)+'</p>':'')+
+      (s.id==='pair-4487'?'<a class="myth-ref" href="./myths.html#myths/burn">試算焰王的兩筆燃燒 →</a>':
+       s.id==='S2'?'<a class="myth-ref" href="./myths.html#myths/kiel">比較套裝與齊爾卡片的超頻 →</a>':'')+
       '<div class="pick-bar"><strong id="set-progress" aria-live="polite"></strong><button type="button" id="reset-set">清除試配</button></div>'+
       '<p id="set-hint"></p><p class="sub">勾選卡片檢查門檻，點卡名查看效果及來源。未檢查裝備插槽與實戰觸發條件。</p>'+
       '<div id="members" class="members">'+rows+'</div>';

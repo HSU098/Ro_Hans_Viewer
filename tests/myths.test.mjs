@@ -14,16 +14,14 @@ const world=JSON.parse(read('world.json'));
 const icons=JSON.parse(read('skill-icons.json'));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 
-test('迷思專區對應當版遊戲資料，三個主題可直接開啟，未支援的主題回到燃燒',()=>{
+test('迷思專區對應當版遊戲資料，五個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
-  const mage=JSON.parse(read('talents.json')).mage;
-  assert.match(JSON.stringify(mage),/"id":"combustion"[^}]*"max":3/);
   assert.equal(icons.skills.firebolt,'mg_firebolt');
-  assert.equal(icons.trees.mage[0].nodes.combustion,'mg_fireball');
-  assert.deepEqual(world.cards.find(c=>c.id===4462).image,[300,400]);
-  for(const name of ['burn','skill','mammoth']){
+  assert.equal(icons.skills.jupitel_thunder,'wz_jupitel');
+  for(const id of [4430,4487,4462,4403])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
+  for(const name of ['burn','skill','mammoth','overflow','kiel']){
     assert.equal(subject.topic('#myths/'+name),name);
     assert.ok(myths.includes('data-myth="'+name+'"'));
     assert.ok(myths.includes('href="./myths.html#myths/'+name+'"'));
@@ -32,13 +30,109 @@ test('迷思專區對應當版遊戲資料，三個主題可直接開啟，未�
     assert.equal(subject.topic(raw),'burn');
   }
 });
-test('魔法師燃燒以直擊結算後數值起算，重複點燃只保留未結算的餘額',()=>{
-  const base={hit:10000,points:3,dot:20,left:0};
-  assert.deepEqual(subject.burn(base),{added:3600,carry:0,total:3600,second:360,tick:180});
-  assert.deepEqual(subject.burn({...base,left:6}),{added:3600,carry:2160,total:5760,second:576,tick:288});
-  assert.equal(subject.burn({...base,points:0}).total,0);
-  assert.equal(subject.burn({...base,dot:0}).tick,150);
-  near(subject.burn({...base,hit:37,points:1,dot:0}).tick,.185);
+const pair={damage:10000,ifrit:0,sealed:0,event:1,dot:0};
+test('焰王以原爆擊分別算兩筆燃燒，火柱直傷另計，單體與火柱冷卻不影響烈焰之魂',()=>{
+  const y=subject.burn(pair);
+  assert.equal(y.pillar,8000);
+  assert.equal(y.soul,2500);
+  assert.equal(y.fire,2000);
+  assert.equal(y.added,4500);
+  assert.equal(y.second,450);
+  assert.equal(y.tick,225);
+  for(const event of [0,2]){
+    const single=subject.burn({...pair,event});
+    assert.equal(single.added,2500);
+    assert.equal(single.pillar,0);
+    assert.equal(subject.burn({...pair,ifrit:-1,event}).total,null);
+  }
+  for(const input of [{event:3},{ifrit:-1,sealed:-1}]){
+    const miss=subject.burn({...pair,...input,remaining:1000});
+    assert.equal(miss.total,null);
+    assert.equal(miss.added,0);
+  }
+});
+test('伊夫單卡與封印單卡可獨立試算，續燒保留餘額且只對新增量加成',()=>{
+  const single=subject.burn({...pair,sealed:-1,dot:20,remaining:720});
+  assert.equal(single.added,1440);assert.equal(single.pillar,0);
+  assert.equal(single.total,2160);assert.equal(single.tick,108);
+  const sealed=subject.burn({...pair,ifrit:-1});
+  assert.equal(sealed.pillar,6000);assert.equal(sealed.added,2000);
+  const combo=subject.burn({...pair,dot:20,remaining:2700});
+  assert.equal(combo.added,5400);assert.equal(combo.total,8100);
+  assert.equal(combo.pillar,8000);
+});
+test('兩張伊夫分別選等級，焰王三個參數只取封印卡等',()=>{
+  const {4430:base,4487:seal}=world.levels.rows;
+  assert.deepEqual(data.flame,base.effect[1]);
+  assert.deepEqual([data.pillar,data.ignite,data.pairPillar,data.pairFlame],seal.effect.slice(1));
+  for(let i=0;i<11;i++){
+    near(subject.burn({...pair,ifrit:i,sealed:-1}).added,100*base.effect[1][i]);
+    const y=subject.burn({...pair,ifrit:10-i,sealed:i});
+    near(y.soul,100*seal.effect[4][i]);near(y.fire,100*seal.effect[2][i]);
+    assert.equal(y.pillar,Math.round(100*seal.effect[3][i]));
+  }
+  assert.equal(subject.burn({...pair,ifrit:10}).added,4500);
+  near(subject.burn({...pair,sealed:10}).added,53730);
+});
+test('逐跳爆擊另行啟用，含角色爆率溢出及對人折半，期望按有效機率加權',()=>{
+  const input={...pair,rate:110,mult:160};
+  near(subject.burn(input).expected,4500);
+  near(subject.burn({...input,burnCrit:1}).expected,9450);
+  near(subject.burn({...input,burnCrit:2}).critical,1.85);
+  near(subject.burn({...input,burnCrit:1,rate:50}).expected,5850);
+});
+const demo={skillId:'jupitel_thunder',base:10000,crit:110,critical:160,repeat:110,pierce:80,
+  castHaste:25,dex:100,kd:1,kp:1,kc:.4,cap:0,pvp:0,ov:1};
+test('溢出試算使用職業技能同一組規則，四項倍率相加，對人只減半溢出',()=>{
+  const {skills}=JSON.parse(read('skills.json'));
+  assert.deepEqual(data.skills.map(s=>s.id),skills.filter(s=>s.model).map(s=>s.id));
+  const y=subject.overflow(demo);
+  near(y.a.critOver,.5);near(y.sum,.25);near(y.normal,22500);
+  near(y.before,16000);near(y.critical,33500);
+  const p=subject.overflow({...demo,pvp:1});
+  near(p.normal,16250);near(p.critical,24750);
+  const off=subject.overflow({...demo,ov:0});
+  near(off.normal,10000);near(off.critical,21000);near(off.gain,31.25);
+  const limit=subject.overflow({...demo,cap:10});
+  assert.equal(limit.capped,true);near(limit.normal,15000);near(limit.critical,26000);
+});
+test('角色雙重、穿透門檻與詠唱分類分開檢查，禁止雙重或無詠唱的技能不套用',()=>{
+  const odds=(id,x={})=>subject.overflow({...demo,skillId:id,...x}).a;
+  near(odds('jupitel_thunder',{dex:99,crit:100,repeat:100,pierce:75}).critical,1.6);
+  near(odds('firebolt').x,0);near(odds('firebolt').c,.25);
+  near(odds('thunderstorm',{dex:149}).c,0);
+  near(odds('thunderstorm',{dex:150}).c,.25);
+  near(odds('thunderstorm',{dex:210,kc:.8}).extra,1.5);
+  near(odds('retreat').d,0);near(odds('bash',{dex:150}).c,0);
+});
+test('齊爾普通擊殺只扣至每秒上限，菁英獨立退還，卡片計時完全不變',()=>{
+  const x={hero:0,tier:0,restricted:0,minor:0,big:1,jobLeft:5,cardLeft:5};
+  near(subject.kiel(x).job,3.58);
+  near(subject.kiel({...x,minor:1,big:0}).refund,.0568);
+  near(subject.kiel({...x,minor:9,big:1}).refund,1.704);
+  near(subject.kiel({...x,big:10}).job,0);
+  near(subject.kiel({...x,big:10}).card,5);
+  near(subject.kiel({...x,hero:1}).job,2.1586);
+  near(subject.kiel({...x,hero:1,restricted:1}).job,3.58);
+  for(const hero of [0,1])for(let tier=0;tier<11;tier++){
+    const {per,cap,elite}=subject.kiel({...x,hero,tier});
+    const ref=world.levels.rows[hero?4973:4403].effect;
+    const round=n=>Math.round(n*100)/100;
+    near(round(per),ref[1][tier]);near(round(cap),hero?.5:ref[2][tier]);
+    near(round(elite),ref[hero?2:3][tier]);
+  }
+});
+test('讚頌每道逐目標計數，可跨輪與先前累計，觸發後保留餘數',()=>{
+  const count=(bursts,casts,targets,prior=0)=>subject.stomp({bursts,casts,targets,prior});
+  assert.equal(model.hits.adoramus,4);
+  assert.equal(count(4,1,1).triggers,0);
+  assert.deepEqual(count(4,2,1),{hits:8,triggers:1,carry:0,next:8});
+  assert.deepEqual(count(4,1,2),count(8,1,1));
+  assert.deepEqual(subject.stomp({casts:0,prior:0,actual:2+1+3+2}),count(8,1,1));
+  assert.deepEqual(count(6,2,1),{hits:12,triggers:1,carry:4,next:4});
+  assert.deepEqual(count(6,2,1,4),{hits:12,triggers:2,carry:0,next:8});
+  assert.equal(count(4,2,0,7).triggers,0);
+  assert.equal(count(4,2,2).triggers,2);
 });
 test('一轉火箭術每發計算一次基值，同一目標發數與暴擊分開處理',()=>{
   const base={matk:0,bonus:0,global:0,shots:5,crit:160,element:1.75};
@@ -76,9 +170,14 @@ test('猛瑪 11 個等級使用精確係數，排除副本欄，與卡片圖鑑�
 });
 test('關聯卡片、技能與套裝可交叉查詢，無關的卡片不顯示連結',()=>{
   assert.match(ui.mythLink(4462),/myths\.html#myths\/mammoth/);
-  for(const id of [4276,4430])assert.match(ui.mythLink(id),/myths\.html#myths\/burn/);
+  for(const id of [4276,4430,4487])assert.match(ui.mythLink(id),/myths\.html#myths\/burn/);
+  for(const id of [4403,4973,4354,4672,4690,4980])assert.match(ui.mythLink(id),/myths\.html#myths\/kiel/);
   assert.equal(ui.mythLink(4001),'');
   assert.ok(read('skills.js').includes('./myths.html#myths/skill'));
   for(const s of world.sets.filter(s=>s.cards.includes(4462)))assert.ok(myths.includes('./sets.html#sets/'+s.id));
-  assert.match(myths,/伊夫利特卡片.*待確認/);
+  assert.ok(read('skills.js').includes('./myths.html#myths/mammoth'));
+  assert.ok(read('skills.js').includes('./myths.html#myths/overflow'));
+  assert.ok(myths.includes('./skills.html#skill-adoramus'));
+  for(const id of ['S2','pair-4487'])assert.ok(myths.includes('./sets.html#sets/'+id));
+  assert.match(myths,/伊夫卡面寫 3 秒.*10 秒.*待確認/);
 });

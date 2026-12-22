@@ -32,8 +32,8 @@ main>.wrap,#site-menu,main>.site-banner>.wrap{width:var(--site-width);margin-inl
   background:transparent;border:1px solid transparent;color:var(--nav-ink);border-radius:10px
 }
 #site-menu nav a:hover{background:var(--nav-hover)}
-dialog a.myth-ref{display:inline-flex;align-items:center;min-height:44px;color:var(--mint);font-size:14px;font-weight:650}
-dialog a.myth-ref:hover{text-decoration:underline}
+a.myth-ref{display:inline-flex;align-items:center;min-height:44px;color:var(--mint);font-size:14px;font-weight:650}
+a.myth-ref:hover{text-decoration:underline}
 #site-menu nav [aria-current="page"]{
   background:var(--nav-bg);color:var(--nav-active);border-color:var(--nav-border);font-weight:750
 }

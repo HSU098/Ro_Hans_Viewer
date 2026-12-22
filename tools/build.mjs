@@ -200,8 +200,13 @@ export function compile(){
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
   const info={version:world.version,verified:world.verified,news};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
-  const mammoth=world.levels.rows[4462];
+  const {4462:mammoth,4430:ifrit,4487:sealed}=world.levels.rows;
+  const jobs=new Map(database.jobs.map(j=>[j.id,j.name]));
   const guide={tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],
+    flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],
+    pairPillar:sealed.effect[3],pairFlame:sealed.effect[4],
+    skills:database.skills.filter(s=>s.model).map(({id,name,job,type,cast,castKind})=>
+      ({id,name,job:jobs.get(job),type,cast,castKind})),
     firebolt:database.skills.find(s=>s.id==='firebolt').value};
   const myths=readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
     .replace(/(<script type="application\/json" id="myth-data">)[\s\S]*?(<\/script>)/,

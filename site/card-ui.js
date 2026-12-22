@@ -151,7 +151,8 @@ const CardUI=(()=>{
  }
  function mythLink(id){
    if(id===4462)return '<a class="myth-ref" href="./myths.html#myths/mammoth">冰原踐踏怎麼算？試算第 8 擊 →</a>';
-   if(id===4276||id===4430)return '<a class="myth-ref" href="./myths.html#myths/burn">燃燒怎麼疊加與暴擊？ →</a>';
+   if([4276,4430,4487].includes(id))return '<a class="myth-ref" href="./myths.html#myths/burn">伊夫與封印伊夫的燃燒怎麼算？ →</a>';
+   if([4403,4973,4354,4672,4690,4980].includes(id))return '<a class="myth-ref" href="./myths.html#myths/kiel">齊爾能縮短卡片冷卻嗎？ →</a>';
    return '';
  }
  function cardHistory(data,id,grade){

@@ -60,6 +60,7 @@ const HansModel=(()=>{
    if(['raid','graffiti','demonstration','summon_flora','venom_dust'].includes(s.id))return Math.max(melee,power('ranged'));
    return s.stat==='近戰物理'?melee:power({'遠程物理':'ranged','魔法':'magic','混合':'hybrid'}[s.stat]);
  }
+ const critOverflow=(rate,pvp)=>5*(pvp?.5:1)*Math.max(0,rate-1);
  function chance(skill,inputs={},tal={}){
    const p={...defaults,...inputs};
    const derived=p.derive;
@@ -72,7 +73,7 @@ const HansModel=(()=>{
    const canPierce=pierceIds.has(skill.id);
    const threshold=skill.castKind==='area'?150:100;
    const h=p.pvp?.5:1;
-   const critOver=5*h*Math.max(0,rate-1);
+   const critOver=critOverflow(rate,p.pvp);
    // Skill-specific echo, pierce and cast speed are deliberately excluded from excess.
    const d=canRepeat?Math.max(0,repeat-1):0;
    const x=canPierce?Math.max(0,pierce-.75):0;
@@ -127,6 +128,6 @@ const HansModel=(()=>{
    const factor=now.weight==null?null:now.weight/raw.weight;
    return {...now,raw,factor,planGain:factor==null?null:(factor-1)*100};
  }
- return {defaults,cards,hits,chance,simulate,project,attackStats,attackPower,elementType,elementHit};
+ return {defaults,cards,hits,chance,critOverflow,simulate,project,attackStats,attackPower,elementType,elementHit};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansModel;

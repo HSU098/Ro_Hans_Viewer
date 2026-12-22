@@ -8,7 +8,7 @@ html[data-theme="light"] .myths-page{
 }
 .myths-page [hidden]{display:none!important}
 #myth-topics{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
   padding:5px;border:1px solid var(--case-border);border-radius:15px;
   background:var(--panel);box-shadow:var(--case-shade)
 }
@@ -31,9 +31,11 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
   background:var(--case-tint);border:1px solid var(--case-border);border-radius:11px;
   overflow:hidden;color:var(--dim);font-size:12px
 }
-[data-myth="mammoth"] .myth-image{width:46px;height:61px;border-radius:5px}
+:is([data-myth="mammoth"],[data-myth="burn"],[data-myth="kiel"]) .myth-image{width:46px;height:61px;border-radius:5px}
+.myth-duo{display:flex;align-items:center;gap:4px}
 .myth-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:22px}
 .myth-grid h3{margin:0;font-size:17px;line-height:1.45}
+.myth-stack{display:grid;gap:14px;min-width:0}
 .myth-sim{padding:14px 18px 17px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--case-shade)}
 .myth-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .myth-bar button{
@@ -50,10 +52,16 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
 }
 .myth-inputs select{cursor:pointer}
 .myth-inputs input:invalid{border-color:#d36b56}
+.myth-inputs .myth-wide{grid-column:1/-1}
+.myth-optional{margin-top:9px}
+.myth-advanced{margin:6px 0 0;padding:0;border:0}
+.myth-advanced summary{padding:10px 0;color:var(--gold);font-size:14px;font-weight:650}
 .myth-help{color:var(--dim);font-size:13px;margin-top:10px;line-height:1.6}
 .myth-output{background:var(--case-surface);border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-top:12px;font-size:13px;overflow-wrap:anywhere}
 .myth-output p{display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:var(--dim)}
 .myth-output p+p{margin-top:5px}
+.myth-output .myth-hint{display:block;line-height:1.55}
+.myth-output dl+.myth-hint{margin-top:8px}
 .myth-output p span{flex:none}
 .myth-output b{text-align:right;color:var(--ink,#e3eaff);font-weight:550}
 .myth-output dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:11px 0 0;padding-top:11px;border-top:1px solid var(--line)}
@@ -70,6 +78,11 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
 .myth-notes details{border-top:1px solid var(--line);margin:0;padding:0}
 .myth-notes summary{padding:11px 0;font-weight:650;color:var(--gold)}
 .myth-notes details p{margin:0 0 14px;color:var(--dim)}
+.myth-table{border-spacing:0;width:100%;min-width:0;margin:0 0 12px;font-size:13px}
+.myth-table :is(th,td){background:none;position:static;padding:7px 5px;text-align:right;white-space:normal;border-bottom:1px solid var(--line)}
+.myth-table th:first-child{text-align:left}
+.myth-table thead{background:var(--case-tint);color:var(--dim)}
+.myth-table td:last-child{font-weight:700;color:var(--mint)}
 .myth-unknown{font-weight:700;color:var(--gold)}
 .myth-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .myth-links a{display:flex;align-items:center;min-height:40px;padding:0 10px;border-radius:8px;background:var(--case-tint);color:var(--mint);font-weight:600}
@@ -80,12 +93,19 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
   .myth-bar button,.myth-links a,.myth-inputs :is(input,select){min-height:44px}
   .myth-output dd{font-size:21px}
 }
+@media(max-width:640px){
+  #myth-topics{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #myth-topics a{grid-column:span 2}
+  #myth-topics a:nth-last-child(-n+2){grid-column:span 3}
+}
 @media(max-width:520px){
   #myth-topics{gap:3px;padding:4px}
   #myth-topics a{font-size:14px;gap:5px}
   #myth-topics svg{width:17px;height:17px}
   .myth-intro{margin:14px 0 12px;gap:8px 10px}
   .myth-intro p{font-size:14px}
+  .myth-duo{gap:0}
+  .myth-duo .myth-sealed{margin-left:-12px;box-shadow:-2px 0 0 var(--panel)}
   .myth-sim{padding:10px 12px 13px}
   .myth-inputs{gap:8px}
   .myth-output{padding:10px}
@@ -95,6 +115,9 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
   .myth-notes{padding:8px 2px}
 }
 @media(max-width:375px){
+  .myth-inputs select{padding-inline:6px}
+  [data-myth="burn"] .myth-inputs label:has([name="damage"],[name="event"]){grid-column:1/-1}
+  .myth-duo .myth-sealed{margin-left:-23px}
   #myth-topics svg{display:none}
   .myth-output dl:not(.myth-pairs){grid-template-columns:1fr 1fr}
   .myth-output dl:not(.myth-pairs) div:first-child{grid-column:span 2}

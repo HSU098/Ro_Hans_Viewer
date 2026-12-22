@@ -282,6 +282,7 @@ const HansProjection=(()=>{
      const long=predict(item,opts);
      el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+'，另套用職業、卡片及目標修正。','hc-note');
      el(details,'p','一般 ×'+fmt(v.odds.normal,4)+'　爆擊 ×'+fmt(v.odds.critical,4)+'。兩欄均含已啟用的溢出加成，爆擊欄另含爆率溢出。','hc-note');
+     el(details,'a','爆擊、雙重、穿透與詠唱溢出怎麼算？ →','myth-ref').href='./myths.html#myths/overflow';
      el(details,'p','職業 ×'+fmt(x.job,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　屬性 ×'+fmt(x.affinity,4)+'　額外 ×'+fmt(opts.correction,5),'hc-note');
      el(details,'p','依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(x.hit,3)+'，全中平均 '+fmt(x.full,3)+'。單次施放不含雙重施放。合計採未取整的平均倍率，不含逐擊約 ±10% 的隨機浮動。','hc-note');
      if(long)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');

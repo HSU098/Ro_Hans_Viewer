@@ -194,6 +194,8 @@ function makeStats(quick=false){
  const over=group();
  for(const [k,label] of [['kd','雙重係數'],['kp','穿透係數'],['kc','詠唱係數'],['cap','加權上限 %']])number(over,k,label,0,k==='cap'?1000000:10);
  note('伺服器開關、係數與上限待確認。預設關閉，開啟後用公開預設係數示範，填 0 表示無上限。爆率溢出獨立計算。');
+ const guide=e('a','查看溢出門檻與單段傷害試算 →','myth-ref');
+ guide.href='./myths.html#myths/overflow';box.append(guide);
  const reset=e('button','還原共用範例','btn');reset.type='button';box.append(reset);
  const warn=e('p','','stat-alert');warn.setAttribute('role','alert');box.append(warn);
  function update(){
@@ -303,6 +305,11 @@ function openSkill(s,prior){
  if(s.id==='firebolt'){
    const guide=e('a','火箭術每發傷害怎麼算？ →','myth-ref');
    guide.href='./myths.html#myths/skill';
+   box.append(guide);
+ }
+ if(s.id==='adoramus'){
+   const guide=e('a','讚頌打中 8 下能觸發猛瑪嗎？ →','myth-ref');
+   guide.href='./myths.html#myths/mammoth';
    box.append(guide);
  }
  const link={skillId:s.id,jobId:c.id};

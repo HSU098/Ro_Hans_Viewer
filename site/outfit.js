@@ -312,6 +312,7 @@ const HansOutfit=(()=>{
       }
       if(plan.applied.some(x=>[4403,4973].includes(x.card.id))){
         el(panel,'p','hl-note','齊爾【超頻】只退還非普攻、非環繞職業技能的剩餘冷卻。卡片獨立冷卻不變。已計入急速，擊殺頻率不固定，未計入擊殺退還秒數。');
+        el(panel,'a','myth-ref','比較齊爾擊殺退還與套裝超頻 →').href='./myths.html#myths/kiel';
       }
       const rows=el(panel,'div','ho-sets');
       const all=set.rows.flatMap(r=>r.controls);
