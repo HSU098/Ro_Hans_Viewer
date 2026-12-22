@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101326">
+<meta name="description" content="查詢 RO 倖存者 HANS 伺服器的 BOSS 卡片效果、裝備部位、掉落頭目與關卡。依章節和效果快速篩選，支援收藏及資料下載。">
+<title>BOSS 卡片圖鑑｜RO 倖存者・HANS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffd57a' d='M2 6l8 7 6-10 6 10 8-7-4 20H6Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./site.css">
+<script defer src="./catalog.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C8 3 4 4 2 4.5v15c2-.5 6-1.5 10 1.5 4-3 8-2 10-1.5v-15C20 4 16 3 12 6v15"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 3 6.2 6.9 1-5 4.9 1.2 6.9-6.1-3.3-6.1 3.3 1.2-6.9-5-4.9 6.9-1Z"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M12 11v5m0-9v.3"/></symbol>
+ <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 10a8.7 8.7 0 1 1 1.2 7.3M3 4v6h6"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 5h.3M4 12h.3M4 19h.3M9 5h12M9 12h12M9 19h12"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+ <symbol id="i-crown" viewBox="0 0 24 24"><path d="m2 6 5.5 5L12 3l4.5 8L22 6l-2.5 11h-15L2 6Zm3 14h14"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M9 2q1 10 9 11-8 0-9 10-1-10-9-10Q8 12 9 2Zm10-2q.5 5 5 6-4.5 0-5 5-.5-5-5-5 4.5-1 5-6Z"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></symbol>
+ <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 20V4L3 8m14-4v16l4-4"/></symbol>
+ <symbol id="i-layer" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/></symbol>
+ <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 14 4-4M8 11l-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></symbol>
+</svg>
+<a class="skip" href="#filters">跳到搜尋</a>
+<header><div class="wrap top">
+ <a class="brand" href="./index.html" aria-label="RO 倖存者 HANS 圖鑑首頁">
+  <svg class="emblem" viewBox="0 0 38 32" fill="none" aria-hidden="true"><path fill="#d99148" d="M1 6h36v23H23v2h-8v-2H1z"/><path fill="#ffe29a" d="M3 3h10v2h4v2h4V5h4V3h10v23H24v2H14v-2H3z"/><path fill="#483259" d="M6 6h6v2h4v2h2v15h-3v-2H6zm26 0h-6v2h-4v2h-2v15h3v-2h9z"/><path fill="#ffd985" d="M9 10h2v2h2v2h-2v2H9v-2H7v-2h2zm17 0h2v3h3v2h-3v3h-2v-3h-3v-2h3zM8 19h6v2H8zM17 0h4v4h-4z"/></svg>
+  <span>RO 倖存者</span><b>HANS</b>
+ </a>
+ <nav aria-label="圖鑑導覽">
+  <button id="about" aria-label="資料說明" title="資料說明"><svg class="ic"><use href="#i-help"/></svg><span>資料說明</span></button>
+  <a href="./cards.csv" download="HANS-BOSS.csv" aria-label="下載全部卡片 CSV" title="下載全部卡片 CSV"><svg class="ic"><use href="#i-download"/></svg><span>下載 CSV</span></a>
+ </nav>
+</div></header>
+<main>
+ <div class="hero"><div class="wrap">
+  <div class="eyebrow"><svg class="ic"><use href="#i-crown"/></svg> MVP CARDS <i></i></div>
+  <h1><strong>BOSS</strong> 卡片圖鑑</h1>
+  <p><span id="version"></span><span id="date"></span></p>
+ </div></div>
+ <div class="wrap page">
+  <form id="filters" role="search" autocomplete="off">
+   <label class="query"><svg class="ic"><use href="#i-find"/></svg><input id="q" type="search" aria-label="搜尋卡名、BOSS、關卡或效果" placeholder="搜尋卡名、頭目、關卡、效果" maxlength="100" enterkeyhint="search"></label>
+   <label class="choice"><svg class="ic"><use href="#i-book"/></svg><select id="chapter" aria-label="章節"><option value="">全部章節</option></select><svg class="ic"><use href="#i-down"/></svg></label>
+   <label class="choice"><svg class="ic"><use href="#i-shield"/></svg><select id="slot" aria-label="部位"><option value="">全部部位</option></select><svg class="ic"><use href="#i-down"/></svg></label>
+   <label class="choice"><svg class="ic"><use href="#i-spark"/></svg><select id="tag" aria-label="效果"><option value="">全部效果</option></select><svg class="ic"><use href="#i-down"/></svg></label>
+   <button class="reset" type="reset" title="重設所有條件" aria-label="重設所有條件"><svg class="ic"><use href="#i-reset"/></svg><span>重設</span></button>
+  </form>
+  <div class="bar">
+   <div class="tabs">
+    <button id="all" aria-pressed="true"><svg class="ic"><use href="#i-layer"/></svg>全部卡片 <b id="total"></b></button>
+    <button id="starred" aria-pressed="false"><svg class="ic"><use href="#i-star"/></svg>我的收藏 <b id="saved">0</b></button>
+   </div>
+   <div class="views">
+    <label class="sort"><svg class="ic"><use href="#i-sort"/></svg><select id="sort" aria-label="排序"><option value="chapter">依章節排序</option><option value="id">依編號排序</option><option value="name">依卡名排序</option><option value="slot">依部位排序</option></select><svg class="ic"><use href="#i-down"/></svg></label>
+    <div class="switch" role="group" aria-label="檢視模式"><button id="grid" title="格狀檢視" aria-label="格狀檢視" aria-pressed="true"><svg class="ic"><use href="#i-grid"/></svg></button><button id="list" title="清單檢視" aria-label="清單檢視" aria-pressed="false"><svg class="ic"><use href="#i-list"/></svg></button></div>
+   </div>
+  </div>
+  <p id="status" class="sr" aria-live="polite"></p>
+  <section id="results" aria-label="卡片搜尋結果"></section>
+  <section id="empty" hidden><svg class="ic"><use href="#i-find"/></svg><h2></h2><p></p><button class="btn" id="clear">清除篩選</button></section>
+  <noscript>請啟用 JavaScript 以使用搜尋，或<a href="./cards.csv">下載全部卡片資料</a>。</noscript>
+  <footer><div>HANS 玩家自製圖鑑 · 非官方　<span>僅整理一般遠征原卡，實際掉率待確認。</span></div><a href="./cards.json" download>下載 JSON</a></footer>
+ </div>
+</main>
+<dialog id="panel" aria-labelledby="title"><div class="modal"><button class="close" aria-label="關閉" autofocus><svg class="ic"><use href="#i-close"/></svg></button><div id="body"></div></div></dialog>
+<div id="notice" role="status"></div>
+<script type="application/json" id="catalog">{"version":"0.28.42","verified":"2026-12-22","source":"https://ro.hans-webgametw.com/","cards":[{"id":4197,"name":"波利之王卡片","chapter":"第一章","slot":"飾品","skill":"果凍彈跳","effect":"致命傷害時保留 1 HP，並無敵 1.5 秒。冷卻 90 秒。","stats":["閃避 +6%","暴擊率 +3%","傷害 +5%","尋寶率 +3%"],"boss":"波利之王","stage":"普隆德拉原野","dropRate":"待確認","note":"","tags":["生存","暴擊","傷害"],"monsterId":"mastering","stageId":"prontera","art":0},{"id":4128,"name":"黃金蟲卡片","chapter":"第一章","slot":"盾","skill":"金甲","effect":"每 8 秒可完全擋下 1 次傷害，並向攻擊者反彈該次傷害的 3 倍。","stats":["減傷 +15%","尋寶率 +3%"],"boss":"黃金蟲","stage":"普隆德拉地下水道","dropRate":"待確認","note":"","tags":["生存","反擊"],"monsterId":"golden_thief_bug","stageId":"sewer","art":1},{"id":4143,"name":"獸人英雄卡片","chapter":"第一章","slot":"頭飾","skill":"英雄的意志","effect":"HP 低於 40% 時，6 秒內受到的傷害降低 25%，每秒回復最大 HP 的 3%。冷卻 40 秒。","stats":["護甲 +3","最大 HP +40","最大 HP +5%","尋寶率 +3%"],"boss":"獸人英雄","stage":"獸人村","dropRate":"待確認","note":"另有副本來源標籤，本頁列一般遠征關卡。","tags":["生存","回復"],"monsterId":"orc_hero","stageId":"orcs","art":2},{"id":4147,"name":"巴風特卡片","chapter":"第一章","slot":"武器","skill":"惡魔之鐮","effect":"暴擊時，對 1.2 公尺內的其他敵人造成該次傷害 30% 的濺射傷害。","stats":["技能範圍 +20%","傷害 +10%","尋寶率 +3%"],"boss":"巴風特","stage":"迷宮森林","dropRate":"待確認","note":"另有世界王來源標籤，本頁列一般遠征關卡。","tags":["暴擊","範圍","傷害"],"monsterId":"baphomet","stageId":"maze","art":3},{"id":4134,"name":"德古拉男爵卡片","chapter":"第二章","slot":"武器","skill":"蝙蝠群","effect":"吸血 +2%，每秒最多回復最大 HP 的 3%。普攻命中時有 8% 機率放出蝙蝠，彈跳攻擊 4 隻敵人，各造成該次傷害的 60%，每咬中一隻回復最大 HP 的 0.3%。","stats":["每秒回復 2 HP","傷害 +6%","尋寶率 +3%"],"boss":"德古拉男爵","stage":"吉芬地下迷宮","dropRate":"待確認","note":"","tags":["回復","傷害"],"monsterId":"dracula","stageId":"c2_gef","art":4},{"id":4419,"name":"水晶龍卡片","chapter":"第二章","slot":"盔甲","skill":"冰晶護甲","effect":"每 12 秒獲得最大 HP 8% 的護盾。護盾破裂時，對 2 公尺內的敵人造成平均單次傷害的 2 倍。","stats":["傷害 +8%","減傷 +5%","命中暈眩機率 +6%","尋寶率 +3%"],"boss":"水晶龍","stage":"深淵之湖","dropRate":"待確認","note":"水晶龍是可能出現的闖入王，關卡固定 MVP 是迪塔勒泰晤勒斯。","tags":["生存","反擊","範圍","控制","傷害"],"monsterId":"ktullanux","stageId":"c2_abyss","art":5},{"id":4168,"name":"黑暗之王卡片","chapter":"第二章","slot":"鞋","skill":"隕石","effect":"每 15 秒在附近敵人最密集處落下隕石，對 2.5 公尺內的敵人造成平均單次傷害的 5 倍。","stats":["減傷 +8%","技能範圍 +12%","攻速／冷卻 +2%","尋寶率 +3%"],"boss":"黑暗之王","stage":"克雷斯特漢姆修道院","dropRate":"待確認","note":"","tags":["生存","範圍","傷害"],"monsterId":"dark_lord","stageId":"c2_glast","art":6},{"id":4430,"name":"伊夫利特卡片","chapter":"第三章","slot":"飾品","skill":"烈焰之魂","effect":"暴擊時點燃敵人，在 3 秒內累計造成該次傷害 12% 的燃燒傷害。","stats":["傷害 +10%","暴擊率 +8%","技能範圍 +6%","尋寶率 +3%"],"boss":"伊夫利特","stage":"托爾火山・跨年煙火祭","dropRate":"待確認","note":"","tags":["暴擊","範圍","傷害"],"monsterId":"ifrit","stageId":"c3_thor","art":7},{"id":4374,"name":"貝思波卡片","chapter":"第四章","slot":"頭飾","skill":"能量線","effect":"每 6 秒連結 5 公尺內最多 3 隻敵人，優先選頭目與菁英，持續 4 秒。命中其中一隻時，其餘連結目標各受該次傷害的 49.7%，每 0.2 秒最多觸發一次。","stats":["對頭目與菁英傷害 +58.5%","傷害 +32.5%","暴擊率 +13%","尋寶率 +3%"],"boss":"貝思波","stage":"朱諾遺跡・過載核心","dropRate":"待確認","note":"第四章 MVP 原卡的三項屬性依登錄值 18%、10%、4% 各乘 3.25。能量線採原卡專用數值。","tags":["暴擊","範圍","傷害"],"monsterId":"vesper","stageId":"c4_juperos","art":8},{"id":4359,"name":"闇●十字刺客 艾勒梅斯卡片","chapter":"第四章","slot":"披風","skill":"幻影分身","effect":"每 12 秒召喚分身，基礎持續 4 秒，閃避加成可延長時間。期間每次命中，分身都會對同一目標追加該次傷害的 49.7%。","stats":["閃避 +32.5%","暴擊率 +16.25%","傷害 +19.5%","尋寶率 +3%"],"boss":"闇●十字刺客 艾勒梅斯","stage":"生體工學研究所","dropRate":"待確認","note":"與闇●騎士領主 賽依連組成雙頭目。三項屬性依第四章 MVP 原卡登錄值 10%、5%、6% 各乘 3.25。幻影分身採原卡專用數值。","tags":["生存","暴擊","傷害"],"monsterId":"assassin_cross_eremes","stageId":"c4_biolab","art":9}]}</script>
+</body>
+</html>
