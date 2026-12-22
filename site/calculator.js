@@ -171,6 +171,7 @@ const talentBox=add(setup,'div','talents');
 const talentLine=add(talentBox,'div','line');
 const talentHeading=add(talentLine,'strong');
 const editTree=add(talentLine,'a','','調整配點 →');editTree.href='#talents';
+editTree.onclick=()=>window.HansTalents.useJob(jobControl.value);
 const pickers=add(setup,'div','fields');
 const picks=letters.map((letter,i)=>{
   const row=add(pickers,'label','field');

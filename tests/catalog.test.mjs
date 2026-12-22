@@ -66,6 +66,14 @@ test('收藏與排序不更動原資料',()=>{
  assert.deepEqual(find({saved:new Set()}),[]);
  assert.equal(JSON.stringify(cards),initial);
 });
+test('王卡圖鑑橫幅下方直接顯示搜尋，說明與下載併入頁尾',()=>{
+ const html=read('boss.html');
+ assert.match(html,/<div class="wrap page">\s*<form id="filters"/);
+ assert.doesNotMatch(html,/boss-tools|完整卡冊|id="about"/);
+ const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)[1];
+ assert.match(footer,/id="catalog-help"/);
+ for(const ext of ['csv','json'])assert.ok(footer.includes('href="./cards.'+ext+'" download'));
+});
 test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及分頁',()=>{
  const html=read('boss.html'),elements={},frames=[];
  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g)){
@@ -110,6 +118,11 @@ test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及�
  assert.equal(elements.total.textContent,199);
  for(const id of ['detail-job','gs-power','copy','atlas-card'])elements[id]={};
  elements.panel.showModal=()=>{elements.panel.open=true};
+ assert.equal(elements['catalog-help'].hidden,false);
+ elements['catalog-help'].onclick();
+ assert.equal(elements.panel.open,true);
+ assert.match(elements.body.innerHTML,/資料說明/);
+ elements.panel.open=false;
  elements.results.click({target:{closest:()=>({dataset:{card:'4640'}})}});
  assert.equal(elements['detail-job'].value,'遠程');
  assert.match(elements.body.innerHTML,/單卡 GS 115/);

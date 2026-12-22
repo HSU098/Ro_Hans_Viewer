@@ -8,24 +8,24 @@
 <title>職業技能、天賦樹配點與輸出試算｜RO 倖存者・HANS</title>
 <link rel="stylesheet" href="./loadout.css?v=59a62d858d12">
 <link rel="stylesheet" href="./attributes.css?v=2f0a95927807">
-<link rel="stylesheet" href="./talents.css?v=e56b413f2890">
+<link rel="stylesheet" href="./talents.css?v=efe76d2a4289">
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./skills.css?v=4d9cf5a56370">
 <link rel="stylesheet" href="./calculator.css?v=439575f6717e">
 <link rel="stylesheet" href="./theme.css?v=d2d27a91406d">
-<link rel="stylesheet" href="./navigation.css?v=6aedaf00b981">
+<link rel="stylesheet" href="./navigation.css?v=6c52069ad2ce">
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./attributes.js?v=98348e90b8ee"></script>
 <script defer src="./loadout.js?v=34e783a9d6ec"></script>
 <script defer src="./raid.js?v=62daf3d0bc36"></script>
 <script defer src="./projection.js?v=2cb396a4d02e"></script>
 <script defer src="./skill-model.js?v=4763f51f65c2"></script>
-<script defer src="./calculator.js?v=0bf83ed66cd3"></script>
+<script defer src="./calculator.js?v=56191599f828"></script>
 <script defer src="./talent-rules.js?v=971b3c8dc9d3"></script>
 <script defer src="./portraits.js?v=971195111fcc"></script>
-<script defer src="./talents.js?v=a4ce48c4d31a"></script>
+<script defer src="./talents.js?v=4fd7bb99c325"></script>
 <script defer src="./skills.js?v=f9469669dad0"></script>
 </head>
 <body class="skills-page">
@@ -50,36 +50,42 @@
  <nav class="skill-sections" aria-label="技能頁內導覽"><a href="#calculator">輸出試算</a><a href="#talents">技能天賦樹</a><a href="#library">技能圖鑑</a><a href="#methods">計算說明</a></nav>
  <section id="calculator" aria-label="技能輸出與升級效益"></section>
  <section id="talents" aria-label="技能天賦樹" hidden>
-  <div class="row"><h2>技能天賦樹</h2><button class="btn" id="tal-share">複製配點連結</button></div>
+  <div class="row"><h2>技能天賦樹</h2><button class="btn" id="tal-share">複製整條配點</button></div>
   <p id="tal-message" role="status"></p>
   <input id="tal-url" aria-label="配點連結" hidden readonly>
   <div class="tal-controls">
-   <label>職業<select id="tal-job" aria-label="配點職業"></select></label>
-   <label>Job Lv.<select id="tal-budget" aria-label="職業等級"></select></label>
-   <div class="tal-total"><strong id="tal-left"></strong><progress id="tal-spent" aria-label="已配點數"></progress></div>
-   <button class="btn" id="tal-undo">復原</button>
-   <button class="btn" id="tal-clear">重置本職業</button>
+   <label>三轉職業<select id="tal-job" aria-label="三轉職業"></select></label>
+   <div class="tal-trail"><strong id="tal-path"></strong><small id="tal-total"></small></div>
+   <div class="tal-view">
+    <button class="btn" id="tal-all" aria-pressed="true">全轉總覽</button>
+    <div class="tal-zoom" role="group" aria-label="天賦樹縮放">
+     <button id="tal-out" aria-label="縮小天賦樹">−</button>
+     <button id="tal-scale" aria-label="重設天賦樹比例">100%</button>
+     <button id="tal-in" aria-label="放大天賦樹">＋</button>
+    </div>
+   </div>
   </div>
-  <div id="tal-branches" role="group" aria-label="天賦分支"></div>
-  <p class="sub" id="tal-guide"></p>
+  <div id="tal-stages" role="group" aria-label="各轉職業等級與配點"></div>
+  <div class="tal-key"><span class="tal-dash">未強化</span><span class="tal-solid">已強化</span><span>選轉職看單棵樹，按 −／＋ 配點</span></div>
   <div class="tal-layout">
    <aside class="tal-box" aria-label="節點配點">
     <div id="tal-info" aria-live="polite"></div>
-    <div class="tal-buttons">
-     <strong id="tal-balance"></strong>
-     <button class="btn" id="tal-max">點滿</button>
+    <div class="tal-act">
+     <div class="tal-buttons"><strong id="tal-balance"></strong><button class="btn" id="tal-max">點滿</button></div>
+     <span id="tal-reason" role="status"></span>
+     <a id="tal-skill" hidden></a>
     </div>
-    <span id="tal-reason" role="status"></span>
-    <a id="tal-skill" hidden></a>
-    <div id="tal-preview" aria-live="polite"></div>
-    <a class="btn" href="#calculator" id="tal-calc">查看輸出占比與效益 →</a>
+    <div class="tal-output">
+     <div id="tal-preview" aria-live="polite"></div>
+     <a href="#calculator" id="tal-calc">查看輸出占比與效益 →</a>
+    </div>
    </aside>
-   <div id="tal-board" aria-label="天賦節點"></div>
+   <div id="tal-panels"></div>
   </div>
-  <details class="tal-help"><summary>點數、專精與試算範圍</summary>
-   <p>每級 Job Lv. 可用 1 點。各職業獨立配點，切換職業時保留本頁試配內容。前排門檻僅計同一棵樹更前面的排數。連線表示需點滿的前置節點，同組路線只能擇一。</p>
-   <p>二轉、三轉各自專精一棵樹。為方便比較，試算退至零點即可改選。重置只清除此職業，可按復原。連結只包含當前職業的配點，請複製保存。</p>
-   <p>試算會合併本頁當前及前置職業已配的相關加成。分享網址只保存目前這個職業。主動技能須先點選學習節點才能計入配點後輸出。裝備需求、特殊觸發與實戰數值待確認。<a href="./talents.json" download>下載天賦 JSON</a></p>
+  <details class="tal-help"><summary>點數、支線與試算範圍</summary>
+   <p>選擇三轉職業後，各轉分開設定 Job Lv.，每級提供 1 點。選擇上方轉職可專心編輯一棵樹。「全轉總覽」可一起看各轉配置。影狼、叛亂者由一轉直達三轉，超級初學者可從輸出試算進入獨立配點。</p>
+   <p>連線依遊戲前置條件及同支線繪製。上游節點已加點時，其下方連線變成實線。實際前置以技能說明為準。左側數字為同棵樹前排所需點數，同組路線只能擇一。二轉、三轉各自專精一棵樹。</p>
+   <p>重置只清空該轉，可用復原取回。複製連結可保存這條職業線各轉的等級、分支與配點。試算合併所選職業與前置職業的加成，主動技能須先學習。裝備條件、特殊觸發與實戰數值待確認。<a href="./talents.json" download>下載天賦 JSON</a></p>
   </details>
  </section>
  <section id="library" hidden>

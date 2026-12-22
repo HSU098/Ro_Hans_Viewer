@@ -177,14 +177,17 @@ function launch(){
      }
    };
  }
- by('about').onclick=()=>show('<h2 id="title">資料說明</h2>'+
+ const help=by('catalog-help');
+ if(help){
+   help.hidden=false;
+   help.onclick=()=>show('<h2 id="title">資料說明</h2>'+
    '<p>本頁依 <a href="'+escape(source)+'" target="_blank" rel="noopener noreferrer">HANS 遊戲</a> V'+escape(version)+' 公開卡冊分類整理，核對日期為 '+escape(verified)+'。共 '+cards.length+' 張 MVP、隱藏王及小王卡，包含英雄、節慶與副本來源。</p>'+
    '<h3>如何看效果</h3><p>點卡片查看原卡屬性和特效，再從詳情連到世界圖鑑比較改造與副本等級。效果分類方便查詢，並非官方評級。</p>'+
    '<h3>掉落與限制</h3><p>依卡片登錄的頭目與關卡名單交叉核對。闖入王可能不會出現，雙頭目需注意同組擊破條件。實際掉率待確認，未進行擊殺測試。</p>'+
    '<h3>卡片周目與副本難度</h3><p>六周目對應改⁵。可在分類選「副本」只看 15 張副本卡。指定難度後，副本卡優先顯示惡夢或地獄 I～V 的數值，包含獸人英雄。沒有一般周目階級的卡在未指定難度時顯示原卡。</p>'+
    '<h3>單卡 GS</h3><p>依遊戲公開公式推算。選「近戰」「魔法」或「遠程」可按對應分數排序。選「全部」時顯示三類的最低至最高分，依最高分排序。下載的 CSV 和 JSON 列出原卡資料。實際裝備後的角色戰力待確認。</p>'+
-   '<h3>圖像與隱私</h3><p>圖像首次顯示時匿名向 HANS 讀取，支援的瀏覽器可在裝置上快取最多 48 張。選「純文字」可停用王卡頁圖像。兩張英雄精英卡沒有單一對應怪物。本機儲存收藏卡號、GS 類型、圖像及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>'+
-   '<div class="actions"><a href="./cards.json" download>下載 JSON</a><a class="btn" href="./cards.csv" download>下載全部 CSV</a></div>');
+   '<h3>圖像與隱私</h3><p>圖像首次顯示時匿名向 HANS 讀取，支援的瀏覽器可在裝置上快取最多 48 張。選「純文字」可停用王卡頁圖像。兩張英雄精英卡沒有單一對應怪物。本機儲存收藏卡號、GS 類型、圖像及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>');
+ }
  results.addEventListener('click',e=>{
    const el=e.target.closest('button');
    if(!el)return;

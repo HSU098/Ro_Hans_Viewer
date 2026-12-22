@@ -68,40 +68,190 @@ test('技能頁內嵌的圖示資料與同版 JSON 一致',()=>{
  assert.equal(embedded.version,version);
  assert.deepEqual(embedded,JSON.parse(read('skill-icons.json')));
 });
-test('技能下方直接加減點、切換目標及復原，圖示與按鈕不因更新點數而重建',()=>{
+function talentPage(hash='#talents',small=false){
  const html=read('skills.html'),elements=new Map();
  function element(tag){
-   return {tag,children:[],style:{setProperty(){}},dataset:{},parentElement:{},
+   const classes=new Set();
+   return {tag,children:[],dataset:{},parentElement:{},clientWidth:480,offsetWidth:64,offsetHeight:80,
+     get offsetLeft(){return Number(this.style.gridArea.split('/')[1])*74},
+     get offsetTop(){return Number(this.style.gridArea.split('/')[0])*92},
+     style:{setProperty(k,v){this[k]=v}},
+     classList:{toggle(k,on){if(on)classes.add(k);else classes.delete(k)},contains:k=>classes.has(k)},
      setAttribute(k,v){this[k]=v},get lastChild(){return this.children.at(-1)},
      append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items}};
  }
  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g))elements.set(id,element('div'));
  for(const [,id,json] of html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g))elements.get(id).textContent=json;
  const by=id=>elements.get('tal-'+id);
- const ctx={window:{addEventListener(){}},location:{hash:'#talents'},URLSearchParams,Option:class{},
+ const location=new URL(hash,'https://example.invalid/skills.html');
+ const ctx={window:{addEventListener(){},matchMedia:()=>({matches:small})},location,URL,URLSearchParams,
+   Option:class{constructor(text,value){this.text=text;this.value=value}},
+   history:{replaceState(_,title,url){location.hash=url}},
+   navigator:{clipboard:{async writeText(url){ctx.copied=url}}},
    HansPortraits:{mount(holder,info){holder.image=info.path;return true}},
    document:{getElementById:id=>elements.get(id),createElement:element,createElementNS:(_,tag)=>element(tag)}};
  runInNewContext(read('talent-rules.js')+'\n'+read('talents.js'),ctx);
- ctx.window.HansTalents.activate();
- assert.equal(by('job').children.flatMap(group=>group.children).length,40);
- const nodes=by('board').children.filter(e=>e.className==='tal-node');
- assert.equal(nodes.length,trees.swordsman[0].nodes.length);
- const target=nodes.find(node=>node['aria-label']==='進階狂擊 配點');
- const [select,controls]=target.children,[minus,rank,plus]=controls.children;
+ const api=ctx.window.HansTalents;
+ api.activate();
+ const choose=(e,v)=>{e.value=String(v);e.onchange()};
+ const stage=i=>by('stages').children[i];
+ const panel=i=>by('panels').children[i];
+ const board=i=>panel(i).children.find(e=>e.className==='tal-board');
+ const level=i=>stage(i).lastChild.lastChild;
+ const node=(i,name)=>{
+   const target=board(i).children.find(e=>e['aria-label']===name+' 配點');
+   assert.ok(target,name);
+   const [select,controls]=target.children,[minus,rank,plus]=controls.children;
+   return {target,select,minus,rank,plus};
+ };
+ return {by,api,ctx,choose,stage,panel,board,level,node};
+}
+test('最小縮放只隱藏技能名稱，不隱藏圖示容器內的圖片',()=>{
+ const {by,node}=talentPage();
+ by('out').onclick();by('out').onclick();
+ const [image,name]=node(2,'讚頌').select.children;
+ assert.equal(image.className,'tal-icon');
+ assert.equal(name.className,'tal-name');
+ const mini=read('talents.css').split('\n').filter(s=>s.includes('[data-mini=true]'));
+ assert.deepEqual(mini,['#tal-panels[data-mini=true] .tal-name{display:none}']);
+});
+test('三轉選單只列 16 職，大主教總覽可分別調整服事、祭司、大主教的職業等級',()=>{
+ const {by,choose,panel,level}=talentPage();
+ const options=by('job').children.map(o=>o.value);
+ assert.equal(options.length,16);
+ assert.deepEqual(options,jobs.filter(j=>j.stage===3).map(j=>j.id));
+ choose(by('job'),'arch_bishop');
+ assert.equal(by('path').textContent,'服事 → 祭司 → 大主教');
+ assert.equal(by('panels').children.length,3);
+ assert.equal(by('all')['aria-pressed'],'true');
+ assert.deepEqual([0,1,2].map(i=>panel(i)['aria-label']),['服事天賦樹','祭司天賦樹','大主教天賦樹']);
+ assert.ok([0,1,2].every(i=>!panel(i).hidden));
+ assert.deepEqual([0,1,2].map(i=>level(i).children.length),[50,50,70]);
+ assert.equal(by('total').textContent,'合計 0 / 170 點');
+ choose(level(0),8);choose(level(1),15);choose(level(2),42);
+ assert.deepEqual([0,1,2].map(i=>level(i).value),['8','15','42']);
+ assert.equal(by('total').textContent,'合計 0 / 65 點');
+});
+test('各轉獨立加減點與復原，檢查前置、降級及重置，更新不重建節點',()=>{
+ const {by,choose,panel,level,node}=talentPage();
+ choose(by('job'),'arch_bishop');
+ const {target,select,minus,rank,plus}=node(0,'神聖療癒');
+ const next=node(0,'廣域脈衝');
  assert.equal(select.tag,'button');
  assert.match(select.children[0].image,/^icons\/[a-z0-9_-]+\.png$/);
  assert.equal(plus.disabled,false);assert.equal(minus.disabled,true);
  assert.equal(select['aria-pressed'],'false');
+ assert.equal(next.plus.disabled,true);
  plus.onclick();plus.onclick();minus.onclick();
  assert.equal(rank.textContent,'1 / 5');assert.equal(select['aria-pressed'],'true');
  assert.equal(by('balance').textContent,'剩餘 49 點');
  by('max').onclick();assert.equal(plus.disabled,true);
- const next=nodes.find(node=>node['aria-label']==='淬火之刃 配點').children[1].lastChild;
- assert.equal(next.disabled,false);next.onclick();
+ assert.equal(next.plus.disabled,false);next.plus.onclick();
  assert.equal(minus.disabled,true);
- by('undo').onclick();assert.equal(minus.disabled,false);
- assert.ok(by('board').children.includes(target));assert.equal(controls.lastChild,plus);
- assert.equal(rank.textContent,'5 / 5');
+ choose(level(0),5);
+ assert.equal(level(0).value,'50');assert.match(by('message').textContent,/超過/);
+ node(1,'光耀之堂').plus.onclick();
+ node(2,'讚頌').plus.onclick();
+ assert.equal(by('total').textContent,'合計 8 / 170 點');
+ const action=(i,label)=>panel(i).children[0].children.find(e=>e['aria-label']===label).onclick();
+ action(0,'服事 復原');
+ assert.equal(minus.disabled,false);assert.equal(rank.textContent,'5 / 5');
+ assert.ok(node(0,'神聖療癒').target===target&&node(0,'神聖療癒').plus===plus);
+ action(1,'祭司 重置');
+ assert.equal(node(1,'光耀之堂').rank.textContent,'0 / 1');
+ assert.equal(node(2,'讚頌').rank.textContent,'1 / 1');
+ assert.equal(by('total').textContent,'合計 6 / 170 點');
+ action(1,'祭司 復原');
+ assert.equal(by('total').textContent,'合計 7 / 170 點');
+});
+test('窄螢幕可切換單轉與全轉，縮放有上下限且不改變配點',()=>{
+ const {by,stage,panel,node,api}=talentPage('#talents',true);
+ const visible=()=>[0,1,2].filter(i=>!panel(i).hidden);
+ assert.deepEqual(visible(),[2]);
+ stage(1).children[0].onclick();assert.deepEqual(visible(),[1]);
+ node(1,'光耀之堂').plus.onclick();
+ by('all').onclick();assert.deepEqual(visible(),[0,1,2]);
+ const before=api.link();
+ by('out').onclick();by('out').onclick();
+ assert.equal(by('scale').textContent,'75%');
+ assert.equal(by('out').disabled,true);
+ assert.equal(by('panels').dataset.mini,'true');
+ for(let i=0;i<4;i++)by('in').onclick();
+ assert.equal(by('panels').style['--zoom'],'1.3');
+ assert.equal(by('in').disabled,true);
+ by('scale').onclick();
+ assert.equal(by('scale').textContent,'100%');
+ assert.equal(by('panels').dataset.mini,'false');
+ assert.equal(api.link(),before);
+});
+test('所有分支共 525 條前置線及 1288 條路線，SVG 反映配點與退點',()=>{
+ const counts={required:0,route:0};
+ for(const branch of Object.values(trees).flat()){
+   const edges=p.connections(branch);
+   assert.equal(new Set(edges.map(e=>e.from+'>'+e.to)).size,edges.length);
+   for(const edge of edges){
+     const from=branch.nodes.find(n=>n.id===edge.from),to=branch.nodes.find(n=>n.id===edge.to);
+     assert.ok(from&&to);
+     if(edge.kind==='required')assert.ok(to.req.includes(from.id));
+     else{
+       assert.ok(from.path&&from.path===to.path&&from.row<to.row);
+       assert.ok(!branch.nodes.some(n=>n.path===from.path&&from.row<n.row&&n.row<to.row));
+     }
+     counts[edge.kind]++;
+   }
+ }
+ assert.deepEqual(counts,{required:525,route:1288});
+ const {board,node}=talentPage();
+ const paths=board(2).children.find(e=>e.tag==='svg').children;
+ const edges=p.connections(trees.arch_bishop[0]);
+ assert.deepEqual(paths.map(el=>el['data-kind']),edges.map(e=>e.kind));
+ assert.ok(paths.every(el=>/^M[\d.]+ [\d.]+ V[\d.]+ H[\d.]+ V[\d.]+$/.test(el.d)));
+ const edge=paths[edges.findIndex(e=>e.from==='s1'&&e.to==='s1a1')];
+ assert.equal(edge.classList.contains('open'),false);
+ const skill=node(2,'讚頌');
+ skill.plus.onclick();assert.equal(edge.classList.contains('open'),true);
+ skill.minus.onclick();assert.equal(edge.classList.contains('open'),false);
+});
+test('複製並開啟完整網址，還原各轉分支、等級、配點及目前選擇的轉職',async()=>{
+ const {by,choose,level,panel,node,ctx,api}=talentPage();
+ choose(by('job'),'arch_bishop');
+ choose(level(0),8);choose(level(1),15);choose(level(2),42);
+ node(0,'神聖療癒').plus.onclick();
+ node(2,'讚頌').plus.onclick();
+ panel(1).children.find(e=>e.className==='tal-branches').children[1].onclick();
+ node(1,'聖之祈福').plus.onclick();
+ await by('share').onclick();
+ assert.equal(ctx.copied,ctx.location.href);
+ const hash=new URL(ctx.copied).hash;
+ assert.equal(hash,api.link());
+ const saved=p.restore(hash);
+ assert.equal(saved.job,'arch_bishop');assert.equal(saved.active,'priest');
+ assert.deepEqual(saved.plans.get('priest'),{job:'priest',branch:1,budget:15,points:{'1:s1':1}});
+ const reopened=talentPage(hash);
+ assert.equal(reopened.api.link(),hash);
+ assert.equal(reopened.by('total').textContent,'合計 3 / 65 點');
+ assert.equal(reopened.panel(1).dataset.active,'true');
+ assert.equal(reopened.node(0,'神聖療癒').rank.textContent,'1 / 5');
+ assert.equal(reopened.node(1,'聖之祈福').rank.textContent,'1 / 1');
+ assert.equal(reopened.node(2,'讚頌').rank.textContent,'1 / 1');
+});
+test('整條職業線可還原含跳級的轉職，拒絕不符職業、階段、版本、等級及前置的連結',()=>{
+ for(const job of p.finals){
+   const stages=p.family(job.id);
+   const plans=new Map(stages.map(({id})=>[id,p.empty(id)]));
+   const active=stages[0].id;
+   assert.deepEqual(p.restore(p.share(plans,job.id,active)),{job:job.id,active,plans});
+ }
+ const old=p.restore(p.link(p.empty('priest')));
+ assert.equal(old.job,'arch_bishop');assert.equal(old.active,'priest');
+ const valid=p.share(new Map(),'arch_bishop');
+ for(const [key,value] of [['active','mage'],['v','old'],['stage1',null],['stage2','invalid'],
+   ['stage1','0:51:'],['stage1','0:8:0.4.1'],['stage2','0:15:0.0.1-0.0.1'],['stage2','9:15:']]){
+   const query=new URLSearchParams(valid.split('?')[1]);
+   if(value===null)query.delete(key);else query.set(key,value);
+   const loaded=p.restore('#talents?'+query);
+   assert.ok(loaded.error&&!loaded.plans,key+'='+value);
+ }
 });
 test('配點可退點、點滿及還原含多棵樹的分享連結，不改動原方案',()=>{
  const empty=p.empty('swordsman');

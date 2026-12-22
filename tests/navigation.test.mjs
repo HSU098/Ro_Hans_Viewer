@@ -50,3 +50,51 @@ test('四頁主導覽順序與入口一致，僅標記當前頁，站名連回�
    assert.match(html,/<a class="brand" href="\.\/atlas\.html"/);
  }
 });
+
+test('四頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
+ const firstTool={
+   'atlas.html':'id="tabs"','boss.html':'id="filters"',
+   'skills.html':'class="skill-sections"','updates.html':'id="search"'
+ };
+ let header;
+ for(const [file,title] of Object.entries(pages)){
+   const html=read(file);
+   const styles=[...html.matchAll(/<link rel="stylesheet" href="\.\/(.*?)\?v=/g)];
+   assert.equal(styles.at(-1)[1],'navigation.css',file);
+   const menu=html.match(/<header>([\s\S]*?)<\/header>/)[1].replace(' aria-current="page"','').replace(/\s+/g,' ');
+   header??=menu;
+   assert.equal(menu,header,file);
+   const main=html.slice(html.indexOf('<main>'),html.indexOf('</main>')).replace(/\s+/g,' ');
+   const layout=main.match(/^<main> <div class="[^"]*\bsite-banner"><div class="wrap"> (.*?) <\/div><\/div> <div class="wrap[^"]*"> (<[^>]+>)/);
+   assert.ok(layout,file);
+   assert.match(layout[1],/^<div class="section-label"[^>]*>.*?<\/div> <h1>.*?<\/h1> <p class="section-meta"[^>]*>.*?<\/p>$/,file);
+   assert.equal(layout[1].match(/<h1>(.*?)<\/h1>/)[1].replace(/<\/?span>/g,''),title,file);
+   assert.ok(layout[2].includes(firstTool[file]),file);
+ }
+});
+
+test('共用橫幅保留捲軸空間，桌機與手機沿用同一組圖片、下緣和工具區定位',()=>{
+ const css=read('navigation.css').replace(/\s+/g,'');
+ assert.match(css,/:root\{[^}]*scrollbar-gutter:stable/);
+ assert.match(css,/main>\.site-banner::before\{background:url\("\.\/art\/valley\.png"\)/);
+ assert.match(css,/main>\.site-banner>\.wrap\{[^}]*padding:var\(--banner-top\)0var\(--banner-foot\)/);
+ assert.match(css,/main>\.site-banner\+\.wrap\{[^}]*margin-top:calc\(-1\*var\(--banner-overlap\)\)/);
+ assert.match(css,/\.skill-sections\{[^}]*position:sticky/);
+ assert.doesNotMatch(css,/\.(mast|hero|boss-tools)\b/);
+});
+
+test('世界圖鑑與技能分頁共用圓角、間距、陰影及深淺色選中樣式',()=>{
+ const css=read('navigation.css').replace(/\s+/g,'');
+ const tabs=':is(#tabs,.skill-sections)';
+ const rule=selector=>css.split(selector+'{')[1]?.split('}')[0]??'';
+ const frame=rule(tabs);
+ for(const key of ['padding:var(--section-tabs-padding)','border-radius:','box-shadow:','min-height:var(--section-tabs-height)']){
+   assert.ok(frame.includes(key),key);
+ }
+ assert.match(rule(tabs+'a'),/min-height:var\(--section-tab-height\).*font-weight:700/);
+ assert.match(rule(tabs+'a[aria-current]'),/background:#ffda89;color:#39251d;box-shadow:inset/);
+ const light='html[data-theme="light"]'+tabs;
+ assert.match(rule(light),/background:var\(--panel\).*box-shadow:var\(--lift\)/);
+ assert.match(rule(light+'a[aria-current]'),/background:var\(--blue\);color:white;box-shadow:inset/);
+ assert.match(css,/scroll-margin-top:calc\(var\(--section-tabs-height\)/);
+});
