@@ -570,77 +570,107 @@ const prefix='hans-pictures:'+self.registration.scope+':';
 const cacheName=prefix+version;
 const remote='https://ro.hans-webgametw.com/assets/';
 const pending=new Map();
-let writes=Promise.resolve();
-let index;
+const orderKey=root+'.recent';
+let writes=Promise.resolve(),index,generation=0,clearing;
 
-// Cross-origin images are opaque. The quota charged for one can greatly exceed
-// its file size. Budget conservatively and never reserve the whole quota.
+// Opaque images can be charged much more than their file size. Leave headroom
+// for other data and don't evict existing entries just because free space fell.
 async function capacity(){
   try{
     const {quota,usage}=await self.navigator.storage.estimate();
     if(Number.isFinite(quota)&&Number.isFinite(usage)){
-      const free=Math.max(0,quota-usage);
-      return Math.min(128,Math.floor(free/(64*1024*1024)));
+      return Math.min(allowed.size,Math.floor(Math.max(0,quota-usage)/(32*1024*1024)));
     }
-  }catch{ /* Older browsers and some private sessions have no estimate. */ }
-  return 48;
+  }catch{ /* Not available in all browsers. */ }
+  return 128;
 }
-// Enumerate existing entries once per worker lifetime, then track recency in
-// memory. Cache hits need neither a rewrite nor a wait for unrelated downloads.
+function imagePaths(keys){
+  return keys.map(key=>key.url||key).filter(url=>url.startsWith(root))
+    .map(url=>url.slice(root.length)).filter(path=>allowed.has(path));
+}
+async function readOrder(cache){
+  try{
+    const order=await (await cache.match(orderKey))?.json();
+    if(Array.isArray(order))return order;
+  }catch{ /* The real image entries are authoritative. */ }
+  return [];
+}
 function inventory(cache){
-  if(!index)index=Promise.all([capacity(),cache.keys()]).then(([limit,keys])=>({
-    limit,recent:new Set(keys.map(r=>r.url||r))
-  })).catch(error=>{index=null;throw error});
+  if(!index)index=Promise.all([capacity(),cache.keys(),readOrder(cache)]).then(([limit,keys,order])=>{
+    // Also accept images saved by the previous worker, without a recency list.
+    const recent=new Set(imagePaths(keys));
+    for(const path of order)if(recent.delete(path))recent.add(path);
+    return {recent,limit:limit?Math.max(limit,recent.size):0};
+  }).catch(error=>{index=null;throw error});
   return index;
 }
-async function save(cache,key,copy){
-  const state=await inventory(cache);
-  const {recent,limit}=state;
-  if(!limit)return;
-  recent.delete(key);
-  while(recent.size>=limit){
-    const oldest=recent.values().next().value;
-    await cache.delete(oldest);
-    recent.delete(oldest);
-  }
-  try{
-    await cache.put(key,copy);
-    recent.add(key);
-  }catch(error){
-    // Preserve existing images and stop thrashing storage until the worker restarts.
-    if(error?.name==='QuotaExceededError')state.limit=0;
-  }
-}
-
-// Serialize writes so simultaneous downloads never grow the cache beyond the limit.
-// Failures to open or write storage must not prevent the browser from showing images.
 function mutate(action){
-  writes=writes.then(action).catch(()=>{});
-  return writes;
+  const task=writes.then(action);
+  writes=task.catch(()=>{});
+  return task;
 }
-async function load(path){
-  const key=root+path;
+// Coalesce a burst of thumbnails into one small metadata write. Only
+// waitUntil waits for this, never respondWith or the next cache lookup.
+function persistOrder(cache,state,epoch){
+  if(!state.flush){
+    state.flush=new Promise(resolve=>setTimeout(resolve,300)).then(()=>mutate(async()=>{
+      state.flush=null;
+      if(epoch!==generation||!state.limit)return;
+      await cache.put(orderKey,new Response(JSON.stringify([...state.recent])));
+    }));
+  }
+  return state.flush;
+}
+const group=path=>path.slice(0,path.indexOf('/'));
+// Each active family can keep a quarter of the space. Unused slots can be
+// borrowed by any family, so a large talent tree cannot flush the whole atlas.
+function victim(recent,limit){
+  const counts=new Map();
+  for(const path of recent){
+    const key=group(path);
+    counts.set(key,(counts.get(key)||0)+1);
+  }
+  for(const path of recent)if(counts.get(group(path))>Math.floor(limit/4))return path;
+}
+function remember(cache,path,copy,epoch){
+  return mutate(async()=>{
+    if(epoch!==generation)return;
+    const state=await inventory(cache);
+    const {recent,limit}=state;
+    if(!limit)return;
+    if(copy){
+      try{
+        // Keep the old image if this write fails, especially on quota errors.
+        await cache.put(root+path,copy);
+      }catch(error){
+        if(error?.name==='QuotaExceededError')state.limit=0;
+        return;
+      }
+    }else if(!recent.has(path))return;
+    recent.delete(path);
+    recent.add(path);
+    while(recent.size>limit){
+      const oldest=victim(recent,limit);
+      await cache.delete(root+oldest);
+      recent.delete(oldest);
+    }
+    return state;
+  }).then(state=>state&&persistOrder(cache,state,epoch)).catch(()=>{});
+}
+async function load(path,epoch){
+  if(clearing)await clearing;
   let cache;
   try{
     cache=await caches.open(cacheName);
-    const hit=await cache.match(key);
-    if(hit){
-      const saved=mutate(async()=>{
-        const {recent}=await inventory(cache);
-        if(recent.delete(key))recent.add(key);
-      });
-      return {image:hit,saved};
-    }
+    const hit=await cache.match(root+path);
+    if(hit)return {image:hit,saved:remember(cache,path,null,epoch)};
   }catch{cache=null}
-  // Browsers reject no-cors requests with a redirect mode other than follow.
   const image=await fetch(remote+path,{
     method:'GET',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow'
   });
   if(image.type!=='opaque'&&!image.ok)throw Error('Image unavailable');
   if(!cache)return {image};
-  const copy=image.clone();
-  const saved=mutate(()=>save(cache,key,copy));
-  return {image,saved};
+  return {image,saved:remember(cache,path,image.clone(),epoch)};
 }
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>{
@@ -650,7 +680,7 @@ self.addEventListener('activate',event=>{
       for(const key of await caches.keys()){
         if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key);
       }
-    })
+    }).catch(()=>{})
   ]));
 });
 self.addEventListener('fetch',event=>{
@@ -659,21 +689,49 @@ self.addEventListener('fetch',event=>{
   const path=r.url.slice(root.length);
   if(!allowed.has(path))return;
   if(!pending.has(path)){
-    const result=load(path);
-    const done=result.then(r=>r.saved,()=>{}).finally(()=>pending.delete(path));
+    const result=load(path,generation);
+    const done=result.then(r=>r.saved,()=>{}).finally(()=>{
+      if(pending.get(path)?.result===result)pending.delete(path);
+    });
     pending.set(path,{result,done});
   }
   const {result,done}=pending.get(path);
   event.respondWith(result.then(r=>r.image.clone()).catch(()=>Response.error()));
   event.waitUntil(done);
 });
-// A cross-origin opaque response cannot be decoded here. Drop it if <img> reports an error.
+async function counts(){
+  const cache=await caches.open(cacheName);
+  const state=await inventory(cache);
+  const result={cards:0,sprites:0,icons:0,items:0,limited:!state.limit};
+  for(const path of state.recent)result[group(path)]++;
+  return result;
+}
+function clearPictures(){
+  // Do not let a pending network response or a delayed order write refill
+  // the cache after a clear. Leave all other projects and page progress alone.
+  generation++;
+  pending.clear();
+  clearing=mutate(async()=>{
+    await caches.delete(cacheName);
+    index=null;
+  }).finally(()=>{clearing=null});
+  return clearing.then(counts);
+}
 self.addEventListener('message',event=>{
   const {type,path}=event.data||{};
-  if(type!=='forget-image'||!allowed.has(path))return;
-  event.waitUntil(mutate(async()=>{
-    const cache=await caches.open(cacheName);
-    await cache.delete(root+path);
-    if(index)(await index).recent.delete(root+path);
-  }));
+  if(type==='forget-image'&&allowed.has(path)){
+    // An opaque response can only be validated by decoding it in <img>.
+    pending.delete(path);
+    event.waitUntil(mutate(async()=>{
+      const cache=await caches.open(cacheName);
+      await cache.delete(root+path);
+      if(index)(await index).recent.delete(path);
+    }).catch(()=>{}));
+    return;
+  }
+  const port=event.ports?.[0];
+  if(!port||!event.source?.url?.startsWith(self.registration.scope))return;
+  if(type!=='image-counts'&&type!=='clear-images')return;
+  const task=type==='image-counts'?mutate(counts):clearPictures();
+  event.waitUntil(task.then(value=>port.postMessage(value),()=>port.postMessage(null)));
 });

@@ -112,11 +112,53 @@ function createProgress(root,pages,header){
    const status=make('p','progress-state');
    status.setAttribute('role','status');
    const note=make('p','','重新開啟首頁時會回到上次瀏覽的頁面。篩選、捲動位置、配點與試算設定只存於這個瀏覽器，不會同步到其他裝置。');
+   const pictures=make('div','progress-pictures');
+   const heading=make('div','picture-heading');
+   const ask=make('button','picture-clear','清除圖片快取');
+   const counts=make('div','picture-counts');
+   const groups={cards:'卡片',sprites:'怪物',icons:'技能與天賦',items:'裝備'};
+   const amounts={};
+   for(const [key,label] of Object.entries(groups)){
+     const item=make('span','',label);
+     amounts[key]=make('b','','—');
+     item.append(amounts[key]);
+     counts.append(item);
+   }
+   const hint=make('p','picture-state');
+   hint.setAttribute('role','status');
+   heading.append(make('strong','','圖片快取'),ask);
+   pictures.append(heading,counts,hint);
    const actions=make('div','progress-actions');
    const reset=make('button','progress-clear','清除進度');
+   const erase=make('button','picture-confirm','確定清除圖片');
    const close=make('button','progress-close','完成');
-   reset.type=close.type='button';
-   let confirm=false;
+   ask.type=erase.type=reset.type=close.type='button';
+   let confirm=false,clearing=false,request=0;
+   // Query only on open. A slow answer from a previous opening cannot replace
+   // a newer count, and reopening during a clear reuses the pending operation.
+   async function showPictures(remove=false){
+     if(clearing)return;
+     const id=++request,api=window.HansPortraits;
+     pictures.hidden=!api?.cacheInfo;
+     if(pictures.hidden)return;
+     clearing=remove;
+     ask.disabled=true;
+     reset.disabled=remove;
+     for(const amount of Object.values(amounts))amount.textContent='—';
+     hint.textContent=remove?'正在清除圖片快取…':'正在讀取本機圖片數量…';
+     let data;
+     try{data=await (remove?api.clearCache():api.cacheInfo())}catch{ /* Progress remains available. */ }
+     if(id!==request)return;
+     clearing=reset.disabled=false;
+     if(!data){
+       hint.textContent=remove?'無法確認清除結果，請重新開啟查看。':'目前無法讀取圖片快取，請稍後再試。';
+       return;
+     }
+     for(const [key,amount] of Object.entries(amounts))amount.textContent=data[key]+' 張';
+     ask.disabled=confirm||!api.clearCache||!Object.keys(groups).some(key=>data[key]>0);
+     hint.textContent=data.limited?'空間不足，已暫停儲存新圖片。':
+       remove?'已清除圖片快取，配點與進度已保留。':'看過的圖片會優先從本機載入。';
+   }
    info=()=>{
      entry.classList.toggle('unsaved',blocked||incomplete);
      entry.title=blocked||incomplete?'無法儲存本機進度':'本機進度';
@@ -127,11 +169,26 @@ function createProgress(root,pages,header){
    };
    entry.onclick=()=>{
      confirm=false;reset.textContent='清除進度';close.textContent='完成';
+     reset.hidden=false;erase.hidden=true;
+     showPictures();
      flush();info();dialog.showModal();close.focus();
    };
    close.onclick=()=>dialog.close();
+   ask.onclick=()=>{
+     if(ask.disabled||confirm)return;
+     ask.disabled=reset.hidden=true;erase.hidden=false;
+     hint.textContent='確定清除圖片快取？下次查看會重新下載圖片，配點與瀏覽進度會保留。';
+     close.textContent='取消';close.focus();
+   };
+   erase.onclick=()=>{
+     if(erase.hidden||confirm||clearing)return;
+     erase.hidden=true;reset.hidden=false;close.textContent='完成';close.focus();
+     showPictures(true);
+   };
    reset.onclick=()=>{
+     if(reset.hidden||clearing)return;
      if(!confirm){
+       ask.disabled=true;
        confirm=true;status.textContent='確定清除所有圖鑑進度與技能試算設定？清除後會回到世界圖鑑，收藏、背景與 GS 偏好會保留。';
        reset.textContent='確定清除';close.textContent='取消';close.focus();return;
      }
@@ -141,7 +198,7 @@ function createProgress(root,pages,header){
      history.replaceState(null,'',window.HansApp?.address?.(atlas)??atlas.href);
      location.reload();
    };
-   actions.append(reset,close);dialog.append(title,status,note,actions);header.append(dialog);
+   actions.append(reset,erase,close);dialog.append(title,status,note,pictures,actions);header.append(dialog);
    info();
  }
  return {route,read,last,write,install,clear};

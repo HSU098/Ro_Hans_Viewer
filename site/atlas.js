@@ -272,7 +272,14 @@ function mountAtlas(){
  const links=new Map([...by('tabs').querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
  const views=new Map();
  let visible=null;
+ let deferredImages=false;
  function renderImages(el){
+   // A Home Screen launch can be resuming a different page. Do not fill
+   // the cache with invisible atlas thumbnails during that transition.
+   if(el===by('results')){
+     deferredImages=!!document.documentElement?.classList.contains('app-opening');
+     if(deferredImages)return;
+   }
    if(!imagesOK){
      const area=el.querySelector('.media');
      if(area)area.textContent='此瀏覽器不支援無憑證圖像，可繼續查閱文字。';
@@ -491,6 +498,7 @@ function mountAtlas(){
  listen('activate',()=>{
    saved.restore();
    if(!dialog.open&&kind==='cards')render(false);
+   if(deferredImages)renderImages(by('results'));
  });
  listen('hashchange',visit);
  visit();

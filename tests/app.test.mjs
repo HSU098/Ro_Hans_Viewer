@@ -396,6 +396,53 @@ test('只儲存允許的圖鑑欄位，阻擋任意導向與壞資料，無儲�
   fallback.fire('boss.html');await settle();
   assert.equal(fallback.field().name,'boss');
 });
+test('本機進度面板只在開啟時查詢圖片，確認清圖與清除進度互不影響',async()=>{
+  const store=memory(),nodes=[];
+  function element(){
+    const node={children:[],classList:{toggle(){}},setAttribute(){},focus(){},showModal(){},close(){},
+      append(...values){this.children.push(...values)}};
+    nodes.push(node);
+    return node;
+  }
+  const theme={parentElement:{},before(){}};
+  const header={...element(),querySelector:()=>theme};
+  const find=cls=>nodes.find(n=>n.className===cls);
+  const document={createElement:element,createElementNS:element};
+  const data={cards:24,sprites:7,icons:25,items:18,limited:false};
+  const storageBefore=JSON.stringify({route:'#talents',list:'#talents',parts:{atk:6831,points:1},top:200});
+  store.setItem(key('skills'),storageBefore);
+  const wait=Promise.withResolvers();
+  let checks=0,clears=0;
+  const window={localStorage:store,HansPortraits:{
+    async cacheInfo(){checks++;return data},
+    async clearCache(){clears++;await wait.promise;return {cards:0,sprites:0,icons:0,items:0,limited:false}}
+  }};
+  const create=runInNewContext(read('progress.js')+'\ncreateProgress',{document,window,URL,URLSearchParams});
+  const progress=create(root,names,header);
+  progress.install(()=>{});
+  const open=async()=>{find('progress-entry').onclick();await settle()};
+  const numbers=()=>find('picture-counts').children.map(n=>n.children[0].textContent);
+  assert.equal(checks,0);
+  await open();
+  assert.deepEqual(numbers(),['24 張','7 張','25 張','18 張']);
+  find('picture-clear').onclick();
+  assert.equal(find('progress-clear').hidden,true);
+  find('progress-close').onclick();
+  assert.equal(clears,0);
+  await open();
+  find('picture-clear').onclick();
+  find('picture-confirm').onclick();
+  assert.equal(find('progress-clear').disabled,true);
+  await open();
+  assert.equal(checks,2);
+  assert.equal(clears,1);
+  wait.resolve();await settle();
+  assert.deepEqual(numbers(),Array(4).fill('0 張'));
+  assert.equal(find('picture-clear').disabled,true);
+  assert.equal(store.getItem(key('skills')),storageBefore);
+  assert.equal(progress.clear(),true);
+  assert.equal(clears,1);
+});
 test('清除範圍限本專案的進度，保留收藏與背景，離開頁面不會把進度寫回',()=>{
   const storage=memory(),window={localStorage:storage};
   const create=runInNewContext(read('progress.js')+'\ncreateProgress',{window,URL,URLSearchParams});

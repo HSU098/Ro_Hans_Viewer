@@ -30,10 +30,12 @@ const HansPortraits=(()=>{
  const supported=()=>!!service||fallbackAvailable();
  const root=service?new URL('./',location.href):null;
  // Keep local image URLs aligned with the current asset allowlist.
- const workerURL=service?new URL('image-cache.js?v=6',root).href:'';
+ const workerURL=service?new URL('image-cache.js?v=7',root).href:'';
+ const previousURL=service?new URL('image-cache.js?v=6',root).href:'';
  const ownController=()=>!!service?.controller&&service.controller.scriptURL===workerURL;
+ const compatible=()=>ownController()||service?.controller?.scriptURL===previousURL;
  const mounts=new WeakMap();
- let pending;
+ let pending,retryAt=0;
  async function connect(){
    try{
      await service.register(workerURL,{scope:root.href});
@@ -41,15 +43,47 @@ const HansPortraits=(()=>{
      return await new Promise(resolve=>{
        let timeout;
        function done(){
+         if(!ownController())return;
+         finish();
+       }
+       function finish(){
          clearTimeout(timeout);
          service.removeEventListener('controllerchange',done);
          resolve(ownController());
        }
        service.addEventListener('controllerchange',done);
-       timeout=setTimeout(done,4000);
+       timeout=setTimeout(finish,4000);
        if(ownController())done();
      });
    }catch{return false}
+ }
+ function ensureWorker(){
+   if(ownController())return Promise.resolve(true);
+   if(pending)return pending;
+   if(!service||Date.now()<retryAt)return Promise.resolve(false);
+   pending=connect().then(ok=>{
+     pending=null;
+     if(!ok)retryAt=Date.now()+10000;
+     return ok;
+   });
+   return pending;
+ }
+ // Only the current worker can report or clear pictures. Neither operation
+ // needs a visit to HANS, access to page progress or a scan of other caches.
+ async function askWorker(type){
+   if(typeof MessageChannel==='undefined'||!await ensureWorker()||!ownController())return null;
+   return new Promise(resolve=>{
+     const {port1,port2}=new MessageChannel();
+     const timer=setTimeout(()=>finish(null),5000);
+     function finish(data){
+       clearTimeout(timer);
+       port1.close();
+       resolve(data);
+     }
+     port1.onmessage=event=>finish(event.data);
+     try{service.controller.postMessage({type},[port2])}
+     catch{finish(null)}
+   });
  }
  function fallback(holder,info,w,h,mini){
    holder.classList?.remove('portrait-loading');
@@ -91,7 +125,7 @@ const HansPortraits=(()=>{
    image.onerror=()=>{
      if(mounts.get(holder)!==request)return;
      mounts.delete(holder);
-     if(ownController())service.controller.postMessage({type:'forget-image',path:info.path});
+     if(compatible())service.controller.postMessage({type:'forget-image',path:info.path});
      holder.classList.remove('portrait-loading');
      holder.textContent=info.icon?'?':'圖片暫無法顯示';
      if(info.icon)holder.title='圖示待確認';
@@ -113,7 +147,7 @@ const HansPortraits=(()=>{
      // Mount there too, but never overwrite a holder reused for another item.
      if(mounts.get(holder)!==request)return;
      request.waiting=false;
-     if(ownController())cached(holder,info,mini,request);
+     if(compatible())cached(holder,info,mini,request);
      else{
        request.loading=false;
        fallback(holder,info,w,h,mini);
@@ -124,10 +158,16 @@ const HansPortraits=(()=>{
    if(typeof setTimeout==='function')setTimeout(()=>{
      if(request.loading&&mounts.get(holder)===request)holder.classList.add('portrait-loading');
    },130);
-   if(ownController())queueMicrotask(draw);
-   else (pending??=connect()).then(draw);
+   // v6 owns the same versioned image keys. Keep using it during the upgrade,
+   // even if the new service worker cannot be downloaded while offline.
+   if(compatible()){
+     if(!ownController())ensureWorker();
+     queueMicrotask(draw);
+   }else ensureWorker().then(draw);
    return true;
  }
- return {mediaURL,frameHTML,supported,mount};
+ return {mediaURL,frameHTML,supported,mount,
+   cacheInfo:()=>askWorker('image-counts'),clearCache:()=>askWorker('clear-images')};
 })();
+if(typeof window!=='undefined')window.HansPortraits=HansPortraits;
 if(typeof module==='object'&&module.exports)module.exports=HansPortraits;

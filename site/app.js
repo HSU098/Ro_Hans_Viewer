@@ -212,10 +212,11 @@
    history.replaceState(history.state,'',address(initialURL));
  }
  active.url=initialURL;
- function finishOpening(){
+ function finishOpening(parked=false){
    if(!opening)return;
    opening=false;
    main.classList.remove('app-opening');
+   if(!parked)emit('activate',{changed:false});
  }
  function startPage(){
    if(views.get(start)!==active||active.ready)return;
@@ -384,7 +385,7 @@
    if(resumeList)view.returnURL ||= view.url;
    const position=first?(view.savedTop??0):(!changed||resumeList||href===view.returnURL)?view.scroll:0;
    park();
-   finishOpening();
+   finishOpening(true);
    const next=address(href);
    if(!pop)history.pushState(null,'',next);
    else if(location.href!==next)history.replaceState(history.state,'',next);
