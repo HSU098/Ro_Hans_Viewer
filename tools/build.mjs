@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import HansCards from '../site/loadout.js';
 import createAtlas from '../site/atlas.js';
 import createCardGS from '../site/gs.js';
+import EquipmentModel from '../site/equipment-model.js';
 
 const site = file => new URL('../site/'+file,import.meta.url);
 // Keep long-lived browser caches while making new markup load matching scripts and styles.
@@ -15,13 +16,30 @@ function versionAssets(html){
   });
 }
 const bossTypes=['MVP','隱藏王','小王'];
-const chapterName=n=>'第'+('一二三四五六七八九十'[n-1]??n)+'章';
+const chapterName=n=>n===6?'無際篇章':'第'+('一二三四五六七八九十'[n-1]??n)+'章';
 const unique=list=>[...new Set(list)];
+// Only include member cards. Use the same drop index and image metadata as the world atlas.
+export function setCatalog(world){
+  const atlas=createAtlas(world);
+  const members=new Set(world.sets.flatMap(s=>s.cards));
+  const cards=world.cards.filter(c=>members.has(c.id)).map(c=>{
+    const {id,name,image,slot,region}=c;
+    const monster=world.monsters.find(m=>m.id===c.monsterId)?.name;
+    const stages=atlas.sources.get(id).map(s=>s.name);
+    const source=unique([monster,...stages,...(stages.length?[]:c.sources)].filter(Boolean)).join(' · ')||'待確認';
+    return {id,name,slot,image,region,source};
+  });
+  if(cards.length!==members.size||new Set(world.sets.map(s=>s.id)).size!==world.sets.length)throw Error('套裝或成員卡號不符');
+  for(const s of world.sets){
+    if(!/^(?:S\d+|pair-\d+)$/.test(s.id)||!s.tiers?.length||!s.cards.every(id=>world.cards.find(c=>c.id===id)?.sets.includes(s.name)))throw Error('套裝欄位不符 '+s.name);
+  }
+  return {version:world.version,verified:world.verified,sets:world.sets,cards};
+}
 // Classify by the card album. Some MINI cards do not have a single boss as a source.
 export function encounterData(world){
-  const stages=world.stages.map(({id,name,mode,bosses})=>({id,name,mode,bosses}));
+  const stages=world.stages.map(({id,name,mode,region,bosses})=>({id,name,mode,region,bosses}));
   const ids=new Set(stages.flatMap(s=>s.bosses));
-  const bosses=world.monsters.filter(m=>ids.has(m.id)).map(({id,name,type,hp,race,element})=>({id,name,type,hp,race,element}));
+  const bosses=world.monsters.filter(m=>ids.has(m.id)).map(({id,name,type,hp,race,element,elementLv})=>({id,name,type,hp,race,element,elementLv}));
   return {stages,bosses,cards:HansCards.extract(world)};
 }
 
@@ -48,6 +66,7 @@ export function bossCatalog(world){
       }
     }
     if(c.sources.includes('世界王'))labels.push('世界王');
+    if(c.id===300251)chapters.push('世界王');
     if(c.sources.includes('節慶 NPC'))labels.push('節慶 NPC 抽獎');
     const intruders=routes.filter(s=>s.intruders.includes(c.monsterId));
     if(intruders.length)notes.push('此為可能出現的闖入王。');
@@ -58,17 +77,18 @@ export function bossCatalog(world){
     const special=c.effect.match(/^【([^】]+)】(.+)$/u);
     const tags=createCardGS.effectTags(c);
     return {
-      id,name,rarity,category:createCardGS.cardCategory(c),chapter:chapters[0]??'待確認',chapters,slot,gs:world.gs.rows[id][0],
+      id,name,rarity,...(c.region?{region:c.region}:{}),...(c.mechanismPending?{mechanismPending:true}:{}),category:createCardGS.cardCategory(c),chapter:chapters[0]??'待確認',chapters,slot,gs:world.gs.rows[id][0],
+      combos:world.sets.filter(s=>s.cards.includes(id)).map(({id,name})=>({id,name})),
       skill:special?.[1]??(c.effect?'特殊效果':'原卡屬性'),
       effect:special?.[2]||(c.effect||stats.join('、')),stats,
       boss:m?.name??(c.sources.includes('英雄')?'帶英雄詞綴的精英':'待確認'),
       stage:labels.join('、')||'待確認',stageId:stageIds[0]??null,stageIds,
       dropRate:'待確認',note:notes.join(''),tags,monsterId:m?.id??null,
-      sprite:m?{id:m.sprite,...sprites[m.sprite]}:null,image
+      sprite:m&&sprites[m.sprite]?{id:m.sprite,...sprites[m.sprite]}:null,image
     };
   });
   const chapters=[...new Set(stages.map(s=>s.chapter).filter(Boolean))].sort((a,b)=>a-b).map(chapterName);
-  chapters.push('遠征副本','待確認');
+  chapters.push('遠征副本','世界王','待確認');
   cards.sort((a,b)=>chapters.indexOf(a.chapter)-chapters.indexOf(b.chapter)||
     bossTypes.indexOf(a.rarity)-bossTypes.indexOf(b.rarity)||
     (order.get(a.stageId)??Infinity)-(order.get(b.stageId)??Infinity)||a.id-b.id);
@@ -77,6 +97,18 @@ export function bossCatalog(world){
 
 export function compile(){
   const world=JSON.parse(readFileSync(site('world.json'),'utf8'));
+  const setsSheet=readFileSync(site('sets.html'),'utf8').replaceAll('\r\n','\n');
+  const setsBlock=/(<script type="application\/json" id="set-data">)[\s\S]*?(<\/script>)/;
+  if(!setsBlock.test(setsSheet))throw Error('卡片套裝頁缺少內嵌資料');
+  const sets=setsSheet.replace(setsBlock,(_,open,end)=>open+JSON.stringify(setCatalog(world)).replaceAll('<','\\u003c')+end);
+  const gear=JSON.parse(readFileSync(site('equipment.json'),'utf8'));
+  const gearSheet=readFileSync(site('equipment.html'),'utf8').replaceAll('\r\n','\n');
+  const gearBlock=/(<script type="application\/json" id="equipment-data">)[\s\S]*?(<\/script>)/;
+  if(!gearBlock.test(gearSheet)||gear.source!==world.source||gear.version!==world.version)throw Error('裝備頁缺少內嵌區塊或資料版本不一致');
+  const gearData=EquipmentModel.buildEquipment(world,gear.items,gear.frontier);
+  if(gearData.items.length!==gear.items.length||gearData.items.some(x=>(x.icon&&!/^items\/[1-9]\d*\.png$/.test(x.icon))||
+    (x.art&&!/^items\/[1-9]\d*_art\.png$/.test(x.art))))throw Error('裝備清單或圖片路徑有誤');
+  const equipment=gearSheet.replace(gearBlock,(_,open,end)=>open+JSON.stringify(gearData).replaceAll('<','\\u003c')+end);
   const catalog=bossCatalog(world);
   const template=readFileSync(site('boss.html'),'utf8').replaceAll('\r\n','\n');
   const block=/(<script type="application\/json" id="catalog">)[\s\S]*?(<\/script>)/;
@@ -105,13 +137,23 @@ export function compile(){
   if(!slot.test(sheet))throw new Error('技能頁缺少內嵌資料區塊');
   const talents=JSON.parse(readFileSync(site('talents.json'),'utf8'));
   const icons=JSON.parse(readFileSync(site('skill-icons.json'),'utf8'));
+  if(database.version!==world.version)throw Error('職業技能與世界版本不一致');
   const iconSlot=/(<script type="application\/json" id="skill-icons">)[\s\S]*?(<\/script>)/;
   const keys=[...new Set([...Object.values(icons.skills),...Object.values(icons.trees).flat().flatMap(b=>[b.icon,...Object.values(b.nodes)])])].sort();
   if(!iconSlot.test(sheet)||icons.version!==database.version||keys.some(k=>typeof k!=='string'||!/^[a-z0-9_-]+$/.test(k)))throw Error('技能圖示版本或代碼有誤');
   const source=readFileSync(site('image-cache.js'),'utf8').replaceAll('\r\n','\n');
   const iconIds=/(const iconIds=`)[\s\S]*?(`\.trim\(\))/;
   if(!iconIds.test(source))throw Error('缺少技能圖示快取清單');
-  const worker=source.replace(iconIds,(_,open,end)=>open+'\n'+keys.map((key,i)=>(i%8===0?'\n':' ')+key).join('').trim()+'\n'+end);
+  const itemPaths=/(const itemPaths=`)[\s\S]*?(`\.trim\(\))/;
+  if(!itemPaths.test(source))throw Error('缺少裝備圖片快取清單');
+  const paths=unique(gearData.items.flatMap(x=>x.art?[x.icon,x.art]:[x.icon]).filter(Boolean)).sort();
+  const lines=(entries,cols)=>entries.map((entry,i)=>(i%cols===0?'\n':' ')+entry).join('')+'\n';
+  const cards=world.cards.filter(c=>c.image).map(c=>c.id);
+  const sprites=Object.keys(world.sprites).sort();
+  const worker=source.replace(/(const cardIds=`)[\s\S]*?(`\.trim\(\))/,(_,open,end)=>open+lines(cards,16)+end)
+    .replace(/(const spriteIds=`)[\s\S]*?(`\.trim\(\))/,(_,open,end)=>open+lines(sprites,8)+end)
+    .replace(iconIds,(_,open,end)=>open+lines(keys,8)+end)
+    .replace(itemPaths,(_,open,end)=>open+lines(paths,6)+end);
   const treeSlot=/(<script type="application\/json" id="talent-data">)[\s\S]*?(<\/script>)/;
   if(!treeSlot.test(sheet))throw new Error('職業技能頁缺少天賦資料區塊');
   const encounters=encounterData(world);
@@ -126,6 +168,7 @@ export function compile(){
     if(!summary||!/^V\d+\.\d+\.\d+$/.test(version))throw new Error('版本紀錄格式有誤');
     return {id:version.slice(1)+(type==='預告'?'-preview':''),version,date,type,name,summary};
   });
+  if(news[0]?.version!=='V'+world.version)throw Error('版本記錄與世界版本不一致');
   const atlasSlot=/(<script type="application\/json" id="atlas-data">)[\s\S]*?(<\/script>)/;
   const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n');
   if(!atlasSlot.test(book)||!news.length)throw new Error('世界圖鑑缺少資料區塊或公告');
@@ -135,13 +178,15 @@ export function compile(){
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
   const info={version:world.version,verified:world.verified,news};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
-  return {html:versionAssets(html),csv,skills:versionAssets(skills),worker,atlas:versionAssets(atlas),updates:versionAssets(updates),catalog,news};
+  return {html:versionAssets(html),csv,skills:versionAssets(skills),worker,atlas:versionAssets(atlas),equipment:versionAssets(equipment),sets:versionAssets(sets),updates:versionAssets(updates),catalog,news};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
-  const {html,csv,skills,worker,atlas,updates,catalog}=compile();
+  const {html,csv,skills,worker,atlas,equipment,sets,updates,catalog}=compile();
+  writeFileSync(site('sets.html'),sets);
   writeFileSync(site('image-cache.js'),worker);
   writeFileSync(site('cards.json'),JSON.stringify(catalog,null,2)+'\n');
   writeFileSync(site('atlas.html'),atlas);
+  writeFileSync(site('equipment.html'),equipment);
   writeFileSync(site('boss.html'),html);
   writeFileSync(site('cards.csv'),csv);
   writeFileSync(site('skills.html'),skills);

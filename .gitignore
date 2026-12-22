@@ -11,6 +11,17 @@
 !/site/updates.css
 !/site/updates.js
 !/site/boss.html
+!/site/card-ui.css
+!/site/card-tools.css
+!/site/card-ui.js
+!/site/sets.html
+!/site/sets.js
+!/site/sets.css
+!/site/equipment.html
+!/site/equipment.css
+!/site/equipment.js
+!/site/equipment-model.js
+!/site/equipment.json
 !/site/navigation.css
 !/site/site.css
 !/site/catalog.js
@@ -59,6 +70,7 @@
 !/docs/SKILLS.md
 !/docs/TALENT_EFFECTS.md
 !/docs/ATLAS.md
+!/docs/V0.29.0.md
 !/.github/
 /.github/*
 !/.github/workflows/
@@ -67,6 +79,7 @@
 !/tests/
 /tests/*
 !/tests/catalog.test.mjs
+!/tests/sets.test.mjs
 !/tests/calculator.test.mjs
 !/tests/attributes.test.mjs
 !/tests/skills.test.mjs
@@ -75,6 +88,8 @@
 !/tests/talent-rules.test.mjs
 !/tests/talents.test.mjs
 !/tests/atlas.test.mjs
+!/tests/equipment-model.test.mjs
+!/tests/equipment.test.mjs
 !/tests/theme.test.mjs
 !/tests/image-cache.test.mjs
 !/tests/navigation.test.mjs

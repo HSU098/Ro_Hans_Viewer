@@ -211,6 +211,12 @@
 #calculator .hp-strike p{margin:5px 0;line-height:1.5}
 #calculator .hp-warn{display:block;margin:6px 0;color:var(--hc-gold)}
 #calculator .hp-settings{margin-top:10px}
+#calculator .hp-elements{margin-top:10px;padding-top:10px;border-top:1px solid var(--hc-line)}
+#calculator .hp-element-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#calculator .hp-element-grid label{display:grid;gap:3px;min-width:0;align-content:end;color:var(--hc-muted);font-size:13px}
+#calculator .hp-element-grid select{min-width:0}
+#calculator .hp-elements .hc-note{margin:6px 0 0}
+#calculator .hp-match{font-size:14px;font-weight:600;color:var(--hc-aqua)}
 #calculator .hc-report{border-top:1px solid var(--hc-line);margin-bottom:18px}
 #calculator .hc-report>summary{font-size:15px;font-weight:700;color:var(--hc-gold)}
 #calculator .hc-report[open]>summary{margin-bottom:11px}
@@ -221,6 +227,8 @@
  #calculator .hp-choice:has(label:nth-child(3)[hidden]) label:first-child{grid-column:1/-1}
 }
 @media(max-width:540px){
+ #calculator .hp-element-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #calculator .hp-element-grid label:last-child:nth-child(odd){grid-column:1/-1}
  #calculator .hp-choice:has(label:nth-child(3):not([hidden])) label:is(:first-child,:last-child){grid-column:1/-1}
  #calculator .hp-strike{padding:9px 9px 4px}
  #calculator .hp-strike-head small{order:3;flex-basis:100%}

@@ -1,0 +1,133 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {compile} from '../tools/build.mjs';
+import createAtlas from '../site/atlas.js';
+import model from '../site/equipment-model.js';
+
+const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n');
+const html=read('equipment.html');
+const world=JSON.parse(read('world.json'));
+const gear=JSON.parse(read('equipment.json'));
+const embedded=html.match(/<script type="application\/json" id="equipment-data">([\s\S]*?)<\/script>/)[1];
+const data=JSON.parse(embedded);
+
+test('建置裝備頁、圖片清單與編號對應一致，屬性缺值與零分開',()=>{
+ const {equipment,worker}=compile();
+ assert.equal(html,equipment);
+ assert.equal(read('image-cache.js'),worker);
+ assert.deepEqual(data,model.buildEquipment(world,gear.items,gear.frontier));
+ assert.equal(gear.source,world.source);
+ assert.equal(gear.version,world.version);
+ assert.equal(gear.verified,world.verified);
+ assert.equal(data.items.length,900);
+ assert.equal(data.items.filter(x=>x.icon).length,887);
+ assert.equal(data.items.filter(x=>x.art).length,875);
+ assert.equal(data.items.filter(x=>x.base).length,770);
+ assert.equal(data.items.filter(x=>x.region||x.worldBoss).filter(x=>x.icon).length,41);
+ assert.equal(new Set(data.items.map(x=>x.slot)).size,9);
+ const paths=new Set();
+ for(const x of data.items){
+   if(x.icon){assert.match(x.icon,/^items\/[1-9]\d*\.png$/);paths.add(x.icon)}
+   else assert.ok(x.region&&!x.art);
+   if(x.art){assert.match(x.art,/^items\/[1-9]\d*_art\.png$/);paths.add(x.art)}
+   if(x.base)for(const stat of ['atk','matk','def'])assert.ok(Number.isFinite(x.base[stat]));
+ }
+ const list=worker.match(/const itemPaths=`([\s\S]*?)`/)[1];
+ assert.deepEqual(list.trim().split(/\s+/),[...paths].sort());
+});
+
+test('世界圖鑑的裝備候選連向裝備詳情，寵物蛋不混入裝備',()=>{
+ const app=createAtlas(world);
+ const target=new Set(data.items.map(x=>x.id));
+ const seen=new Set();
+ const limited=new Set();
+ for(const [kind,rows] of [['monsters',world.monsters],['stages',world.stages]]){
+   for(const row of rows){
+     const detail=app.detail(kind,row);
+     for(const [,id] of detail.matchAll(/href="\.\/equipment\.html#equipment\/(\d+)"/g)){
+       assert.ok(target.has(Number(id)));
+       if(row.id==='wb_lost_dragon'){
+         assert.equal(data.items.find(x=>x.id===Number(id)).worldBoss,row.name);
+         assert.ok(!row.gear.includes(Number(id)));
+         limited.add(Number(id));
+         continue;
+       }
+       assert.ok(row.gear.includes(Number(id)));
+       seen.add(Number(id));
+     }
+   }
+ }
+ assert.equal(seen.size,799);
+ assert.deepEqual([...limited],[19295]);
+ for(const m of world.monsters)if(m.egg)assert.ok(!seen.has(Number(m.egg)));
+});
+
+function launch(hash){
+ const nodes={},events={};
+ for(const match of html.matchAll(/\bid="([\w-]+)"/g)){
+   nodes[match[1]]={value:'',focus(){},scrollIntoView(){},querySelectorAll:()=>[]};
+ }
+ for(const id of ['prev','next','clear','star-tier','star-values'])nodes[id]={};
+ for(const id of ['chapter','slot','source','region','element']){
+   const row=nodes[id];
+   row.querySelector=()=>({setAttribute(){}});
+   row.querySelectorAll=()=>row.boxes=Array.from(row.innerHTML.matchAll(/type="checkbox" value="([^"]+)"/g),
+     ([,value])=>({value,checked:false}));
+ }
+ nodes['equipment-data'].textContent=embedded;
+ nodes.panel.showModal=()=>{nodes.panel.open=true};
+ nodes.panel.close=()=>{nodes.panel.open=false};
+ nodes.pictures.checked=true;
+ const location={hash,replace(next){this.hash=next;events.hashchange()}};
+ const ctx={URLSearchParams,location,history:{replaceState(_state,_title,next){location.hash=next}},
+   document:{getElementById:id=>nodes[id]},window:{addEventListener(key,fn){events[key]=fn}}};
+ runInNewContext(['gs.js','equipment-model.js','equipment.js'].map(read).join('\n'),ctx);
+ return {nodes,location};
+}
+test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設恢復全部裝備',()=>{
+ const {nodes:e,location}=launch('#equipment?source=遠征副本');
+ assert.match(e.count.textContent,/1–24 件，共 299 件/);
+ e.next.onclick();
+ assert.match(e.count.textContent,/25–48 件/);
+ assert.match(location.hash,/page=2/);
+ e.q.value='#1104';e.q.oninput();
+ assert.match(e.count.textContent,/共 1 件/);
+ assert.doesNotMatch(location.hash,/page=/);
+ const back=location.hash;
+ location.replace(e.results.innerHTML.match(/href="([^"]+)"/)[1]);
+ assert.ok(e.panel.open);
+ assert.match(e.detail.innerHTML,/圓月刀.*ATK <b>39.*MATK <b>0.*#stages\/raid_r2.*#monsters\/pirate_skel/s);
+ assert.match(e.detail.innerHTML,/不掉落裝備/);
+ e.close.onclick();
+ assert.equal(e.panel.open,false);
+ assert.equal(location.hash,back);
+ e.pictures.checked=false;e.pictures.onchange();
+ assert.doesNotMatch(e.results.innerHTML,/data-gear/);
+ e.q.value='找不到的裝備';e.q.oninput();
+ assert.match(e.results.innerHTML,/清除篩選/);
+ e.clear.onclick();
+ assert.match(e.count.textContent,/共 900 件/);
+ assert.match(e.results.innerHTML,/基礎能力待確認/);
+});
+
+test('無際武器篩選、圖示缺值與固有加成詳情',()=>{
+ const {nodes:e,location}=launch('#equipment?group=weapon&region=馬來亞');
+ assert.match(e.count.textContent,/共 9 件/);
+ assert.match(e.guide.innerHTML,/預設關閉.*待確認.*鍛造.*T10・無際/s);
+ location.replace('#equipment/1534?group=weapon&element=無');
+ assert.match(e.count.textContent,/共 1 件/);
+ assert.match(e.detail.innerHTML,/船錨扳手.*預設無屬性/s);
+ location.replace('#equipment/1729');
+ e['star-tier'].value='10';e['star-tier'].onchange();
+ assert.match(e['star-values'].textContent,/30%.*INT \+10/);
+ location.replace('#equipment/15051?set=south_sea');
+ assert.match(e.count.textContent,/共 8 件/);
+ assert.match(e.detail.innerHTML,/圖示<br>待確認.*南海秘境套裝.*5 個部位.*T10・無際.*5 件.*25%/s);
+ assert.doesNotMatch(e.detail.innerHTML,/data-gear="15051"|undefined/);
+ location.replace('#equipment/15378?set=b1_lava');
+ assert.match(e.detail.innerHTML,/熔岩護體.*每場最多掉落 1 件.*#stages\/bd1_lava/s);
+ e.close.onclick();
+ assert.equal(location.hash,'#equipment?set=b1_lava');
+});

@@ -44,20 +44,40 @@ test('儲存功能停用仍可切換主題，忽略無效值',()=>{
  assert.equal(t.root.dataset.theme,'light');
  assert.equal(t.saved(),undefined);
 });
-test('各頁載入切換功能，王卡圖鑑與世界圖鑑共用透明圖像及 GS 元件',()=>{
- for(const f of ['boss','atlas','skills','updates']){
+test('各頁載入切換功能，王卡圖鑑與世界圖鑑共用透明圖像、GS 與卡片元件',()=>{
+ for(const f of ['atlas','boss','sets','skills','equipment','updates']){
    const html=read(f+'.html');
    assert.match(html,/href="\.\/theme\.css\?v=[a-f0-9]{12}"/);
    assert.match(html,/src="\.\/theme\.js\?v=[a-f0-9]{12}"/);
    assert.equal((html.match(/id="theme-toggle"/g)||[]).length,1);
    assert.doesNotMatch(html,/精選王卡|精選卡片/);
-   if(f==='skills'||f==='updates')continue;
+   if(f!=='boss'&&f!=='atlas')continue;
    assert.match(html,/src="\.\/portraits\.js\?v=[a-f0-9]{12}"/);
    assert.match(html,/src="\.\/gs\.js\?v=[a-f0-9]{12}"/);
+   assert.match(html,/src="\.\/card-ui\.js\?v=[a-f0-9]{12}"/);
+   assert.match(html,/href="\.\/card-ui\.css\?v=[a-f0-9]{12}"/);
+   assert.match(html,/href="\.\/card-tools\.css\?v=[a-f0-9]{12}"/);
+   const script=html.indexOf('./card-ui.js?');
+   assert.ok(script>html.indexOf('./gs.js?')&&script<html.indexOf(f==='boss'?'./catalog.js?':'./atlas.js?'));
    assert.match(html,/id="card-groups" class="card-groups/);
    if(f==='atlas')for(const key of ['card-chapters','card-slots','card-effects'])assert.ok(html.includes('id="'+key+'" class="card-groups'));
    else for(const key of ['chapter','rarity','slot','tag'])assert.ok(html.includes('id="'+key+'" class="card-groups'));
  }
  assert.match(read('theme.css'),/html\[data-theme="light"\]/);
  assert.doesNotMatch(read('boss.html'),/透明怪物|id="images"/);
+});
+test('兩個圖鑑的四個下拉選單置於篩選表單下方、收藏頁籤和檢視按鈕之間',()=>{
+ for(const f of ['atlas','boss']){
+   const html=read(f+'.html');
+   const form=html.match(/<form id="filters"[\s\S]*?<\/form>/)[0];
+   assert.doesNotMatch(form,/<select\b|role="radiogroup"|id="grade-branches"/);
+   assert.match(form,/id="fold-filters"[^>]*aria-expanded="true"/);
+   const bar=html.match(/<div id="card-bar"[^>]*>[\s\S]*?<div class="views">[\s\S]*?<\/div>/)[0];
+   assert.ok(html.indexOf(bar)>html.indexOf(form));
+   assert.match(bar,/class="tabs".*id="starred".*class="card-tools".*class="views".*id="grid".*id="list"/s);
+   const selectors=Array.from(bar.matchAll(/<label[^>]*><span>([^<]+)<\/span><select id="([^"]+)" aria-label="([^"]+)"/g),
+     ([,label,id,accessible])=>{assert.equal(label,accessible);return [id,label]});
+   assert.deepEqual(selectors,[['lap','一般周目'],['difficulty','副本難度'],['gs-job','GS 類型'],['sort','排序']]);
+   for(const [id] of selectors)assert.equal(html.split('id="'+id+'"').length,2);
+ }
 });

@@ -14,6 +14,8 @@
   const {search,hash}=location;
   const query=new URLSearchParams(search);
   if(/^#news(?:[/?]|$)/.test(hash)){location.replace('./updates.html'+search+hash);return}
+  if(/^#sets(?:[/?]|$)/.test(hash)){location.replace('./sets.html'+search+hash);return}
+  if(/^#equipment(?:[/?]|$)/.test(hash)){location.replace('./equipment.html'+search+hash);return}
   const isBoss=/^#card-\d+$/.test(hash)||hash==='#filters'||
     ['q','chapter','rarity','slot','tag','sort','page'].some(key=>query.has(key));
   location.replace((isBoss?'./boss.html':'./atlas.html')+search+hash);
@@ -26,7 +28,9 @@
  <nav aria-label="主導覽">
   <a href="./atlas.html">世界圖鑑</a> ·
   <a href="./boss.html">王卡圖鑑</a> ·
+  <a href="./sets.html">卡片套裝</a> ·
   <a href="./skills.html">職業技能</a> ·
+  <a href="./equipment.html">裝備圖鑑</a> ·
   <a href="./updates.html">版本記錄</a>
  </nav>
  <noscript><p>請啟用 JavaScript 使用篩選和試算功能，也可以<a href="./cards.csv" download>下載王卡 CSV</a>。</p></noscript>

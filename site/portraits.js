@@ -1,27 +1,36 @@
 'use strict';
 const HansPortraits=(()=>{
+ const itemImage='display:block;width:100%;height:100%;object-fit:contain;object-position:center;';
+ const itemPath=/^items\/[1-9]\d*(?:_art)?\.png$/;
+ const portraitPath=/^(cards\/\d+|sprites\/[a-zA-Z0-9_-]+|icons\/[a-z0-9_-]+)\.png$/;
  function mediaURL(info){
-   if(!/^(cards\/\d+|sprites\/[a-zA-Z0-9_-]+|icons\/[a-z0-9_-]+)\.png$/.test(info.path))throw Error('圖片路徑無效');
+   const rule=info.item===true?itemPath:portraitPath;
+   if(typeof info.path!=='string'||!rule.test(info.path))throw Error('圖片路徑無效');
    return 'https://ro.hans-webgametw.com/assets/'+info.path;
  }
  // No credentials, scripts or navigation in the isolated image document.
  function frameHTML(info,width,height){
-   const [x,y,w,h]=info.rect||[0,0,...info.size];
-   const scale=Math.min(width/w,height/h,info.card?1:3);
-   const style='position:absolute;left:'+(-x*scale)+'px;top:'+(-y*scale)+'px;width:'+info.size[0]*scale+'px;height:'+info.size[1]*scale+'px;'+(info.card?'':'image-rendering:pixelated');
+   const src=mediaURL(info);
+   let box='width:100%;height:100%',style=itemImage;
+   if(!info.item){
+     const [x,y,w,h]=info.rect||[0,0,...info.size];
+     const scale=Math.min(width/w,height/h,info.card?1:3);
+     box='position:absolute;top:'+((height-h*scale)/2)+'px;left:'+((width-w*scale)/2)+'px;overflow:hidden;width:'+w*scale+'px;height:'+h*scale+'px';
+     style='position:absolute;left:'+(-x*scale)+'px;top:'+(-y*scale)+'px;width:'+info.size[0]*scale+'px;height:'+info.size[1]*scale+'px;'+(info.card?'':'image-rendering:pixelated');
+   }
    return '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src https://ro.hans-webgametw.com/assets/; style-src \'unsafe-inline\'">'+
     '<body style="background:transparent;margin:0;overflow:hidden;height:100vh;color:#adb9d9">'+
-    '<div style="position:absolute;top:'+((height-h*scale)/2)+'px;left:'+((width-w*scale)/2)+'px;overflow:hidden;width:'+w*scale+'px;height:'+h*scale+'px">'+
-    '<img referrerpolicy="no-referrer" alt="圖片待確認" style="'+style+'" src="'+mediaURL(info)+'"></div></body>';
+    '<div style="'+box+'">'+
+    '<img referrerpolicy="no-referrer" alt="圖片待確認" style="'+style+'" src="'+src+'"></div></body>';
  }
 
  const fallbackAvailable=()=>typeof window!=='undefined'&&window.isSecureContext&&'credentialless' in document.createElement('iframe');
  const service=typeof navigator!=='undefined'&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&window.isSecureContext?navigator.serviceWorker:null;
  const supported=()=>!!service||fallbackAvailable();
  const root=service?new URL('./',location.href):null;
- // Require the icon-aware worker even when a previous visit cached the card-only version.
- const workerURL=service?new URL('image-cache.js?v=2',root).href:'';
+ // Keep local image URLs aligned with the current asset allowlist.
+ const workerURL=service?new URL('image-cache.js?v=4',root).href:'';
  const ownController=()=>!!service?.controller&&service.controller.scriptURL===workerURL;
  let pending;
  async function connect(){
@@ -50,19 +59,25 @@ const HansPortraits=(()=>{
    frame.referrerPolicy='no-referrer';
    frame.title=info.alt;
    frame.width=w;frame.height=h;
+   if(info.item)frame.style.cssText='display:block;width:100%;height:100%;border:0;pointer-events:none';
    frame.tabIndex=-1;
    frame.loading=mini?'lazy':'eager';
    frame.srcdoc=frameHTML(info,w,h);
    holder.append(frame);
  }
  function cached(holder,info,mini){
-   const [x,y,w,h]=info.rect||[0,0,...info.size];
-   const [W,H]=info.size,limit=info.card?1:3;
    const box=document.createElement('span'),image=document.createElement('img');
    box.className='portrait-window';
-   box.style.width='min(100cqw,'+(100*w/h)+'cqh,'+w*limit+'px)';
-   box.style.height='min(100cqh,'+(100*h/w)+'cqw,'+h*limit+'px)';
-   image.style.cssText='width:'+100*W/w+'%;height:'+100*H/h+'%;left:'+(-100*x/w)+'%;top:'+(-100*y/h)+'%;'+(info.card?'':'image-rendering:pixelated');
+   if(info.item){
+     box.style.width='100%';box.style.height='100%';
+     image.style.cssText=itemImage+'left:0;top:0';
+   }else{
+     const [x,y,w,h]=info.rect||[0,0,...info.size];
+     const [W,H]=info.size,limit=info.card?1:3;
+     box.style.width='min(100cqw,'+(100*w/h)+'cqh,'+w*limit+'px)';
+     box.style.height='min(100cqh,'+(100*h/w)+'cqw,'+h*limit+'px)';
+     image.style.cssText='width:'+100*W/w+'%;height:'+100*H/h+'%;left:'+(-100*x/w)+'%;top:'+(-100*y/h)+'%;'+(info.card?'':'image-rendering:pixelated');
+   }
    image.referrerPolicy='no-referrer';
    image.alt=info.alt;
    image.loading=mini?'lazy':'eager';
@@ -76,7 +91,7 @@ const HansPortraits=(()=>{
    };
    box.append(image);
    holder.append(box);
-   image.src=new URL('_art/0.28.42/'+info.path,root).href;
+   image.src=new URL('_art/0.29.0/'+info.path,root).href;
  }
  function mount(holder,info,w,h,mini){
    if(!info||!supported()||!(w>0&&h>0))return false;

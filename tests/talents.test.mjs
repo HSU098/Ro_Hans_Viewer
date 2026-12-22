@@ -353,6 +353,15 @@ test('舊版低等級連結先驗證原點數，再套用固定上限，重新�
  assert.equal(params.get('stage2'),'1:50:1.0.1');
  assert.ok(p.restore(hash.replace('0:1:0.1.1','0:1:0.1.2')).error);
 });
+test('V0.29.0 可讀回 V0.28.42 的配點，保留節點及前置驗證，重新分享採本版',()=>{
+ const old='#talents?v=0.28.42&job=arch_bishop&branch=0&lv=70&p=0.0.1&active=acolyte&stage1=0:50:0.1.1&stage2=1:50:1.0.1';
+ const prior=p.restore(old);
+ assert.deepEqual(prior,p.restore(old.replace('0.28.42',version)));
+ assert.equal(prior.active,'acolyte');
+ assert.equal(new URLSearchParams(p.share(prior.plans,prior.job).split('?')[1]).get('v'),version);
+ assert.ok(p.restore(old.replace('0.28.42','0.28.41')).error);
+ assert.ok(p.restore(old.replace('0:50:0.1.1','0:50:0.1.99')).error);
+});
 test('擴充一轉舊版 51～70 級連結最多保留 50 點，超額時整條拒絕並保留現有配點',()=>{
  for(const id of ['ninja','gunslinger','super_novice'])for(const lv of [51,70]){
    const old=p.parse('#talents?v='+version+'&job='+id+'&lv='+lv+'&p=0.0.1');
@@ -525,10 +534,20 @@ test('靜態遠征王傷害套用職業、技能、卡片三池及階段。對�
 });
 test('技能試算離線資料涵蓋全部關卡與首領，所有可估技能的期望值均有效',()=>{
  const source=JSON.parse(read('skills.html').match(/id="encounter-data">([\s\S]*?)<\/script>/)[1]);
- assert.equal(source.stages.length,96);
- assert.equal(source.bosses.length,155);
- assert.equal(source.cards.cards.length,165);
- for(const stage of source.stages)assert.ok(stage.bosses.length&&stage.bosses.every(id=>source.bosses.some(b=>b.id===id)));
+ const world=JSON.parse(read('world.json'));
+ assert.deepEqual(source.stages.map(s=>s.id),world.stages.map(s=>s.id));
+ assert.deepEqual(new Set(source.bosses.map(b=>b.id)),new Set(world.stages.flatMap(s=>s.bosses)));
+ assert.equal(source.stages.filter(s=>s.mode!=='無際篇章').length,96);
+ assert.equal(source.cards.cards.length,210);
+ for(const stage of source.stages)assert.ok(stage.bosses.every(id=>source.bosses.some(b=>b.id===id)));
+ const regions=source.stages.filter(s=>s.mode==='無際篇章');
+ assert.equal(regions.length,13);
+ assert.equal(new Set(regions.map(s=>s.region).filter(Boolean)).size,5);
+ for(const {id,element,elementLv} of source.bosses){
+   const monster=world.monsters.find(m=>m.id===id);
+   assert.equal(element,monster.element);
+   assert.equal(elementLv,monster.elementLv);
+ }
  for(const s of skills.filter(s=>s.model)){
    const c=jobs.find(j=>j.id===s.job),result=model.project(s,{boss:true},{});
    const x=predict.predict({s,c,t:{learned:true},result});

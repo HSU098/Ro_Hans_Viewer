@@ -14,8 +14,11 @@ const HansCards=(()=>{
     for(const source of world.cards){
       const {id,name,slot,stats}=source;
       const row=world.levels.rows[id];
+      // Only the confirmed compensation card has a single, ungraded value.
+      if(!row&&id!==94441)continue;
       const tier=row?.levels??tiers.length-1;
-      const template=row?.stats??stats.join('、');
+      const template=row?.stats??(id===94441?stats.join('、'):null);
+      if(!template||!tiers[tier]?.length)continue;
       const card={id,name,slot,tier,category:cardCategory(source)};
       let column=1;
       for(const line of (typeof template==='string'?template:template[0]).split('、')){
@@ -94,7 +97,7 @@ const HansCards=(()=>{
     groups.setAttribute('aria-label','卡片分類，可複選，未勾選時顯示全部');
     const filters=new Map(),rows=[],selected=new Map();
     const tierNames=data.tiers.map(labels=>labels.map(label=>
-      label==='原卡'&&labels.includes('副本')&&!labels.includes('改')?'原卡':grade(label)
+      label==='原卡'&&!labels.includes('改')?'原卡':grade(label)
     ));
     const matches=make('p','hl-matches');
     matches.setAttribute('role','status');
@@ -105,7 +108,7 @@ const HansCards=(()=>{
     choices.setAttribute('aria-label','已選卡片，按一下即可移除');
     const totals=make('div','hl-totals');
     totals.setAttribute('role','status');
-    const note=make('p','hl-note','只列有常駐增傷的 '+data.cards.length+' 張卡。每張限選一次，同類增傷相加，對頭目時兩項特攻皆生效。未驗證裝備欄位與使用權限，未計入觸發效果及套裝。');
+    const note=make('p','hl-note','只列已核對常駐增傷的 '+data.cards.length+' 張卡。每張限選一次，同類增傷相加，對頭目時兩項特攻皆生效。卡片等級待確認、觸發效果、套裝與鎧甲防禦屬性均未計入。未驗證裝備欄位與使用權限。');
     sheet.append(summary,filter,groups,matches,list,choices,totals,note);
     root.replaceChildren(sheet);
 

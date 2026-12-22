@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
 const redirect=read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
-const pages={'atlas.html':'世界圖鑑','boss.html':'王卡圖鑑','skills.html':'職業技能','updates.html':'版本記錄'};
+const pages={'atlas.html':'世界圖鑑','boss.html':'王卡圖鑑','sets.html':'卡片套裝','skills.html':'職業技能','equipment.html':'裝備圖鑑','updates.html':'版本記錄'};
 
 function checkDestination(suffix,file){
  const base=new URL('https://example.test/Ro_Hans_Viewer/');
@@ -25,6 +25,19 @@ test('首頁預設開啟世界圖鑑，保留圖鑑分頁、詳情及篩選條�
 test('舊公告書籤會開啟獨立的版本記錄頁',()=>{
  for(const suffix of ['#news','#news/0.28.36-preview','#news?q=卡片'])checkDestination(suffix,'updates.html');
 });
+test('卡片套裝入口保留編號與篩選條件，優先於舊版王卡查詢參數',()=>{
+ for(const suffix of ['#sets','#sets/S9','#sets?q=南海三王','?q=巨鱷&slot=武器#sets/S9','?page=2#sets/S9?chapter=6']){
+   checkDestination(suffix,'sets.html');
+ }
+ checkDestination('#sets-other','atlas.html');
+ checkDestination('?slot=武器#sets-other','boss.html');
+});
+test('裝備圖鑑連結保留詳情與篩選，網址的查詢條件不會誤導到王卡圖鑑',()=>{
+ for(const suffix of ['#equipment','#equipment/123','#equipment?q=長劍','?slot=武器&page=2#equipment/123']){
+   checkDestination(suffix,'equipment.html');
+ }
+ checkDestination('#equipment-other','atlas.html');
+});
 test('舊版王卡連結及獨立篩選參數仍開啟王卡圖鑑',()=>{
  for(const suffix of ['#card-4419','#filters','?q=水晶龍','?chapter=第二章','?rarity=MVP','?slot=盔甲',
    '?tag=控制','?sort=id','?page=2','?q=水晶龍&slot=盔甲&tag=控制#card-4419']){
@@ -32,7 +45,7 @@ test('舊版王卡連結及獨立篩選參數仍開啟王卡圖鑑',()=>{
  }
 });
 
-test('四頁主導覽順序與入口一致，僅標記當前頁，站名連回世界圖鑑',()=>{
+test('六頁主導覽順序與入口一致，僅標記當前頁，站名連回世界圖鑑',()=>{
  for(const file of ['index.html',...Object.keys(pages)]){
    const html=read(file);
    const nav=html.match(/<nav aria-label="主導覽">([\s\S]*?)<\/nav>/)?.[1];
@@ -51,10 +64,10 @@ test('四頁主導覽順序與入口一致，僅標記當前頁，站名連回�
  }
 });
 
-test('四頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
+test('六頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
  const firstTool={
-   'atlas.html':'id="tabs"','boss.html':'id="filters"',
-   'skills.html':'class="skill-sections"','updates.html':'id="search"'
+   'atlas.html':'id="tabs"','boss.html':'id="filters"','sets.html':'id="search"',
+   'skills.html':'class="skill-sections"','equipment.html':'id="search"','updates.html':'id="search"'
  };
  let header;
  for(const [file,title] of Object.entries(pages)){
@@ -70,6 +83,31 @@ test('四頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
    assert.match(layout[1],/^<div class="section-label"[^>]*>.*?<\/div> <h1>.*?<\/h1> <p class="section-meta"[^>]*>.*?<\/p>$/,file);
    assert.equal(layout[1].match(/<h1>(.*?)<\/h1>/)[1].replace(/<\/?span>/g,''),title,file);
    assert.ok(layout[2].includes(firstTool[file]),file);
+ }
+});
+
+test('主導覽桌機六欄，窄螢幕改為每排三欄，320px 仍保留完整字級及觸控高度',()=>{
+ const css=read('navigation.css').replace(/\s+/g,'');
+ const cols=Object.keys(pages).length;
+ const rules=[...css.matchAll(/#site-menunav\{[^}]*grid-template-columns:repeat\((\d+),([^;]+)\);gap:(\d+)px/g)];
+ assert.deepEqual(rules.map(([,count])=>Number(count)),[cols,cols,cols,3]);
+ assert.equal(cols/Number(rules.at(-1)[1]),2);
+ assert.ok(rules.slice(-2).every(([, ,track])=>track==='minmax(0,1fr)'));
+ assert.match(css,/#site-menunav\{grid-area:2\/1\/3\/-1;/);
+ assert.match(css,/#site-menunava\{[^}]*min-height:var\(--control-height\);padding:0;font-size:inherit;[^}]*white-space:nowrap/);
+ const mobile=css.split('@media(max-width:720px){')[1];
+ const width=Number(mobile.match(/--site-width:(\d+)%/)[1])/100;
+ assert.match(mobile,/--control-height:44px/);
+ const phone=mobile.match(/@media\(max-width:(\d+)px\)\{#site-menunav\{[^}]*font-size:(\d+)px/);
+ const desktopFont=Number(css.match(/#site-menunav\{[^}]*font-size:(\d+)px/)[1]);
+ const split=Number(phone[1]),phoneFont=Number(phone[2]);
+ assert.ok(split>=430&&split<720);
+ assert.ok(phoneFont>=15&&desktopFont>=14);
+ for(const viewport of [320,360,390,430,split,split+1,720]){
+   const [,count,,gap]=rules.at(viewport<=split?-1:-2);
+   const available=((viewport-15)*width-(count-1)*gap)/count;
+   const font=viewport<=split?phoneFont:desktopFont;
+   for(const label of Object.values(pages))assert.ok(available>=label.length*font+2,viewport+'px '+label);
  }
 });
 

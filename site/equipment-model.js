@@ -1,0 +1,107 @@
+'use strict';
+
+function buildEquipment(world,items=[],frontier){
+ const {source,version,verified}=world;
+ // The stage album calls the same region 馬來亞區, the set list calls it 馬來亞.
+ const stages=world.stages.map(({id,name,mode,chapter,region})=>({id,name,mode,chapter,
+   ...(region?{region:region==='馬來亞區'?'馬來亞':region}:{})}));
+ const monsters=world.monsters.map(({id,name,type})=>({id,name,type,stages:[]}));
+ const monster=new Map(monsters.map(m=>[m.id,m]));
+ const extras=new Map(items.map(x=>[Number(x.id),x]));
+ const eggs=new Set(world.monsters.map(m=>Number(m.egg)));
+ const candidates=new Map();
+ // Gear and pet eggs share a name table. The table alone cannot establish a source.
+ const validId=id=>Number.isSafeInteger(id)&&id>0&&!eggs.has(id);
+ function include(ids,key,sourceId){
+   for(const id of new Set((ids||[]).map(Number))){
+     if(!validId(id))continue;
+     if(!candidates.has(id))candidates.set(id,{monsters:[],direct:[]});
+     candidates.get(id)[key].push(sourceId);
+   }
+ }
+ for(const m of world.monsters)include(m.gear,'monsters',m.id);
+ for(const s of world.stages){
+   const residents=new Set([s.monsters,s.bosses,s.intruders,s.summons].flat());
+   for(const id of residents)monster.get(id)?.stages.push(s.id);
+   include(s.gear,'direct',s.id);
+ }
+ for(const [id,x] of extras){
+   if(!validId(id)||candidates.has(id)||x.type==='寵物蛋')continue;
+   if(typeof x.name!=='string'||!x.name.trim()||typeof x.slot!=='string'||!x.slot.trim())continue;
+   candidates.set(id,{monsters:[],direct:[]});
+ }
+ const equipment=[];
+ for(const [id,links] of candidates){
+   const extra=extras.get(id)||{};
+   // A monster being present in a stage is distinct from an item in that stage's own pool.
+   const related=new Set(links.direct);
+   for(const mid of links.monsters)for(const sid of monster.get(mid).stages)related.add(sid);
+   const routes=stages.filter(s=>related.has(s.id));
+   const chapters=[...new Set([...routes.map(s=>s.chapter),...(extra.region?[6]:[])])].sort((a,b)=>a-b);
+   equipment.push({...extra,id,name:world.gear[id]||extra.name||'待確認',
+     slot:extra.slot||'待確認',type:extra.type||'待確認',
+     ...links,stages:routes.map(s=>s.id),chapters});
+ }
+ equipment.sort((a,b)=>a.id-b.id);
+ return {source,version,verified,items:equipment,monsters,stages,...(frontier?{frontier}:{})};
+}
+
+// The star bonus uses the effective item tier before refinement and other multipliers.
+function equipmentStars(item,tier=1){
+ if(!Number.isInteger(tier)||tier<1||tier>12)return [];
+ return (item.stars||[]).map(({name,value,unit=''})=>name+' +'+Number((value*tier).toFixed(2))+unit);
+}
+
+function createEquipmentIndex(data){
+ const index=list=>new Map(list.map(x=>[x.id,x]));
+ const monster=index(data.monsters),stage=index(data.stages),item=index(data.items);
+ const sets=index(data.frontier?.sets||[]);
+ const bosses=new Set(['MINI','MVP','副本首領','副本小王','區域王','副王','野外王','小王','隱藏王','世界王']);
+ const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·・●．._-]/gu,'');
+ const terms=s=>String(s).split(/[\s,，、]+/u).map(norm).filter(Boolean);
+ const rows=data.items.map(x=>{
+   const mobs=x.monsters.map(id=>monster.get(id)),routes=x.stages.map(id=>stage.get(id));
+   const set=sets.get(x.set);
+   const regions=new Set([x.region,...routes.filter(s=>s.chapter===6).map(s=>s.region)].filter(Boolean));
+   const sources=new Set(mobs.map(m=>bosses.has(m.type)?'BOSS':'一般怪物'));
+   for(const id of x.direct)sources.add(stage.get(id).mode);
+   // Explicit item flags are filters, not monster or stage drop candidates.
+   if(x.starter===true)sources.add('新手裝備');
+   if(x.unavailableDrop===true)sources.add('怪物不掉落');
+   if(x.set)sources.add('區域套裝');
+   if(x.worldBoss)sources.add('世界王限定');
+   if(!sources.size)sources.add('來源待確認');
+   const fields=[x.id,x.name,x.slot,x.type,x.rarity,x.effect,x.desc,x.note,x.stats,...sources,
+     ...regions,regions.has('馬來亞')?'馬來亞區':null,x.element&&x.element+'屬性',x.worldBoss,set?.name,set?.drop,
+     ...((set?.bonus||[]).map(b=>b.effect)),...(x.stars||[]).map(s=>s.name),
+     ...((set?.stages||[]).map(id=>stage.get(id)?.name)),
+     Number.isInteger(x.slots)?x.slots+'洞':null,
+     ...mobs.flatMap(m=>[m.id,m.name,m.type]),...routes.flatMap(s=>[s.id,s.name,s.mode]),
+     ...x.chapters.flatMap(n=>n===6?['無際篇章']:n?['第'+n+'章','第'+('一二三四五'[n-1]||n)+'章']:['跨章','其他'])];
+   const text=fields.flat().filter(v=>v!=null).map(norm).join(' ');
+   return {x,sources,regions,text,count:x.monsters.length+x.direct.length};
+ });
+ function find({q='',chapter='',slot='',type='',source='',sort='id',region='',element='',group='',set=''}={}){
+   const words=terms(q);
+   const [chapters,slots,types,sources,regions,elements]=[chapter,slot,type,source,region,element].map(value=>
+     new Set(String(value).split(/[,，、]/u).map(v=>v.trim()).filter(Boolean)));
+   const result=rows.filter(({x,text,sources:origin,regions:areas})=>
+     (!group||(group==='new'&&(x.region||x.worldBoss))||(group==='weapon'&&x.element)||
+       (group==='shield'&&x.region&&x.slot==='盾牌')||(group==='set'&&x.set))&&
+     (!set||set===x.set)&&(!elements.size||elements.has(x.element))&&
+     (!regions.size||[...areas].some(n=>regions.has(n)))&&
+     (!chapters.size||x.chapters.some(n=>chapters.has(String(n))))&&
+     (!slots.size||slots.has(x.slot))&&(!types.size||types.has(x.type))&&
+     (!sources.size||[...origin].some(v=>sources.has(v)))&&
+     words.every(t=>/^#\d+$/.test(t)?t==='#'+x.id:text.includes(t)));
+   result.sort((a,b)=>{
+     if(sort==='sources'&&a.count!==b.count)return b.count-a.count;
+     if(sort==='name'&&a.x.name!==b.x.name)return a.x.name.localeCompare(b.x.name,'zh-Hant-TW');
+     return a.x.id-b.x.id;
+   });
+   return result.map(row=>row.x);
+ }
+ return {find,monster,stage,item,sets};
+}
+
+if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars};

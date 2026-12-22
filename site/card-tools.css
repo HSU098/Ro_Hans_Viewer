@@ -1,0 +1,42 @@
+/* These settings remain available even when the search form is collapsed. */
+#card-bar[hidden],#card-bar .card-tools [hidden]{display:none!important}
+#card-bar .card-tools{margin:0 0 8px auto;display:flex;gap:6px;min-width:0}
+#card-bar .card-tools label{
+ position:relative;display:block;min-width:0;width:94px;
+ background:#192039;border:1px solid #3c486b;border-radius:9px;
+ font-size:13px;line-height:1.2;color:var(--muted);cursor:pointer
+}
+#card-bar #lap-field{width:132px}
+#card-bar .card-tools label:last-child{width:112px}
+#card-bar .card-tools span{position:absolute;left:10px;top:4px;font-size:11px;pointer-events:none}
+#card-bar .card-tools label::after{
+ content:"";position:absolute;top:calc(50% - 5px);right:11px;width:6px;height:6px;
+ border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);pointer-events:none
+}
+#card-bar .card-tools select{
+ display:block;appearance:none;cursor:pointer;width:100%;height:44px;min-width:0;
+ background:transparent;color:var(--gold);font:inherit;font-weight:700;
+ padding:16px 24px 1px 9px;border:0;border-radius:inherit
+}
+#card-bar .card-tools option{color:var(--ink);background:var(--panel)}
+#card-bar .card-tools label:is(:hover,:focus-within){border-color:var(--gold)}
+#card-bar .card-tools select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+html[data-theme="light"] #card-bar .card-tools label{background:white;border-color:var(--line)}
+html[data-theme="light"] #card-bar .card-tools select{color:var(--blue)}
+html[data-theme="light"] #card-bar .card-tools label:is(:hover,:focus-within){border-color:var(--blue)}
+#card-notice{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+@media(max-width:970px){
+ #card-bar{flex-wrap:wrap}
+ #card-bar .tabs{min-height:44px}
+ #card-bar .card-tools{order:3;flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+ #card-bar .card-tools :is(label,#lap-field,label:last-child){width:auto}
+}
+@media(max-width:605px){
+ #card-bar .card-tools{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #card-bar .card-tools:has(>label[hidden]) :is(#lap-field,#difficulty-field){grid-column:1/-1}
+}
+@media(max-width:390px){
+ #card-bar .tabs{gap:8px}
+ #card-bar .tabs button{gap:4px;font-size:13px}
+ #card-bar .tabs .ic{display:none}
+}

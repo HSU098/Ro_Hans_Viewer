@@ -4,6 +4,28 @@ const HansModel=(()=>{
  const pierceIds=new Set(('throw_stone shuriken kunai triple_action rapid_shower jupitel_thunder beast_strafing kunai_splash vulcan_arm aimed_bolt round_trip triangle_shot knuckle_arrow arrow_vulcan finger_offensive venom_knife acid_terror').split(' '));
  const cards=[[20,25,30,40],[6,7.5,9,12]];
  const clamp=v=>Math.min(1,Math.max(0,v));
+ // V0.29.0 direct hits have a separate attack-element table. The original
+ // skill tag still describes the template in modes without this system.
+ function elementType(elements,skill){
+   if(/pet|summon|falcon|homun/i.test(skill.id))return 'neutral';
+   if(Object.hasOwn(elements.skills,skill.id))return elements.skills[skill.id];
+   if(!Object.hasOwn(elements.names,skill.element))return null;
+   return skill.element==='neutral'?'weapon':skill.element;
+ }
+ function elementHit(elements,skill,{weapon='neutral',forge='',converter='',defense,level,boss=false,
+   floor=0,floorScope='neutral',cap=elements.cap}={}){
+   const rule=elementType(elements,skill);
+   if(!rule||!Object.hasOwn(elements.names,defense)||!Number.isInteger(level)||level<1||level>4||
+     !Number.isFinite(floor)||floor<0||floor>1||!['neutral','all'].includes(floorScope)||
+     !Number.isFinite(cap)||cap<1||cap>elements.cap)return null;
+   const source=rule!=='weapon'?'技能':converter?'轉換器':forge?'鍛造':'武器';
+   const attack=rule==='weapon'?(converter||forge||weapon):rule;
+   const chart=elements.chart[attack]?.[defense]?.[level-1];
+   if(!Object.hasOwn(elements.names,attack)||!Number.isFinite(chart))return null;
+   const minimum=boss&&(attack==='neutral'||floorScope==='all')?floor:0;
+   const multiplier=Math.min(cap,Math.max(0,chart,minimum));
+   return {attack,source,defense,level,chart,multiplier,cap};
+ }
  const defaults={crit:3,critical:160,repeat:0,pierce:0,dex:0,agi:0,luk:0,haste:0,castHaste:0,atk:0,matk:0,stat2:false,
    general:0,elite:0,undead:0,area:0,hybrid:0,melee:0,derive:false,ov:false,pvp:false,kd:1,kp:1,kc:0.4,cap:0};
  const hits={sword_dance:3,desperado:4,arrow_shower:2,arrow_rain:12,flaming_petals:4,zeny_rain:3,
@@ -106,6 +128,6 @@ const HansModel=(()=>{
    const factor=now.weight==null?null:now.weight/raw.weight;
    return {...now,raw,factor,planGain:factor==null?null:(factor-1)*100};
  }
- return {defaults,cards,hits,chance,simulate,project,attackStats,attackPower};
+ return {defaults,cards,hits,chance,simulate,project,attackStats,attackPower,elementType,elementHit};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansModel;

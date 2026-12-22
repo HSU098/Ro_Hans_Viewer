@@ -13,9 +13,9 @@ test('版本記錄獨立成頁，保留全部公告及同版號的不同類型',
   const data=JSON.parse(updates.match(/id="updates-data">([\s\S]*?)<\/script>/)[1]);
   assert.deepEqual(data.news,news);
   assert.equal(data.version,JSON.parse(read('world.json')).version);
-  assert.equal(news.length,109);
+  assert.equal(news.length,110);
   assert.equal(new Set(news.map(x=>x.id)).size,news.length);
-  assert.equal(new Set(news.map(x=>x.version)).size,108);
+  assert.equal(new Set(news.map(x=>x.version)).size,109);
   assert.equal(news[0].version,'V'+data.version);
   assert.equal(news.at(-1).version,'V0.5.0');
   assert.deepEqual(app.find({q:'０.２８.３６'}).map(x=>x.type),['預告','更新']);

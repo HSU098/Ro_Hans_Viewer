@@ -10,12 +10,12 @@ const {groups,rows}=world.gs;
 const atlas=createAtlas({...world,news:[]});
 const card=id=>world.cards.find(c=>c.id===id);
 
-test('單卡分數對齊 40 職業、393 張卡及 3,725 種等級組合',()=>{
+test('單卡分數對齊 40 職業、468 張卡及 4,428 種等級組合',()=>{
   assert.deepEqual(groups.map(g=>g.name),['近戰','遠程','魔法']);
   assert.deepEqual(groups.flatMap(g=>g.jobs).sort(),JSON.parse(read('skills.json')).jobs.map(j=>j.name).sort());
   assert.deepEqual(Object.keys(rows).map(Number).sort(),world.cards.map(c=>c.id).sort());
-  assert.equal(Object.values(rows).flat().length,3725);
-  assert.equal(Object.values(rows).filter(r=>new Set(r[0]).size>1).length,53);
+  assert.equal(Object.values(rows).flat().length,4428);
+  assert.equal(Object.values(rows).filter(r=>new Set(r[0]).size>1).length,71);
   for(const c of world.cards){
     const levels=rows[c.id];
     assert.equal(levels.length,atlas.level(c).labels.length);
@@ -40,7 +40,7 @@ test('GS 選單和明細依近戰、魔法、遠程顯示，原卡與增減值�
   assert.equal(gs.job,'魔法');
   assert.equal(gs.hint('gs-desc'),'');
   const [original,upgrade]=rows[4640];
-  assert.match(gs.detail(upgrade,original),/單卡 GS 122.*近戰<b>105<\/b><small>\+13.*class="chosen">魔法<b>122<\/b><small>\+15.*遠程<b>130<\/b><small>\+15/s);
+  assert.match(gs.detail(upgrade,original),/單卡 GS 123.*近戰<b>106<\/b><small>\+13.*class="chosen">魔法<b>123<\/b><small>\+15.*遠程<b>131<\/b><small>\+15/s);
   assert.match(gs.detail([30,20,10],[40,18,7]),/近戰<b>30<\/b><small>-10.*魔法<b>10<\/b><small>\+3.*遠程<b>20<\/b><small>\+2/s);
 });
 test('40 個舊職業名的偏好和連結沿用對應類型，開連結不改寫偏好',()=>{
@@ -71,8 +71,8 @@ test('40 個舊職業名的偏好和連結沿用對應類型，開連結不改�
 });
 test('選擇 GS 類型可看單一分數，空缺與 0 分不混用',()=>{
   const gs=createCardGS(groups);
-  assert.equal(gs.label(rows[4640][0]),'GS 92–115');
-  for(const [name,value] of [['劍士','92'],['弓箭手','115'],['魔法師','107']]){
+  assert.equal(gs.label(rows[4640][0]),'GS 93–116');
+  for(const [name,value] of [['劍士','93'],['弓箭手','116'],['魔法師','108']]){
     gs.choose(name);
     assert.equal(gs.format(rows[4640][0]),value);
     assert.equal(gs.format(rows[4204][0]),'0');
@@ -94,6 +94,21 @@ test('原卡、改造卡、副本卡依實際等級更新，各職業各自與�
   assert.match(app.detail('cards',card(94441)),/單卡 GS 38/);
   assert.match(app.detail('cards',card(4204)),/單卡 GS 0/);
 });
+test('無際卡套用小王底分，世界王 300251 只顯示原卡',()=>{
+  const active=world.cards.filter(c=>c.region||c.id===300251);
+  assert.equal(active.length,75);
+  assert.equal(active.flatMap(c=>rows[c.id].flat()).length,2109);
+  assert.deepEqual(rows[4638].map(row=>row[2]),[81,95,109,124,138,152,218,327,436]);
+  assert.deepEqual(rows[27308].at(-1),[436,436,436]);
+  assert.deepEqual(rows[300251],[[41,41,41]]);
+  const app=createAtlas(world);
+  app.gs.setLap(6);
+  const detail=app.detail('cards',card(300251));
+  assert.match(detail,/僅有原卡/);
+  assert.doesNotMatch(detail,/補償卡|id="grade"/);
+  for(const id of [4392,4640])assert.match(app.level(card(id)).effect,/常駐 1 座砲台/);
+  assert.match(app.level(card(4682)).effect,/被攻擊/);
+});
 test('王卡 JSON 與 CSV 同時列出原卡的三組分數',()=>{
   const boss=JSON.parse(read('cards.json')),csv=read('cards.csv').trim().split(/\r?\n/);
   assert.deepEqual(boss.groups,groups);
@@ -112,9 +127,9 @@ const bossLevels=JSON.parse(bossHTML.match(/id="boss-levels">([\s\S]*?)<\/script
 const bossGS=()=>createCardGS(bossData.groups,bossLevels);
 const graded=gs=>bossData.cards.map(c=>bossAtGrade(c,gs));
 const ids=list=>list.map(c=>c.id);
-const hasLaps=c=>c.id!==94441&&(!c.raidStage||c.id===4143);
+const hasLaps=c=>c.id!==94441&&c.id!==300251&&(!c.raidStage||c.id===4143);
 
-test('一至六周目切換 378 張卡，副本專屬與補償卡保留原值',()=>{
+test('一至六周目切換 452 張卡，副本專屬、世界王新卡與補償卡保留原值',()=>{
   const app=createAtlas(world),gs=bossGS();
   assert.deepEqual(Object.keys(bossLevels.gs.rows).map(Number),ids(bossData.cards).sort((a,b)=>a-b));
   for(const c of bossData.cards){
@@ -139,7 +154,7 @@ test('一至六周目切換 378 張卡，副本專屬與補償卡保留原值',(
       assert.equal(b.stats.join('、'),preview.stats);
       assert.equal(b.effect,preview.effect.replace(/^【[^】]+】/u,'')||preview.stats);
     }
-    assert.deepEqual([changed,bossChanged],i?[378,185]:[0,0]);
+    assert.deepEqual([changed,bossChanged],i?[452,224]:[0,0]);
   }
 });
 
@@ -161,7 +176,7 @@ test('惡夢和地獄 I～V 各有 15 張副本卡，獸人英雄可切回六周
       assert.deepEqual(b.gs,v.scores);
       assert.equal(b.grade,'副本 · '+label);
       assert.equal(b.stats.join('、'),v.stats);
-      assert.ok(app.tile('cards',c).includes(b.grade));
+      assert.ok(app.tile('cards',c).includes('<span>副本卡</span><span>'+label+'</span>'));
       assert.ok(app.detail('cards',c).includes('selected>'+label+'</option>'));
     }
     assert.equal(app.gs.preview(card(4143)).scores[0],[378,504,630,756,840,1008][i]);
@@ -215,9 +230,15 @@ test('水晶龍與獸人英雄的列表、詳情和搜尋同步切換等級、�
   app.gs.setDifficulty('hell5');gs.setDifficulty('hell5');
   for(const [id,score,stat,effect] of [[4419,153,'傷害 +28%','得到 12% 最大 HP 的護盾'],[4143,1008,'護甲 +50.4','每秒回復 8%']]){
     const c=card(id),q=c.name+' '+stat;
-    for(const html of [app.tile('cards',c),app.detail('cards',c)]){
-      for(const text of ['GS '+score,stat,effect])assert.ok(html.includes(text),text);
+    const grid=app.tile('cards',c),list=app.tile('cards',c,false,'',{list:true});
+    const detail=app.detail('cards',c);
+    for(const html of [grid,list,detail]){
+      const visible=html.replace(/<[^>]+>/g,'');
+      for(const text of ['GS '+score,stat])assert.ok(visible.includes(text),text);
+      assert.equal(visible.includes(effect),html!==grid);
     }
+    assert.match(grid,/class="ability"><h3>.*<\/h3>/);
+    assert.match(list,/class="ability">.*<p>.*class="location"/s);
     const result=findCards(graded(gs),{q},gs).find(b=>b.id===id);
     assert.ok(result.effect.includes(effect));
     assert.ok(app.find('cards',{q}).includes(c));

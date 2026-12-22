@@ -124,7 +124,7 @@ const cardEffects=[
   ['範圍',/範圍|公尺|濺射/],['控制',/暈眩|魅惑|凍結|冰凍|減速|緩速|定身/],
   ['傷害',/傷害 \+|造成|該次傷害|單次傷害|對頭目|傷害 ×/],
   ['技能',/急速|冷卻|詠唱|施放/],['移動',/移速|移動速度/],
-  ['穿透',/穿透/],['六圍',/STR|AGI|DEX|VIT|INT|LUK/],['資源',/拾取|Zeny|尋寶率/]
+  ['穿透',/穿透/],['六圍',/STR|AGI|DEX|VIT|INT|LUK/],['資源',/拾取|Zeny|尋寶率/],['屬性',/屬性傷害|鎧甲為/]
 ];
 
 createCardGS.effectTags=function(c){
@@ -133,8 +133,9 @@ createCardGS.effectTags=function(c){
   return tags.length?tags:['其他'];
 };
 // A card has one display group. Explicit sources override the album rarity.
-createCardGS.cardCategories=['一般 BOSS 卡','英雄卡','副本卡','小王卡','世界王卡','隱藏王卡','節慶卡','一般卡','補償卡'];
+createCardGS.cardCategories=['一般 BOSS 卡','英雄卡','副本卡','小王卡','特殊機制卡','世界王卡','隱藏王卡','節慶卡','一般卡','補償卡'];
 createCardGS.cardCategory=function({sources=[],rarity,raidStage}){
+  if(sources.includes('特殊機制'))return '特殊機制卡';
   if(raidStage||sources.includes('副本'))return '副本卡';
   if(sources.includes('英雄'))return '英雄卡';
   if(sources.includes('世界王'))return '世界王卡';

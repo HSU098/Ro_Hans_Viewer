@@ -1,29 +1,24 @@
 'use strict';
-const defaultBossSort='gs-desc';
+const catalogUI=typeof module==='object'&&module.exports?require('./card-ui.js'):CardUI;
+const {defaultSort:defaultBossSort,atGrade:bossAtGrade,stats}=catalogUI;
 const words = v => String(v).normalize('NFKC').toLowerCase().replace(/[\s・·●．，、]/gu, '');
-function findCards(cards, {q='',chapter='',rarity='',slot='',tag='',sort=defaultBossSort,saved=null,categories=''}={},gs) {
+function findCards(cards, {q='',chapter='',region='',rarity='',slot='',tag='',sort=defaultBossSort,saved=null,categories=''}={},gs) {
   const [types,chapters,ranks,slots,tags]=[categories,chapter,rarity,slot,tag].map(v=>v?new Set(v.split(',')):null);
   const terms=q.trim().split(/\s+/u).map(words).filter(Boolean);
+  const regions=region?new Set(region.split(',')):null;
   const result=cards.filter(c=>{
+    if(regions&&!regions.has(c.region))return false;
     if ((saved && !saved.has(c.id)) || (chapters && !c.chapters.some(x=>chapters.has(x))) ||
         (ranks && !ranks.has(c.rarity) && !(ranks.has('副本')&&c.chapters.includes('遠征副本'))) ||
         (slots && !slots.has(c.slot)) || (tags && !c.tags.some(x=>tags.has(x)))) return false;
     if(types&&!types.has(c.category))return false;
-    const haystack=words([c.id,c.name,c.boss,...c.chapters,c.rarity,c.category,c.slot,c.grade,c.stage,c.skill,c.effect,c.monsterId,c.note,...c.stats,...c.tags].join(' '));
+    const haystack=words([c.id,c.name,c.boss,c.region,...c.chapters,c.rarity,c.category,c.slot,c.grade,c.stage,c.skill,c.effect,c.monsterId,c.note,...c.stats,...c.tags].join(' '));
     return terms.every(t=>haystack.includes(t));
   });
   if(sort==='id') return result.sort((a,b)=>a.id-b.id);
   if(sort==='slot'||sort==='name') return result.sort((a,b)=>a[sort].localeCompare(b[sort],'zh-Hant-TW'));
   if(gs)return gs.order(result,sort);
   return result;
-}
-function bossAtGrade(c,gs){
- const v=gs.preview(c);
- const special=v.effect.match(/^【([^】]+)】(.+)$/u);
- const skill=special?.[1]??(v.effect?'特殊效果':v.tag+'屬性');
- // An attribute name can itself contain 、 as in 中毒、燃燒與流血傷害.
- return {...c,gs:v.scores,original:v.i?c.gs:null,grade:v.tag,stats:v.stats.split(/(?<=[%\d次])、/u),skill,
-   hasEffect:!!v.effect,effect:special?.[2]||v.effect||v.stats};
 }
 if(typeof module!=='undefined') module.exports={findCards,bossAtGrade};
 if(typeof document!=='undefined') launch();
@@ -32,22 +27,15 @@ function launch(){
  const {cards:base,version,verified,source,groups}=JSON.parse(by('catalog').textContent);
  const gs=createCardGS(groups,JSON.parse(by('boss-levels').textContent));
  const url=new URL(location.href);
- gs.setJob(url.searchParams.get('job'));
- gs.setLap(url.searchParams.get('lap'));
- gs.setDifficulty(url.searchParams.get('difficulty')==='none'?'':url.searchParams.get('difficulty'));
- let cards=base,appliedGrade='',preferredDifficulty=gs.difficulty;
+ let cards=base,appliedGrade='';
  const filters=by('filters'),results=by('results'),panel=by('panel');
  const icon=n=>'<svg aria-hidden="true" class="ic"><use href="#i-'+n+'"/></svg>';
  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
- const storageKey='hans-boss-cards-v1';
+ const saved=catalogUI.favorites();
  const limit=18;
  let page=Math.max(1,parseInt(url.searchParams.get('page'),10)||1);
  const canDisplay=HansPortraits.supported();
- let stars=new Set(),temporary=false,starred=false,list=false,toastTimer;
- try{
-   const prior=JSON.parse(localStorage.getItem(storageKey)||'[]');
-   if(Array.isArray(prior))stars=new Set(prior.filter(id=>cards.some(c=>c.id===id)));
- }catch{temporary=true}
+ let starred=false,list=false,toastTimer;
  function notify(text){
    by('notice').textContent=text;
    clearTimeout(toastTimer);
@@ -56,65 +44,13 @@ function launch(){
  const pressed=(id,on)=>by(id).setAttribute('aria-pressed',String(on));
  by('version').textContent='HANS V'+version;
  by('date').textContent=verified+' 核對';
- function choices(id,title,options,initial,apply){
-   const root=by(id);
-   root.innerHTML='<strong>'+title+'</strong><div class="filter-options">'+options.map(([value,label])=>
-     '<label><input type="radio" name="'+id+'" value="'+escape(value)+'">'+escape(label)+'</label>'
-   ).join('')+'</div>';
-   const radios=Array.from(root.querySelectorAll('input'));
-   const group={
-     get value(){return radios.find(r=>r.checked)?.value??''},
-     set value(value){
-       const radio=radios.find(r=>r.value===String(value));
-       if(radio)radio.checked=true;
-     }
-   };
-   group.value=initial;
-   root.onchange=()=>{apply?.(group.value);refresh()};
-   return group;
- }
- const lap=choices('lap','一般周目',gs.options.lap.map(([value])=>[value,gs.lapName(value)]),
-   gs.lap,value=>gs.setLap(value,true));
- const difficulty=choices('difficulty','副本難度',gs.options.difficulty,gs.difficulty,value=>{
-   preferredDifficulty=value;
-   gs.setDifficulty(value,true);
- });
- const job=choices('gs-job','GS 類型',gs.options.job,gs.job,gs.choose);
- const controls={
-   ...createCardGS.cardFilters({
-     chapter:by('chapter'),categories:by('card-groups'),slot:by('slot'),tag:by('tag')
-   },base,['第一章','第二章','第三章','第四章','第五章','遠征副本'],()=>refresh()),
-   rarity:createCardGS.checks(by('rarity'),'卡冊',['MVP','小王','隱藏王'],()=>refresh()),
-   q:by('q'),sort:choices('sort','排序',[
-     ['gs-desc','GS 高到低'],['gs-asc','GS 低到高'],['chapter','依章節'],['id','依編號'],['name','依卡名'],['slot','依部位']
-   ],defaultBossSort)
- };
- const active=Object.keys(controls);
+ const ui=catalogUI.mount(by,base,gs,['第一章','第二章','第三章','第四章','第五章','無際篇章','遠征副本'],()=>refresh());
+ const {controls,job}=ui,active=Object.keys(controls);
  const params=url.searchParams;
  if(params.get('rarity')==='副本'){
    params.set('categories','副本卡');params.delete('rarity');
  }
- for(const k of active){
-   const v=params.get(k);
-   if(v)controls[k].value=v.slice(0,100);
- }
- function syncBranches(categories){
-   const selected=categories?categories.split(','):[];
-   const raid=selected.includes('副本卡');
-   const showLap=!selected.length||selected.some(name=>name!=='副本卡');
-   const showDifficulty=!selected.length||raid;
-   by('lap').hidden=!showLap;
-   by('difficulty').hidden=!showDifficulty;
-   by('difficulty').querySelector('label').hidden=raid;
-   // Use the first dungeon tier for an explicit raid filter without overwriting the shared preference.
-   gs.setDifficulty(preferredDifficulty||(raid?'nightmare':''));
-   difficulty.value=gs.difficulty;
-   if(appliedGrade!==gs.summary){
-     cards=base.map(c=>bossAtGrade(c,gs));
-     appliedGrade=gs.summary;
-   }
-   return [showLap&&gs.lapTitle,showDifficulty&&gs.difficultyTitle].filter(Boolean).join(' · ');
- }
+ ui.load(params);
  const gradeQuery=()=>new URLSearchParams(gs.params).toString();
  function setURL(hash=''){
    const clean=new URL(location.href);
@@ -137,40 +73,20 @@ function launch(){
    }
  }
  const scoreBadge=c=>'<b class="gs-badge" data-score="'+c.id+'">'+gs.label(c.gs)+'</b>';
- const labels=c=>'<div class="labels"><span>'+escape(c.chapter)+'</span><span>'+escape(c.slot)+'</span><span class="rank'+(c.rarity==='小王'?' mini':'')+'">'+escape(c.rarity)+'</span><span>'+escape(c.category)+'</span><span>'+escape(c.grade)+'</span>'+scoreBadge(c)+'</div>';
- // Keep conditional effects separate from the card's signed attribute values.
- function stats(c){
-   const items=c.stats.map(text=>{
-     const parts=text.match(/^(.+?) ([+−-]\d+(?:\.\d+)?%?|\d+ 次)$/u);
-     if(!parts)return {priority:2,html:'<li>'+escape(text)+'</li>'};
-     const [,label,value]=parts;
-     const priority=label==='傷害'?0:label.endsWith('傷害')?1:2;
-     const kind=/^[−-]/.test(value)?'penalty':priority<2?'damage':'gain';
-     return {priority,html:'<li class="'+kind+'"><span>'+escape(label)+'</span> <b>'+escape(value)+'</b></li>'};
-   });
-   return '<ul class="card-values">'+items.sort((a,b)=>a.priority-b.priority).map(x=>x.html).join('')+'</ul>';
- }
- function resultCard(c){
-   const description=c.hasEffect?'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3>'+
-     (list?'<p>'+escape(c.effect)+'</p>':'')+'</div>':'';
-   const source=list?'<div class="location"><span>'+icon('crown')+escape(c.boss)+'</span><span>'+icon('pin')+escape(c.stage)+'</span></div>':'';
-   const title='<h2><button data-card="'+c.id+'" aria-haspopup="dialog">'+escape(c.name)+'</button></h2>';
-   const meta='<div class="card-meta">'+[c.slot,c.category,c.grade.replace(/^副本 · /,'')].map(s=>'<span>'+escape(s)+'</span>').join('')+'</div>';
-   return '<article><div class="card-head">'+art(c)+title+scoreBadge(c)+meta+'</div>'+star(c)+stats(c)+
-     (description||source?'<div class="card-extra">'+description+source+'</div>':'')+'</article>';
- }
+ const labels=c=>'<div class="labels"><span>'+escape(c.region||c.chapter)+'</span><span>'+escape(c.slot)+'</span><span class="rank'+(c.rarity==='小王'?' mini':'')+'">'+escape(c.rarity)+'</span><span>'+escape(c.category)+'</span><span>'+escape(c.grade)+'</span>'+scoreBadge(c)+'</div>';
  function updateScores(){
    for(const badge of document.querySelectorAll('[data-score]')){
      badge.textContent=gs.label(cards.find(c=>c.id===Number(badge.dataset.score))?.gs);
    }
  }
- function star(c){
-   const on=stars.has(c.id),text=(on?'取消收藏':'收藏')+c.name;
-   return '<button class="favorite" data-star="'+c.id+'" aria-pressed="'+on+'" aria-label="'+escape(text)+'" title="'+escape(text)+'">'+icon('star')+'</button>';
- }
  function render(){
+   const summary=ui.sync(),stars=saved.stars;
+   by('region-tip').hidden=by('card-regions').hidden;
    const query=Object.fromEntries(active.map(k=>[k,controls[k].value]));
-   const summary=syncBranches(query.categories);
+   if(appliedGrade!==gs.summary){
+     cards=base.map(c=>bossAtGrade(c,gs));
+     appliedGrade=gs.summary;
+   }
    const all=findCards(cards,query,gs),liked=all.filter(c=>stars.has(c.id)),shown=starred?liked:all;
    const pageCount=Math.max(1,Math.ceil(shown.length/limit));
    page=Math.min(page,pageCount);
@@ -182,22 +98,21 @@ function launch(){
    results.classList.toggle('compact',list);
    by('status').textContent=(shown.length?'顯示 '+(start+1)+'–'+(start+visible.length)+' 張，共 '+shown.length+' 張':'沒有符合條件的王卡')+
      (shown.length?' · '+summary+' · GS 推算值。'+gs.hint(query.sort):'')+(!canDisplay?'　此瀏覽器不支援無憑證圖像。':'');
-   results.innerHTML=visible.map(resultCard).join('');
+   results.innerHTML=visible.map(c=>catalogUI.card(c,{art:art(c),gs,list,stars})).join('');
    images(results);
    by('pager').innerHTML=pageCount>1?'<button class="btn" data-step="-1" '+(page===1?'disabled':'')+'>上一頁</button><span>'+page+' / '+pageCount+'</span><button class="btn" data-step="1" '+(page===pageCount?'disabled':'')+'>下一頁</button>':'';
    by('empty').hidden=!!shown.length;
-   const none=starred&&!stars.size;
+   const none=starred&&!base.some(c=>stars.has(c.id));
    by('empty').querySelector('h2').textContent=none?'還沒有收藏卡片':'找不到符合條件的卡片';
    by('empty').querySelector('p').textContent=none?'點選卡片右上角的星星，即可加入收藏。':'試試看其他關鍵字，或清除篩選條件。';
    by('clear').textContent=none?'查看全部卡片':'清除篩選';
  }
  function toggle(id){
-   if(stars.has(id))stars.delete(id);else stars.add(id);
-   try{localStorage.setItem(storageKey,JSON.stringify([...stars]))}catch{temporary=true}
+   const message=saved.toggle(id);
    render();
    const btn=results.querySelector('[data-star="'+id+'"]');
    (btn||by('starred')).focus({preventScroll:true});
-   notify((stars.has(id)?'已加入收藏':'已取消收藏')+(temporary?'（僅此分頁）':''));
+   notify(message);
  }
  function show(html){
    by('body').innerHTML=html;
@@ -216,6 +131,7 @@ function launch(){
    (!c.hasEffect?'':'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>')+
    '<dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
+   (c.combos.length?'<h3>卡片套裝</h3>'+c.combos.map(s=>'<a class="btn" href="./sets.html#sets/'+escape(s.id)+'">'+escape(s.name)+' →</a>').join(''):'')+
    '<a class="btn" id="atlas-card" href="'+escape(atlasCard())+'">比較卡片等級、查看原圖與關卡 →</a>'+
    '<div class="actions"><small>HANS V'+escape(version)+' · '+escape(c.grade)+'</small><button id="copy" class="btn">'+icon('link')+(location.protocol==='file:'?'複製卡片資料':'複製連結')+'</button></div>');
    images(by('body'),true);
@@ -259,7 +175,7 @@ function launch(){
  by('starred').onclick=()=>{starred=true;refresh()};
  window.addEventListener('pageshow',e=>{
    if(e.persisted){
-     gs.restore();job.value=gs.job;lap.value=gs.lap;preferredDifficulty=gs.difficulty;
+     gs.restore();ui.restore();saved.restore();
      render();fromLink();
    }
  });
@@ -271,12 +187,6 @@ function launch(){
  };
  by('grid').onclick=()=>{list=false;render()};
  by('list').onclick=()=>{list=true;render()};
- const fold=by('fold-filters');
- fold.onclick=()=>{
-   const collapsed=filters.classList.toggle('folded');
-   fold.setAttribute('aria-expanded',String(!collapsed));
-   fold.textContent=collapsed?'展開篩選':'收合篩選';
- };
  const refresh=()=>{page=1;render();setURL()};
  filters.addEventListener('submit',e=>{e.preventDefault();refresh();by('q').blur()});
  by('q').addEventListener('input',refresh);

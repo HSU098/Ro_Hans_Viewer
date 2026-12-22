@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {compile} from '../tools/build.mjs';
 import book from '../site/skills.js';
 import calc from '../site/calculator.js';
@@ -165,6 +166,112 @@ test('天使之光的每跳與法陣全中分列，滿點增傷、不死修正�
    {dmg:.3,fieldDuration:.45},{boss:true,enemyId:'ancient_mummy'});
  const base=9*1.3*1.21*3;
  checkDamage(x,base,base*2,8,.5);
+});
+test('十種攻防屬性、四級相剋表共 400 筆，可估技能皆有攻擊來源',()=>{
+ const {elements}=db;
+ assert.deepEqual(Object.values(elements.names),['無','水','地','火','風','毒','聖','暗','念','不死']);
+ assert.deepEqual(elements.raids,['raid_r4','raid_r6']);
+ assert.equal(elements.cap,3);
+ assert.equal(Object.keys(elements.skills).length,131);
+ for(const id of Object.keys(elements.skills))assert.ok(get(id));
+ const all=Object.keys(elements.names);
+ for(const s of skills.filter(s=>s.model||s.id==='signum_crucis')){
+   assert.ok([...all,'weapon'].includes(model.elementType(elements,s)),s.id);
+ }
+ const rows=[];
+ for(const weapon of all)for(const defense of all)for(const level of [1,2,3,4]){
+   const x=model.elementHit(elements,get('bash'),{weapon,defense,level});
+   assert.equal(x.attack,weapon);
+   assert.equal(x.multiplier,elements.chart[weapon][defense][level-1]);
+   rows.push(x.multiplier);
+ }
+ assert.equal(rows.length,400);
+ assert.deepEqual([0,.25,.5,.75,1,1.25,1.5,1.75,2].map(k=>rows.filter(v=>v===k).length),[65,35,31,38,179,15,11,12,14]);
+ assert.deepEqual(elements.chart.water.fire,[1.5,1.75,2,2]);
+ assert.deepEqual(elements.chart.neutral.ghost,[.25,.25,0,0]);
+});
+test('技能固定屬性、轉換器、鍛造與原有武器依命中來源判定，防禦等級錯誤不猜測',()=>{
+ const scenario={weapon:'wind',forge:'fire',converter:'water',defense:'fire',level:3};
+ const hit=(id,overrides)=>model.elementHit(db.elements,get(id),{...scenario,...overrides});
+ assert.equal(hit('firebolt').attack,'fire');
+ assert.equal(hit('firebolt').multiplier,0);
+ assert.equal(hit('envenom').attack,'poison');
+ assert.equal(hit('bash').source,'轉換器');
+ assert.equal(hit('bash').multiplier,2);
+ assert.equal(hit('bash',{converter:''}).source,'鍛造');
+ assert.equal(hit('bash',{converter:''}).multiplier,0);
+ assert.equal(hit('bash',{converter:'',forge:''}).attack,'wind');
+ assert.equal(hit('ignition_break').attack,'water');
+ assert.equal(hit('arcane_shot').attack,'ghost');
+ assert.ok(find({q:'毒屬性'}).includes(get('envenom')));
+ assert.ok(find({q:'隨武器屬性'}).includes(get('bash')));
+ for(const invalid of [{level:0},{level:1.5},{level:5},{level:null},{defense:'待確認'},{weapon:'other',forge:'',converter:''},
+   {floor:-1},{floor:1.01},{cap:.5},{cap:4},{cap:NaN},{floorScope:'extra'}])assert.equal(hit('bash',invalid),null);
+});
+test('免疫、攻擊類型保底及倍率上限同時套用單段、全中及平均值，不累乘雙重',()=>{
+ const matchup=overrides=>model.elementHit(db.elements,get('bash'),{defense:'ghost',level:3,floor:.35,...overrides});
+ assert.equal(matchup({}).multiplier,0);
+ assert.equal(matchup({boss:true}).multiplier,.35);
+ assert.equal(matchup({weapon:'fire',defense:'fire',boss:true}).multiplier,0);
+ assert.equal(matchup({weapon:'fire',defense:'fire',boss:true,floorScope:'all'}).multiplier,.35);
+ assert.equal(matchup({weapon:'fire',defense:'earth',cap:1.5}).multiplier,1.5);
+ for(const level of [1,2,3,4])for(const defense of ['fire','earth']){
+   const {multiplier}=model.elementHit(db.elements,get('firebolt'),{defense,level});
+   const normal=59.265*multiplier;
+   checkDamage(strike('firebolt',{shots:5,crit:25,critical:180,repeat:100},{},{boss:false,affinity:multiplier}),normal,normal*1.8,5,.25);
+ }
+ const s=get('firebolt'),c=jobs.find(j=>j.id===s.job);
+ for(const affinity of [NaN,-1,null])assert.equal(projection.singleCast({s,c,result:model.simulate(s),t:{learned:true}},{affinity}),null);
+});
+test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性，切回舊章不殘留',()=>{
+ const stages=[{id:'raid_r4',name:'尼德霍格之巢',mode:'遠征副本',bosses:['nidhoggrs_shadow']},
+   {id:'new',name:'範例',mode:'無際篇章',region:'馬來亞',bosses:['fixture']},
+   {id:'old',name:'範例',mode:'一般',bosses:['fixture']}];
+ const bosses=[{id:'fixture',name:'指定敵人',element:'火',elementLv:3},{id:'nidhoggrs_shadow',name:'尼德霍格之影'}];
+ const controls=new Map();
+ function make(tag){
+   return {tag,children:[],value:'',validity:{valid:true},classList:{add(){}},
+     get valueAsNumber(){return this.value===''?NaN:Number(this.value)},
+     setAttribute(k,v){this[k]=v;if(k==='aria-label')controls.set(v,this)},
+     append(n){if(!this.children.length&&tag==='select')this.value=n.value;this.children.push(n);n.parentElement=this},
+     replaceChildren(){this.children=[];this.value=''},
+     querySelector(tag){return this.children.find(c=>c.tag===tag)}};
+ }
+ const root=make('section');
+ const ctx={root,api:{jobs,elements:db.elements},window:{HansTalents:{skillIcon:()=>make('img')}},
+   Option:class{constructor(name,value){this.value=value}},
+   document:{createElement:make,getElementById:()=>({textContent:JSON.stringify({stages,bosses})})}};
+ const s=get('bash'),c=jobs.find(j=>j.id===s.job);
+ const item={s,c,enabled:true,result:model.project(s,{crit:0,critical:200},{}),t:{learned:true,applied:[],omitted:[]}};
+ ctx.api.calculate=()=>item;
+ const ui=runInNewContext(['skill-model.js','raid.js','projection.js'].map(read).join('\n')+'\nHansProjection.mount(root,api)',ctx);
+ ui.refresh(c,[item]);
+ const el=label=>controls.get(label);
+ const choose=(label,value)=>{el(label).value=value;el(label).onchange()};
+ const numbers=()=>el('單次施放的單段與全中總傷害').children[1].children.flatMap(row=>row.children.slice(1).map(td=>Number(td.textContent.replaceAll(',',''))));
+ const initial=numbers();
+ assert.deepEqual(initial,[492,984,492,984]);
+ choose('輸出目標','boss');choose('關卡模式','無際篇章');
+ assert.equal(el('敵人防禦屬性').value,'fire');
+ assert.equal(el('防禦屬性等級').value,'3');
+ choose('有效轉換器','water');
+ assert.deepEqual(numbers(),initial.map(x=>x*2));
+ choose('有效轉換器','fire');
+ assert.deepEqual(numbers(),[0,0,0,0]);
+ choose('關卡模式','一般');
+ assert.deepEqual(numbers(),initial);
+ choose('關卡模式','遠征副本');
+ assert.equal(el('屬性相剋').value,'off');
+ choose('屬性相剋','on');
+ assert.equal(el('敵人防禦屬性').value,'');
+ assert.match(root.children.at(-1).children.at(-1).textContent,/屬性倍率待確認/);
+ choose('敵人防禦屬性','neutral');choose('防禦屬性等級','1');
+ choose('有效轉換器','shadow');
+ assert.deepEqual(numbers(),[0,0,0,0]);
+ choose('有效轉換器','holy');
+ assert.deepEqual(numbers(),[324,648,324,648]);
+ choose('輸出目標','normal');
+ assert.deepEqual(numbers(),initial);
 });
 test('本機版查表與 JSON 一致，所有必要資源都能離線使用',()=>{
  const html=read('skills.html').replaceAll('\r\n','\n');

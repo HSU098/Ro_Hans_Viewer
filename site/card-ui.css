@@ -1,0 +1,207 @@
+/* Shared card filters, controls and results. The atlas enables these only in its card view. */
+html:not([data-theme="light"]) .card-catalog{
+ --muted:#abb3cd;--ink:#f1f3ff;--line:#303750;--violet:#b2a1ff;--mint:#84ebcb
+}
+.card-catalog :where(#filters,#card-bar,#results){color:var(--ink);font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums}
+:where(.card-catalog) [hidden]{display:none!important}
+.card-catalog :where(#filters,#card-bar,article) button{
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ min-width:0;min-height:0;padding:0;border:0;background:none;cursor:pointer;
+ font:inherit;letter-spacing:inherit;color:inherit;touch-action:manipulation
+}
+.card-catalog :where(#filters,#card-bar,article) button:hover{color:var(--gold)}
+.card-catalog :where(#filters,#card-bar,article) button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.defs{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:where(.card-catalog,.modal) .ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+:where(.card-catalog,.modal) .picture{flex:none;display:grid;place-items:center;width:72px;aspect-ratio:1;background:transparent;color:var(--muted);font-size:13px}
+:where(.card-catalog,.modal) .picture.card{aspect-ratio:3/4}
+:where(.card-catalog,.modal) .picture iframe{pointer-events:none;border:none;background:transparent;display:block}
+
+/* A card form has independent spacing from the other atlas search forms. */
+.card-catalog #filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 9px;margin:0;scroll-margin-top:12px;padding:12px;background:#191f36;border:1px solid #394362;box-shadow:0 8px 24px #05081b38;border-radius:14px}
+#book.card-catalog #filters{margin-top:10px}
+#filters>.filter-row{grid-column:1/-1;min-width:0}
+#filters .card-groups{grid-template-columns:3.2em minmax(0,1fr)}
+#filters.folded>.card-groups{display:none}
+#filters.folded{grid-template-columns:minmax(0,1fr) auto}
+.card-catalog .query{display:flex;position:relative;align-items:center;color:var(--muted);padding:0;min-width:0;min-height:0;height:42px;background:#101528;border:1px solid #363f60;border-radius:9px}
+.card-catalog .query:focus-within{background:#101528;border-color:#a08fff;box-shadow:0 0 0 2px #9583ff38}
+.card-catalog .query input{width:100%;min-width:0;border:0;background:none;height:100%;appearance:none;color:#e8ebf7;position:relative;padding:0 12px 0 38px;cursor:text;font-size:14px}
+:where(.card-catalog) .query input::placeholder{color:var(--muted)}
+.card-catalog .query input:focus{outline:none}
+.card-catalog .query .ic{position:absolute;left:11px}
+.card-catalog .filter-actions .reset{min-height:38px;color:#c1c8df;padding:0 10px;font-size:14px;gap:5px}
+.card-catalog .reset .ic{width:17px}
+.card-catalog .filter-actions{display:flex;align-items:center;gap:4px}
+#fold-filters{min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);white-space:nowrap;font-size:13px}
+#fold-filters:hover,#fold-filters[aria-expanded=false]{color:var(--gold);border-color:currentColor}
+#fold-filters:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(2px) rotate(-45deg)}
+#fold-filters[aria-expanded=false]:after{transform:translateY(-1px) rotate(135deg)}
+
+/* This toolbar is separate from atlas tabs, summary, footer and pagination. */
+#card-bar,.card-catalog :is(.tabs,.views,.switch){display:flex;align-items:center}
+#card-bar{justify-content:space-between;gap:8px;min-height:48px;margin:16px 0 10px;border-bottom:1px solid var(--line)}
+#book.card-catalog #card-bar{margin-bottom:3px}
+#book.card-catalog #tip{margin:0 0 9px}
+#book.card-catalog #tip:empty{display:none}
+.card-catalog .tabs{gap:22px;align-self:stretch}
+.card-catalog .tabs button{font-size:15px;color:var(--muted);font-weight:600;gap:7px;position:relative;padding-bottom:8px}
+.card-catalog .tabs b{font:700 12px/22px "Segoe UI",sans-serif;padding:0 7px;min-width:23px;border-radius:7px;color:#aeb8d5;background:#252c45}
+.card-catalog .tabs button[aria-pressed=true],.card-catalog .tabs button:hover{color:var(--gold)}
+.card-catalog .tabs button[aria-pressed=true]:after{content:"";position:absolute;height:3px;bottom:-1px;left:0;right:0;border-radius:2px;background:var(--gold)}
+.card-catalog .tabs button[aria-pressed=true] b{color:var(--gold);background:#ffce671a}
+.card-catalog .views{gap:13px;margin-bottom:8px}
+.card-catalog .switch{padding:3px;border-radius:9px;background:#151b2f;border:1px solid #303854}
+.card-catalog .switch button{width:36px;height:30px;border-radius:6px;color:#9ba5c3}
+.card-catalog .switch .ic{width:17px}
+.card-catalog .switch button[aria-pressed=true]{background:#393456;color:#cfbaff}
+
+/* Cards support both a button that opens a dialog and a linked detail route. */
+.card-catalog #results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.card-catalog article{
+ position:relative;container-type:inline-size;display:flex;flex-direction:column;gap:7px;
+ padding:10px;border-radius:11px;border:1px solid #313957;min-width:0;
+ background:linear-gradient(118deg,#1d233d 0%,#181e34 63%);transition:transform .18s,border-color .18s
+}
+.card-catalog article:hover{border-color:#686799;transform:translateY(-2px)}
+.card-catalog .card-head h2 :is(button,a){
+ display:block;width:100%;min-width:0;text-align:left;text-wrap:balance;color:inherit;
+ font:inherit;text-decoration:none;touch-action:manipulation
+}
+.card-catalog .card-head h2 :is(button,a):hover{color:var(--gold)}
+.card-catalog .card-head h2 :is(button,a)::after{position:absolute;inset:0;z-index:1;content:'';border-radius:11px}
+.card-catalog .card-head h2 :is(button,a):focus-visible{outline:none}
+.card-catalog .card-head h2 :is(button,a):focus-visible::after{outline:2px solid var(--gold)}
+.card-catalog .favorite{position:absolute;z-index:2;top:1px;right:1px;border-radius:50%;height:34px;width:34px;color:var(--muted)}
+.card-catalog .favorite .ic{width:17px;height:17px}
+.card-catalog .favorite[aria-pressed=true] .ic{fill:var(--gold);color:var(--gold)}
+.card-catalog .card-head{
+ min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 9px;align-items:center;
+ grid-template-areas:"art name" "art score" "art meta"
+}
+.card-catalog .card-head .picture{grid-area:art;width:46px;font-size:12px}
+.card-catalog .card-head h2{grid-area:name;font-weight:750;font-size:15px;line-height:1.3;letter-spacing:0;overflow-wrap:anywhere;padding-right:28px}
+.card-catalog .card-head .gs-badge{grid-area:score;justify-self:start;line-height:18px;padding:1px 6px;border-radius:5px;font-size:13px}
+.card-catalog .card-meta{grid-area:meta;display:flex;flex-wrap:wrap;gap:1px 5px;color:var(--muted);font-size:12px;line-height:1.35}
+.card-catalog .card-meta span{white-space:nowrap}
+.card-catalog .card-meta span+span:before{content:"·";margin-right:5px}
+.card-catalog .card-meta span:last-child{color:var(--violet)}
+.card-catalog .card-extra{margin-top:auto;min-width:0}
+:where(.card-catalog,.modal) .ability{margin:0}
+:where(.card-catalog,.modal) .ability h3{display:flex;align-items:center;font-size:13px;line-height:1.4;gap:4px;color:var(--gold);margin:0}
+:where(.card-catalog,.modal) .ability .ic{height:15px;width:15px}
+:where(.card-catalog,.modal) .ability p{color:#ced4e9;font-size:13px;line-height:1.5;margin:3px 0}
+.card-catalog .location{display:flex;flex-wrap:wrap;gap:3px 11px;color:var(--muted);font-size:12px;line-height:1.4}
+.card-catalog .location span{display:flex;align-items:center;overflow-wrap:anywhere;gap:4px}
+.card-catalog .location .ic{width:14px;height:14px}
+
+/* Shared with both detail dialogs, which sit outside the catalog containers. */
+.card-values{list-style:none;padding:0;margin:0;display:grid;gap:1px;line-height:1.42;font-size:13px;min-width:0}
+.card-values li{
+ display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0;overflow-wrap:anywhere;
+ padding:1px 5px;border-radius:5px;background:var(--field,#131b30)
+}
+.card-values b{white-space:nowrap;font-size:14px;color:#84ebcb;font-variant-numeric:tabular-nums}
+:where(html[data-theme="light"]) .card-values b{color:var(--mint)}
+.card-values .damage{background:var(--honey,#362d25);color:var(--gold);font-weight:600}
+.card-values .damage b{color:inherit}
+.card-values .penalty b{color:#ffabae}
+html[data-theme="light"] .card-values .penalty b{color:#ad303f}
+dialog .card-values{font-size:14px;gap:3px}
+dialog .card-values li{padding:4px 9px}
+dialog .card-values b{font-size:16px}
+
+.card-catalog #results.compact{grid-template-columns:1fr;gap:6px}
+.card-catalog .compact article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr) minmax(0,1.45fr);gap:14px;align-items:center;padding:8px 40px 8px 10px}
+.card-catalog .compact .card-head h2{padding-right:0}
+.card-catalog .compact .favorite{top:50%;transform:translateY(-50%)}
+.card-catalog .compact .card-extra{margin:0}
+.card-catalog .compact .picture{width:42px}
+@container (max-width:218px){
+ .card-catalog .card-head{grid-template-columns:32px minmax(0,1fr);grid-template-areas:"art score" "art meta" "name name";gap:2px 5px}
+ .card-catalog .card-head .picture{width:32px}
+ .card-catalog .card-head .gs-badge{font-size:12px;padding:1px 4px}
+ .card-catalog .card-head h2{padding:0;font-size:14px;margin-top:2px}
+ .card-catalog .card-meta{font-size:12px;gap:0 3px}
+ .card-catalog .card-meta span:nth-child(2){display:none}
+ .card-catalog .card-meta span+span:before{margin-right:3px}
+ .card-catalog .card-values li{padding:1px 4px;gap:2px;flex-wrap:wrap}
+ .card-catalog .card-values b{font-size:13px;margin-left:auto}
+ .card-catalog .card-values{font-size:12px}
+ .card-catalog .favorite{width:29px;height:29px;right:0;top:0}
+ .card-catalog .favorite .ic{width:16px;height:16px}
+}
+@container (max-width:157px){
+ .card-catalog .card-head{grid-template-areas:"art meta" "art score" "name name"}
+ .card-catalog .card-meta{padding-right:24px;min-height:22px;align-items:center}
+ .card-catalog .card-head .gs-badge{white-space:normal;max-width:100%;padding-inline:3px;overflow-wrap:anywhere}
+}
+
+@media(max-width:1140px){
+ .card-catalog #filters{column-gap:7px;padding:10px}
+ .card-catalog .filter-actions .reset{padding:0 8px}
+ .card-catalog #results{gap:8px}
+ .card-catalog article{padding:9px}
+ .card-catalog .location{gap:4px 10px}
+}
+@media(max-width:1060px){.card-catalog #results{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:790px){.card-catalog #results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:970px){
+ .card-catalog #filters{grid-template-columns:minmax(0,1fr) auto;padding:8px}
+ #filters>#rarity{grid-column:1/-1}
+ .card-catalog .filter-actions{grid-row:1;grid-column:2}
+}
+@media(max-width:740px){
+ .card-catalog .query,.card-catalog .filter-actions .reset{height:44px}
+ .card-catalog .query input{font-size:16px}
+ #card-bar{margin-top:12px}
+ .card-catalog .tabs{gap:18px}
+ .card-catalog .tabs button{gap:5px}
+ .card-catalog .tabs .ic{display:none}
+ .card-catalog .views{gap:8px}
+ .card-catalog .compact article{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 39px 9px 9px;gap:8px}
+ .card-catalog .compact .card-extra{grid-column:1/-1}
+ .card-catalog .compact .favorite{top:2px;transform:none}
+}
+@media(max-width:640px){
+ .card-catalog .tabs{gap:14px}
+ .card-catalog .tabs b{font-size:12px;padding:0 5px;min-width:19px;line-height:20px}
+ .card-catalog .switch button{height:34px;width:35px}
+ .card-catalog #results{gap:6px}
+ .card-catalog article{padding:7px;gap:5px}
+ .card-catalog .compact article{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px}
+ .card-catalog .compact .card-head h2{padding-right:29px}
+ .card-catalog .compact .card-values{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:3px}
+ .card-catalog .compact .card-values li{flex-wrap:wrap}
+ .card-catalog .compact .card-values b{margin-left:auto}
+}
+@media(max-width:405px){
+ .card-catalog #filters{column-gap:5px}
+ .card-catalog .filter-actions .reset{width:44px}
+ .card-catalog .reset span{display:none}
+ .card-catalog .tabs{gap:11px}
+ .card-catalog .tabs button{font-size:14px}
+ .card-catalog .views{gap:2px}
+ .card-catalog .switch button{width:31px}
+}
+@media(max-width:355px){
+ #card-bar{flex-wrap:wrap}
+ .card-catalog .tabs{min-height:42px}
+ .card-catalog .views{margin-left:auto}
+}
+@media(max-width:350px){.card-catalog .tabs b{display:none}}
+@media(max-width:400px){
+ #filters .card-groups{grid-template-columns:2.6em minmax(0,1fr)}
+ #filters .card-groups strong{white-space:normal;line-height:1.25;text-wrap:balance}
+}
+@media(prefers-reduced-motion:reduce){.card-catalog article{transition:none}.card-catalog article:hover{transform:none}}
+
+#filters #card-regions{grid-template-columns:4.5em minmax(0,1fr)}
+#filters #card-regions[hidden]{display:none}
+#filters #card-regions strong{white-space:nowrap}
+#region-tip{font-size:.84rem;margin:.25em 0 .75em}
+#region-tip a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.card-catalog .card-head .picture.card:not([data-photo]):not([data-image]){
+  overflow-wrap:anywhere;text-align:center;font-size:10px;line-height:1.25;
+  background:color-mix(in srgb,currentColor 6%,transparent);border-radius:4px;
+}

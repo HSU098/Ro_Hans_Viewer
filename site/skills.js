@@ -2,7 +2,10 @@
 (function(){
 const pending='待確認';
 const kinds={single:'單體',multi:'多目標',aoe:'範圍',projectile:'投射物',orbit:'環繞',buff:'增益',zone:'持續區域',control:'控制'};
-const element={wind:'風',earth:'地',fire:'火',water:'水',ghost:'念',neutral:'無',holy:'聖'};
+function elementLabel(data,s){
+ const kind=model.elementType(data.elements,s);
+ return kind==='weapon'?'隨武器屬性':kind?data.elements.names[kind]+'屬性':'';
+}
 const quality=['普通','優良','稀有','史詩'];
 const model=typeof module==='object'&&module.exports?require('./skill-model.js'):HansModel;
 const {cards,simulate}=model;
@@ -31,7 +34,7 @@ function find(data,{q='',job='',type='',model=false,casting=false,lineage=false,
  const list=data.skills.filter(s=>{
   if(job&&!canUse(s,job,chain)||type&&s.type!==type||model&&(!s.model||job==='super_novice')||casting&&!s.cast)return false;
   if(!terms.length)return true;
-  const hay=normalize([s.name,s.id,s.job,rowNames(data.jobs[order.get(s.job)]),kinds[s.type],s.stat,s.element&&element[s.element]+'屬性',s.note].join(' '));
+  const hay=normalize([s.name,s.id,s.job,rowNames(data.jobs[order.get(s.job)]),kinds[s.type],s.stat,elementLabel(data,s),s.note].join(' '));
   return terms.every(t=>hay.includes(t));
  });
  return list.sort((a,b)=>sort==='cd'||sort==='cast'?a[sort]-b[sort]:sort==='name'?a.name.localeCompare(b.name,'zh-Hant'):order.get(a.job)-order.get(b.job));
@@ -81,7 +84,7 @@ function render(reset=true){
   const main=e('span',null,'skill-caption'),copy=e('span');
   main.append(window.HansTalents.skillIcon(s.id),copy);
   copy.append(e('strong',s.name),e('small',jobs.get(s.job).name+(job==='super_novice'?' · 特殊規則':s.rankStep?' · 升階加發':s.model?' · 可試算':'')));
-  const kind=e('span');kind.append(e('span',kinds[s.type],'kind'),e('small',[(s.stat||''),(s.element?element[s.element]+'屬性':'')].filter(Boolean).join(' · ')));
+  const kind=e('span');kind.append(e('span',kinds[s.type],'kind'),e('small',[s.stat,elementLabel(data,s)].filter(Boolean).join(' · ')));
   b.append(main,kind,cell(message(s),s.support?'效果見詳情':(s.unit||'基值')+(s.unit?'基值':''),'num'),cell(sec(s.cd),'基礎冷卻'),cell(sec(s.cast),'基礎詠唱'),e('span','›','gold'));
   b.onclick=()=>{location.hash='skill-'+s.id};
   $('list').append(b);
@@ -261,7 +264,7 @@ function preview(plan,n){
 }
 let refreshSheet=null,lastParams={};
 window.HansSkills={preview,bonuses};
-window.HansCalc.connect({jobs:data.jobs,linksForJob,calculate,summaryOf,oddsText,makeStats,mountAttributes,cardChange});
+window.HansCalc.connect({jobs:data.jobs,elements:data.elements,linksForJob,calculate,summaryOf,oddsText,makeStats,mountAttributes,cardChange});
 function openSkill(s){
  const box=$('details');box.replaceChildren();active=s;computed=null;
  const j=jobs.get(s.job),chosen=jobs.get(current==='library'&&$('job').value||window.HansTalents.job());
@@ -270,7 +273,9 @@ function openSkill(s){
  $('owner').textContent=j.name+'　·　'+kinds[s.type];
  const title=e('h2',s.name,'skill-caption');title.id='skill-title';
  title.prepend(window.HansTalents.skillIcon(s.id,40));
- box.append(title,e('div',[s.id,s.stat,s.element?element[s.element]+'屬性':'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
+ const attack=elementLabel(data,s);
+ box.append(title,e('div',[s.id,s.stat,attack?'相剋開啟時 · '+attack:'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
+ if(attack==='隨武器屬性')box.append(e('p','有效轉換器優先，其次是鍛造屬性，再取武器原有屬性。','mini'));
  const stats=e('div',null,'stats');
  for(const [name,v] of [[s.support?'技能性質':(s.unit||'傷害')+'基值',message(s)],['基礎冷卻',sec(s.cd)],['基礎詠唱',sec(s.cast)]]){
   const cell=e('div',name);cell.append(e('b',v));stats.append(cell);

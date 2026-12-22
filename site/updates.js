@@ -100,6 +100,7 @@ if(typeof document!=='undefined'){
     by('meta').append(item.version+'　·　'+item.date);
     by('title').textContent=item.name;
     by('description').textContent=item.summary;
+    by('card-audit').hidden=item.id!=='0.29.0';
     by('message').textContent='';
     by('share-link').hidden=true;
     by('copy').textContent=location.protocol==='file:'?'複製公告摘要':'複製連結';

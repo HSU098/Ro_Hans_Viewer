@@ -2,6 +2,8 @@
 // Each stage keeps its own branch. Legacy levels are validated only when importing links.
 function createPlanner(trees,jobs,version){
  const rules=(typeof module==='object'&&module.exports?require('./talent-rules.js'):createTalentRules)(trees,jobs);
+ // Node order and rules match between these two releases only.
+ const compatible=v=>v===version||version==='0.29.0'&&v==='0.28.42';
  const legacyExtended=new Set(['ninja','gunslinger','super_novice']);
  const empty=job=>({job,branch:0,budget:rules.cap(job),points:{}});
  function key(branch,node){return branch+':'+node.id}
@@ -25,7 +27,7 @@ function createPlanner(trees,jobs,version){
    const query=new URLSearchParams(hash.split('?')[1]);
    const job=query.get('job');
    if(!Object.hasOwn(trees,job)||!rules.cap(job))return {error:'無法辨識配點職業。'};
-   if((query.has('v')||query.get('p'))&&query.get('v')!==version)return {error:'配點連結的遊戲版本不同，未套用舊版點數。'};
+   if((query.has('v')||query.get('p'))&&!compatible(query.get('v')))return {error:'配點連結的遊戲版本不同，未套用舊版點數。'};
    const branch=Number(query.get('branch')||0),budget=rules.cap(job);
    const level=Number(query.get('lv')??budget),oldLimit=legacyExtended.has(job)?70:budget;
    if(!Number.isInteger(branch)||!trees[job][branch]||!Number.isInteger(level)||level<1||level>oldLimit)return {error:'請檢查分享連結的分支與職業等級。'};
@@ -70,7 +72,7 @@ function createPlanner(trees,jobs,version){
    const plans=new Map([[job,main.plan]]);
    if(!full)return {job:endpoint(job),active:job,plans};
    const active=query.get('active'),stages=family(job);
-   if(!stages.some(j=>j.id===active)||query.get('v')!==version||
+   if(!stages.some(j=>j.id===active)||!compatible(query.get('v'))||
      endpoint(job)!==job||[1,2].some(i=>query.has('stage'+i)!==stages.slice(0,-1).some(j=>j.stage===i)))return {error:'職業線或版本不符，未套用配點。'};
    for(const j of stages.slice(0,-1)){
      const raw=query.get('stage'+j.stage);

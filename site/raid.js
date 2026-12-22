@@ -1,6 +1,6 @@
 'use strict';
 
-// HANS V0.28.42。限遠征首領的一般直擊，未計補師、護盾、機關和伺服器臨時修正。
+// HANS V0.29.0。限遠征首領的一般直擊，未計補師、護盾、機關和伺服器臨時修正。
 const HansRaid=(()=>{
   const stages=new Map();
   function phase(stage,id,name,rule){

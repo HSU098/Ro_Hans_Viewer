@@ -4,9 +4,9 @@ const HansProjection=(()=>{
  const holyHits=new Set(('soul_strike holy_light holy_cross grand_cross adoramus judex genesis_ray benedictio magnus_exorcismus').split(' '));
  const volatile=new Set(('thunderstorm arrow_rain flaming_petals meteor_storm storm_gust lord_of_vermilion heavens_drive adoramus swirling_petal severe_rainstorm arrow_storm genesis_ray varetyr_spear psychic_wave diamond_dust star_emperor_advent jack_frost ore_discovery kunai triple_action rapid_shower beast_strafing vulcan_arm triangle_shot arrow_vulcan finger_offensive huuma spear_boomerang shield_boomerang axe_boomerang kunai_splash round_trip').split(' '));
  // A second cast contributes to long-run DPS, never to one hit of the first cast.
- function singleCast(item,{boss=true,raid=false,lane=1,correction=1,enemyId=''}={}){
+ function singleCast(item,{boss=true,raid=false,lane=1,affinity=1,correction=1,enemyId=''}={}){
    const {result:v,c,s,t,baseJob}=item;
-   if(!t.learned||v?.gain==null||![lane,correction].every(Number.isFinite)||lane<0||correction<0)return null;
+   if(!t.learned||v?.gain==null||![lane,affinity,correction].every(n=>Number.isFinite(n)&&n>=0))return null;
    const factors=c.factors[s.id]||[1,1,1];
    const job=raid?c.raid:c.normal,skill=factors[raid?1:0],bossFactor=boss?factors[2]:1;
    const classHit=baseJob==='archer'?.85:boss&&s.area&&['swordsman','thief','merchant'].includes(baseJob)?1.4:1;
@@ -16,13 +16,13 @@ const HansProjection=(()=>{
    const count=field?Math.floor(duration+1e-9):v.count;
    if(!Number.isFinite(count)||count<=0)return null;
    const target=boss&&!raid&&undeadTargets.has(enemyId)?(field?3:holyHits.has(s.id)?2:1):1;
-   const scale=job*skill*bossFactor*classHit*lane*correction*target;
+   const scale=job*skill*bossFactor*classHit*lane*correction*target*affinity;
    const base=s.value*v.basePerHit*scale;
    const normalHit=base*v.odds.normal,criticalHit=base*v.odds.critical,hit=base*v.odds.hit;
    const normalFull=normalHit*count,criticalFull=criticalHit*count;
    if(![normalFull,criticalFull,hit*count].every(n=>Number.isFinite(n)&&n>=0))return null;
    return {job,skill,boss:bossFactor,classHit,target,count,normalHit,criticalHit,normalFull,criticalFull,
-     hit,full:hit*count,lane,duration,uncertain:volatile.has(s.id)};
+     hit,full:hit*count,lane,affinity,duration,uncertain:volatile.has(s.id)};
  }
  function predict(item,settings={}){
    const {seconds=60}=settings;
@@ -62,30 +62,90 @@ const HansProjection=(()=>{
    shots.min=1;shots.step=1;shots.parentElement.hidden=true;
    const targetMode=control(selection,'輸出目標');
    opt(targetMode,'normal','一般單體');opt(targetMode,'boss','指定頭目');
-   const result=el(root,'div',null,'hp-strike');
-   result.setAttribute('aria-live','polite');
+   opt(targetMode,'custom','自訂屬性單體');
    let expanded=false;
    const settings=el(root,'div',null,'hp-settings');
    const grid=el(settings,'div',null,'hp-grid');
    const mode=control(grid,'關卡模式'),stage=control(grid,'關卡或副本'),enemy=control(grid,'目標頭目');
    const phase=control(grid,'首領階段'),correction=control(grid,'額外傷害倍率',false,1);
    const more=el(settings,'p',null,'hc-note');
+   const {elements}=api;
+   const affinityBox=el(root,'div',null,'hp-elements');
+   const elementGrid=el(affinityBox,'div',null,'hp-element-grid');
+   const active=control(elementGrid,'屬性相剋');
+   opt(active,'on','套用相剋');opt(active,'off','不套用');
+   function elementControl(label,empty,allowNeutral=true){
+     const select=control(elementGrid,label);
+     if(empty)opt(select,'',empty);
+     for(const [key,name] of Object.entries(elements.names)){
+       if(allowNeutral||key!=='neutral')opt(select,key,name+'屬性');
+     }
+     return select;
+   }
+   const defense=elementControl('敵人防禦屬性','待確認');
+   const level=control(elementGrid,'防禦屬性等級');
+   opt(level,'','待確認');
+   for(let i=1;i<=4;i++)opt(level,String(i),String(i));
+   const weapon=elementControl('武器原有屬性'),forge=elementControl('鍛造屬性','未使用',false),converter=elementControl('有效轉換器','未使用',false);
+   const hint=el(affinityBox,'p',null,'hc-note');
+   const limits=el(affinityBox,'details');
+   el(limits,'summary','調整屬性倍率上限與頭目保底');
+   const bounds=el(limits,'div',null,'hp-element-grid');
+   const cap=control(bounds,'倍率上限（1～3）',false,elements.cap);
+   cap.min=1;cap.max=elements.cap;
+   const floor=control(bounds,'頭目保底（0～1）',false,0);
+   floor.max=1;
+   const scope=control(bounds,'保底適用的攻擊');
+   opt(scope,'neutral','僅無屬性');opt(scope,'all','全部屬性');
+   const result=el(root,'div',null,'hp-strike');
+   result.setAttribute('aria-live','polite');
    const which=()=>data.stages.find(x=>x.id===stage.value);
+   const who=()=>data.bosses.find(x=>x.id===enemy.value);
+   function updateDefense(){
+     const manual=targetMode.value==='custom';
+     const target=who();
+     const key=Object.keys(elements.names).find(k=>k===target?.element||elements.names[k]===target?.element);
+     defense.value=manual?'neutral':key||'';
+     level.value=manual?'1':String(target?.elementLv??'');
+     active.value=manual||which()?.mode==='無際篇章'?'on':'off';
+   }
+   function matchElements(skill,boss,s){
+     const manual=targetMode.value==='custom',region=s?.mode==='無際篇章';
+     const allowed=manual||boss&&(region||elements.raids.includes(s?.id));
+     affinityBox.hidden=!allowed;
+     if(!allowed)return {enabled:false};
+     const enabled=active.value==='on',needsWeapon=HansModel.elementType(elements,skill)==='weapon';
+     active.parentElement.hidden=manual;
+     for(const field of [defense,level])field.parentElement.hidden=!enabled;
+     for(const field of [weapon,forge,converter])field.parentElement.hidden=!enabled||!needsWeapon;
+     for(const field of [floor,scope])field.parentElement.hidden=!boss;
+     limits.hidden=!enabled;
+     hint.textContent=manual?'自訂單體只計屬性相剋，不套用對王倍率。':
+       region?'依無際篇章公開表試算，伺服器實際上限與保底待確認。':
+       '此副本可支援屬性，啟用狀態待確認。開啟後聖、暗攻擊也會影響首領特性。';
+     if(!enabled)return {enabled};
+     const match=HansModel.elementHit(elements,skill,{boss,defense:defense.value,level:Number(level.value),
+       weapon:weapon.value,forge:forge.value,converter:converter.value,cap:cap.valueAsNumber,
+       floor:boss?floor.valueAsNumber:0,floorScope:scope.value});
+     return {enabled,match};
+   }
    for(const type of new Set(data.stages.map(x=>x.mode)))opt(mode,type,type);
    mode.value='遠征副本';
    function updateStage(){
      const s=which();
      enemy.replaceChildren();
-     for(const id of s.bosses)opt(enemy,id,data.bosses.find(x=>x.id===id)?.name||'待確認');
-     enemy.value=s.bosses.at(-1);
-     const choices=HansRaid.phases(s.id);
+     for(const id of s?.bosses||[])opt(enemy,id,data.bosses.find(x=>x.id===id)?.name||'待確認');
+     if(s?.bosses.length)enemy.value=s.bosses.at(-1);
+     else opt(enemy,'','頭目待確認');
+     updateDefense();
+     const choices=HansRaid.phases(s?.id);
      phase.replaceChildren();
      for(const x of choices)opt(phase,x.id,x.name);
      phase.parentElement.hidden=choices.length<2;
    }
    function updateMode(){
      stage.replaceChildren();
-     for(const x of data.stages.filter(x=>x.mode===mode.value))opt(stage,x.id,x.name);
+     for(const x of data.stages.filter(x=>x.mode===mode.value))opt(stage,x.id,x.region&&!x.name.includes(x.region)?x.region+' · '+x.name:x.name);
      updateStage();
    }
    updateMode();
@@ -153,34 +213,43 @@ const HansProjection=(()=>{
    }
    function render(){
      if(!selected())return;
-     const s=which(),boss=targetMode.value==='boss',raid=boss&&s.mode==='遠征副本';
-     const target=data.bosses.find(x=>x.id===enemy.value);
+     const s=which(),boss=targetMode.value==='boss',raid=boss&&s?.mode==='遠征副本';
+     const target=who();
      settings.hidden=!boss;
-     more.textContent=target.name+' · '+target.type+' · '+(target.race||'種族待確認')+'　額外倍率預設 1，可納入已知的承傷或屬性修正。';
+     more.textContent=target?[target.name,target.type,target.race||'種族待確認',target.element?target.element+'屬性 '+(target.elementLv??'待確認'):'屬性待確認'].join(' · ')+'。額外倍率預設 1，請勿重複計入屬性。':'頭目資料待確認。';
      const skill=selected().s,field=skill.id==='signum_crucis';
+     const {enabled,match}=matchElements(skill,boss,s);
      const params={bonus:bonus.valueAsNumber,fieldEstimate:field};
      if(skill.rankStep)params.shots=shots.valueAsNumber;
      const link={jobId:current,skillId:skill.id,params};
      const item=api.calculate(link,boss);
      const {t,result:v}=item;
-     const lane=raid?HansRaid.factor(s.id,phase.value,skill.id,current):1;
-     const opts={boss,raid,lane,correction:boss?correction.valueAsNumber:1,enemyId:enemy.value};
+     const lane=raid?HansRaid.factor(s.id,phase.value,skill.id,current,match&&{element:match.attack,cap:match.cap}):1;
+     const opts={boss,raid,lane,affinity:enabled?match?.multiplier??null:1,correction:boss?correction.valueAsNumber:1,enemyId:enemy.value};
      const valid=bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!boss||correction.validity.valid);
-     const x=valid?singleCast(item,opts):null;
+     const x=valid&&(!boss||target)?singleCast(item,opts):null;
      expanded=result.querySelector('details')?.open??expanded;
      result.replaceChildren();
      const heading=el(result,'div',null,'hp-strike-head');
      heading.append(window.HansTalents.skillIcon(skill.id,32));
      el(heading,'b',skill.name);
-     el(heading,'small',skill.stat+' · '+(boss?target.name:'一般單體'));
+     el(heading,'small',skill.stat+' · '+(boss?target?.name||'待確認':enabled?'自訂屬性單體':'一般單體'));
      const edit=el(heading,'a',t.learned?'查看天賦 →':'前往學習 →');
      edit.href='#talents';
      edit.onclick=event=>{event.preventDefault();window.HansTalents.focus(current,skill.id)};
      if(!x){
        const message=!t.learned?'尚未學習這招，請先到天賦樹配點。':
+         boss&&!target?'頭目資料待確認，請選擇其他目標。':
+         enabled&&!match?'屬性倍率待確認。請選擇敵人防禦屬性與等級，並檢查倍率上限和保底。':
          !valid||!v?'請檢查面板數值、同技增傷和發數，欄位不可留空。':
          t.blocked||(!item.enabled?'此招的單段傷害公式待確認。':lane==null?'此目標的技能倍率待確認。':'單段傷害待確認。');
        el(result,'strong',message,'hp-warn');return;
+     }
+     if(match){
+       const {names}=elements;
+       el(result,'p',match.source+' · '+names[match.attack]+'攻擊 → '+names[match.defense]+'防禦 Lv.'+match.level+
+         '　屬性 ×'+fmt(x.affinity,4)+(match.chart!==x.affinity?'（原倍率 ×'+fmt(match.chart,4)+'）':'')+
+         (!x.affinity?' · 屬性免疫':!lane?' · 首領免疫':''),'hp-match');
      }
      showDamage(x,field);
      const applied=t.applied.length?t.applied.join('、'):'尚無可套用的傷害天賦';
@@ -193,14 +262,16 @@ const HansProjection=(()=>{
      const long=predict(item,opts);
      el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+'，另套用職業、卡片及目標修正。','hc-note');
      el(details,'p','一般 ×'+fmt(v.odds.normal,4)+'　爆擊 ×'+fmt(v.odds.critical,4)+'。兩欄均含已啟用的溢出加成，爆擊欄另含爆率溢出。','hc-note');
-     el(details,'p','職業 ×'+fmt(x.job,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　額外 ×'+fmt(opts.correction,5),'hc-note');
-     el(details,'p','依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(x.hit,3)+'，全中平均 '+fmt(x.full,3)+'。合計使用未取整數值，單次施放不含雙重施放。','hc-note');
+     el(details,'p','職業 ×'+fmt(x.job,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　屬性 ×'+fmt(x.affinity,4)+'　額外 ×'+fmt(opts.correction,5),'hc-note');
+     el(details,'p','依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(x.hit,3)+'，全中平均 '+fmt(x.full,3)+'。單次施放不含雙重施放。合計採未取整的平均倍率，不含逐擊約 ±10% 的隨機浮動。','hc-note');
      if(long)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');
      if(t.omitted.length)el(details,'p','條件或換算待確認 · '+t.omitted.join('、'),'hc-note');
    }
    mode.onchange=()=>{updateMode();render()};
    stage.onchange=()=>{updateStage();render()};
-   enemy.onchange=phase.onchange=targetMode.onchange=render;
+   enemy.onchange=targetMode.onchange=()=>{updateDefense();render()};
+   for(const input of [phase,active,weapon,forge,converter,defense,level,scope])input.onchange=render;
+   cap.oninput=floor.oninput=render;
    correction.oninput=render;
    pick.onchange=()=>{choose();render()};
    bonus.oninput=shots.oninput=()=>{

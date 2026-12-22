@@ -162,3 +162,13 @@ iframe{max-width:100%;border:0;display:block;pointer-events:none}
 }
 
 .tile-effect{font-size:13px;color:var(--dim);line-height:1.6}
+
+.frontier,.frontier-links{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.frontier{margin:10px 0 4px;font-size:.86rem;justify-content:space-between}
+.frontier strong,.frontier summary{color:var(--gold)}
+.frontier a,#card-audit a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+.frontier summary{font-weight:600}
+.frontier details[open]{flex-basis:100%;border-left:3px solid var(--line);padding:4px 12px}
+.frontier p{margin-top:6px}
+#detail .pill{min-width:0;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;gap:2px 8px}
+@media(max-width:540px){.frontier-links{gap:4px 12px}.frontier strong{flex-basis:100%}}
