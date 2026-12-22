@@ -30,8 +30,9 @@ const HansPortraits=(()=>{
  const supported=()=>!!service||fallbackAvailable();
  const root=service?new URL('./',location.href):null;
  // Keep local image URLs aligned with the current asset allowlist.
- const workerURL=service?new URL('image-cache.js?v=5',root).href:'';
+ const workerURL=service?new URL('image-cache.js?v=6',root).href:'';
  const ownController=()=>!!service?.controller&&service.controller.scriptURL===workerURL;
+ const mounts=new WeakMap();
  let pending;
  async function connect(){
    try{
@@ -65,7 +66,7 @@ const HansPortraits=(()=>{
    frame.srcdoc=frameHTML(info,w,h);
    holder.append(frame);
  }
- function cached(holder,info,mini){
+ function cached(holder,info,mini,request){
    const box=document.createElement('span'),image=document.createElement('img');
    box.className='portrait-window';
    if(info.item){
@@ -82,8 +83,14 @@ const HansPortraits=(()=>{
    image.alt=info.alt;
    image.loading=mini?'lazy':'eager';
    image.decoding='async';
-   image.onload=()=>holder.classList.remove('portrait-loading');
+   image.onload=()=>{
+     if(mounts.get(holder)!==request)return;
+     request.loading=false;
+     holder.classList.remove('portrait-loading');
+   };
    image.onerror=()=>{
+     if(mounts.get(holder)!==request)return;
+     mounts.delete(holder);
      if(ownController())service.controller.postMessage({type:'forget-image',path:info.path});
      holder.classList.remove('portrait-loading');
      holder.textContent=info.icon?'?':'圖片暫無法顯示';
@@ -96,13 +103,27 @@ const HansPortraits=(()=>{
  function mount(holder,info,w,h,mini){
    if(!info||!supported()||!(w>0&&h>0))return false;
    mediaURL(info);
-   if(!service){fallback(holder,info,w,h,mini);return true}
-   holder.classList.add('portrait-loading');
+   const previous=mounts.get(holder);
+   if(previous?.path===info.path&&(previous.waiting||holder.firstElementChild))return true;
+   if(previous||holder.textContent)holder.textContent='';
+   const request={path:info.path,waiting:true,loading:true};
+   mounts.set(holder,request);
    function draw(){
-     if(!holder.isConnected)return;
-     if(ownController())cached(holder,info,mini);
-     else fallback(holder,info,w,h,mini);
+     // A tab can be parked in a fragment while registration completes.
+     // Mount there too, but never overwrite a holder reused for another item.
+     if(mounts.get(holder)!==request)return;
+     request.waiting=false;
+     if(ownController())cached(holder,info,mini,request);
+     else{
+       request.loading=false;
+       fallback(holder,info,w,h,mini);
+     }
    }
+   if(!service){draw();return true}
+   // Do not flash a spinner while decoding an image already in the cache.
+   if(typeof setTimeout==='function')setTimeout(()=>{
+     if(request.loading&&mounts.get(holder)===request)holder.classList.add('portrait-loading');
+   },130);
    if(ownController())queueMicrotask(draw);
    else (pending??=connect()).then(draw);
    return true;

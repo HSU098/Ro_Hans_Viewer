@@ -144,7 +144,9 @@ function createPlanner(trees,jobs,version){
  return {rules,empty,key,change,link,parse,effects,finals,family,endpoint,share,restore,connections};
 }
 if(typeof module==='object'&&module.exports)module.exports=createPlanner;
-if(typeof document!=='undefined')window.HansTalents=(()=>{
+function mountPlanner(){
+ const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
+ window.HansTalents=(()=>{
  const by=id=>document.getElementById(id),el=name=>by('tal-'+name);
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
@@ -235,7 +237,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
  for(const j of finals)el('job').append(new Option([j.name,...j.aliases].join('／'),j.id));
  const link=()=>share(plans,job,active);
  function sync(){
-   try{history.replaceState(null,'',link())}catch{}
+   try{history.replaceState(null,'',link());window.HansApp?.remember()}catch{}
  }
  function selectStage(id,n){
    if(!family(calculator).some(j=>j.id===id))calculator=job;
@@ -243,6 +245,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    const plan=current(),nodes=branchOf(plan).nodes;
    selected=n||nodes.find(x=>amount(plan,x))||nodes.find(x=>!x.row)||nodes[0];
  }
+ const boardObserver=typeof ResizeObserver==='function'?new ResizeObserver(drawAll):null;
  function loadLine(){
    el('job').value=job;
    const line=family(job);
@@ -250,7 +253,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    el('stages').replaceChildren();el('panels').replaceChildren();
    el('stages').style.setProperty('--count',line.length);
    el('all').hidden=line.length===1;
-   for(const part of panels.values())part.observer?.disconnect();
+   boardObserver?.disconnect();
    panels.clear();
    for(const j of line){
      const id=j.id;
@@ -286,9 +289,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
      panel.append(header,branches,board);el('panels').append(panel);
      const part={j,card,tab,spent,bar,panel,branches,board,back,clear,left,buttons:new Map()};
      panels.set(id,part);buildBoard(id);
-     if(typeof ResizeObserver==='function'){
-       part.observer=new ResizeObserver(()=>draw(part));part.observer.observe(board);
-     }
+     boardObserver?.observe(board);
    }
    selectStage(active);render();
  }
@@ -394,18 +395,29 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
      return {from:buttons.get(from).node,to:buttons.get(to).node,path};
    });
  }
- function draw(part){
-   if(part.panel.hidden||!part.board.clientWidth)return;
+ function drawAll(){
+   // Measure the three boards together before writing any SVG paths. Reattaching
+   // the page also triggers ResizeObserver even when the geometry is unchanged.
+   const changes=[];
    const cx=n=>n.offsetLeft+n.offsetWidth/2;
-   for(const {from:a,to:b,path} of part.edges){
-     const y=a.offsetTop+a.offsetHeight,same=a.offsetTop===b.offsetTop;
-     const end=same?b.offsetTop+b.offsetHeight:b.offsetTop;
-     const mid=same?y+7:(y+end)/2;
-     path.setAttribute('d','M'+cx(a)+' '+y+' V'+mid+' H'+cx(b)+' V'+end);
-     path.classList.toggle('open',['spent','full'].includes(a.dataset.state));
+   for(const part of panels.values()){
+     if(part.panel.hidden||!part.board.clientWidth)continue;
+     for(const edge of part.edges){
+       const {from:a,to:b}=edge;
+       const y=a.offsetTop+a.offsetHeight,same=a.offsetTop===b.offsetTop;
+       const end=same?b.offsetTop+b.offsetHeight:b.offsetTop;
+       const mid=same?y+7:(y+end)/2;
+       const d='M'+cx(a)+' '+y+' V'+mid+' H'+cx(b)+' V'+end;
+       const open=['spent','full'].includes(a.dataset.state);
+       if(edge.d!==d||edge.open!==open)changes.push({edge,d,open});
+     }
+   }
+   for(const {edge,d,open} of changes){
+     if(edge.d!==d)edge.path.setAttribute('d',d);
+     if(edge.open!==open)edge.path.classList.toggle('open',open);
+     edge.d=d;edge.open=open;
    }
  }
- function drawAll(){panels.forEach(draw)}
  function zoom(index){
    scale=Math.min(scales.length-1,Math.max(0,index));
    el('scale').textContent=scales[scale]+'%';
@@ -418,7 +430,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
  el('in').onclick=()=>zoom(scale+1);
  el('scale').onclick=()=>zoom(2);
  zoom(2);
- window.addEventListener('resize',drawAll);
+ if(!boardObserver)listen('resize',drawAll);
  el('all').onclick=()=>{overview=!overview;render()};
  el('job').onchange=()=>{
    job=calculator=el('job').value;
@@ -478,3 +490,6 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
  }
  return {activate,useJob,job:()=>calculator,link,profile,focus,skillIcon};
 })();
+}
+if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('skills',mountPlanner);
+else if(typeof document!=='undefined')mountPlanner();

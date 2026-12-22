@@ -80,14 +80,75 @@ function launchAtlas(hash,stored=new Map()){
  elements['atlas-data'].textContent=JSON.stringify(world);
  elements.panel.showModal=()=>{elements.panel.open=true};
  elements.panel.close=()=>{elements.panel.open=false};
+ const links=Object.entries(a.tabs).map(([key])=>({
+   hash:'#'+key,set href(hash){this.hash=hash},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}
+ }));
+ elements.tabs.querySelectorAll=s=>s==='a'?links:[];
+ const results=elements.results;
+ results.writes=0;
+ results.replaceChildren=(...nodes)=>{results.childNodes=nodes};
+ Object.defineProperty(results,'innerHTML',{
+   set(markup){this.writes++;this.childNodes=[{markup}]},
+   get(){return this.childNodes[0].markup}
+ });
  const location={hash,replace(hash){this.hash=hash;events.hashchange()}};
  const ctx={URLSearchParams,location,history:{replaceState(_state,_title,hash){location.hash=hash}},
    localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},
-   document:{getElementById:id=>elements[id]},window:{addEventListener(key,fn){events[key]=fn}},
+   document:{getElementById:id=>elements[id]},window:{scrollY:0,scrollTo({top}){this.scrollY=top},addEventListener(key,fn){events[key]=fn}},
    HansPortraits:{supported:()=>false}};
  runInNewContext(['gs.js','card-ui.js','atlas.js'].map(read).join('\n'),ctx);
- return {elements,location,stored};
+ return {elements,location,stored,events,window:ctx.window,links};
 }
+test('世界圖鑑各分頁保留篩選、頁數與捲動位置，重用節點且外部查詢優先',()=>{
+ const {elements:e,location,links,window}=launchAtlas('#stages?chapter=4');
+ e.next.onclick();
+ const pageTwo=e.results.childNodes[0];
+ assert.match(links[0].hash,/chapter=4&page=2/);
+ window.scrollY=418;
+ location.replace(links[1].hash);
+ e.q.value='波利';e.search.oninput();
+ const poring=e.results.childNodes[0];
+ window.scrollY=112;
+ location.replace(links[2].hash);
+ assert.equal(e.q.value,'');
+ assert.equal(e.chapter.value,'');
+ const writes=e.results.writes;
+ location.replace(links[0].hash);
+ assert.equal(e.results.childNodes[0],pageTwo);
+ assert.equal(e.chapter.value,'4');
+ assert.equal(window.scrollY,418);
+ location.replace(links[1].hash);
+ assert.equal(e.q.value,'波利');
+ assert.equal(e.results.childNodes[0],poring);
+ assert.equal(window.scrollY,112);
+ assert.equal(e.results.writes,writes);
+ location.replace('#monsters?q=水晶龍');
+ assert.equal(e.q.value,'水晶龍');
+ assert.notEqual(e.results.childNodes[0],poring);
+ e.search.onreset();
+ assert.equal(links[1].hash,'#monsters');
+});
+test('卡片切換與詳情返回保留原列表，收藏改變才更新',()=>{
+ const {elements:e,location,links,events,stored}=launchAtlas('#cards?q=4640&view=list&sort=gs-asc');
+ const node=e.results.childNodes[0];
+ location.replace('#cards/4640?'+links[3].hash.split('?')[1]);
+ assert.ok(e.panel.open);
+ assert.equal(node,e.results.childNodes[0]);
+ e.close.onclick();
+ assert.equal(node,e.results.childNodes[0]);
+ location.replace(links[1].hash);
+ location.replace(links[3].hash);
+ assert.equal(e.sort.value,'gs-asc');
+ assert.equal(e.list['aria-pressed'],'true');
+ assert.equal(e['card-q'].value,'4640');
+ assert.equal(node,e.results.childNodes[0]);
+ events.activate();
+ assert.equal(node,e.results.childNodes[0]);
+ stored.set('hans-boss-cards-v1','[4640]');
+ events.activate();
+ assert.equal(e.saved.textContent,1);
+ assert.notEqual(node,e.results.childNodes[0]);
+});
 test('無際五區的卡號逐一反查，宿主、闖入與世界王不可混計',()=>{
  const active=a.find('cards',{chapter:'6'});
  assert.equal(active.length,74);

@@ -1,5 +1,5 @@
 // Standalone offline calculator. Damage, including the unlisted remainder, stays exact until display.
-(function(){
+function mountCalculator(){
 'use strict';
 const pending='待確認';
 const unit=1000000n, full=100n*unit;
@@ -674,4 +674,6 @@ root.append(report);
 function requestStrike(jobId,skillId,params){projection?.request(jobId,skillId,params)}
 window.HansCalc={selectSkill,focusSlot,connect,refresh,requestStrike,battle,boss:()=>battle(!!scope).boss};
 reset(true);
-})();
+}
+if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('skills',mountCalculator);
+else mountCalculator();

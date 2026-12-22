@@ -48,7 +48,8 @@ function createSets({sets=[],cards=[]}={}){
   return {members,byId,find,check,pairs};
 }
 if(typeof module==='object'&&module.exports)module.exports=createSets;
-if(typeof document!=='undefined'&&document.getElementById('set-data')){
+function mountSetList(){
+ const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
   const by=id=>document.getElementById(id);
   const data=JSON.parse(by('set-data').textContent),app=createSets(data);
   const esc=v=>String(v??'待確認').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -95,7 +96,7 @@ if(typeof document!=='undefined'&&document.getElementById('set-data')){
     grid.innerHTML=items.map(tile).join('')||'<div class="empty">沒有符合的套裝。<button type="button" id="clear">清除篩選</button></div>';
     if(by('clear'))by('clear').onclick=reset;
     mountArt(grid);
-    if(sync)try{history.replaceState(null,'',hash())}catch{}
+    if(sync)try{history.replaceState(null,'',hash());window.HansApp?.remember()}catch{}
   }
   function progress(s){
     const p=app.check(s,picks.get(s.id)),level=s.levels?.[grades.get(s.id)||0];
@@ -135,15 +136,16 @@ if(typeof document!=='undefined'&&document.getElementById('set-data')){
     by('close').focus({preventScroll:true});
     mountArt(detail);
   }
-  function visit(){
+  function visit({resumeList=false}={}){
     const raw=location.hash.slice(1),split=raw.indexOf('?');
     const [base,id]=(split<0?raw:raw.slice(0,split)).split('/');
     const params=new URLSearchParams(split<0?'':raw.slice(split+1));
+    const target=base==='sets'&&app.byId.get(id);
+    if(target&&resumeList){show(target);return}
     by('q').value=(params.get('q')||'').slice(0,100);
     by('slot').value=slots.includes(params.get('slot'))?params.get('slot'):'';
     by('scope').value=['new','prior'].includes(params.get('scope'))?params.get('scope'):'';
     kind=kinds.includes(params.get('kind'))?params.get('kind'):'';
-    const target=base==='sets'&&app.byId.get(id);
     if(target){
       if(!grid.childElementCount||!previous)draw();
       show(target);
@@ -166,6 +168,8 @@ if(typeof document!=='undefined'&&document.getElementById('set-data')){
   by('search').oninput=()=>draw(true);
   by('close').onclick=()=>{location.hash=hash()};
   panel.oncancel=e=>{e.preventDefault();location.hash=hash()};
-  window.addEventListener('hashchange',visit);
+  listen('hashchange',visit);
   visit();
 }
+if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('sets',mountSetList);
+else if(typeof document!=='undefined'&&document.getElementById('set-data'))mountSetList();

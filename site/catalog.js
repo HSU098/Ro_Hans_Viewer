@@ -21,8 +21,8 @@ function findCards(cards, {q='',chapter='',region='',rarity='',slot='',tag='',so
   return result;
 }
 if(typeof module!=='undefined') module.exports={findCards,bossAtGrade};
-if(typeof document!=='undefined') launch();
 function launch(){
+ const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
  const by=id=>document.getElementById(id);
  const {cards:base,version,verified,source,groups}=JSON.parse(by('catalog').textContent);
  const records=catalogUI.historyData();
@@ -38,9 +38,9 @@ function launch(){
  const canDisplay=HansPortraits.supported();
  let starred=false,list=false,toastTimer;
  function notify(text){
-   by('notice').textContent=text;
+   const notice=by('notice');notice.textContent=text;
    clearTimeout(toastTimer);
-   toastTimer=setTimeout(()=>{by('notice').textContent=''},2400);
+   toastTimer=setTimeout(()=>{notice.textContent=''},2400);
  }
  const pressed=(id,on)=>by(id).setAttribute('aria-pressed',String(on));
  by('version').textContent='HANS V'+version;
@@ -62,7 +62,7 @@ function launch(){
      if(v && !(key==='sort' && v===defaultBossSort))clean.searchParams.set(key,v);
    }
    clean.hash=hash;
-   try{history.replaceState(null,'',clean)}catch{}
+   try{history.replaceState(null,'',clean);window.HansApp?.remember()}catch{}
  }
  const art=c=>!canDisplay?'':c.image?'<span class="picture card" data-photo="'+c.id+'"></span>':'<span class="picture card">原卡圖待確認</span>';
  function images(root,detail=false){
@@ -166,7 +166,7 @@ function launch(){
    '<h3>掉落與限制</h3><p>依卡片登錄的頭目與關卡名單交叉核對。闖入王可能不會出現，雙頭目需注意同組擊破條件。實際掉率待確認，未進行擊殺測試。</p>'+
    '<h3>一般周目與副本難度</h3><p>分類可複選。「一般周目」適用於有周目等級的卡片，六周目對應改⁵。勾選「副本卡」後可選惡夢或地獄 I～V，未指定時從惡夢開始。混選時兩個分支分別套用，屬性、效果與 GS 同步更新。獸人英雄同時有兩種版本，指定副本難度時優先顯示副本數值。</p>'+
    '<h3>單卡 GS</h3><p>依遊戲公開公式推算。選「近戰」「魔法」或「遠程」可按對應分數排序。選「全部」時顯示三類的最低至最高分，依最高分排序。下載的 CSV 和 JSON 列出原卡資料。實際裝備後的角色戰力待確認。</p>'+
-   '<h3>圖像與隱私</h3><p>清單與詳情均使用 HANS 原卡圖。首次顯示時匿名讀取，支援的瀏覽器可在裝置上快取最多 48 張。本機儲存收藏卡號、GS 類型及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>');
+   '<h3>圖像與隱私</h3><p>清單與詳情均使用 HANS 原卡圖。首次顯示時匿名讀取，支援的瀏覽器可依可用空間快取最多 128 張。本機儲存收藏卡號、GS 類型及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>');
  }
  results.addEventListener('click',e=>{
    const el=e.target.closest('button');
@@ -176,7 +176,7 @@ function launch(){
  });
  by('all').onclick=()=>{starred=false;refresh()};
  by('starred').onclick=()=>{starred=true;refresh()};
- window.addEventListener('pageshow',e=>{
+ listen('pageshow',e=>{
    if(e.persisted){
      gs.restore();ui.restore();saved.restore();
      render();fromLink();
@@ -207,6 +207,20 @@ function launch(){
    const target=cards.find(c=>location.hash==='#card-'+c.id);
    if(target)showCard(target);else if(panel.open)panel.close();
  }
- window.addEventListener('hashchange',fromLink);
+ listen('hashchange',e=>{
+   if(e?.oldURL&&new URL(e.oldURL).search!==location.search){
+     const query=new URL(location.href).searchParams;
+     ui.load(query);page=Math.max(1,parseInt(query.get('page'),10)||1);
+     render();
+   }
+   fromLink();
+ });
+ listen('activate',()=>{
+   const stars=[...saved.stars].join(',');
+   saved.restore();
+   if(stars!==[...saved.stars].join(','))render();
+ });
  render();fromLink();
 }
+if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('boss',launch);
+else if(typeof document!=='undefined')launch();

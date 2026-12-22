@@ -5,6 +5,7 @@
 !/site/
 /site/*
 !/site/index.html
+!/site/app.js
 !/site/favicon.svg
 !/site/touch-icon.png
 !/site/updates.html
@@ -101,6 +102,7 @@
 !/tests/theme.test.mjs
 !/tests/image-cache.test.mjs
 !/tests/navigation.test.mjs
+!/tests/app.test.mjs
 !/tests/updates.test.mjs
 !/tests/gs.test.mjs
 !/tools/

@@ -48,7 +48,8 @@ function createUpdates(news){
   return {types,series,find,parse,link,list,entry,tag};
 }
 if(typeof module==='object'&&module.exports)module.exports=createUpdates;
-if(typeof document!=='undefined'){
+function mountUpdates(){
+ const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
   const by=id=>document.getElementById(id);
   const {version,verified,news}=JSON.parse(by('updates-data').textContent);
   const app=createUpdates(news);
@@ -75,15 +76,17 @@ if(typeof document!=='undefined'){
     by('next').disabled=page===result.pages;
     by('return').href=app.link(state);
     if(sync){
-      try{history.replaceState(null,'',app.link(state))}catch{ /* Local file access may restrict history. */ }
+      try{history.replaceState(null,'',app.link(state));window.HansApp?.remember()}catch{ /* Local file access may restrict history. */ }
     }
   }
-  function visit(){
+  function visit({resumeList=false}={}){
     if(location.hash==='#search'&&!panel.open&&by('results').childElementCount){by('q').focus();return}
     const state=app.parse(location.hash),item=state.item;
-    for(const field of fields)by(field).value=state[field];
-    page=state.page;
-    render(false,item);
+    if(!item||!resumeList){
+      for(const field of fields)by(field).value=state[field];
+      page=state.page;
+      render(false,item);
+    }
     if(!item){
       if(panel.open)panel.close();
       if(active){
@@ -95,7 +98,7 @@ if(typeof document!=='undefined'){
       if(location.hash==='#search')by('q').focus();
       return;
     }
-    active=item.id;
+    active=resumeList?'':item.id;
     by('meta').innerHTML=app.tag(item);
     by('meta').append(item.version+'　·　'+item.date);
     by('title').textContent=item.name;
@@ -132,6 +135,8 @@ if(typeof document!=='undefined'){
   function turn(delta){page+=delta;render(true);by('search').scrollIntoView({block:'start'})}
   by('prev').onclick=()=>turn(-1);
   by('next').onclick=()=>turn(1);
-  window.addEventListener('hashchange',visit);
+  listen('hashchange',visit);
   visit();
 }
+if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('updates',mountUpdates);
+else if(typeof document!=='undefined')mountUpdates();

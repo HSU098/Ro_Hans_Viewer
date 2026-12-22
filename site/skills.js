@@ -1,5 +1,6 @@
 'use strict';
-(function(){
+function mountSkills(){
+ const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
 const pending='待確認';
 const kinds={single:'單體',multi:'多目標',aoe:'範圍',projectile:'投射物',orbit:'環繞',buff:'增益',zone:'持續區域',control:'控制'};
 function elementLabel(data,s){
@@ -369,7 +370,25 @@ function openSkill(s){
 }
 const sections=['calculator','talents','library','methods'];
 let current='calculator';
+// These panels scroll independently of the document. Detaching the main
+// element resets their scrollTop, including lists inside an inactive section.
+const panelOffsets=new Map();
+function savePanels(){
+ for(const node of $(current).querySelectorAll('.hl-list,.hl-chosen,.tal-box')){
+  if(node.getClientRects().length)panelOffsets.set(node,node.scrollTop);
+ }
+}
+function restorePanels(){
+ for(const [node,top] of panelOffsets){
+  if(!$(current).contains(node))continue;
+  if(top)node.scrollTop=top;
+  panelOffsets.delete(node);
+ }
+}
+listen('deactivate',savePanels);
+listen('activate',restorePanels);
 function showSection(id){
+ if(id!==current)savePanels();
  current=id;
  for(const item of sections)$(item).hidden=item!==id;
  for(const link of document.querySelectorAll('.skill-sections a')){
@@ -377,17 +396,22 @@ function showSection(id){
  }
  if(id==='talents')window.HansTalents?.activate();
  if(id==='calculator')window.HansCalc.refresh(true);
+ if(id==='library'&&!$('list').childElementCount)render();
+ restorePanels();
 }
 function leave(){
  refreshSheet=null;statsForms.splice(2);
- if(location.hash.startsWith('#skill-'))history.replaceState(null,'',current==='talents'?window.HansTalents.link():'#'+current);
+ if(location.hash.startsWith('#skill-')){
+   history.replaceState(null,'',current==='talents'?window.HansTalents.link():'#'+current);
+   window.HansApp?.remember();
+ }
  if($('sheet').open)$('sheet').close();
 }
 for(const letter of ['A','B'])$('slot-'+letter.toLowerCase()).onclick=()=>{
  if(!active||!computed)return;
  const from=active.job!==context.id?'（'+jobs.get(active.job).name+'）':'';
  const payload={jobId:context.id,skillId:active.id,params:{...lastParams},name:active.name+from,job:context.name,slot:letter,mult:active.value,gainPct:computed.gain,cost:computed.gain==null?null:1,cd:computed.gain==null?null:computed.before+computed.cast};
- leave();window.HansTalents.useJob(context.id);showSection('calculator');window.HansCalc.selectSkill(payload);history.replaceState(null,'','#calculator');window.HansCalc.focusSlot(letter);
+ leave();window.HansTalents.useJob(context.id);showSection('calculator');window.HansCalc.selectSkill(payload);history.replaceState(null,'','#calculator');window.HansApp?.remember();window.HansCalc.focusSlot(letter);
 };
 $('close').onclick=leave;
 $('sheet').oncancel=event=>{event.preventDefault();leave()};
@@ -399,5 +423,7 @@ function route(){
  showSection(sections.includes(part)?part:'calculator');
  if(part&&window.scrollY>document.querySelector('.skill-sections').offsetTop)$(current).scrollIntoView({block:'start'});
 }
-render();route();window.addEventListener('hashchange',route);
-})();
+route();listen('hashchange',route);
+}
+if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('skills',mountSkills);
+else mountSkills();

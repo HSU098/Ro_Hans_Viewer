@@ -151,21 +151,41 @@ const HansCards=(()=>{
       return box;
     }
     const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+    // Search all cards, but build the thousands of grade and quantity options
+    // only as they approach the visible area. Reuse controls across searches.
+    const batch=24;
+    let filtered=[],shown=0;
+    const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting&&e.target===list.lastElementChild))appendBatch();
+    },{root:list,rootMargin:'320px 0px'}):null;
+    function appendBatch(){
+      observer?.disconnect();
+      const end=observer?Math.min(shown+batch,filtered.length):filtered.length;
+      for(;shown<end;shown++){
+        const row=filtered[shown];
+        list.append(row.item??=makeRow(row.card));
+      }
+      if(shown<filtered.length)observer.observe(list.lastElementChild);
+    }
+    list.addEventListener('focusin',event=>{
+      if(shown<filtered.length&&list.lastElementChild?.contains(event.target))appendBatch();
+    });
     function updateFilter(){
       const query=normalize(search.value);
       const active=[...filters].filter(([,box])=>box.checked).map(([name])=>name);
-      let shown=0;
       const set=data.sets?.find(s=>s.id===setPick.value);
-      for(const {item,category,keywords,card} of rows){
-        item.hidden=!!((active.length&&!active.includes(category))||!keywords.includes(query)||(set&&!set.cards.includes(card.id))||(slotPick.value&&slotPick.value!==card.slot));
-        if(!item.hidden)shown++;
-      }
+      filtered=rows.filter(({keywords,card})=>
+        (!active.length||active.includes(card.category))&&keywords.includes(query)&&
+        (!set||set.cards.includes(card.id))&&(!slotPick.value||slotPick.value===card.slot));
+      shown=0;
+      list.replaceChildren();
+      appendBatch();
       list.scrollTop=0;
-      list.hidden=!shown;
+      list.hidden=!filtered.length;
       reset.disabled=!query&&!active.length&&!slotPick.value&&!set;
-      matches.textContent=shown?'顯示 '+shown+' 張 · 分類可複選，勾選卡片即套用':'沒有符合的卡片，請調整分類或關鍵字。';
+      matches.textContent=filtered.length?'顯示 '+filtered.length+' 張 · 分類可複選，勾選卡片即套用':'沒有符合的卡片，請調整分類或關鍵字。';
     }
-    function addRow(card){
+    function makeRow(card){
       const item=make('li');
       const label=make('label');
       const check=checkbox('勾選'+card.name,apply);
@@ -204,8 +224,7 @@ const HansCards=(()=>{
       apply();
       controls.append(level,quantity);
       item.append(label,controls);
-      list.append(item);
-      rows.push({item,card,category:card.category,keywords:normalize([card.name,card.slot,'#'+card.id,...(card.sets||[])].join(' '))});
+      return item;
     }
     for(const category of data.categories){
       const cards=data.cards.filter(c=>c.category===category);
@@ -214,7 +233,9 @@ const HansCards=(()=>{
       filters.set(category,check);
       label.append(check,make('span',null,category),make('small',null,cards.length));
       groups.append(label);
-      for(const card of cards)addRow(card);
+      for(const card of cards){
+        rows.push({card,keywords:normalize([card.name,card.slot,'#'+card.id,...(card.sets||[])].join(' '))});
+      }
     }
     function refresh(notify=true){
       choices.replaceChildren();

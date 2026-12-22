@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import HansCards from '../site/loadout.js';
 
 const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
@@ -80,10 +81,12 @@ test('增傷卡依取得來源分成十類，同一張卡只出現一次',()=>{
   assert.equal(card(4601).category,'副本卡');
 });
 
-function controls(){
+function controls(create=mount){
   const calls=[];
   const make=tag=>({
     tag,children:[],events:{},value:'',focus(){},
+    get lastElementChild(){return this.children.at(-1)},
+    contains(node){return this===node||this.children.some(el=>el.contains(node))},
     setAttribute(k,v){this[k]=v},
     addEventListener(event,fn){this.events[event]=fn},
     append(...nodes){this.children.push(...nodes)},
@@ -93,14 +96,49 @@ function controls(){
   root.ownerDocument={createElement:make};
   const walk=node=>[node,...node.children.flatMap(walk)];
   const find=name=>walk(root).find(el=>el.textContent===name||el['aria-label']===name);
-  mount(root,data,entries=>calls.push(total(entries)));
+  create(root,data,entries=>calls.push(total(entries)));
   const choose=(el,value)=>{el.value=String(value);el.events.change()};
   const check=(label,value=true)=>{const box=find(label);box.checked=value;box.events.change()};
   const list=walk(root).find(el=>el.className==='hl-list');
   const shown=()=>list.children.filter(li=>!li.hidden).length;
   const search=text=>{const box=find('搜尋卡名、卡號或套裝');box.value=text;box.events.input()};
-  return {find,calls,choose,check,search,shown};
+  return {find,calls,choose,check,search,shown,list};
 }
+
+test('卡片分批顯示，搜尋涵蓋尚未捲到的項目並保留勾選、張數和等級',()=>{
+  let next;
+  class Observer{
+    constructor(callback){this.callback=callback}
+    observe(target){next=()=>this.callback([{target,isIntersecting:true}])}
+    disconnect(){next=null}
+  }
+  const source=readFileSync(new URL('../site/loadout.js',import.meta.url),'utf8');
+  const create=runInNewContext(source+'\nHansCards.mount',{IntersectionObserver:Observer});
+  const {find,choose,check,shown,search,list}=controls(create);
+  assert.equal(shown(),24);
+  next();
+  assert.equal(shown(),48);
+  list.events.focusin({target:list.lastElementChild});
+  assert.equal(shown(),72);
+  const last=data.categories.flatMap(category=>data.cards.filter(c=>c.category===category)).at(-1);
+  assert.equal(find('勾選'+last.name),undefined);
+  const stale=next;
+  search('#'+last.id);
+  assert.ok(find('勾選'+last.name));
+  stale();
+  assert.equal(shown(),1);
+  search('闇答萊');
+  check('勾選闇答萊屍卡片');
+  choose(find('闇答萊屍卡片等級'),12);
+  choose(find('闇答萊屍卡片張數'),2);
+  search('');
+  assert.equal(shown(),24);
+  while(next)next();
+  assert.equal(shown(),data.cards.length);
+  assert.equal(find('勾選闇答萊屍卡片').checked,true);
+  assert.equal(find('闇答萊屍卡片等級').value,'12');
+  assert.equal(find('闇答萊屍卡片張數').value,'2');
+});
 
 test('勾選即套用，調整等級、取消與按已選卡移除會重算，重複選取不疊加',()=>{
   const {find,calls,choose,check}=controls();

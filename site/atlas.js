@@ -209,18 +209,18 @@ function createAtlas(data,history){
    if(x.achievement)body+=group('擊殺成就',para('擊殺 '+x.achievement.need+' 次可解鎖「'+x.achievement.name+'」頭飾外觀。','focus'));
    return body;
  }
- function levelText(c,i){
+ function levelText(c,i,scoresFor=gs){
    const v=level(c,i);
    const scores=data.gs.rows[c.id];
-   return gs.detail(scores?.[i],i?scores?.[0]:null)+ui.stats({stats:ui.splitStats(v.stats)})+para(v.effect,'effect')+ui.cardHistory(history,c.id,v.labels[i]);
+   return scoresFor.detail(scores?.[i],i?scores?.[0]:null)+ui.stats({stats:ui.splitStats(v.stats)})+para(v.effect,'effect')+ui.cardHistory(history,c.id,v.labels[i]);
  }
- function cardDetail(c){
-   const x=monster.get(c.monsterId),v=gs.preview(c),picture=media(c,true);
+ function cardDetail(c,scoresFor=gs){
+   const x=monster.get(c.monsterId),v=scoresFor.preview(c),picture=media(c,true);
    let body=tags([rank(c.rarity),tag(c.slot),tag('#'+c.id),...c.chapters.map(n=>tag(chapter(n))),...(c.region?[tag(c.region)]:[])])+
     '<h2 id="title">'+esc(c.name)+'</h2>'+(picture?screen([picture]):para('原卡圖待確認'))+
          (v.fallback?para(v.raid?'這張卡依副本難度分級，可在下方選擇惡夢或地獄 I～V。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。'):'')+
     (v.labels.length>1?'<label class="level">卡片等級<select id="grade">'+v.labels.map((s,i)=>'<option value="'+i+'"'+(v.i===i?' selected':'')+'>'+esc(gs.gradeName(s))+'</option>').join('')+'</select></label>':'')+
-    gs.picker+'<div id="power" aria-live="polite">'+levelText(c,v.i)+'</div>';
+    gs.picker+'<div id="power" aria-live="polite">'+levelText(c,v.i,scoresFor)+'</div>';
    if(v.labels.length>1)body+=para('依卡片等級列出公開參數，未計角色、裝備部位及套裝修正。各階取得條件依遊戲開放。');
    if(x)body+=group('卡冊對應怪物',pill('monsters',x,x.type));
    const routes=sources.get(c.id);
@@ -237,16 +237,17 @@ function createAtlas(data,history){
    }
    return body;
  }
- function detail(kind,x){
+ function detail(kind,x,scoresFor){
    if(kind==='stages')return stageDetail(x);
-   if(kind==='cards')return cardDetail(x);
+   if(kind==='cards')return cardDetail(x,scoresFor);
    return monsterDetail(x);
  }
  return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available,gs};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;
-if(typeof document!=='undefined'){
+function mountAtlas(){
+ const listen=window.HansApp?.listen||((type,listener)=>window.addEventListener(type,listener));
  const by=id=>document.getElementById(id);
  const data=JSON.parse(by('atlas-data').textContent);
  const app=createAtlas(data,CardUI.historyData()),{tabs,roster,esc}=app;
@@ -266,6 +267,11 @@ if(typeof document!=='undefined'){
  };
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
  by('tabs').innerHTML=Object.entries(tabs).map(([key,t])=>'<a href="#'+key+'">'+t+'<small>'+roster[key].length+'</small></a>').join('');
+ // Keep one list per tab. Its link includes the filters so Back and shared links
+ // are still authoritative, even after the tab has been used several times.
+ const links=new Map([...by('tabs').querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
+ const views=new Map();
+ let visible=null;
  function renderImages(el){
    if(!imagesOK){
      const area=el.querySelector('.media');
@@ -273,6 +279,7 @@ if(typeof document!=='undefined'){
      return;
    }
    for(const holder of el.querySelectorAll('[data-image]')){
+     if(holder.childElementCount)continue;
      const info=photos.get(holder.dataset.image);
      if(!info){holder.textContent='圖片待確認';continue}
      const mini=holder.dataset.mini==='1',w=mini?64:Math.min(holder.clientWidth-12,info.card?180:240),h=mini?82:Math.min(holder.clientHeight-12,info.card?240:168);
@@ -296,33 +303,45 @@ if(typeof document!=='undefined'){
  };
  function render(sync){
    const isCard=kind==='cards',summary=isCard?cardUI.sync():'';
-   const all=app.find(kind,state());
-   let rows=all;
+   const signature=JSON.stringify([state(),!!by('images').checked,isCard?[...saved.stars]:[]]);
+   let view=views.get(kind);
+   const results=by('results');
+   if(!view||view.signature!==signature||view.page!==page){
+     const all=app.find(kind,state());
+     const liked=isCard?all.filter(c=>saved.stars.has(c.id)):[];
+     const rows=isCard&&starred?liked:all;
+     const pages=Math.max(1,Math.ceil(rows.length/pageSize));
+     page=Math.min(page,pages);
+     const from=(page-1)*pageSize,suf=suffix();
+     const hash='#'+kind+suf.replaceAll('&amp;','&');
+     results.innerHTML=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,by('images').checked,suf,{list,stars:saved.stars})).join('')||
+       '<div class="empty">找不到符合的資料。試試較短的關鍵字。<button type="button" id="clear">清除篩選</button></div>';
+     if(by('clear'))by('clear').onclick=reset;
+     view={kind,page,pages,signature,hash,count:rows.length,total:all.length,liked:liked.length,nodes:Array.from(results.childNodes)};
+     views.set(kind,view);
+     if(links.has(kind))links.get(kind).href=hash;
+   }else if(visible!==view)results.replaceChildren(...view.nodes);
    if(isCard){
-     const liked=all.filter(c=>saved.stars.has(c.id));
-     if(starred)rows=liked;
-     by('total').textContent=all.length;by('saved').textContent=liked.length;
+     by('total').textContent=view.total;by('saved').textContent=view.liked;
      for(const [key,on] of Object.entries({all:!starred,starred,grid:!list,list}))by(key).setAttribute('aria-pressed',String(on));
      by('tip').textContent=[legacyType,summary,'單卡 GS 推算值。'+app.gs.hint(by('sort').value)].filter(Boolean).join(' · ');
    }
-   by('results').classList.toggle('compact',isCard&&list);
-   const pages=Math.max(1,Math.ceil(rows.length/pageSize));
-   page=Math.min(page,pages);
-   by('count').textContent=tabs[kind]+'　'+rows.length+' / '+roster[kind].length+' 筆';
-   const from=(page-1)*pageSize,suf=suffix();
-   by('results').innerHTML=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,by('images').checked,suf,{list,stars:saved.stars})).join('')||
-     '<div class="empty">找不到符合的資料。試試較短的關鍵字。<button type="button" id="clear">清除篩選</button></div>';
-   if(by('clear'))by('clear').onclick=reset;
-   renderImages(by('results'));
-   by('pager').innerHTML=pages>1?'<button '+(page===1?'disabled':'')+' id="prev">上一頁</button><span>'+page+' / '+pages+'</span><button '+(page===pages?'disabled':'')+' id="next">下一頁</button>':'';
-   if(pages>1){
-     by('prev').onclick=()=>turn(-1);
-     by('next').onclick=()=>turn(1);
+   if(visible!==view){
+     visible=view;
+     results.classList.toggle('compact',isCard&&list);
+     by('count').textContent=tabs[kind]+'　'+view.count+' / '+roster[kind].length+' 筆';
+     renderImages(results);
+     const {pages}=view;
+     by('pager').innerHTML=pages>1?'<button '+(page===1?'disabled':'')+' id="prev">上一頁</button><span>'+page+' / '+pages+'</span><button '+(page===pages?'disabled':'')+' id="next">下一頁</button>':'';
+     if(pages>1){
+       by('prev').onclick=()=>turn(-1);
+       by('next').onclick=()=>turn(1);
+     }
    }
    if(sync){
-     const hash='#'+kind+suf.replaceAll('&amp;','&');
-     try{history.replaceState(null,'',hash)}catch{ /* Offline file may have an opaque origin. */ }
+     try{history.replaceState(history.state,'',view.hash);window.HansApp?.remember()}catch{ /* Offline file may have an opaque origin. */ }
    }
+   return view;
  }
  function turn(delta){page+=delta;render(true);by(kind==='cards'?'filters':'search').scrollIntoView()}
  function reset(e){
@@ -334,18 +353,21 @@ if(typeof document!=='undefined'){
    }
    updateCardList();by(kind==='cards'?'card-q':'q').focus();
  }
- function visit(){
+ function visit({resumeList=false}={}){
    const raw=location.hash.slice(1);
    if(/^news(?:[/?]|$)/.test(raw)){location.replace('./updates.html#'+raw);return}
    if(raw==='search'&&by('tabs').querySelector('a[aria-current]')){by(kind==='cards'?'card-q':'q').focus();return}
    const i=raw.indexOf('?'),[section,id]=(i<0?raw:raw.slice(0,i)).split('/');
    const params=new URLSearchParams(i<0?'':raw.slice(i+1));
-   const old=kind;
+   const old=visible?.kind;
    kind=Object.hasOwn(tabs,section)?section:'stages';
    const row=roster[kind].find(x=>String(x.id)===id);
-   if(!dialog.open||!row){
-     for(const a of by('tabs').querySelectorAll('a')){
-       if(a.hash==='#'+kind)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+   if(row&&resumeList&&visible){
+     back=visible.hash;
+   }else if(!dialog.open||!row){
+     if(visible&&old!==kind)visible.top=window.scrollY;
+     for(const [key,a] of links){
+       if(key===kind)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
      }
      const isCard=kind==='cards';
      by('book').className=isCard?'card-catalog boss-page':'';
@@ -353,7 +375,7 @@ if(typeof document!=='undefined'){
      by('filters').hidden=by('card-bar').hidden=!isCard;
      by('toggle').hidden=!imagesOK;
      if(isCard){
-       cardUI.load(params);cardUI.sync();
+       cardUI.load(params);
        legacyType=app.options('cards').type.some(([v])=>params.get('type')===v)?params.get('type'):'';
        list=params.get('view')==='list';starred=params.get('saved')==='1';
      }else{
@@ -361,7 +383,7 @@ if(typeof document!=='undefined'){
        by('type').setAttribute('aria-label',typeLabel);
        for(const [key,options] of Object.entries(app.options(kind))){
          const select=by(key);
-         select.innerHTML='<option value="">'+(key==='chapter'?'全部章節':typeLabel)+'</option>'+
+         if(old!==kind)select.innerHTML='<option value="">'+(key==='chapter'?'全部章節':typeLabel)+'</option>'+
            options.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
          select.value=options.some(([v])=>params.get(key)===v)?params.get(key):'';
        }
@@ -369,34 +391,52 @@ if(typeof document!=='undefined'){
        by('q').placeholder=hints[kind][0];by('tip').textContent=hints[kind][1];
      }
      page=Math.max(1,parseInt(params.get('page'),10)||1);
-     back='#'+kind+suffix().replaceAll('&amp;','&');
      if(!row&&dialog.open){dialog.close();by('detail').replaceChildren()}
-     render(false);
-     if(!row&&old!==kind)by('tabs').scrollIntoView({block:'nearest'});
+     const view=render(false);
+     back=view.hash;
+     if(!row&&old&&old!==kind){
+       if(view.top!=null)window.scrollTo({top:view.top,behavior:'instant'});
+       else{
+         const tabs=by('tabs'),wrap=tabs.parentElement;
+         // When the tabs are pinned, the old list may be thousands of pixels
+         // down. Start a new category at its controls without jumping the banner.
+         if(wrap&&wrap.getBoundingClientRect().top<tabs.getBoundingClientRect().top-1)
+           wrap.scrollIntoView({block:'start'});
+         else if(!window.HansApp)tabs.scrollIntoView({block:'nearest'});
+       }
+     }
      if(!row&&origin){Array.from(by('results').querySelectorAll('a')).find(a=>a.hash===origin)?.focus({preventScroll:true});origin=null}
    }
    if(!row)return;
    if(!dialog.open)origin=location.hash;
    by('return').href=back;
-   by('detail').innerHTML=app.detail(kind,row);
+   // A link from the boss list may request a different grade for this one
+   // preview. Keep the world list and its own GS filters unchanged underneath.
+   const preview=resumeList&&kind==='cards'&&params.has('lap');
+   const gs=preview?createCardGS(data.gs.groups,data):app.gs;
+   if(preview){
+     gs.setJob(params.get('job'));gs.setLap(params.get('lap'));
+     gs.setDifficulty(params.get('difficulty')==='none'?'':params.get('difficulty'));
+   }
+   by('detail').innerHTML=app.detail(kind,row,gs);
    if(!dialog.open)dialog.showModal();
    dialog.scrollTop=0;
    by('close').focus({preventScroll:true});
    renderImages(by('detail'));
    if(kind==='cards'){
-     const update=()=>{by('power').innerHTML=app.levelText(row,Number(by('grade')?.value??0))};
+     const update=()=>{by('power').innerHTML=app.levelText(row,Number(by('grade')?.value??0),gs)};
      if(by('grade'))by('grade').onchange=update;
-     app.gs.bind(by('detail-job'),()=>{
-       cardUI.job.value=app.gs.job;
+     gs.bind(by('detail-job'),()=>{
+       if(!preview)cardUI.job.value=gs.job;
        update();
-       params.set('job',app.gs.params.job);
+       params.set('job',gs.params.job);
        const hash='#cards/'+row.id+'?'+params;
-       if(back.startsWith('#cards')){
+       if(!preview&&back.startsWith('#cards')){
          back='#cards'+suffix().replaceAll('&amp;','&');
          by('return').href=back;
          origin=hash;
        }
-       try{history.replaceState(null,'',hash)}catch{}
+       try{history.replaceState(history.state,'',hash);window.HansApp?.remember()}catch{}
      });
    }
  }
@@ -422,9 +462,15 @@ if(typeof document!=='undefined'){
    by('card-notice').textContent=saved.toggle(id);render(true);
    (by('results').querySelector('[data-star="'+id+'"]')||by('starred')).focus({preventScroll:true});
  };
- window.addEventListener('pageshow',e=>{
+ listen('pageshow',e=>{
    if(e.persisted){app.gs.restore();cardUI.restore();saved.restore();visit()}
  });
- window.addEventListener('hashchange',visit);
+ listen('activate',()=>{
+   saved.restore();
+   if(!dialog.open&&kind==='cards')render(false);
+ });
+ listen('hashchange',visit);
  visit();
 }
+if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('atlas',mountAtlas);
+else if(typeof document!=='undefined')mountAtlas();

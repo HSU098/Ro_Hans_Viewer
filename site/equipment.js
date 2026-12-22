@@ -1,5 +1,6 @@
 'use strict';
-(()=>{
+function mountEquipment(){
+ const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
  const by=id=>document.getElementById(id);
  const data=JSON.parse(by('equipment-data').textContent);
  const {item,monster,stage,sets,find}=createEquipmentIndex(data);
@@ -175,18 +176,21 @@
  function update(){
    render();
    const hash='#equipment'+query;
-   try{history.replaceState(null,'',hash)}catch{location.replace(hash)}
+   try{history.replaceState(null,'',hash);window.HansApp?.remember()}catch{location.replace(hash)}
  }
  function refresh(){page=1;update()}
  function turn(delta){page+=delta;update();by('count').scrollIntoView({block:'start'})}
  function reset(){load(new URLSearchParams());refresh();by('q').focus()}
- function visit(){
+ function visit({resumeList=false}={}){
    if(location.hash==='#search'){by('q').focus();if(lastList!==null)return}
    const [key,search]=location.hash.slice(1).split('?');
-   load(new URLSearchParams(search??location.search));
-   render();
    const id=key.match(/^equipment\/(\d+)$/)?.[1];
-   if(id&&item.has(Number(id)))detail(item.get(Number(id)));
+   const target=id&&item.get(Number(id));
+   if(!target||!resumeList){
+     load(new URLSearchParams(search??location.search));
+     render();
+   }
+   if(target)detail(target);
    else if(panel.open)panel.close();
  }
  function close(){location.replace('#equipment'+query)}
@@ -197,6 +201,8 @@
  pictures.onchange=update;
  by('close').onclick=close;
  panel.oncancel=e=>{e.preventDefault();close()};
- window.addEventListener('hashchange',visit);
+ listen('hashchange',visit);
  visit();
-})();
+}
+if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('equipment',mountEquipment);
+else mountEquipment();

@@ -569,9 +569,48 @@ const root=new URL('./_art/'+version+'/',self.registration.scope).href;
 const prefix='hans-pictures:'+self.registration.scope+':';
 const cacheName=prefix+version;
 const remote='https://ro.hans-webgametw.com/assets/';
-const limit=48;
 const pending=new Map();
 let writes=Promise.resolve();
+let index;
+
+// Cross-origin images are opaque. The quota charged for one can greatly exceed
+// its file size. Budget conservatively and never reserve the whole quota.
+async function capacity(){
+  try{
+    const {quota,usage}=await self.navigator.storage.estimate();
+    if(Number.isFinite(quota)&&Number.isFinite(usage)){
+      const free=Math.max(0,quota-usage);
+      return Math.min(128,Math.floor(free/(64*1024*1024)));
+    }
+  }catch{ /* Older browsers and some private sessions have no estimate. */ }
+  return 48;
+}
+// Enumerate existing entries once per worker lifetime, then track recency in
+// memory. Cache hits need neither a rewrite nor a wait for unrelated downloads.
+function inventory(cache){
+  if(!index)index=Promise.all([capacity(),cache.keys()]).then(([limit,keys])=>({
+    limit,recent:new Set(keys.map(r=>r.url||r))
+  })).catch(error=>{index=null;throw error});
+  return index;
+}
+async function save(cache,key,copy){
+  const state=await inventory(cache);
+  const {recent,limit}=state;
+  if(!limit)return;
+  recent.delete(key);
+  while(recent.size>=limit){
+    const oldest=recent.values().next().value;
+    await cache.delete(oldest);
+    recent.delete(oldest);
+  }
+  try{
+    await cache.put(key,copy);
+    recent.add(key);
+  }catch(error){
+    // Preserve existing images and stop thrashing storage until the worker restarts.
+    if(error?.name==='QuotaExceededError')state.limit=0;
+  }
+}
 
 // Serialize writes so simultaneous downloads never grow the cache beyond the limit.
 // Failures to open or write storage must not prevent the browser from showing images.
@@ -583,10 +622,15 @@ async function load(path){
   const key=root+path;
   let cache;
   try{
-    await writes;
     cache=await caches.open(cacheName);
     const hit=await cache.match(key);
-    if(hit)return {image:hit};
+    if(hit){
+      const saved=mutate(async()=>{
+        const {recent}=await inventory(cache);
+        if(recent.delete(key))recent.add(key);
+      });
+      return {image:hit,saved};
+    }
   }catch{cache=null}
   // Browsers reject no-cors requests with a redirect mode other than follow.
   const image=await fetch(remote+path,{
@@ -595,11 +639,7 @@ async function load(path){
   if(image.type!=='opaque'&&!image.ok)throw Error('Image unavailable');
   if(!cache)return {image};
   const copy=image.clone();
-  const saved=mutate(async()=>{
-    const keys=await cache.keys();
-    for(const stale of keys.slice(0,Math.max(0,keys.length-limit+1)))await cache.delete(stale);
-    await cache.put(key,copy);
-  });
+  const saved=mutate(()=>save(cache,key,copy));
   return {image,saved};
 }
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
@@ -634,5 +674,6 @@ self.addEventListener('message',event=>{
   event.waitUntil(mutate(async()=>{
     const cache=await caches.open(cacheName);
     await cache.delete(root+path);
+    if(index)(await index).recent.delete(root+path);
   }));
 });

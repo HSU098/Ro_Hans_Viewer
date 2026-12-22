@@ -22,19 +22,25 @@ const paths=[
 const base='https://example.invalid/Ro_Hans_Viewer/';
 const remote='https://ro.hans-webgametw.com/assets/';
 const sample='cards/4419.png';
-function worker({scope=base,blocked=false,quota=false,reject=false}={}){
+function worker({scope=base,blocked=false,quota=false,reject=false,free,slowWrite}={}){
   const events={},stored=new Map(),calls=[],removed=[];
   const root=scope+'_art/'+world.version+'/';
   const prefix='hans-pictures:'+scope+':';
-  let claimed=false,waiting=true;
+  let claimed=false,waiting=true,scans=0,puts=0;
   const cache={
-    keys:async()=>[...stored.keys()],
-    put:async(k,v)=>{if(quota)throw Error('storage full');stored.set(k,v)},
+    keys:async()=>{scans++;return [...stored.keys()].map(url=>({url}))},
+    put:async(k,v)=>{
+      puts++;
+      if(quota)throw new DOMException('storage full','QuotaExceededError');
+      if(slowWrite)await slowWrite();
+      stored.set(k,v);
+    },
     match:async k=>stored.get(k),
     delete:async k=>stored.delete(k)
   };
   const host={
     self:{
+      navigator:free==null?{}:{storage:{estimate:async()=>({quota:free+1234,usage:1234})}},
       registration:{scope},
       addEventListener:(key,handle)=>events[key]=handle,
       skipWaiting:async()=>{waiting=false},
@@ -65,7 +71,7 @@ function worker({scope=base,blocked=false,quota=false,reject=false}={}){
     await done;
     return response;
   }
-  return {allowlist,removed,prefix,stored,calls,root,dispatch,image,readImage,state:()=>({claimed,waiting})};
+  return {allowlist,removed,prefix,stored,calls,root,dispatch,image,readImage,state:()=>({claimed,waiting}),writes:()=>({puts,scans})};
 }
 test('白名單只含同版卡圖、待機圖集、技能與天賦圖示、裝備圖，啟用只移除本站舊快取',async()=>{
   const w=worker();
@@ -118,12 +124,12 @@ test('裝備圖不依賴尺寸或裁切資訊，備援文件完整置中並拒�
   assert.throws(()=>portraits.mediaURL({path:'items/1104.png'}));
   assert.equal(portraits.mediaURL({path:'icons/sm_bash.png',icon:true}),remote+'icons/sm_bash.png');
 });
-test('舊版圖片服務升至 v4，裝備使用本機快取網址及匿名備援，縮圖延遲載入',async()=>{
+test('舊版圖片服務升至 v6，裝備使用本機快取網址及匿名備援，縮圖延遲載入',async()=>{
   const registrations=[],messages=[];
   const createElement=tag=>({tag,style:{},isConnected:true,children:[],credentialless:false,
     setAttribute(k,v){this[k]=v},append(child){this.children.push(child)},classList:new Set()});
   const service={
-    controller:{scriptURL:base+'image-cache.js?v=4',postMessage:m=>messages.push(m)},
+    controller:{scriptURL:base+'image-cache.js?v=5',postMessage:m=>messages.push(m)},
     async register(url,{scope}){registrations.push([url,scope]);this.controller.scriptURL=url}
   };
   const load=sw=>runInNewContext(read('portraits.js')+'\nHansPortraits;',{
@@ -136,7 +142,7 @@ test('舊版圖片服務升至 v4，裝備使用本機快取網址及匿名備�
   holder.classList.remove=holder.classList.delete;
   assert.ok(load(service).mount(holder,info,44,44,true));
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(registrations,[[base+'image-cache.js?v=5',base]]);
+  assert.deepEqual(registrations,[[base+'image-cache.js?v=6',base]]);
   const box=holder.children[0],img=box.children[0];
   assert.equal(box.style.width,'100%');assert.equal(box.style.height,'100%');
   assert.equal(img.src,base+'_art/'+world.version+'/'+x.icon);
@@ -213,12 +219,65 @@ test('同圖並行讀取只連線一次，跨頁重用快取，解碼失敗可�
     assert.equal(w.calls.at(-1).url,remote+'sprites/ktullanux.png');
   }
 });
-test('並行載入多圖最多保留最近寫入的 48 份',async()=>{
+test('容量估算不可用時，並行載入多圖最多保留 48 份',async()=>{
   const w=worker();
   await Promise.all(paths.slice(0,60).map(path=>w.readImage(path)));
   assert.equal(w.stored.size,48);
   assert.ok(!w.stored.has(w.root+paths[0]));
   assert.ok(w.stored.has(w.root+paths[59]));
+  assert.deepEqual(w.writes(),{puts:60,scans:1});
+});
+test('依可用空間調整圖片快取，優先保留最近使用的圖，只掃描一次快取清單',async()=>{
+  const w=worker({free:12*1024**3});
+  await Promise.all(paths.slice(0,128).map(path=>w.readImage(path)));
+  await w.readImage(paths[0]);
+  await w.readImage(paths[128]);
+  assert.equal(w.stored.size,128);
+  assert.ok(w.stored.has(w.root+paths[0]));
+  assert.ok(!w.stored.has(w.root+paths[1]));
+  assert.deepEqual(w.writes(),{puts:129,scans:1});
+  const low=worker({free:256*1024**2});
+  await Promise.all(paths.slice(0,10).map(path=>low.readImage(path)));
+  assert.equal(low.stored.size,4);
+  const full=worker({free:0});
+  assert.equal((await full.readImage()).type,'opaque');
+  assert.equal(full.writes().puts,0);
+});
+test('其他圖片寫入慢時，快取命中仍立即回傳，不等待磁碟寫入',async()=>{
+  const {promise,resolve}=Promise.withResolvers();
+  const started=Promise.withResolvers();
+  const w=worker({slowWrite(){started.resolve();return promise}});
+  w.stored.set(w.root+paths[1],{clone:()=>({type:'cached'})});
+  const first=w.image(paths[0]);
+  await started.promise;
+  const second=w.image(paths[1]);
+  assert.equal((await second.response).type,'cached');
+  resolve();
+  await Promise.all([first.done,second.done]);
+  assert.equal(w.calls.length,1);
+});
+test('快速切換時已移到背景的縮圖只掛載一次，讀到快取不閃載入提示',async()=>{
+  const timers=[],createElement=tag=>({tag,style:{},isConnected:false,children:[],
+    setAttribute(k,v){this[k]=v},append(child){this.children.push(child);this.firstElementChild=child},
+    classList:{add(){throw Error('不應顯示轉圈')},remove(){}}
+  });
+  const service={async register(scriptURL){this.controller={scriptURL}}};
+  const art=runInNewContext(read('portraits.js')+'\nHansPortraits;',{
+    navigator:{serviceWorker:service},window:{isSecureContext:true},document:{createElement},
+    location:new URL('atlas.html',base),URL,queueMicrotask,setTimeout:f=>timers.push(f)
+  });
+  const holder=createElement('span'),info={card:true,path:sample,size:[300,400],alt:'卡片'};
+  art.mount(holder,info,64,82,true);
+  art.mount(holder,info,64,82,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  const img=holder.firstElementChild.firstElementChild;
+  assert.equal(img.src,base+'_art/'+world.version+'/'+sample);
+  img.onload();
+  holder.isConnected=true;
+  art.mount(holder,info,64,82,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  timers.forEach(f=>f());
+  assert.equal(holder.children.length,1);
 });
 test('停用快取或額度已滿仍可匿名讀取，網路錯誤不快取',async()=>{
   for(const mode of [{blocked:true},{quota:true},{reject:true}]){
@@ -226,5 +285,6 @@ test('停用快取或額度已滿仍可匿名讀取，網路錯誤不快取',asy
     for(let n=0;n<2;n++)assert.equal((await w.readImage()).type,mode.reject?'error':'opaque');
     assert.equal(w.stored.size,0);
     assert.equal(w.calls.length,2);
+    if(mode.quota)assert.equal(w.writes().puts,1);
   }
 });

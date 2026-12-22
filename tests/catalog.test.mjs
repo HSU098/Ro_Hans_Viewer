@@ -321,7 +321,7 @@ test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
 test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資料',()=>{
  const files=readdirSync(url(''),{recursive:true,encoding:'utf8'}).map(s=>s.replaceAll('\\','/'));
  assert.deepEqual(files.sort(),[
-   'art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js',
+   'app.js','art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js',
    'boss.html','calculator.css','calculator.js','card-tools.css','card-ui.css','card-ui.js','cards.csv','cards.json','catalog.js',
    'equipment-model.js','equipment.css','equipment.html','equipment.js','equipment.json','favicon.svg','gear-bonus.js','gs.js','image-cache.js',
    'index.html','loadout.css','loadout.js','navigation.css','outfit.js','portraits.js','projection.js','raid.js','set-bonus.js','sets.css','sets.html','sets.js','site.css',
@@ -338,7 +338,8 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
    const historyBytes=Buffer.byteLength(history||'');
    if(['atlas.html','boss.html'].includes(f))assert.ok(historyBytes>0&&historyBytes<80000);
    assert.ok(stat.size-historyBytes<(f==='skills.html'?1100000:['atlas.html','world.json'].includes(f)?665000:512000),f);
-   const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({'):text;
+   const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({'):
+     f==='app.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer'})","readPublicView()"):text;
    assert.doesNotMatch(checked,/document\.cookie|sessionStorage|XMLHttpRequest|WebSocket|fetch\s*\(|\/api\/|authorization:|bearer\s|https?:\/\/(?!ro\.hans-webgametw\.com\/|www\.w3\.org\/)/i);
  }
 });
