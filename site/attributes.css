@@ -1,0 +1,65 @@
+.ha-sheet{
+  --ha-edge:var(--edge,var(--line));--ha-danger:#ffbbaa;
+  container-type:inline-size;
+  border:1px solid var(--line);border-radius:13px;
+  padding:0 clamp(10px,2vw,18px);background:var(--panel);
+  color:inherit;font-variant-numeric:tabular-nums;
+}
+html[data-theme="light"] .ha-sheet{--ha-danger:#a53126}
+.ha-sheet summary{
+  padding:12px 0;min-height:46px;cursor:pointer;
+  font-weight:700;color:var(--gold);
+}
+.ha-sheet summary span{display:inline-block;margin-left:12px;color:var(--sub);font-size:14px;font-weight:500}
+.ha-sheet :is(.ha-setup,.ha-grid,.ha-controls){display:grid;gap:10px}
+.ha-setup{
+  align-items:end;grid-template-columns:1fr 1fr;
+  padding-block:12px;border-top:1px solid var(--line);
+}
+.ha-setup label,.ha-hint{color:var(--sub);font-size:14px}
+.ha-balance{grid-column:1/-1;display:grid;gap:6px;align-self:center}
+.ha-balance strong{color:var(--mint);font-size:15px}
+.ha-sheet .ha-error strong{color:var(--ha-danger)}
+.ha-balance progress{width:100%;height:10px;accent-color:var(--mint)}
+.ha-stat{border:1px solid var(--line);border-radius:11px;padding:10px}
+.ha-info,.ha-actions{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.ha-info{margin-bottom:7px}
+.ha-info b{font-size:15px}
+.ha-info span{font-size:13px;color:var(--sub)}
+.ha-sheet .ha-controls{grid-template-columns:44px minmax(0,1fr) 44px 56px;gap:6px}
+:is(#calculator,.skills-page) .ha-sheet :is(button,select,input[type=number]){
+  display:block;width:100%;min-width:0;min-height:44px;margin:0;
+  border-radius:8px;border:1px solid var(--ha-edge);padding:6px 7px;
+  color:var(--ink,inherit);font-size:16px;background:var(--field,#0e1629);
+}
+:is(#calculator,.skills-page) .ha-sheet :is(.ha-setup input,.ha-setup select){margin-top:4px}
+:is(#calculator,.skills-page) .ha-sheet button{
+  cursor:pointer;font-size:14px;font-weight:600;
+  color:var(--gold);background:var(--panel);
+}
+:is(#calculator,.skills-page) .ha-sheet button:hover:not(:disabled){border-color:currentColor}
+:is(#calculator,.skills-page) .ha-sheet button:disabled{opacity:.45;cursor:default}
+:is(#calculator,.skills-page) .ha-sheet .ha-controls button:not(:last-child){font-size:19px}
+:is(#calculator,.skills-page) .ha-sheet input[aria-invalid=true]{border-color:var(--ha-danger)}
+.ha-controls input{text-align:center;appearance:textfield}
+.ha-controls input::-webkit-inner-spin-button,.ha-controls input::-webkit-outer-spin-button{appearance:none;margin:0}
+.ha-hint{padding:12px 0}
+.ha-actions{padding:10px 0;border-top:1px solid var(--line)}
+.ha-actions label{cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:600}
+:is(#calculator,.skills-page) .ha-sheet .ha-actions input{
+  width:19px;height:19px;min-height:0;margin:0;cursor:pointer;accent-color:var(--mint);
+}
+:is(#calculator,.skills-page) .ha-sheet .ha-actions button{width:auto;padding-inline:12px}
+@container (min-width:550px){
+  .ha-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ha-setup{grid-template-columns:1fr 1fr 2fr;column-gap:16px}
+  .ha-balance{grid-column:auto}
+}
+@container (min-width:830px){
+  .ha-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (max-width:255px){
+  .ha-sheet .ha-controls{grid-template-columns:44px minmax(0,1fr) 44px}
+  .ha-controls button:last-child{grid-column:1/-1}
+  .ha-sheet summary span{display:block;margin-left:0}
+}

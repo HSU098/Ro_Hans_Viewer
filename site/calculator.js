@@ -41,16 +41,29 @@ function fmt(n,plus=false){
   return (n<0n?'−':plus&&n>0n?'+':'')+(rounded/100n).toLocaleString('zh-TW')+(decimal?'.'+decimal:'');
 }
 const pct=(n,sign=false)=>n==null?pending:fmt(n,sign)+'%';
-function compute({mode,amounts,total,seconds,gains,costs}){
+function compute({mode,amounts,total,seconds,gains,costs,talentGains=[]}){
   const percent=mode==='percent';
-  const sum=read(total,'總傷害');
+  let sum=read(total,'總傷害');
   const time=read(seconds,'經過秒數',1n);
-  const base=percent?full:sum;
+  let base=percent?full:sum;
   const known=amounts.map((v,i)=>read(v,'第 '+(i+1)+' 項'+(percent?'占比':'傷害'),0n,percent?full:null));
   const listed=known.reduce((n,v)=>n+(v??0n),0n);
   if(percent&&sum===0n)throw Error('總傷為零無法計算占比。只有百分比時請把總傷留空。');
   if(base!=null&&listed>base)throw Error(percent?'占比合計超過 100%，請檢查取整誤差或重複來源。':'已列傷害超過總傷害，請核對目標、時間與傷害來源。');
   const values=known.concat(base==null?null:base-listed);
+  const original=base;
+  const initial=values.map(v=>v==null||!base?null:ratio(v*100n,base));
+  const rawTotal=sum;
+  for(let i=0;i<known.length;i++){
+    const rate=read(talentGains[i],'天賦增幅',-full);
+    if(rate==null||known[i]==null)continue;
+    const delta=round(known[i]*rate,full);
+    values[i]=known[i]+=delta;
+    if(base!=null)base+=delta;
+  }
+  if(percent&&!base)throw Error('調整後的占比基準不可為零。');
+  if(sum!=null)sum=percent?round(sum*base,full):base;
+  const talentOverall=original?ratio((base-original)*100n,original):null;
   const shares=values.map(v=>v==null||!base?null:ratio(v*100n,base));
   const dps=sum==null||time==null?null:ratio(sum,time);
   const options=letters.map((label,i)=>{
@@ -65,7 +78,7 @@ function compute({mode,amounts,total,seconds,gains,costs}){
     const diff=shares[i]==null||afterShares[i]==null?null:afterShares[i]-shares[i];
     // Terms are kept as integer fractions, even if the game reports amounts above 2^53.
     const increment=percent?(sum==null?null:sum*extra):extra;
-    const scale=percent?full*full:full;
+    const scale=percent?base*full:full;
     const newTotal=sum==null?null:round(sum*scale+increment,scale);
     const newDps=time==null||sum==null?null:ratio(sum*scale+increment,scale*time);
     const extraDps=time==null||increment==null?null:ratio(increment,scale*time);
@@ -73,7 +86,7 @@ function compute({mode,amounts,total,seconds,gains,costs}){
     const percentPerPoint=!cost||!base?null:round(extra*unit,base*cost);
     return {newTotal,newDps,extraDps,overall,perPoint,percentPerPoint,afterShares,diff};
   });
-  return {sum,dps,shares,options,values};
+  return {sum,dps,shares,options,values,initial,rawTotal,talentOverall};
 }
 // Repeating casts in [0, seconds). Readiness at t=0 is a choice, not a game rule.
 function estimate({before,after,oldCd,newCd,seconds,delayed=false}){
@@ -138,7 +151,7 @@ function note(parent,text){
   return add(parent,'p','note',text);
 }
 const titleLine=add(root,'div','head');
-add(titleLine,'h2','','技能輸出與升級效益');
+add(titleLine,'h2','','戰報占比與升級效益');
 const tools=add(titleLine,'div','tools');
 const status=add(tools,'small','status');
 button(tools,'載入示範',()=>reset(true));
@@ -146,6 +159,145 @@ button(tools,'清空',()=>reset(false));
 const modes=add(root,'div','modes');
 const showMode=tabs(modes,['輸入占比','輸入傷害'],i=>switchView(i,scope));
 const showScope=tabs(modes,['所有目標','只計對王'],i=>switchView(mode,i));
+let api,options=[],selectedPlan=0,autoFilled=false;
+const asText=value=>Number.isFinite(value)?String(Number(value.toFixed(6))):'';
+const setup=add(root,'div','setup');
+root.prepend(setup);
+const buildTitle=add(setup,'div','head');
+add(buildTitle,'h2','','角色與對王輸出預估');
+const jobControl=add(buildTitle,'select');
+jobControl.setAttribute('aria-label','試算職業');
+const talentBox=add(setup,'div','talents');
+const talentLine=add(talentBox,'div','line');
+const talentHeading=add(talentLine,'strong');
+const editTree=add(talentLine,'a','','調整配點 →');editTree.href='#talents';
+const pickers=add(setup,'div','fields');
+const picks=letters.map((letter,i)=>{
+  const row=add(pickers,'label','field');
+  add(row,'span','','連動技能 '+letter);
+  const select=add(row,'select');
+  select.onchange=()=>{
+    const entry=options.find(x=>x.s.id===select.value);
+    if(entry)selectSkill({name:entry.s.name,job:entry.c.name,slot:letter,...entry.link});
+    else {bind(i,{});markEdit();draw()}
+  };
+  return select;
+});
+const forecast=add(setup,'div','forecast');
+const manual=add(root,'div','talents');
+const modeLine=add(manual,'div','line');
+const showPlan=tabs(modeLine,['配點前數據','已含天賦'],i=>{selectedPlan=i;draw()});
+const talentSummary=add(modeLine,'strong');
+const talentHint=note(manual,'');
+const talentNote=note(manual,'');
+let projection,lastJob;
+const saved=new Map();
+function connect(source){
+  api=source;
+  for(const j of api.jobs)jobControl.append(new Option(j.name+' · '+['','基礎與擴充','二轉','三轉'][j.stage],j.id));
+  jobControl.onchange=()=>{window.HansTalents.useJob(jobControl.value);refresh(true)};
+  api.mountAttributes(pickers);
+  const cardPanel=add(setup,'div','cards');
+  pickers.before(api.makeStats(),cardPanel);
+  const catalog=JSON.parse(document.getElementById('encounter-data').textContent);
+  HansCards.mount(cardPanel,catalog.cards,api.cardChange);
+  projection=HansProjection.mount(forecast,api,draw);
+}
+function focusSlot(letter){
+  pickers.scrollIntoView({block:'center'});
+  picks[letters.indexOf(letter)].focus({preventScroll:true});
+}
+function switchJob(id){
+  if(lastJob===id)return;
+  if(lastJob){
+    const current=sets[scope];
+    current.total=totalField.input.value;current.seconds=secondsField.input.value;
+    current[mode?'damage':'percent']=points.map(p=>p.amount.value);
+    const labels=points.map(p=>({name:p.label.value,link:p.link}));
+    const changes=offers.map(o=>({gain:o.gain.value,cost:o.cost.value,manual:o.manual||o.gain.dataset.source!=='plan',manualCost:o.manualCost}));
+    saved.set(lastJob,{sets,mode,scope,selectedPlan,labels,changes,edited,autoFilled,demo});
+  }
+  lastJob=id;
+  const previous=saved.get(id);
+  if(!previous){reset(false);autoFilled=true;return}
+  ({sets,mode,scope,selectedPlan,edited,autoFilled,demo}=previous);
+  points.forEach((p,i)=>{p.label.value=previous.labels[i].name;p.link=previous.labels[i].link});
+  offers.forEach((o,i)=>{
+    resetFormula(o);
+    const item=previous.changes[i];
+    o.manual=item.manual;o.manualCost=item.manualCost;o.gain.value=item.gain;o.cost.value=item.cost;
+    if(!o.manual)o.gain.dataset.source='plan';
+  });
+  loadView();
+}
+function refresh(enter=false){
+  if(!api)return;
+  options=api.linksForJob();
+  const job=options[0]?.c;
+  const spent=options[0]?.t.spent||0;
+  if(!job)return;
+  jobControl.value=job.id;
+  switchJob(job.id);
+  const candidates=options.filter(x=>x.t.learned&&x.result?.gain!=null)
+    .sort((a,b)=>b.t.specific-a.t.specific||Number(!!b.result.planGain)-Number(!!a.result.planGain));
+  if(enter&&!edited&&autoFilled&&candidates.length){
+    reset(false);
+    candidates.slice(0,2).forEach((x,i)=>bind(i,{...x.link,job:x.c.name,name:x.s.name}));
+    selected=0;autoFilled=true;
+  }
+  talentHeading.textContent='天賦連動 · '+(job?.name||'')+'職業線 '+spent+' 點'+(spent?'':' · 尚未配點');
+  for(const select of picks){
+    select.replaceChildren(new Option('選擇技能或從圖鑑帶入',''));
+    for(const x of options){
+      const tag=!x.t.learned?'尚未點技能':!x.enabled||x.result?.gain==null?'效益待確認':x.t.specific+' 點';
+      const item=new Option(x.s.name+' · '+tag,x.s.id);
+      select.append(item);
+    }
+  }
+  draw();
+}
+function syncRows(){
+  const tracked=[];
+  for(const [i,row] of points.entries()){
+    const name=row.label.value.trim();
+    const o=offers[i];
+    const matches=options.filter(x=>x.s.name===name||x.s.id===name);
+    const link=row.link||(matches.length===1?matches[0].link:null);
+    const x=link?api.calculate(link,!!scope):null;
+    tracked.push(x);
+    if(picks[i])picks[i].value=x&&x.c.id===options[0]?.c.id?x.s.id:'';
+    if(!x){
+      row.talent.textContent='';
+      if(o){o.method.textContent='';o.relink.hidden=true}
+      if(o?.gain.dataset.source==='plan')invalidate(o);
+      continue;
+    }
+    const v=x.result,valid=v?.gain!=null&&x.t.learned;
+    const info=valid?' 直擊 '+pct(read(asText(v.planGain),'天賦增幅'),true)+'。':' 升級效益待確認。';
+    row.talent.textContent=api.summaryOf(x)+info;
+    if(valid)row.talent.textContent+=' '+api.oddsText(x.s,v);
+    if(!o)continue;
+    if(o.gain.dataset.source==='plan'||!o.gain.dataset.source&&!o.gain.value&&!o.manual){
+      o.gain.value=valid?asText(v.gain):'';
+      if(valid&&!o.cost.value&&!o.manualCost)o.cost.value='1';
+      o.gain.dataset.source='plan';
+      if(valid){
+        if(!o.details.open){
+          o.fields.before.value=asText(x.s.value);
+          o.fields.oldCd.value=asText(v.before+v.cast);
+        }
+        if(!o.card.open)o.existing.value=asText((v.pool-1)*100);
+      }else{
+        o.fields.before.value=o.fields.oldCd.value=o.existing.value='';
+      }
+    }
+    const p=x.link.params||{};
+    const label=['普通','優良','稀有','史詩'][p.rarity||0]+(p.aspect?'急速':'傷害')+'牌';
+    o.method.textContent=o.gain.dataset.source==='plan'?(valid?'自動 · '+label+' · 週期 '+fmt(read(asText(v.before+v.cast),'週期'))+' 秒':'自動 · 待確認'):'自訂增幅 · 天賦仍用於基準占比';
+    o.relink.hidden=!valid||o.gain.dataset.source==='plan';
+  }
+  return tracked;
+}
 const warn=add(root,'p','warning');
 warn.setAttribute('role','alert');
 const metrics=add(root,'div','metrics');
@@ -162,7 +314,7 @@ const help=note(left,'');
 const captions=add(left,'div','row');
 add(captions,'small','','來源名稱');
 const unitLabel=add(captions,'small');
-add(captions,'small','','原占比 → 升級後');
+const shareLabel=add(captions,'small','','原占比 → 升級後');
 const rows=[];
 for(let i=0;i<6;i++){
   const area=add(left,'div','source');
@@ -188,7 +340,8 @@ for(let i=0;i<6;i++){
   const track=add(area,'div','track');
   track.setAttribute('aria-hidden','true');
   const fill=add(track,'div'),marker=add(track,'i');
-  rows.push({label,amount,old,next,fill,marker});
+  const talent=note(area,'');
+  rows.push({label,amount,old,next,fill,marker,talent,link:null});
 }
 const right=add(layout,'div','panel');
 const rightTitle=add(right,'div','line');
@@ -201,6 +354,9 @@ const offers=letters.map((letter,i)=>{
   const name=add(top,'strong');
   const overall=add(top,'b');
   const summary=add(select,'span','summary');
+  const method=note(box,'');
+  const relink=button(box,'恢復自動試算',()=>{const o=offers[i];o.manual=false;invalidate(o);draw()});
+  relink.hidden=true;
   const controls=add(box,'div','fields');
   const gain=field(controls,'該招增幅（%）',pending).input;
   const cost=field(controls,'消耗點數',pending,'numeric').input;
@@ -259,7 +415,7 @@ const offers=letters.map((letter,i)=>{
   run.className='hc-apply';
   const explanation=note(details,'');
   explanation.setAttribute('role','status');
-  return {box,select,name,overall,summary,gain,cost,fields,delay,explanation,existing,plus,cardNote,details,card};
+  return {box,method,relink,select,name,overall,summary,gain,cost,fields,delay,explanation,existing,plus,cardNote,details,card};
 });
 const advice=add(right,'p','advice');
 const changeNote=note(right,'');
@@ -277,6 +433,9 @@ let mode=0,scope=0,selected=0,nextSlot=0,demo=true,edited=false,sets;
 const points=rows.slice(0,5);
 function markEdit(){edited=true}
 function reset(example){
+  autoFilled=false;
+  points.forEach(r=>r.link=null);
+  selectedPlan=0;
   demo=example;edited=false;selected=nextSlot=scope=mode=0;
   sets=example?[
     {total:'60000',seconds:'60',percent:['40','30','10','4','2']},
@@ -291,6 +450,7 @@ function reset(example){
   loadView();
 }
 function resetFormula(o){
+  o.manual=false;o.manualCost=false;
   delete o.gain.dataset.source;
   Object.values(o.fields).forEach(input=>input.value='');
   o.delay.checked=false;o.existing.value='';o.plus.value='20';
@@ -352,17 +512,44 @@ function nameOf(i){return rows[i].label.value.trim()||'技能 '+letters[i]}
 function draw(){
   status.textContent=demo?(edited?'含示範數值 · 非實測':'教學示範 · 非實測'):'手動試算 · 僅限本頁';
   legend.textContent='白線為原占比 · 選定 '+letters[selected];
+  const tracked=syncRows();
+  projection?.render(tracked.slice(0,2).map(x=>x?.link));
+  const linked=tracked.some(x=>x);
+  const apply=linked&&!selectedPlan;
+  const projected=tracked.map(x=>apply&&x?.t.learned?asText(x.result?.planGain):'');
+  showPlan(selectedPlan);
+  shareLabel.textContent=apply?'配點後 → 升級後':'原占比 → 升級後';
+  legend.textContent=(apply?'白線為配點後占比':'白線為原占比')+' · 選定 '+letters[selected];
+  talentHint.textContent=apply?'請填配點前傷害或占比。先調整已連動的技能，再選 A 或 B 比較一張強化牌。其餘來源固定。':'已含天賦的戰報維持原占比，選牌增幅仍使用目前配點。';
+  if(!linked)talentHint.textContent='先到天賦樹配點，再選擇 A、B 或輸入技能全名。技能的學習節點尚未點選時，僅能預覽。';
+  talentSummary.textContent='';
+  talentNote.textContent='';
   let data;
   warn.textContent='';
   try{
     const keys=points.map(r=>r.label.value.trim().normalize('NFKC')).filter(Boolean);
     if(new Set(keys).size!==keys.length)throw Error('來源名稱重複，請確認每筆傷害只計算一次。');
-    data=compute({mode:mode?'damage':'percent',amounts:points.map(r=>r.amount.value),
+    const ids=tracked.filter(Boolean).map(x=>x.s.id);
+    if(new Set(ids).size<ids.length)throw Error('已重複連動同一招，請保留一筆。');
+    if(tracked.some(x=>x&&!x.result))throw Error('請檢查共用能力值設定。');
+    if(tracked.some((x,i)=>x&&!x.t.learned&&!empty(points[i].amount.value)))throw Error('有技能尚未點選學習節點，請先配點。');
+    data=compute({talentGains:projected,mode:mode?'damage':'percent',amounts:points.map(r=>r.amount.value),
       total:totalField.input.value,seconds:secondsField.input.value,
       gains:offers.map(o=>o.gain.value),costs:offers.map(o=>o.cost.value)});
     if(mode&&data.sum==null)warn.textContent='請輸入同一目標範圍的總傷害，以計算占比和整體提升。';
     if(data.sum===0n)warn.textContent='總傷害為零，無法計算占比或相對提升。';
   }catch(err){warn.textContent=err.message}
+  if(apply){
+    const entered=tracked.some((x,i)=>x?.t.learned&&x.result?.factor!=null&&!empty(points[i].amount.value));
+    talentSummary.textContent='配點整體 '+(entered?pct(data?.talentOverall,true):pending);
+    if(entered&&data){
+      const changes=tracked.flatMap((x,i)=>x?.t.learned&&data.initial[i]!=null&&x.result?.factor!=null?[x.s.name+' '+pct(data.initial[i])+' → '+pct(data.shares[i])]:[]);
+      const delta=data.sum==null?'':' · 總傷 '+fmt(data.rawTotal)+' → '+fmt(data.sum);
+      talentNote.textContent=changes.join(' · ')+delta;
+      const jobs=new Set(tracked.filter(Boolean).map(x=>x.c.id)),spent=tracked.find(Boolean)?.t.spent;
+      if(jobs.size===1&&spent&&data.talentOverall!=null)talentNote.textContent+=' · 平均每點天賦 '+pct(round(data.talentOverall,BigInt(spent)),true);
+    }
+  }
   const current=data?.options[selected];
   function metric(label,value,sub){
     const item=add(metrics,'div');
@@ -403,6 +590,12 @@ function draw(){
 }
 root.addEventListener('input',event=>{
   const input=event.target;
+  if(input.closest('.hc-setup, .hc-talents'))return;
+  points.forEach((row,i)=>{
+    if(input!==row.label)return;
+    row.link=null;
+    if(offers[i]?.gain.dataset.source==='plan'){invalidate(offers[i]);resetFormula(offers[i]);offers[i].cost.value=''}
+  });
   if(points.some(row=>row.amount===input)||
      input===totalField.input&&points.some(row=>!empty(row.amount.value)))delete sets[scope][mode?'percent':'damage'];
   offers.forEach((o,i)=>{
@@ -411,7 +604,9 @@ root.addEventListener('input',event=>{
     if(method==='card'&&o.card.contains(input)||
        (method==='cycle'||method==='ratio')&&o.details.contains(input)||
        method==='cycle'&&input===secondsField.input)invalidate(o);
+    if(input===o.cost)o.manualCost=true;
     if(input===o.gain){
+      o.manual=true;
       delete o.gain.dataset.source;
       o.explanation.textContent=o.cardNote.textContent='';
     }
@@ -425,15 +620,21 @@ totalField.input.addEventListener('change',()=>{
   set.total=totalField.input.value;set.seconds=secondsField.input.value;
   loadView();
 });
-function selectSkill({name,job,slot,gainPct,cost,mult,cd}={}){
+function selectSkill(payload={}){
+  const {name,job,slot}=payload;
   if(!name)return;
   if(demo&&!edited)reset(false);
   const label=[job,name].filter(Boolean).join('・');
   const previous=points.slice(0,2).findIndex(r=>r.label.value===label);
   const i=slot==='A'?0:slot==='B'?1:previous>=0?previous:nextSlot;
-  const offer=offers[i];
   nextSlot=1-i;selected=i;
-  const asText=value=>Number.isFinite(value)?String(Number(value.toFixed(6))):'';
+  if(autoFilled&&!edited&&payload.skillId&&points[1-i].link?.skillId===payload.skillId)bind(1-i,{});
+  bind(i,payload);markEdit();draw();
+}
+function bind(i,{name,job,jobId,skillId,params,gainPct,cost,mult,cd}){
+  const label=[job,name].filter(Boolean).join('・');
+  const offer=offers[i];
+  points[i].link=jobId&&skillId?{jobId,skillId,params}:null;
   if(points[i].label.value&&points[i].label.value!==label){
     for(const s of sets)for(const k of ['damage','percent'])if(s[k])s[k][i]='';
     points[i].amount.value='';
@@ -444,10 +645,8 @@ function selectSkill({name,job,slot,gainPct,cost,mult,cd}={}){
   offer.cost.value=asText(cost);
   if(mult>0)offer.fields.before.value=asText(mult);
   if(cd>0)offer.fields.oldCd.value=asText(cd);
-  draw();
-  root.scrollIntoView({block:'start'});
-  points[i].amount.focus({preventScroll:true});
+  if(skillId)offer.gain.dataset.source='plan';
 }
-window.HansCalc={selectSkill};
+window.HansCalc={selectSkill,focusSlot,connect,refresh,boss:()=>!!scope};
 reset(true);
 })();

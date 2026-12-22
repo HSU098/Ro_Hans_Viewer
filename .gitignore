@@ -18,7 +18,14 @@
 !/site/cards.csv
 !/site/skills.html
 !/site/skills.css
+!/site/attributes.js
+!/site/attributes.css
 !/site/skills.js
+!/site/skill-model.js
+!/site/projection.js
+!/site/raid.js
+!/site/loadout.js
+!/site/loadout.css
 !/site/skills.json
 !/site/talents.json
 !/site/talents.css
@@ -49,6 +56,7 @@
 !/docs/PREVIEW.html
 !/docs/COMBAT.md
 !/docs/SKILLS.md
+!/docs/TALENT_EFFECTS.md
 !/docs/ATLAS.md
 !/.github/
 /.github/*
@@ -59,7 +67,10 @@
 /tests/*
 !/tests/catalog.test.mjs
 !/tests/calculator.test.mjs
+!/tests/attributes.test.mjs
 !/tests/skills.test.mjs
+!/tests/loadout.test.mjs
+!/tests/raid.test.mjs
 !/tests/talent-rules.test.mjs
 !/tests/talents.test.mjs
 !/tests/atlas.test.mjs

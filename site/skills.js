@@ -4,7 +4,8 @@ const pending='待確認';
 const kinds={single:'單體',multi:'多目標',aoe:'範圍',projectile:'投射物',orbit:'環繞',buff:'增益',zone:'持續區域',control:'控制'};
 const element={wind:'風',earth:'地',fire:'火',water:'水',ghost:'念',neutral:'無',holy:'聖'};
 const quality=['普通','優良','稀有','史詩'];
-const cards=[[20,25,30,40],[6,7.5,9,12]];
+const model=typeof module==='object'&&module.exports?require('./skill-model.js'):HansModel;
+const {cards,simulate}=model;
 const num=(v,n=4)=>Number.isFinite(v)?v.toLocaleString('zh-TW',{maximumFractionDigits:n}):pending;
 const sec=v=>num(v)+' 秒';
 const own=(o,key)=>Object.prototype.hasOwnProperty.call(o,key);
@@ -34,22 +35,6 @@ function find(data,{q='',job='',type='',model=false,casting=false,lineage=false,
   return terms.every(t=>hay.includes(t));
  });
  return list.sort((a,b)=>sort==='cd'||sort==='cast'?a[sort]-b[sort]:sort==='name'?a.name.localeCompare(b.name,'zh-Hant'):order.get(a.job)-order.get(b.job));
-}
-// Compare one ordinary upgrade card in a steady cycle. No early kills, additional procs or changes to target count.
-function simulate(s,{bonus=0,haste=0,castHaste=0,dex=0,shots=1,aspect=0,rarity=0}={}){
- if(![bonus,haste,castHaste,dex,shots].every(Number.isFinite)||bonus<=-100||dex<0||!Number.isSafeInteger(shots)||shots<1||shots>=Number.MAX_SAFE_INTEGER||![0,1].includes(aspect)||![0,1,2,3].includes(rarity))return null;
- const cast=s.cast*Math.max(0,1-dex/(s.castKind==='area'?150:100))/(1+Math.max(0,castHaste)/100);
- const cd=h=>s.cd/(1+Math.max(0,h)/100);
- const before=cd(haste);
- if(!s.model)return {cast,before,gain:null};
- const added=cards[aspect][rarity];
- const after=cd(haste+(aspect===1?added:0));
- const magnitude=aspect===0?1+added/(100+bonus):1;
- const countFactor=s.rankStep?(shots+1)/shots:1;
- const frequency=(before+cast)/(after+cast);
- const gain=100*(magnitude*countFactor*frequency-1);
- if(!Number.isFinite(gain))return null;
- return {cast,before,after,gain,magnitude,countFactor,frequency};
 }
 if(typeof module!=='undefined')module.exports={find,simulate,eligibleJobs};
 if(typeof document==='undefined')return;
@@ -118,9 +103,150 @@ function input(parent,label,start,minimum,step='any'){
  const l=e('label',label),c=e('input');Object.assign(c,{type:'number',inputMode:step==='any'?'decimal':'numeric',required:true,step,min:String(minimum),max:'1000000',value:String(start)});
  l.append(c);parent.append(l);return c;
 }
+const values={...model.defaults,bow:false};
+let attributes=null;
+let cardStats={general:0,elite:0,undead:0};
+function cardChange(next){
+ cardStats=next;
+ window.HansCalc.refresh();
+}
+function activeStats(){
+ if(!attributes)return {...values,atk:0,matk:0};
+ const {dex,agi,luk}=attributes;
+ return {...values,dex,agi,luk,derive:true,attributes};
+}
+function mountAttributes(root){
+ const panel=e('div');panel.id='attribute-panel';root.before(panel);
+ const text=e('p',null,'attr-output');panel.after(text);
+ HansAttributes.mount(panel,value=>{
+   attributes=value;
+   for(const update of statsForms)update();
+   window.HansCalc.refresh();
+ });
+ statsForms.push(()=>{
+   text.hidden=!attributes;
+   if(!attributes)return;
+   const v=model.attackStats(attributes,values);
+   text.textContent='已帶入 '+attributes.rebirth+' 轉生 · Lv. '+attributes.level+'　近戰 ATK '+num(v.melee)+' · 遠程 ATK '+num(v.ranged)+' · MATK '+num(v.magic)+' · 混合 '+num(v.hybrid)+'。DEX、AGI、LUK 自動換算，面板欄請排除六圍已提供的加成。';
+ });
+ text.hidden=true;
+}
+const statsForms=[];
+const signed=(value,n=2)=>(value>0?'+':'')+num(value,n)+'%';
+function makeStats(){
+ const box=e('details',null,'battle-stats');
+ box.append(e('summary','能力值、暴擊與溢出設定'));
+ const note=t=>box.append(e('p',t,'sub'));
+ const group=()=>{const a=e('div',null,'fields');box.append(a);return a};
+ const widgets={};
+ function number(row,id,label,min=0,max=1000000){
+   const c=input(row,label,values[id],min);c.max=String(max);
+   widgets[id]=c;
+ }
+ function toggle(id,label){
+   const l=e('label',null,'stat-toggle'),c=e('input');
+   c.type='checkbox';c.checked=values[id];widgets[id]=c;l.append(c,label);box.append(l);
+ }
+ note('本頁共用，變更後 A、B 都會重算。填配點前的百分比，暴傷 160 代表 ×1.6。初始值為範例。');
+ const base=group();
+ for(const [k,label] of [['crit','暴擊率 %'],['critical','暴傷倍率 %'],['repeat','雙重施放 %'],['pierce','角色穿透 %'],['haste','急速 %'],['castHaste','詠唱加速 %'],['dex','DEX 靈巧']])number(base,k,label,['haste','castHaste'].includes(k)?-1000:0);
+ toggle('derive','另計能力值帶來的暴率、雙重與急速');
+ const stats=group();
+ number(stats,'agi','AGI 敏捷');number(stats,'luk','LUK 幸運');
+ const weapon=group();
+ number(weapon,'atk','外加 ATK');number(weapon,'matk','外加 MATK');
+ toggle('stat2','套用六圍時試算 VIT 每點增傷 0.2%、LUK 每點暴傷 +0.15%（開關待確認）');
+ note('已輸入面板總值時保持關閉。開啟後，每點 DEX 加雙重 0.1%，LUK 加暴率 0.3% 與雙重 0.05%，AGI 加約 0.6734% 急速。DEX 另用於詠唱門檻。');
+ toggle('bow','弓箭手系持弓，另加 20% 角色穿透');
+ const pools=group();
+ for(const [k,label] of [['general','全域傷害 %'],['melee','近戰攻擊力 %'],['area','範圍技能傷害 %'],['hybrid','混合傷害 %'],['elite','頭目與菁英 %'],['undead','頭目與不死系 %']])number(pools,k,label);
+ toggle('ov','試算雙重、穿透與詠唱溢出');
+ const over=group();
+ for(const [k,label] of [['kd','雙重係數'],['kp','穿透係數'],['kc','詠唱係數'],['cap','加權上限 %']])number(over,k,label,0,k==='cap'?1000000:10);
+ note('伺服器開關、係數與上限待確認。預設關閉，開啟後用公開預設係數示範，填 0 表示無上限。暴率溢出獨立計算。');
+ toggle('pvp','對人情境，僅將溢出加成減半');
+ const reset=e('button','還原共用範例','btn');reset.type='button';box.append(reset);
+ const warn=e('p','','stat-alert');warn.setAttribute('role','alert');box.append(warn);
+ function update(){
+   const active=activeStats();
+   for(const [k,c] of Object.entries(widgets)){
+     c.disabled=!!attributes&&['derive','agi','dex','luk'].includes(k)||k==='stat2'&&!attributes;
+     if(c.type==='checkbox')c.checked=active[k];
+     else if(c!==document.activeElement)c.value=Number.isFinite(active[k])?active[k]:'';
+   }
+   stats.hidden=!active.derive;over.hidden=!values.ov;weapon.hidden=!attributes;
+   warn.textContent=validStats()?'':'請檢查數值。係數限 0 至 10，欄位不得空白。';
+ }
+ statsForms.push(update);update();
+ function commit(){
+   for(const update of statsForms)update();
+   refreshSheet?.();
+   window.HansCalc.refresh();
+ }
+ reset.onclick=()=>{Object.assign(values,model.defaults,{bow:false});commit()};
+ box.oninput=event=>{
+   const c=event.target,k=Object.keys(widgets).find(k=>widgets[k]===c);
+   if(k)values[k]=c.type==='checkbox'?c.checked:c.validity.valid?c.valueAsNumber:NaN;
+   if(!values.derive)Object.assign(values,{agi:0,luk:0});
+   if(!values.ov)for(const name of ['kd','kp','kc','cap'])if(!Number.isFinite(values[name]))values[name]=model.defaults[name];
+   commit();
+ };
+ return box;
+}
+const validStats=()=>Object.entries(activeStats()).every(([k,x])=>k==='attributes'||typeof x==='boolean'||Number.isFinite(x));
+const fieldNames={dmg:'技能傷害',cd:'急速',general:'全域傷害',cast:'詠唱加速',skillCast:'技能詠唱',crit:'暴擊率',critical:'暴傷',repeat:'雙重',echo:'技能雙重',pierce:'角色穿透',skillPierce:'技能穿透',melee:'近戰攻擊力',elite:'對王與菁英',undead:'對王與不死系',area:'範圍技能傷害',hybrid:'混合傷害',bolts:'每目標發數',hits:'段數'};
+function bonuses(t,count=1){
+ const entries=Object.entries(fieldNames).filter(([key])=>t[key]).map(([key,label])=>label+' '+(['hits','bolts'].includes(key)?'+'+t[key]*count:signed(100*t[key]*count)));
+ if(t.direct!=null&&t.direct!==1)entries.push('直擊 ×'+num(t.direct));
+ if(t.int)entries.push('INT +'+t.int+'（需套用六圍）');
+ return entries.join('、');
+}
+function calculate(link,boss=false){
+ const {jobId,skillId,params={}}=link,s=byID.get(skillId);
+ const t=window.HansTalents.profile(jobId,s),c=jobs.get(jobId);
+ const stat={...activeStats(),...params,boss,stage:c.stage};
+ for(const key of ['general','elite','undead'])stat[key]+=cardStats[key];
+ if(values.bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))stat.pierce+=20;
+ const enabled=s.model&&jobId!=='super_novice';
+ const result=validStats()?model.project(enabled?s:{...s,model:false},stat,t):null;
+ const warning=!t.learned?'尚未點選「'+s.name+'」學習節點，僅供預覽。':!t.spent?'尚未配點。':!t.specific?'未點此技能專屬天賦。':'';
+ return {s,c,t,enabled,result,warning,link,baseJob:[...eligibleJobs(data.jobs,c.id,true)].at(-1)};
+}
+function summaryOf({s,c,t,warning,result}){
+ const text=c.name+' · '+s.name+'專屬 '+t.specific+' 點 · 職業線共 '+t.spent+' 點。'+warning;
+ const detail=bonuses(t);
+ return text+(detail?' '+detail+'。':'')+(t.blocked?' '+t.blocked+'。':'')+(!result?' 請檢查能力值。':'');
+}
+function oddsText(s,v){
+ const a=v.odds,pct=x=>num(100*x,2)+'%';
+ return '暴擊 '+pct(a.rate)+' · 暴傷 ×'+num(a.mult+a.critOver)+' · 雙重 '+(a.canRepeat?pct(a.twice):'不適用')+
+   (a.canPierce?' · 角色穿透 '+pct(a.pierce):'')+'。暴率溢出 +'+num(a.critOver)+' 倍，三項溢出 '+(values.ov?'+'+num(a.extra)+' 倍':'未開啟')+'。每段期望 ×'+num(a.hit)+'，含雙重 ×'+num(a.expected)+'。'+(attributes?'攻擊倍率 ×'+num(v.power)+'。':'')+' 每段基值期望 '+num(s.value*v.raw.perHit,2)+' → '+num(s.value*v.perHit,2)+'（含雙重，未計職業、模式與目標修正）。';
+}
+function linksForJob(){
+ const jobId=window.HansTalents.job(),line=eligibleJobs(data.jobs,jobId,true);
+ return data.skills.filter(s=>canUse(s,jobId,line)).map(s=>calculate({skillId:s.id,jobId}));
+}
+function preview(plan,n){
+ const target=$('tal-preview');
+ target.replaceChildren();
+ const link=n.skill&&byID.has(n.skill)?{jobId:plan.job,skillId:n.skill}:null;
+ const hit=link?calculate(link):linksForJob().find(x=>x.t.learned&&x.result?.planGain);
+ if(!hit)return;
+ const {s,t,warning,result:v}=hit;
+ target.append(e('b',s.name+' · 專屬 '+t.specific+' 點'));
+ if(warning)target.append(e('div',warning));
+ if(v?.gain!=null&&t.learned){
+   target.append(e('div','配點後直擊輸出 '+signed(v.planGain)+' · 普通傷害牌再 '+signed(v.gain)));
+   target.append(e('small','單一目標、全段命中，使用共用設定。'));
+ }else target.append(e('div','配點後輸出待確認'));
+}
+let refreshSheet=null,lastParams={},editItem=null;
+window.HansSkills={preview,bonuses};
+const statSource=()=>attributes?'六圍已套用。':'六圍未套用，攻擊力以基準倍率估算。';
+window.HansCalc.connect({jobs:data.jobs,linksForJob,calculate,summaryOf,oddsText,makeStats,bonuses,mountAttributes,cardChange,statSource,edit:(link,i)=>{editItem={link,i}}});
 function openSkill(s){
  const box=$('details');box.replaceChildren();active=s;computed=null;
- const j=jobs.get(s.job),chosen=jobs.get(current==='talents'?window.HansTalents.job():$('job').value);
+ const j=jobs.get(s.job),chosen=jobs.get(current==='library'&&$('job').value||window.HansTalents.job());
  context=chosen&&canUse(s,chosen.id,eligibleJobs(data.jobs,chosen.id,true))?chosen:j;
  const c=context,enabled=s.model&&c.id!=='super_novice';
  $('owner').textContent=j.name+'　·　'+kinds[s.type];
@@ -131,10 +257,18 @@ function openSkill(s){
   const cell=e('div',name);cell.append(e('b',v));stats.append(cell);
  }
  box.append(stats);
- if(current==='talents'){
-  const summary=window.HansTalents.skillSummary(s.id);
-  if(summary)box.append(e('p','本次試配　'+summary+'。下方試算尚未自動計入天賦加成。','callout'));
+ const link={skillId:s.id,jobId:c.id};
+ const snapshot=calculate(link),tal=snapshot.t;
+ const talBox=e('div',null,'callout talent-detail');
+ talBox.append(e('strong','技能天賦樹 · '+c.name),e('div',summaryOf(snapshot)));
+ if(tal.applied.length)talBox.append(e('small','加成來源 · '+tal.applied.join('、')));
+ if(tal.omitted.length)talBox.append(e('small','未換算或條件待確認 · '+tal.omitted.join('、')));
+ if(!tal.learned||!tal.specific){
+   const goto=e('a','前往配點 →');
+   goto.href='#talents';goto.onclick=event=>{event.preventDefault();leave();window.HansTalents.focus(c.id,s.id)};
+   talBox.append(goto);
  }
+ box.append(talBox);
  if(s.note)box.append(e('p',s.note));
  if(s.value>0){
   const formula=s.base!=null&&s.scale!==1?'初始值 '+num(s.base,6)+' × 冷卻補償 '+num(s.scale,6)+' ≈ '+num(s.value,6)+'。':'初始名義基值 '+num(s.value,6)+'。';
@@ -151,42 +285,59 @@ function openSkill(s){
  info.append(e('p','這裡只列公開的靜態係數。其他被動、職業分支、動態平衡和伺服器修正另計。增益及特殊觸發的個別適用性待確認。'));
  box.append(info);
  box.append(e('h3',enabled?'選一張強化牌':'冷卻與詠唱試算'));
+ statsForms.splice(2);
+ box.append(makeStats());
  const fields=e('div',null,'fields');box.append(fields);
  let aspect,rarity,bonus,shots;
  if(enabled){
   aspect=choice(fields,'強化項目',['傷害','急速']);
   rarity=choice(fields,'強化牌品質',quality);
-  bonus=input(fields,'已有同池傷害 %',0,-99.999);
-  if(s.rankStep)shots=input(fields,'現有每目標發數',s.id==='soul_strike'?3:1,1,'1');
+  bonus=input(fields,'配點前同池傷害 %',0,-99.999);
+  if(s.rankStep||model.hits[s.id])shots=input(fields,s.rankStep?'配點前每目標發數':'配點前全中段數',model.hits[s.id]??(s.id==='soul_strike'?3:1),1,'1');
  }
- const haste=input(fields,'總急速 %',0,-1000);
- const dex=s.cast?input(fields,'DEX',0,0):null;
- const castHaste=s.cast?input(fields,'詠唱加速 %',0,-1000):null;
+ const prior=editItem?.link.skillId===s.id?editItem:null;
+ editItem=null;
+ if(prior&&enabled){
+   const p=prior.link.params||{};
+   aspect.value=String(p.aspect||0);rarity.value=String(p.rarity||0);bonus.value=String(p.bonus||0);
+   if(shots&&p.shots)shots.value=String(p.shots);
+   box.append(e('p','目前編輯技能 '+['A','B'][prior.i]+'，請按下方「帶入 '+['A','B'][prior.i]+'」套用。'));
+ }
  const result=e('div',null,'result');result.setAttribute('aria-live','polite');box.append(result);
  const explain=enabled?'以初始條件示範，可依面板修改。假設招式持續施放、同一目標存活且全段命中，只比較本招直接傷害。未計入額外觸發、變身、毒傷、溢傷與擊殺。選牌一次以 1 次投入計，實際花費可改。':'這招涉及特殊條件或非一般直接輸出。升級效益待確認，可另行填入已知的相對增幅。';
  box.append(e('p',explain));
- if(s.rankStep)box.append(e('p','每次一般升階多 1 發。已含額外發數時請修改「現有每目標發數」。若有技能轉換或連動，請依實際配置另計。'));
+ if(s.rankStep)box.append(e('p','每次一般升階多 1 發。請填已含共享強化、尚未計入天賦的每目標發數。若有技能轉換或連動，請依實際配置另計。'));
  function update(){
   const a=Number(aspect?.value||0),r=Number(rarity?.value||0);
   if(rarity)Array.from(rarity.options).forEach((el,i)=>el.textContent=quality[i]+' +'+cards[a][i]+'%');
   const valid=Array.from(fields.querySelectorAll('input')).every(el=>el.validity.valid);
-  computed=valid?simulate(enabled?s:{...s,model:false},{aspect:a,rarity:r,bonus:bonus?.valueAsNumber??0,haste:haste.valueAsNumber,castHaste:castHaste?.valueAsNumber??0,dex:dex?.valueAsNumber??0,shots:shots?.valueAsNumber??1}):null;
-  for(const slot of ['slot-a','slot-b'])$(slot).disabled=!computed;
+  link.params={aspect:a,rarity:r,bonus:bonus?.valueAsNumber??0};
+  if(shots)link.params.shots=shots.valueAsNumber;
+  lastParams=link.params;
+  computed=valid?calculate(link,!!prior||window.HansCalc.boss()).result:null;
+  for(const slot of ['slot-a','slot-b'])$(slot).disabled=!computed||!tal.learned;
   for(const letter of ['A','B']){
-   const tag=computed?.gain!=null?'　+'+num(computed.gain,2)+'%':'';
+   const tag=!tal.learned?' · 尚未學習':computed?.gain!=null?'　+'+num(computed.gain,2)+'%':'';
    $('slot-'+letter.toLowerCase()).textContent='帶入 '+letter+tag;
   }
   if(!computed){result.textContent='請檢查輸入。發數須為正整數，DEX 不可為負，數值不可空白。';return}
   const v=computed;
   result.replaceChildren();
+  if(!tal.learned)result.append(e('strong','尚未點技能，以下為學習後預覽'));
   if(v.gain!=null){
-   result.append(e('strong','這招的理想持續輸出 +'+num(v.gain,2)+'%'));
+   result.append(e('strong','天賦直擊輸出 '+signed(v.planGain)+' · 選牌再 '+signed(v.gain)));
+   result.append(e('div','含天賦同池傷害 '+signed((v.pool-1)*100)+'　急速 '+signed(v.haste*100)+(s.cast?'　詠唱加速 '+signed(v.castSpeed*100):'')));
+   result.append(e('div','配點前 → 配點後　冷卻 '+num(v.raw.before)+' → '+sec(v.before)+(s.cast?'　詠唱 '+num(v.raw.cast)+' → '+sec(v.cast):'')+(shots?'　段數 '+v.raw.count+' → '+v.count:'')));
+   result.append(e('div',oddsText(s,v)));
+   if(v.odds.canPierce)result.append(e('div','穿透判定 '+num(Math.min(.75,v.odds.pierce+(tal.skillPierce||0))*100,2)+'%，穿透其他目標的收益待確認。'));
+   if(values.ov)result.append(e('div','加權前溢出　雙重 '+num(v.odds.d*100)+'%　穿透 '+num(v.odds.x*100)+'%　詠唱 '+num(v.odds.c*100)+'%'));
+   result.append(e('b','選牌後的變化'));
    result.append(e('div','每段 ×'+num(v.magnitude)+'　發數 ×'+num(v.countFactor)+'　頻率 ×'+num(v.frequency)));
    result.append(e('div','冷卻 '+num(v.before)+' → '+sec(v.after)+'　詠唱 '+sec(v.cast)));
    result.append(e('div','理想週期 '+num(v.before+v.cast)+' → '+sec(v.after+v.cast)));
-  }else result.append(e('div','標準冷卻 '+sec(v.before)+'　詠唱 '+sec(v.cast)+'。實際觸發間隔待確認。'));
+  }else result.append(e('div','升級效益待確認。標準冷卻 '+sec(v.before)+'　詠唱 '+sec(v.cast)+'。實際觸發間隔待確認。'));
  }
- fields.oninput=update;fields.onchange=update;update();
+ refreshSheet=update;fields.oninput=update;fields.onchange=update;update();
  if(!$('sheet').open)$('sheet').showModal();
  $('sheet').scrollTop=0;
 }
@@ -199,23 +350,25 @@ function showSection(id){
    if(link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
  if(id==='talents')window.HansTalents?.activate();
+ if(id==='calculator')window.HansCalc.refresh(true);
 }
 function leave(){
+ refreshSheet=null;statsForms.splice(2);
  if(location.hash.startsWith('#skill-'))history.replaceState(null,'',current==='talents'?window.HansTalents.link():'#'+current);
  if($('sheet').open)$('sheet').close();
 }
 for(const letter of ['A','B'])$('slot-'+letter.toLowerCase()).onclick=()=>{
  if(!active||!computed)return;
  const from=active.job!==context.id?'（'+jobs.get(active.job).name+'）':'';
- const payload={name:active.name+from,job:context.name,slot:letter,mult:active.value,gainPct:computed.gain,cost:computed.gain==null?null:1,cd:computed.gain==null?null:computed.before+computed.cast};
- leave();showSection('calculator');history.replaceState(null,'','#calculator');window.HansCalc.selectSkill(payload);
+ const payload={jobId:context.id,skillId:active.id,params:{...lastParams},name:active.name+from,job:context.name,slot:letter,mult:active.value,gainPct:computed.gain,cost:computed.gain==null?null:1,cd:computed.gain==null?null:computed.before+computed.cast};
+ leave();window.HansTalents.useJob(context.id);showSection('calculator');window.HansCalc.selectSkill(payload);history.replaceState(null,'','#calculator');window.HansCalc.focusSlot(letter);
 };
 $('close').onclick=leave;
 $('sheet').oncancel=event=>{event.preventDefault();leave()};
 function route(){
  const id=location.hash.startsWith('#skill-')?location.hash.slice(7):'';
  if(id&&byID.has(id)){openSkill(byID.get(id));return}
- if($('sheet').open)$('sheet').close();
+ if($('sheet').open)leave();
  const part=location.hash.slice(1).split('?')[0];
  showSection(sections.includes(part)?part:'calculator');
  if(part&&window.scrollY>document.querySelector('.skill-sections').offsetTop)$(current).scrollIntoView({block:'start'});

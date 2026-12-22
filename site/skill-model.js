@@ -1,0 +1,100 @@
+'use strict';
+// All talent rates in the dataset are fractions. Inputs from the form are percentage points.
+const HansModel=(()=>{
+ const pierceIds=new Set(('throw_stone shuriken kunai triple_action rapid_shower jupitel_thunder beast_strafing kunai_splash vulcan_arm aimed_bolt round_trip triangle_shot knuckle_arrow arrow_vulcan finger_offensive venom_knife acid_terror').split(' '));
+ const cards=[[20,25,30,40],[6,7.5,9,12]];
+ const clamp=v=>Math.min(1,Math.max(0,v));
+ const defaults={crit:3,critical:160,repeat:0,pierce:0,dex:0,agi:0,luk:0,haste:0,castHaste:0,atk:0,matk:0,stat2:false,
+   general:0,elite:0,undead:0,area:0,hybrid:0,melee:0,derive:false,ov:false,pvp:false,kd:1,kp:1,kc:0.4,cap:0};
+ const hits={sword_dance:3,desperado:4,arrow_shower:2,arrow_rain:12,flaming_petals:4,zeny_rain:3,
+   throw_stone:1,shuriken:1,kunai:3,triple_action:3,rapid_shower:5,
+   double_strafe:2,pierce:3,holy_cross:2,judex:3,acid_demonstration:5,cross_impact:7,cross_slash:2,
+   metallic_sound:2,hundred_spear:5,eswhoo:3,tetra_vortex:4,chain_combo:4,sonic_blow:8,fan_of_knives:2,
+   cart_tornado:3,great_echo:3,fire_dance:2,earth_drive:3,skynet_blow:3,dissonance:4,axe_tornado:3,
+   fire_pillar:4,magnus_exorcismus:6,thunderstorm:7,meteor_storm:4,storm_gust:10,lord_of_vermilion:12,
+   heavens_drive:5,adoramus:4,swirling_petal:5,severe_rainstorm:10,arrow_storm:3,genesis_ray:5,
+   varetyr_spear:3,psychic_wave:8,diamond_dust:5,star_emperor_advent:6,jack_frost:3,ore_discovery:6,
+   beast_strafing:2,vulcan_arm:5,triangle_shot:3,arrow_vulcan:5,finger_offensive:3};
+ function attackStats(a,{atk=0,matk=0}={},intBonus=0){
+   const effective=x=>x-Math.max(0,x-99)/2;
+   const str=effective(a.str),dex=effective(a.dex),int=effective(a.int)+intBonus;
+   const melee=atk+3*str,ranged=atk+str+3*dex,magic=matk+3*int;
+   return {melee,ranged,magic,hybrid:ranged+magic};
+ }
+ function attackPower(x,stage){
+   const z=Math.max(0,x)/15.46,first=1+.045*z*z;
+   return stage>=2?Math.max(1+.0075*z**3,1.5*first):first;
+ }
+ function sourcePower(s,p,tal){
+   const x=p.attributes?attackStats(p.attributes,p,tal.int||0):{};
+   const power=k=>p.attributes?attackPower(x[k],p.stage):1;
+   const melee=power('melee')*(1+p.melee/100+(tal.melee||0));
+   if(['tornado_kick','heel_drop','roundhouse','counter_kick'].includes(s.id))return Math.max(melee,power('ranged'),power('magic'));
+   if(['raid','graffiti','demonstration','summon_flora','venom_dust'].includes(s.id))return Math.max(melee,power('ranged'));
+   return s.stat==='近戰物理'?melee:power({'遠程物理':'ranged','魔法':'magic','混合':'hybrid'}[s.stat]);
+ }
+ function chance(skill,inputs={},tal={}){
+   const p={...defaults,...inputs};
+   const derived=p.derive;
+   const rate=p.crit/100+(derived?p.luk*.003:0)+(tal.crit||0);
+   const mult=p.critical/100+(tal.critical||0)+(p.stat2&&p.attributes?.luk?p.attributes.luk*.0015:0);
+   const repeat=p.repeat/100+(derived?p.dex*.001+p.luk*.0005:0)+(tal.repeat||0);
+   const pierce=p.pierce/100+(tal.pierce||0);
+   const cast=p.castHaste/100+(tal.cast||0);
+   const canRepeat=!['buff','orbit'].includes(skill.type)&&skill.id!=='retreat';
+   const canPierce=pierceIds.has(skill.id);
+   const threshold=skill.castKind==='area'?150:100;
+   const h=p.pvp?.5:1;
+   const critOver=5*h*Math.max(0,rate-1);
+   // Skill-specific echo, pierce and cast speed are deliberately excluded from excess.
+   const d=canRepeat?Math.max(0,repeat-1):0;
+   const x=canPierce?Math.max(0,pierce-.75):0;
+   const c=skill.cast>0&&p.dex>=threshold?Math.max(0,cast):0;
+   const extra=p.ov?5*h*Math.min(p.cap>0?p.cap/100:Infinity,d*p.kd+x*p.kp+c*p.kc):0;
+   const hit=1+extra+clamp(rate)*(mult-1+critOver);
+   const twice=canRepeat?clamp(repeat+(tal.echo||0)):0;
+   return {rate,mult,critOver,extra,hit,twice,canRepeat,canPierce,repeat,pierce,cast,d,x,c,expected:hit*(1+twice)};
+ }
+ function simulate(s,inputs={},tal={}){
+   const p={...defaults,shots:hits[s.id]??(s.id==='soul_strike'?3:1),aspect:0,rarity:0,bonus:0,...inputs};
+   const {dex,shots,aspect,rarity}=p;
+   if(![p.bonus,...Object.keys(defaults).filter(k=>typeof defaults[k]==='number').map(k=>p[k])].every(Number.isFinite)||
+      p.bonus<=-100||dex<0||p.agi<0||p.luk<0||p.critical<0||p.cap<0||[p.kd,p.kp,p.kc].some(k=>k<0||k>10)||
+      !Number.isSafeInteger(shots)||shots<1||shots>=Number.MAX_SAFE_INTEGER||!cards[aspect]?.[rarity]||
+      ![0,1].includes(aspect)||![0,1,2,3].includes(rarity))return null;
+   const odds=chance(s,p,tal);
+   const haste=p.haste/100+(p.derive?p.agi*(1/.6-1)/99:0)+(tal.cd||0);
+   const castSpeed=odds.cast+(tal.skillCast||0);
+   const cast=s.cast*Math.max(0,1-dex/(s.castKind==='area'?150:100))/(1+Math.max(0,castSpeed));
+   const cd=h=>s.cd/(1+Math.max(0,h));
+   const before=cd(haste);
+   const out={cast,before,odds,haste,castSpeed,gain:null};
+   if(!s.model||tal.blocked)return out;
+   const added=cards[aspect][rarity]/100;
+   const after=cd(haste+(aspect===1?added:0));
+   const pool=1+p.bonus/100+(tal.dmg||0);
+   const magnitude=aspect===0?1+added/pool:1;
+   const count=s.rankStep?shots+(tal.bolts||0):hits[s.id]?shots+(tal.hits||0):1;
+   const countFactor=s.rankStep?(count+1)/count:1;
+   const frequency=(before+cast)/(after+cast);
+   const gain=100*(magnitude*countFactor*frequency-1);
+   // Compare identical encounters. Omitted equipment, target and job multipliers cancel.
+   const factor=key=>1+p[key]/100+(tal[key]||0);
+   const independent=factor('general')*(s.area?factor('area'):1)*(s.stat==='混合'?factor('hybrid'):1)
+     *(p.stat2&&p.attributes?.vit?1+p.attributes.vit*.002:1)*(p.boss?factor('elite')*factor('undead'):1)*(tal.direct??1);
+   const power=sourcePower(s,p,tal);
+   const beast=p.boss&&s.id==='beast_strafing'?(tal.heavy?2.5:1.5):1;
+   const perHit=pool*independent*odds.expected*power*beast;
+   const weight=perHit*count/(before+cast);
+   if(!Number.isFinite(gain)||!Number.isFinite(weight)||weight<=0)return null;
+   return {...out,after,gain,magnitude,countFactor,frequency,weight,perHit,count,pool,power};
+ }
+ function project(s,inputs,tal){
+   const raw=simulate(s,inputs),now=simulate(s,inputs,tal);
+   if(!raw||!now)return null;
+   const factor=now.weight==null?null:now.weight/raw.weight;
+   return {...now,raw,factor,planGain:factor==null?null:(factor-1)*100};
+ }
+ return {defaults,cards,hits,chance,simulate,project,attackStats,attackPower};
+})();
+if(typeof module==='object'&&module.exports)module.exports=HansModel;

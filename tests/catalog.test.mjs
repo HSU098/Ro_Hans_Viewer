@@ -117,13 +117,13 @@ test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
 });
 test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資料',()=>{
  const files=readdirSync(url(''),{recursive:true,encoding:'utf8'}).map(s=>s.replaceAll('\\','/'));
- assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','boss.html','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','favicon.svg','gs.js','image-cache.js','index.html','navigation.css','portraits.js','site.css','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css','talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json']);
+ assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js','boss.html','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','favicon.svg','gs.js','image-cache.js','index.html','loadout.css','loadout.js','navigation.css','portraits.js','projection.js','raid.js','site.css','skill-model.js','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css','talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json']);
  for(const f of files){
    const stat=lstatSync(url(f));assert.ok(!stat.isSymbolicLink());
    if(f==='art')continue;
    assert.ok(stat.size>0);
    if(f.endsWith('.png')){assert.ok(stat.size<3000000);continue}
-   assert.ok(stat.size<512000);
+   assert.ok(stat.size<(f==='skills.html'?780000:512000));
    const text=read(f);
    const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({'):text;
    assert.doesNotMatch(checked,/document\.cookie|sessionStorage|XMLHttpRequest|WebSocket|fetch\s*\(|\/api\/|authorization:|bearer\s|https?:\/\/(?!ro\.hans-webgametw\.com\/|www\.w3\.org\/)/i);

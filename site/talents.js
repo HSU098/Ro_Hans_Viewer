@@ -38,14 +38,59 @@ function createPlanner(trees,jobs,version){
    const error=rules.validate(job,points,budget);
    return error?{error}:{plan:{job,branch,budget,points}};
  }
- return {rules,empty,key,change,link,parse};
+ function effects(plans,job,s){
+   const chosen=[],seen=new Set();
+   let unlock=false;
+   for(let id=job;id&&trees[id]&&!seen.has(id);id=jobs.find(j=>j.id===id)?.parent){
+     seen.add(id);
+     const plan=plans.get(id);
+     const points=plan&&!rules.validate(id,plan.points,plan.budget)?plan.points:{};
+     trees[id].forEach((b,i)=>b.nodes.forEach(n=>{
+       if(n.learn&&n.skill===s.id)unlock=true;
+       const v=points[key(i,n)];
+       if(v)chosen.push({n,v,id,key:id+'/'+i+'/'+n.id});
+     }));
+   }
+   const has=k=>chosen.some(x=>x.key===k);
+   const bolts=['firebolt','coldbolt','lightning'],index=bolts.indexOf(s.id);
+   const conduit=index>=0&&has('mage/'+index+'/'+['fire','water','wind'][index]+'_conduit');
+   const element=s.id==='thunderstorm'&&has('mage/0/firestorm')?'fire':s.element;
+   const result={spent:0,specific:0,learned:!unlock,applied:[],omitted:[],direct:1};
+   if(index>=0&&has('mage/1/slow'))result.blocked='箭術轉換後的共享倍率待確認';
+   for(const {n,v,key:k} of chosen){
+     result.spent+=v;
+     if(n.skill===s.id){
+       result.specific+=v;
+       if(n.learn)result.learned=true;
+     }
+     if(n.learn||n.skill&&n.skill!==s.id&&!(conduit&&bolts.includes(n.skill)))continue;
+     if(n.element&&n.element!==element)continue;
+     if(n.area&&!s.area||n.hybrid&&s.stat!=='混合')continue;
+     let applied=false;
+     if(k==='hunter/2/heavy_shot'){result.heavy=true;applied=true}
+     if(k==='archer/1/insight'&&['魔法','混合'].includes(s.stat)){result.int=2*v;applied=true}
+     if(n.melee&&(s.stat!=='近戰物理'||['raid','graffiti','demonstration','summon_flora','venom_dust'].includes(s.id)))continue;
+     for(const field of ['dmg','cd','cast','skillCast','bolts','hits','melee','general','area','hybrid','elite','undead','crit','critical','repeat','echo','pierce','skillPierce']){
+       if(n[field]==null)continue;
+       result[field]=(result[field]||0)+n[field]*v;
+       applied=true;
+     }
+     if(k==='swordsman/0/magnum_inferno'){result.direct*=.15;applied=true}
+     if(k==='swordsman/1/auto_berserk'&&has('swordsman/1/berserk')){result.direct*=1+.08*v;applied=true}
+     const entry=n.name+' '+v+' 點';
+     if(applied)result.applied.push(entry);
+     if(!applied||n.desc?.includes('待確認'))result.omitted.push(entry);
+   }
+   return result;
+ }
+ return {rules,empty,key,change,link,parse,effects};
 }
 if(typeof module==='object'&&module.exports)module.exports=createPlanner;
 if(typeof document!=='undefined')window.HansTalents=(()=>{
  const by=id=>document.getElementById(id),el=name=>by('tal-'+name);
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
- const {rules,empty,key,change,link,parse}=createPlanner(trees,jobs,version);
+ const {rules,empty,key,change,link,parse,effects}=createPlanner(trees,jobs,version);
  const labels=new Map(skills.map(s=>[s.id,s.name]));
  const plans=new Map(),undo=new Map(),buttons=new Map();
  const branchOf=()=>trees[plan.job][plan.branch];
@@ -114,11 +159,9 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    const title=[branch.name,'第 '+(n.row+1)+' 排',path?'路線「'+path+'」':''].filter(Boolean).join(' · ');
    const effect=n.desc||(n.learn?'解鎖「'+(labels.get(n.skill)||n.name)+'」':'效果待確認');
    let detail=effect;
-   if(count&&(n.dmg||n.cd)){
-     const bonus=k=>Math.round(n[k]*count*10000)/100+'%';
-     detail+='（本節點累計'+(n.dmg?'傷害 +'+bonus('dmg'):'冷卻速度 +'+bonus('cd'))+'）';
-   }
    info.replaceChildren(make('small',title),head,make('p',detail));
+   const sum=window.HansSkills?.bonuses(n,count);
+   if(count&&sum)info.append(make('small','本節點累計 · '+sum,'tal-sum'));
    if(n.req.length)info.append(make('small','需點滿 '+n.req.map(id=>branch.nodes.find(p=>p.id===id)?.name??'待確認').join('、')));
    el('skill').hidden=!labels.has(n.skill);
    if(!el('skill').hidden){el('skill').href='#skill-'+n.skill;el('skill').textContent='查看'+labels.get(n.skill)+'與試算 →'}
@@ -127,6 +170,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    el('add').disabled=!!stop;
    el('max').disabled=!!stop||n.max-count>left;
    el('reason').textContent=remove?'無法退點 · '+remove:count===n.max?'已點滿':stop||'可再投入 '+Math.min(left,n.max-count)+' 點';
+   window.HansSkills?.preview(plan,n);
    draw();
  }
  function buildBoard(){
@@ -202,12 +246,27 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
      else{switchTo(plan);msg(loaded.error)}
    }else switchTo(plan);
  }
- function skillSummary(id){
-   return trees[plan.job].flatMap((branch,i)=>branch.nodes.filter(n=>n.skill===id&&amount(n,i)>0).map(n=>{
-     const v=amount(n,i);
-     const extra=n.dmg||n.cd?'（'+(n.dmg?'傷害':'冷卻速度')+' +'+Math.round((n.dmg||n.cd)*v*10000)/100+'%）':'';
-     return n.name+' '+v+' 點'+extra;
-   })).join('、');
+ function profile(id,skill){
+   const active=new Map(plans);
+   active.set(plan.job,plan);
+   return effects(active,id,skill);
  }
- return {activate,job:()=>plan.job,link:()=>link(plan),skillSummary};
+ function focus(id,skill){
+   let job=id;
+   while(job&&!trees[job].some(b=>b.nodes.some(n=>n.skill===skill)))job=jobs.find(j=>j.id===job)?.parent;
+   job=job||id;
+   const target=plans.get(job)||empty(job);
+   const i=trees[job].findIndex(b=>b.nodes.some(n=>n.skill===skill));
+   location.hash=link({...target,branch:i<0?target.branch:i});
+   requestAnimationFrame(()=>{
+     if(plan.job!==job)return;
+     const n=branchOf().nodes.find(x=>x.skill===skill);
+     if(n){selected=n;render();buttons.get(n.id).focus({preventScroll:true})}
+     by('talents').scrollIntoView({block:'start'});
+   });
+ }
+ function useJob(id){
+   if(Object.hasOwn(trees,id))plan=plans.get(id)||empty(id);
+ }
+ return {activate,useJob,job:()=>plan.job,link:()=>link(plan),profile,focus};
 })();

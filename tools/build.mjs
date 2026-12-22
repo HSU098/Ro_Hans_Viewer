@@ -2,6 +2,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
+import HansCards from '../site/loadout.js';
 import createAtlas from '../site/atlas.js';
 
 const site = file => new URL('../site/'+file,import.meta.url);
@@ -25,6 +26,13 @@ const categories=[
 ];
 
 // Classify by the card album. Some MINI cards do not have a single boss as a source.
+export function encounterData(world){
+  const stages=world.stages.map(({id,name,mode,bosses})=>({id,name,mode,bosses}));
+  const ids=new Set(stages.flatMap(s=>s.bosses));
+  const bosses=world.monsters.filter(m=>ids.has(m.id)).map(({id,name,type,hp,race,element})=>({id,name,type,hp,race,element}));
+  return {stages,bosses,cards:HansCards.extract(world)};
+}
+
 export function bossCatalog(world){
   const {source,verified,version,monsters,sprites,stages}=world;
   const {sources}=createAtlas(world);
@@ -108,7 +116,10 @@ export function compile(){
   const talents=JSON.parse(readFileSync(site('talents.json'),'utf8'));
   const treeSlot=/(<script type="application\/json" id="talent-data">)[\s\S]*?(<\/script>)/;
   if(!treeSlot.test(sheet))throw new Error('職業技能頁缺少天賦資料區塊');
-  const skills=sheet.replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
+  const encounters=encounterData(world);
+  const targets=/<script type="application\/json" id="encounter-data">[\s\S]*?<\/script>/;
+  if(!targets.test(sheet))throw Error('缺少副本試算資料');
+  const skills=sheet.replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
     .replace(treeSlot,(_,open,end)=>open+JSON.stringify(talents).replaceAll('<','\\u003c')+end);
   const announcements=readFileSync(new URL('../docs/GAME_UPDATES.md',import.meta.url),'utf8');
   const news=announcements.split(/\r?\n/).filter(line=>line.startsWith('| V')).map(line=>{
