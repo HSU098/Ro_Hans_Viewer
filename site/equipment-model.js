@@ -52,6 +52,15 @@ function equipmentStars(item,tier=1){
  return (item.stars||[]).map(({name,value,unit=''})=>name+' +'+Number((value*tier).toFixed(2))+unit);
 }
 
+// The multiplier includes the base 1. Only the additional lap bonus is halved.
+const equipmentModes={normal:'一般',battlefield:'主戰場',worldBoss:'世界王',pvp:'PvP'};
+function equipmentMode(frontier,mode){
+ const key=Object.hasOwn(equipmentModes,mode)?mode:'normal';
+ const limited=key!=='normal';
+ const factors=frontier.gradeFactors.map(f=>limited?Number((1+(f-1)/2).toFixed(3)):f);
+ return {key,name:equipmentModes[key],limited,factors};
+}
+
 function createEquipmentIndex(data){
  const index=list=>new Map(list.map(x=>[x.id,x]));
  const monster=index(data.monsters),stage=index(data.stages),item=index(data.items);
@@ -73,7 +82,7 @@ function createEquipmentIndex(data){
    if(!sources.size)sources.add('來源待確認');
    const fields=[x.id,x.name,x.slot,x.type,x.rarity,x.effect,x.desc,x.note,x.stats,...sources,
      ...regions,regions.has('馬來亞')?'馬來亞區':null,x.element&&x.element+'屬性',x.worldBoss,set?.name,set?.drop,
-     ...((set?.bonus||[]).map(b=>b.effect)),...(x.stars||[]).map(s=>s.name),
+     ...((set?.bonus||[]).flatMap(b=>[b.effect,b.mechanism,b.cooldownNote])),...(x.stars||[]).map(s=>s.name),
      ...((set?.stages||[]).map(id=>stage.get(id)?.name)),
      Number.isInteger(x.slots)?x.slots+'洞':null,
      ...mobs.flatMap(m=>[m.id,m.name,m.type]),...routes.flatMap(s=>[s.id,s.name,s.mode]),
@@ -104,4 +113,4 @@ function createEquipmentIndex(data){
  return {find,monster,stage,item,sets};
 }
 
-if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars};
+if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode};

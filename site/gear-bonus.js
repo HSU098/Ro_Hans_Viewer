@@ -1,0 +1,251 @@
+'use strict';
+
+// HANS V0.29.0. Input levels describe a hypothetical item, never a player save.
+// Percentages returned here are percentage points, as in the skill form.
+const HansGear=(()=>{
+  // World bosses use the limited equipment and set rules, but they are not players.
+  const modes=[
+    {id:'normal',name:'一般',limited:false,pvp:false},
+    {id:'battlefield',name:'主戰場',limited:true,pvp:true,boss:false},
+    {id:'worldBoss',name:'世界王',limited:true,pvp:false,boss:true},
+    {id:'pvp',name:'PvP',limited:true,pvp:true,boss:false}
+  ];
+  function battle({pvp=false,mode=pvp?'pvp':'normal',boss=false}={}){
+    return {boss,...(modes.find(m=>m.id===mode)||modes[0])};
+  }
+  const slots=['武器','盾牌','頭飾（上）','頭飾（中）','頭飾（下）','盔甲','披肩','鞋子','飾品1','飾品2'];
+  const elements={無:'neutral',水:'water',火:'fire',風:'wind',地:'earth',暗:'shadow',聖:'holy',毒:'poison',念:'ghost',不死:'undead'};
+  const bases=['swordsman','mage','archer','acolyte','merchant','thief'];
+  const parents={
+    knight:'swordsman',crusader:'swordsman',wizard:'mage',sage:'mage',hunter:'archer',bard:'archer',
+    priest:'acolyte',monk:'acolyte',assassin:'thief',rogue:'thief',blacksmith:'merchant',
+    alchemist:'merchant',star_gladiator:'taekwon',soul_linker:'taekwon',arch_bishop:'priest',
+    genetic:'alchemist',guillotine_cross:'assassin',kagerou:'ninja',mechanic:'blacksmith',
+    minstrel:'bard',ranger:'hunter',rebellion:'gunslinger',royal_guard:'crusader',rune_knight:'knight',
+    shadow_chaser:'rogue',sorcerer:'sage',soul_reaper:'soul_linker',star_emperor:'star_gladiator',
+    sura:'monk',warlock:'wizard'
+  };
+  const lineage=job=>[job,parents[job],parents[parents[job]]].filter(Boolean);
+
+  // Combat weapon class, T1 attack and normal job restrictions. The atlas
+  // base.atk is an item description. It is not added to this combat value.
+  const weapons={
+    單手劍:[32,'swordsman merchant thief'],雙手劍:[43,'swordsman'],短劍:[25,'swordsman mage archer merchant thief ninja'],
+    拳刃:[40,'assassin'],單手斧:[34,'merchant swordsman'],雙手斧:[45,'merchant'],單手矛:[33,'swordsman'],
+    雙手矛:[44,'swordsman'],法杖:[31,'acolyte mage'],鈍器:[31,'acolyte merchant'],書:[30,'priest sage star_gladiator'],
+    弓:[36,'archer thief'],拳套:[28,'monk'],跆拳:[41,'taekwon'],樂器:[29,'bard'],鞭子:[28,'bard'],
+    手槍:[36,'gunslinger'],步槍:[39,'gunslinger'],霰彈槍:[42,'gunslinger'],風魔飛鏢:[40,'ninja']
+  };
+  const classNames={單手杖:'法杖',雙手杖:'法杖',左輪手槍:'手槍',榴彈槍:'霰彈槍','拳套（跆拳）':'跆拳'};
+  function weaponType(item){
+    if(item?.slot!=='武器')return '';
+    if([1250,1253,1261,1265].includes(item.id))return '短劍';
+    if([1801,1806].includes(item.id))return '跆拳';
+    return classNames[item.type]||item.type;
+  }
+  const twoHanded=new Set(['雙手劍','雙手矛','雙手斧','拳刃','弓','手槍','步槍','霰彈槍','風魔飛鏢','樂器','鞭子']);
+  const isTwoHanded=item=>twoHanded.has(weaponType(item));
+  const canRefine=item=>!!item&&!item.starter&&!['飾品','頭飾（中）','頭飾（下）'].includes(item.slot);
+  const jobOverrides=new Map();
+  for(const [jobs,ids] of [
+    ['swordsman',[1101,1107,1124,1126,1131,1133,1138]],['swordsman thief',[1110]],
+    ['ninja thief',[1201,1222,1228,1234,2336,2337]],['thief',[1210,1250,1253,1261,1265,13046,39003]],
+    ['ninja',[13001,13007,13011]],['merchant',[1301,1304]],['merchant swordsman',[2329]],
+    ['acolyte merchant swordsman',[1502,1505,1530]],['acolyte',[1524,1525,2277,2324]],
+    ['priest sage',[1550,1553,1555,1557,1558,39014]],['mage',[1616,1648,2333,39016]],
+    ['archer',[1701,1704,1711,1718,1722,1734,39018]],['archer gunslinger merchant swordsman taekwon thief',[2406]]
+  ])for(const id of ids)jobOverrides.set(id,jobs);
+  function allowed(item,job){
+    if(!job)return true;
+    const type=weaponType(item);
+    const jobs=item.type==='雙手杖'?'mage':jobOverrides.get(item.id)||weapons[type]?.[1];
+    if(!jobs)return true;
+    const line=lineage(job),permitted=jobs.split(' ');
+    if(job==='super_novice')return (!type||['短劍','單手劍','單手斧','鈍器','法杖'].includes(type))&&permitted.some(j=>bases.includes(j));
+    if(type==='弓'&&(job==='thief'||line.includes('rogue')))return true;
+    if(type==='法杖'&&line.includes('soul_linker'))return true;
+    return line.some(j=>permitted.includes(j));
+  }
+  function fits(item,slot,job){
+    if(!item||!allowed(item,job))return false;
+    if(slot==='盾牌'&&item.slot==='武器')return lineage(job).includes('assassin')&&['短劍','單手劍'].includes(weaponType(item));
+    if(slot==='飾品1'||slot==='飾品2')return item.slot==='飾品';
+    return slots.includes(slot)&&slot===item.slot;
+  }
+
+  // Fixed non-star bonuses remaining after the game's item and loot tables
+  // are combined. Range, projectile count and low HP effects are not damage%.
+  const innate={
+    5038:{general:8,crit:3},5017:{undead:6},5013:{general:6},2252:{haste:5},2234:{haste:4,crit:2},
+    2367:{crit:5,general:3},2614:{crit:3,general:4},2678:{general:8},2679:{haste:4},22847:{general:5},
+    1107:{general:8},1126:{general:6,crit:2},1131:{general:10,haste:5},1138:{general:15,undead:10},
+    1722:{general:14},1504:{general:6},1528:{general:10,undead:12},1228:{general:10,undead:8},
+    1250:{general:7,crit:5},1253:{general:8,crit:6},1265:{general:16,crit:5},13001:{general:10,undead:8},
+    13160:{general:16},1252:{general:8,crit:4},1256:{general:10,haste:4},1803:{general:7,haste:3},
+    1805:{general:8,crit:3},1812:{general:13,undead:8},1550:{general:6,haste:4},1553:{general:8,castHaste:5},
+    1558:{general:10},1901:{general:6,haste:4},1905:{general:8},1950:{general:6},1954:{general:8,crit:3}
+  };
+  const flat=new Set(['str','agi','vit','int','dex','luk']);
+  const starKeys={STR:'str',AGI:'agi',VIT:'vit',INT:'int',DEX:'dex',LUK:'luk',
+    暴擊率:'crit',暴擊傷害:'critical',急速:'haste',詠唱急速:'castHaste',對頭目與不死系傷害:'undead'};
+  const refineSteps=[.04,.04,.04,.04,.06,.06,.06,.12,.12,.12];
+  const qualityFactors=[1,1.05,1.1,1.15,1.2];
+  const secret=new Set([1413,1530]);
+  function add(stats,key,value){
+    if(value)stats[key]=Number(((stats[key]||0)+value).toFixed(10));
+  }
+  function merge(stats,source){
+    for(const [key,value] of Object.entries(source))add(stats,key,value);
+  }
+  function statsOf(entry,frontier,combat){
+    const {item,tier,quality,refine,star,lap,stats,notes}=entry;
+    if(item.starter)return;
+    const type=weaponType(item);
+    const grade=tier>10?11:tier;
+    const refineFactor=canRefine(item)?1+refineSteps.slice(0,refine).reduce((a,b)=>a+b,0):1;
+    if(refine&&!canRefine(item))notes.push('此部位不可精煉，已忽略精煉值。');
+    // Codes 11/12 in the form denote the two enhanced T10 variants, both
+    // effective T11. Assume an active enhanced affix, not an ordinary T10.
+    let factor=1.05**star*(tier>10?1.08:1);
+    if(lap){
+      const extra=frontier?.gradeFactors?.[lap-1];
+      if([9,10,12].includes(tier)&&Number.isFinite(extra)){
+        const rate=combat.limited?1+(extra-1)/2:extra;
+        factor*=rate;
+        notes.push('無際第 '+lap+' 周目參考 ×'+Number(rate.toFixed(4))+(combat.limited?'（'+combat.name+'只減半周目額外加成）':'')+'。實際開放與倍率待確認。');
+      }else notes.push('周目倍率限無際 T9、T10，已忽略該設定。');
+    }
+    factor*=refineFactor;
+    if(type){
+      const attack=weapons[type]?.[0];
+      if(!attack){entry.reason='武器類型待確認';return;}
+      const level=secret.has(item.id)&&grade<=10?Math.min(grade+1,grade<=3?3:grade<=8?8:10):grade;
+      const power=attack*(1.1**(level-1))*qualityFactors[quality];
+      const magic=type==='法杖'||type==='書';
+      add(stats,'atk',Math.round((magic?power*.4:power)*factor));
+      if(magic||item.base?.matk)add(stats,'matk',Math.round(power*factor));
+      if(item.type==='拳刃'&&type==='短劍')notes.push('戰鬥登錄為短劍，依短劍計算。');
+      if(item.type==='雙手杖')notes.push('戰鬥登錄為法杖，可搭配盾牌。');
+      if(type==='樂器'||type==='鞭子')notes.push((type==='樂器'?'男性':'女性')+'角色限定。雙手武器強化開關待確認，採原始攻擊係數。');
+      if([1722,13160].includes(item.id))notes.push('額外投射物的命中段數待確認，未計入。');
+    }
+    for(const [key,value] of Object.entries(innate[item.id]||{}))add(stats,key,value*factor);
+    for(const line of item.stars||[]){
+      const key=starKeys[line.name];
+      if(!key)continue;
+      const value=line.value*grade*factor;
+      add(stats,key,flat.has(key)?Math.round(value):value);
+    }
+    if(item.id===2291||item.stars?.some(line=>line.name==='低血量傷害'))notes.push('低血量增傷未計入。');
+  }
+
+  // Each array inside a piece list describes alternatives for ONE piece.
+  // Thresholds are cumulative. No conversion of HP or defense into damage.
+  const classic=[
+    ['angel','天使',1,[2355,2420,2116,5125],{luk:3,hp:5},{dr:3,flee:2},{general:5,hp:5,exp:5}],
+    ['goibne','哥夫內',1,[5128,2354,2520,2419],{vit:5,hp:6},{dr:4},{hp:8,general:6,str:3}],
+    ['valkyrie','女武神',1,[5171,2524,2421],{str:2,agi:2,vit:2,int:2,dex:2,luk:2},{general:8,crit:3,flee:3}],
+    ['morpheus','摩菲斯',1,[5126,2648,2649],{int:5,dex:3},{general:8,elite:5}],
+    ['diabolus','魔王',1,[5808,[2374,2375],2537,2433,2729],{general:4},{hp:6,dr:3},{crit:4,critical:10},{general:8,elite:8}],
+    ['thanatos','冥府',8,[[5502,5371,5482,2290],15000,2425,[2732,2728,2638],18505],{crit:3},{critical:10},{general:6},{general:4,elite:8}],
+    ['tsukuyomi','月詠',8,[5142,2327,2645,2747],{agi:4,luk:4},{flee:4,crit:3},{general:10}],
+    ['sabbath','魔宴',8,[[5072,5066],5068,2536,2647,2432],{int:4,dex:3},{general:5},{elite:6},{general:5}],
+    ['ifrit','炎魔',8,[5420,5421,2344,2554,2683],{str:4,vit:3},{hp:6},{general:6},{general:4,critical:8}],
+    ['nightlord','夜之貴族',8,[5141,2331,2542,2407,2621],{hp:5},{dr:3,flee:2},{general:6},{general:4,hp:5}],
+    ['hunter','獵魔人',8,[2258,2317,2426],{str:4,vit:4},{general:10,elite:6}],
+    ['clocktower','時計塔',8,[5045,2342,2519,2788,2790],{dex:4,int:3},{crit:3},{general:6,exp:5},{general:4,elite:6}],
+    ['fallenknight','墮落騎士團',9,[5162,[2319,2315],2266,2408],{str:5,vit:5},{hp:8,general:4},{general:10,elite:8}],
+    ['cathedral','聖堂',9,[[5093,2206],[2318,2334],2508,2125],{int:5,dex:5},{dr:4,general:4},{general:10,elite:6,hp:6}],
+    ['ankou','死神',10,[5170,2364,2529,2423,2718],{crit:4},{critical:12},{general:10,elite:6},{general:8,elite:6}],
+    ['sealed','封印聖域',10,[[2366,2365],2286,2546,2422,2109],{hp:8},{dr:5},{general:10,int:5},{general:8,elite:10}],
+    ['sand_dynasty','沙之王朝',11,[5166,2388,2577,2459,2675],{crit:5},{critical:15},{general:12,elite:8},{general:10,elite:8}],
+    ['frostbound','冰原長夜',10,[2283,15036,2574,2475,2883],{hp:6,vit:4},{dr:4},{general:10,elite:6},{general:8,critical:10}],
+    ['lunarfair','新春聚會',10,[5271,15039,2578,2478,2887],{crit:4,luk:4},{critical:12},{general:10,elite:6},{general:8,exp:5}]
+  ];
+  const label={general:'傷害',elite:'對頭目與菁英傷害',crit:'暴擊率',critical:'暴擊傷害',hp:'最大 HP',dr:'減傷',exp:'經驗值',flee:'閃避'};
+  function describe(bonus){
+    return Object.entries(bonus).map(([k,v])=>flat.has(k)?k.toUpperCase()+' +'+v:label[k]+' +'+v+'%').join('、');
+  }
+  const boundless={
+    south_sea:{3:{critical:12},4:{general:13,elite:16.5},5:{general:11,elite:16.5}},
+    b1_lava:{4:{general:16,elite:32}},b1_marsh:{4:{general:16,elite:32,crit:3}},
+    b1_relic:{4:{general:16,elite:32}},
+    b1_phantom:{2:{int:4,dex:4,haste:100*5/95},3:{repeat:8},4:{general:16,elite:32}}
+  };
+  function makeSets(frontier){
+    const sets=classic.map(([id,name,min,groups,...bonus])=>({id,name:name+'套裝',min,
+      pieces:groups.map(g=>[g].flat()),tiers:bonus.map((b,i)=>({pieces:i+2,effect:describe(b),
+        stats:Object.fromEntries(Object.entries(b).filter(([key])=>!['hp','dr','flee','exp'].includes(key)))}))}));
+    for(const {id,name,pieces,bonus,region,stages} of frontier?.sets||[]){
+      sets.push({id,name,min:12,pieces,region,stages,tiers:bonus.map(b=>({...b,stats:boundless[id]?.[b.pieces]||{}}))});
+    }
+    return sets;
+  }
+  function evaluateSets(all,entries,stats){
+    const worn=new Map();
+    for(const {id,tier,reason} of entries)if(!reason)worn.set(id,Math.max(tier,worn.get(id)||0));
+    const sets=[];
+    for(const {id,name,min,pieces,tiers,region,stages} of all){
+      if(!pieces.some(group=>group.some(i=>worn.has(i))))continue;
+      const eligible=i=>worn.get(i)>=min&&(min!==11||worn.get(i)===11);
+      const count=pieces.filter(group=>group.some(eligible)).length;
+      const requirement=min===12?'限 T10・無際':min===11?'限 T10・第五章':min===1?'不限階級':'T'+min+' 以上';
+      const bonus={};
+      const progress=tiers.map(t=>{
+        const active=count>=t.pieces;
+        if(active)merge(bonus,t.stats);
+        return {...t,active};
+      });
+      merge(stats,bonus);
+      sets.push({id,name,count,requirement,tiers:progress,stats:bonus,pieces,region,stages});
+    }
+    return sets;
+  }
+  function create({items,frontier}){
+    const byId=new Map(items.map(i=>[i.id,i])),all=makeSets(frontier);
+    function options(slot,job,selected=[]){
+      if(slot==='盾牌'&&selected.some(r=>{
+        const item=byId.get(Number(r.id));
+        return (r.slot||item?.slot)==='武器'&&isTwoHanded(item)&&allowed(item,job);
+      }))return [];
+      return items.filter(item=>fits(item,slot,job));
+    }
+    const within=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+    function compute(selected=[],job,settings={}){
+      const combat=battle(settings);
+      const entries=[],stats={},notes=[],used=new Set();
+      for(const row of selected){
+        const id=Number(row.id),item=byId.get(id);
+        const slot=row.slot||(item?.slot==='飾品'?(used.has('飾品1')?'飾品2':'飾品1'):item?.slot);
+        const tier=Number(row.tier??1),quality=Number(row.quality??0),star=Number(row.star??0),
+          refine=Number(row.refine??0),lap=Number(row.lap??0);
+        const entry={id,item,slot,tier,quality,refine,star,lap,stats:{},notes:[],reason:'',sockets:0};
+        if(Number.isInteger(row.holes))entry.holes=row.holes;
+        entries.push(entry);
+        if(!item)entry.reason='裝備資料待確認';
+        else if(!fits(item,slot,job))entry.reason='目前的職業或部位無法使用此裝備';
+        else if(used.has(slot))entry.reason='此部位已有裝備';
+        else if(!within(tier,1,12)||!within(quality,0,4)||!within(refine,0,10)||!within(star,0,10)||!within(lap,0,6))entry.reason='裝備階級、品質或強化數值無效';
+        else used.add(slot);
+      }
+      const main=entries.find(e=>!e.reason&&e.slot==='武器')?.item;
+      for(const entry of entries){
+        const {slot,item,quality}=entry;
+        if(!entry.reason&&slot==='盾牌'&&isTwoHanded(main))entry.reason='雙手武器已佔用副手';
+        if(!entry.reason){
+          statsOf(entry,frontier,combat);
+          if(!entry.reason){
+            entry.sockets=item.starter?0:item.slot==='武器'?quality:[0,0,1,1,2][quality];
+            merge(stats,entry.stats);
+          }
+        }
+        for(const message of entry.notes)notes.push(item.name+' · '+message);
+      }
+      const sets=evaluateSets(all,entries,stats);
+      return {stats,sets,entries,notes,element:main?elements[main.element]||'neutral':''};
+    }
+    return {slots,options,compute,isTwoHanded,canRefine,weaponType};
+  }
+  return {create,battle,modes};
+})();
+if(typeof module==='object'&&module.exports)module.exports=HansGear;

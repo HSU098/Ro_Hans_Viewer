@@ -1,6 +1,6 @@
 'use strict';
 // A local checklist. Meeting a card requirement does not simulate a hit or a server event.
-function createSets({sets,cards}){
+function createSets({sets=[],cards=[]}={}){
   const members=new Map(cards.map(c=>[c.id,c]));
   const byId=new Map(sets.map(s=>[s.id,s]));
   const normalize=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\s・·●]/gu,'');
@@ -48,7 +48,7 @@ function createSets({sets,cards}){
   return {members,byId,find,check,pairs};
 }
 if(typeof module==='object'&&module.exports)module.exports=createSets;
-if(typeof document!=='undefined'){
+if(typeof document!=='undefined'&&document.getElementById('set-data')){
   const by=id=>document.getElementById(id);
   const data=JSON.parse(by('set-data').textContent),app=createSets(data);
   const esc=v=>String(v??'待確認').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

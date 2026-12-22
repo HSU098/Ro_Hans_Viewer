@@ -13,7 +13,8 @@ test('版本記錄獨立成頁，保留全部公告及同版號的不同類型',
   const data=JSON.parse(updates.match(/id="updates-data">([\s\S]*?)<\/script>/)[1]);
   assert.deepEqual(data.news,news);
   assert.equal(data.version,JSON.parse(read('world.json')).version);
-  assert.equal(news.length,110);
+  assert.equal(news.length,111);
+  assert.equal(news.filter(x=>x.type!=='同版修正').length,110);
   assert.equal(new Set(news.map(x=>x.id)).size,news.length);
   assert.equal(new Set(news.map(x=>x.version)).size,109);
   assert.equal(news[0].version,'V'+data.version);
@@ -21,6 +22,14 @@ test('版本記錄獨立成頁，保留全部公告及同版號的不同類型',
   assert.deepEqual(app.find({q:'０.２８.３６'}).map(x=>x.type),['預告','更新']);
   assert.deepEqual(app.find({q:'第六章 四轉',type:'預告',series:'V0.28'}).map(x=>x.id),['0.28.36-preview']);
   assert.deepEqual(app.find({q:'第六章',type:'預告',series:'V0.27'}),[]);
+});
+test('V0.29.0 同版修正可搜尋、篩選和分享，原公告連結不變',()=>{
+  const entry=app.parse('#news/0.29.0-revision-1222').item;
+  assert.equal(entry.type,'同版修正');
+  assert.equal(app.parse('#news/0.29.0').item.type,'更新');
+  assert.deepEqual(app.find({type:'同版修正',q:'飛拉加里安 300251'}),[entry]);
+  assert.deepEqual(app.find({q:'V0.29.0'}).map(x=>x.type),['同版修正','更新']);
+  assert.match(entry.summary,/四件套特殊機制.*額外加成減半.*套裝能力值完整/);
 });
 test('舊網址、公告連結與篩選值可還原，分享舊版時直接定位該頁',()=>{
   const old=app.parse('#news/0.28.36-preview?q=第六章&type=預告');

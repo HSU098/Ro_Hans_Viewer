@@ -65,9 +65,9 @@ if(typeof document!=='undefined'){
     const result=app.list({...filters(),item});
     page=result.page;
     const state=filters();
-    by('count').textContent='公告　'+result.total+' / '+news.length+' 則';
+    by('count').textContent='記錄　'+result.total+' / '+news.length+' 筆';
     by('results').innerHTML=result.rows.map(x=>app.entry(x,state)).join('')||
-      '<div class="empty">找不到符合的公告。<button type="button" id="clear">清除篩選</button></div>';
+      '<div class="empty">找不到符合的記錄。<button type="button" id="clear">清除篩選</button></div>';
     if(by('clear'))by('clear').onclick=()=>by('search').reset();
     by('pager').hidden=result.pages===1;
     by('page').textContent=page+' / '+result.pages;
@@ -101,9 +101,11 @@ if(typeof document!=='undefined'){
     by('title').textContent=item.name;
     by('description').textContent=item.summary;
     by('card-audit').hidden=item.id!=='0.29.0';
+    by('revision-links').hidden=item.id!=='0.29.0-revision-1222';
+    by('origin-note').textContent=item.type==='同版修正'?'圖鑑依同版遊戲公開資料比對整理，日期為核對日。實際生效時間待確認。':'歷史公告摘要，後續版本可能另有調整。';
     by('message').textContent='';
     by('share-link').hidden=true;
-    by('copy').textContent=location.protocol==='file:'?'複製公告摘要':'複製連結';
+    by('copy').textContent=location.protocol==='file:'?'複製記錄摘要':'複製連結';
     by('copy').onclick=async()=>{
       const text=location.protocol==='file:'?[item.version,item.type,item.name,item.summary].join(' · '):
         new URL(app.link({},item.id),location.href).href;

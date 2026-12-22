@@ -205,3 +205,49 @@ dialog .card-values b{font-size:16px}
   overflow-wrap:anywhere;text-align:center;font-size:10px;line-height:1.25;
   background:color-mix(in srgb,currentColor 6%,transparent);border-radius:4px;
 }
+
+/* Dated card changes. Signed text keeps the direction legible without color. */
+.card-history{
+ --ch-soft:color-mix(in srgb,var(--ink) 4%,transparent);
+ --ch-down:#ff9d9d;
+ margin:14px 0 11px;line-height:1.55;font-size:13px;
+ text-align:left;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+html[data-theme="light"] .card-history{--ch-down:#ab2936}
+.card-history .ch-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px}
+.card-history .ch-head h3{margin:0;font-size:15px;color:var(--ink)}
+.card-history .ch-head span,.card-history .ch-foot,.card-history .ch-label small{font-size:12px;color:var(--muted,var(--dim))}
+.card-history .ch-event{margin:5px 0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--ch-soft)}
+.card-history summary{display:flex;align-items:center;gap:10px;padding:8px 10px;list-style:none;cursor:pointer;color:var(--ink);font-size:13px;min-height:38px}
+.card-history summary::-webkit-details-marker{display:none}
+.card-history summary::after{content:"";display:block;width:7px;height:7px;flex-shrink:0;margin:0 3px 4px 2px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.card-history details[open]>summary::after{transform:rotate(225deg);margin-bottom:-3px}
+.card-history summary:hover,.card-history summary:focus-visible{color:var(--gold)}
+.card-history .ch-flag{margin-left:auto;padding:1px 7px;border-radius:5px;background:var(--ch-soft);font-weight:700;white-space:nowrap;font-size:12px}
+.card-history .ch-body{border-top:1px solid var(--line);padding:5px 10px 8px}
+.card-history .ch-line{padding:5px 0}
+.card-history .ch-line+.ch-line{border-top:1px solid var(--line)}
+.card-history .ch-row{display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px}
+.card-history .ch-label{margin-right:auto;color:var(--ink);font-weight:600}
+.card-history .ch-label small{display:inline-block;font-weight:400}
+.card-history .ch-values{white-space:nowrap;color:var(--ink)}
+.card-history .ch-diff,.card-history .ch-values strong{font-weight:700;color:var(--ch-color,var(--gold))}
+.card-history .ch-flag{color:var(--ch-color,var(--gold))}
+.card-history .ch-up,.card-history .ch-new{--ch-color:var(--mint)}
+.card-history .ch-down{--ch-color:var(--ch-down)}
+.card-history .ch-formula{--ch-color:var(--violet)}
+.card-history .ch-grade{margin-top:4px;font-size:12px;font-weight:700;color:var(--gold)}
+.card-history .ch-note{color:var(--muted,var(--dim));margin-top:3px}
+.card-history .ch-more>summary,.card-history .ch-rules>summary{padding:6px 0;color:var(--violet);font-weight:600}
+.card-history .ch-more>summary::after,.card-history .ch-rules>summary::after{margin-left:auto}
+.card-history .ch-link{display:inline-block;color:var(--gold);font-size:13px;margin-top:6px}
+.card-history .ch-link:hover{text-decoration:underline}
+.card-history .ch-foot{line-height:1.6;margin-top:6px}
+@media(max-width:520px){
+ .card-history summary{gap:6px;padding:9px 8px;min-height:42px}
+ .card-history .ch-body{padding:5px 8px 8px}
+ .card-history .ch-label:has(+.ch-values){flex-basis:100%}
+ .card-history .ch-values{margin-right:auto}
+ .card-history .ch-diff{font-size:12px}
+ .card-history .ch-link{padding:5px 0}
+}

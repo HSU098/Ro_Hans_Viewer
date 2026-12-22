@@ -25,7 +25,7 @@
   border:1px solid var(--line);border-radius:8px;padding:4px 7px;
 }
 #calculator .hl-sheet small{display:block;font-size:12px}
-.hl-groups label:has(:checked),.hl-list li:has(:checked),#calculator .hl-chosen button{
+.hl-groups label:has(input:checked),.hl-list li:has(input:checked),#calculator .hl-chosen button{
   border-color:var(--mint);background:color-mix(in srgb,var(--mint) 8%,var(--panel));
 }
 .hl-groups label:has(:checked),#calculator .hl-list .hl-preview{color:var(--mint)}
@@ -66,4 +66,56 @@
 @container (max-width:340px){
   .hl-list li{grid-template-columns:minmax(0,1fr)}
   #calculator .hl-sheet .hl-list select{width:calc(100% - 22px);margin-left:22px}
+}
+
+/* Gear, socket policy and the live breakdown share the calculator palette. */
+#calculator .hc-cards{display:grid;gap:8px;margin:10px 0 13px;container-type:inline-size}
+#calculator .hc-cards [hidden]{display:none!important}
+#calculator .hc-cards .hl-sheet{background:var(--hc-panel);scroll-margin-top:98px}
+#calculator .hl-filter,.ho-search{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.62fr) minmax(0,1fr) auto;gap:6px}
+.ho-search{grid-template-columns:1fr 1.4fr 2fr;padding-top:8px;border-top:1px solid var(--hc-line)}
+.hl-levels{display:grid;gap:4px}
+#calculator .ho-search input{cursor:text}
+#calculator .hl-sheet>button{margin:6px 0}
+.ho-worn,.ho-sets{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr))}
+.ho-item,.ho-set{border:1px solid var(--hc-line);border-radius:9px;padding:8px 10px;background:var(--hc-field)}
+.ho-heading,.ho-rules,.ho-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.ho-heading{justify-content:space-between}
+.ho-heading b{font-size:14px}
+.ho-heading strong{color:var(--hc-muted);font-size:13px}
+#calculator .ho-heading button,#calculator .ho-actions button{min-height:32px;padding:2px 8px}
+#calculator .ho-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:5px;margin:6px 0}
+#calculator .ho-fields label{font-size:12px;color:var(--hc-muted)}
+#calculator .ho-fields select{padding-inline:3px;font-size:13px;color:var(--ink,inherit);min-height:34px}
+#calculator .ho-check{display:flex;align-items:center;gap:7px;min-height:34px;font-size:13px;font-weight:600;cursor:pointer}
+#calculator .ho-check input{width:17px;min-height:17px;height:17px;margin:0;cursor:pointer;flex-shrink:0;accent-color:var(--hc-aqua)}
+#calculator .ho-check:has(:checked){color:var(--hc-aqua)}
+#calculator .ho-rules select{width:auto;font-size:13px}
+.ho-preview{background:var(--hc-panel);border:1px solid var(--hc-line);border-radius:11px;padding:10px 12px}
+#calculator .ho-source{display:grid;grid-template-columns:minmax(6em,auto) 1fr;align-items:baseline;gap:5px 10px;padding-top:5px;font-size:13px}
+#calculator .ho-source span{color:var(--hc-muted)}
+#calculator .ho-source strong,#calculator .ho-stat,#calculator .ho-active strong{color:var(--hc-aqua);font-weight:650}
+#calculator .ho-active{border-color:color-mix(in srgb,var(--hc-aqua) 55%,var(--hc-line))}
+#calculator .ho-preview summary{font-size:13px;min-height:34px;line-height:1.55;padding:6px 0;color:var(--hc-gold)}
+#calculator .ho-preview a{color:var(--hc-gold);font-size:13px}
+#calculator .ho-sets:not(:empty){margin-top:8px}
+#calculator .ho-warning{color:var(--hc-gold);padding-top:5px;font-size:13px}
+#calculator .ho-preview .hl-note,#calculator .ho-set p,#calculator .ho-item p{color:var(--hc-muted);font-size:13px;padding:3px 0}
+#calculator .ho-set p.ho-stat,#calculator .ho-item p.ho-stat{color:var(--hc-aqua)}
+#calculator .ho-set small{display:block;margin:4px 0}
+#calculator .ho-actions{padding:6px 0}
+@container (max-width:680px){
+  #calculator .hl-filter{grid-template-columns:1fr 1.4fr auto}
+  #calculator .hl-filter input{grid-column:1/-1}
+  #calculator .ho-search{grid-template-columns:1fr 1.5fr}
+  #calculator .ho-search select:last-child{grid-column:1/-1}
+  #calculator .ho-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #calculator .ho-source{display:block}
+  #calculator .ho-source span,#calculator .ho-source a{display:block}
+}
+@container (max-width:390px){
+  #calculator .hl-filter{grid-template-columns:1fr 1fr}
+  #calculator .hl-filter button{grid-column:1/-1}
+  #calculator .hl-levels:has(select:nth-child(2):not([hidden])){grid-template-columns:1.4fr 1fr}
+  #calculator .hl-sheet .hl-list .hl-levels select{width:100%;margin-left:0}
 }

@@ -25,6 +25,7 @@ if(typeof document!=='undefined') launch();
 function launch(){
  const by=id=>document.getElementById(id);
  const {cards:base,version,verified,source,groups}=JSON.parse(by('catalog').textContent);
+ const records=catalogUI.historyData();
  const gs=createCardGS(groups,JSON.parse(by('boss-levels').textContent));
  const url=new URL(location.href);
  let cards=base,appliedGrade='';
@@ -122,6 +123,7 @@ function launch(){
  function showCard(c){
    if(!c)return;
    setURL('card-'+c.id);
+   const preview=gs.preview(c);
    const atlasCard=()=>'./atlas.html#cards/'+c.id+'?'+gradeQuery();
    const rows=[['關聯怪物',c.boss],['取得來源',c.stage],['個人掉率',c.dropRate]];
    show('<div class="identity">'+art(c)+'<div class="heading"><small>卡片 #'+c.id+'</small><h2 id="title">'+escape(c.name)+'</h2>'+labels(c)+'</div></div>'+
@@ -129,6 +131,7 @@ function launch(){
    '<h3>'+escape(c.grade)+'屬性</h3>'+stats(c)+
    '<p class="note">尋寶率影響掉落品質，卡片間只取最高值。掉卡機率另列。</p>'+
    (!c.hasEffect?'':'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>')+
+   catalogUI.cardHistory(records,c.id,preview.labels[preview.i])+
    '<dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
    (c.combos.length?'<h3>卡片套裝</h3>'+c.combos.map(s=>'<a class="btn" href="./sets.html#sets/'+escape(s.id)+'">'+escape(s.name)+' →</a>').join(''):'')+

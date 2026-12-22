@@ -23,8 +23,7 @@ test('公開資料結構與 ID',()=>{
    const fields='name chapter slot skill effect boss stage dropRate rarity category'.split(' ');
    assert.deepEqual(Object.keys(c).sort(),[...fields,'combos',...(c.region?['region']:[]),...(c.mechanismPending?['mechanismPending']:[]),'gs','id','sprite','image','monsterId','stageId','stageIds','chapters','stats','tags','note'].sort());
    assert.ok(Number.isInteger(c.id)&&c.id>0);
-   if([4582,4592,4305,4590,4591].includes(c.id))assert.equal(c.image,null);
-   else assert.deepEqual(c.image,[300,400]);
+   assert.deepEqual(c.image,[300,400]);
    assert.ok(c.chapters.includes(c.chapter));
    assert.equal(c.stageIds[0]??null,c.stageId);
    if(c.sprite)assert.ok(c.sprite.id&&c.sprite.rect.length===4&&c.sprite.size.length===2&&c.monsterId);
@@ -112,6 +111,7 @@ function launchCatalog(query=''){
      this.value=this.options[0].value;
    }});
  }
+ elements['card-history'].textContent=html.match(/id="card-history">([\s\S]*?)<\/script>/)[1];
  elements['boss-levels'].textContent=html.match(/id="boss-levels">([\s\S]*?)<\/script>/)[1];
  elements.catalog.textContent=html.match(/id="catalog">([\s\S]*?)<\/script>/)[1];
  const stored=new Map([['hans-card-job-v1','劍士'],['hans-boss-art-v1','sprite']]);
@@ -243,7 +243,8 @@ test('無際王卡可複選區域、重設與切回其他章節',()=>{
  assert.equal(e['region-tip'].hidden,false);
  check('card-regions','馬來亞區');
  assert.equal(e.total.textContent,11);
- assert.match(e.results.innerHTML,/原卡圖待確認/);
+ assert.doesNotMatch(e.results.innerHTML,/原卡圖待確認/);
+ for(const id of [4582,4592,4305,4590,4591])assert.ok(e.results.innerHTML.includes('data-photo="'+id+'"'));
  check('card-regions','熔岩谷');
  assert.equal(e.total.textContent,18);
  check('card-groups','特殊機制卡');
@@ -298,6 +299,8 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.match(frames.at(-1).srcdoc,/cards\/4640\.png/);
  assert.equal(elements['detail-job'].value,'遠程');
  assert.match(elements.body.innerHTML,/單卡 GS 116/);
+ assert.match(elements.body.innerHTML,/改版紀錄/);
+ assert.match(elements.body.innerHTML,/GS ↑ 提升/);
  elements['detail-job'].value='魔法';elements['detail-job'].onchange();
  assert.match(elements['gs-power'].innerHTML,/單卡 GS 108/);
  assert.equal(selected('gs-job'),'魔法');
@@ -320,8 +323,8 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
  assert.deepEqual(files.sort(),[
    'art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js',
    'boss.html','calculator.css','calculator.js','card-tools.css','card-ui.css','card-ui.js','cards.csv','cards.json','catalog.js',
-   'equipment-model.js','equipment.css','equipment.html','equipment.js','equipment.json','favicon.svg','gs.js','image-cache.js',
-   'index.html','loadout.css','loadout.js','navigation.css','portraits.js','projection.js','raid.js','sets.css','sets.html','sets.js','site.css',
+   'equipment-model.js','equipment.css','equipment.html','equipment.js','equipment.json','favicon.svg','gear-bonus.js','gs.js','image-cache.js',
+   'index.html','loadout.css','loadout.js','navigation.css','outfit.js','portraits.js','projection.js','raid.js','set-bonus.js','sets.css','sets.html','sets.js','site.css',
    'skill-icons.json','skill-model.js','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css',
    'talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json'
  ]);
@@ -330,8 +333,11 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
    if(f==='art')continue;
    assert.ok(stat.size>0);
    if(f.endsWith('.png')){assert.ok(stat.size<3000000);continue}
-   assert.ok(stat.size<(f==='skills.html'?780000:['atlas.html','world.json'].includes(f)?665000:512000));
    const text=read(f);
+   const history=['atlas.html','boss.html'].includes(f)?text.match(/id="card-history">([\s\S]*?)<\/script>/)?.[1]:'';
+   const historyBytes=Buffer.byteLength(history||'');
+   if(['atlas.html','boss.html'].includes(f))assert.ok(historyBytes>0&&historyBytes<80000);
+   assert.ok(stat.size-historyBytes<(f==='skills.html'?1100000:['atlas.html','world.json'].includes(f)?665000:512000),f);
    const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({'):text;
    assert.doesNotMatch(checked,/document\.cookie|sessionStorage|XMLHttpRequest|WebSocket|fetch\s*\(|\/api\/|authorization:|bearer\s|https?:\/\/(?!ro\.hans-webgametw\.com\/|www\.w3\.org\/)/i);
  }

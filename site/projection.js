@@ -87,6 +87,7 @@ const HansProjection=(()=>{
    opt(level,'','待確認');
    for(let i=1;i<=4;i++)opt(level,String(i),String(i));
    const weapon=elementControl('武器原有屬性'),forge=elementControl('鍛造屬性','未使用',false),converter=elementControl('有效轉換器','未使用',false);
+   let manualWeapon=weapon.value;
    const hint=el(affinityBox,'p',null,'hc-note');
    const limits=el(affinityBox,'details');
    el(limits,'summary','調整屬性倍率上限與頭目保底');
@@ -110,6 +111,10 @@ const HansProjection=(()=>{
      active.value=manual||which()?.mode==='無際篇章'?'on':'off';
    }
    function matchElements(skill,boss,s){
+     const innate=api.outfit?.element();
+     if(!weapon.disabled)manualWeapon=weapon.value;
+     weapon.disabled=!!innate;
+     weapon.value=innate||manualWeapon;
      const manual=targetMode.value==='custom',region=s?.mode==='無際篇章';
      const allowed=manual||boss&&(region||elements.raids.includes(s?.id));
      affinityBox.hidden=!allowed;
@@ -123,6 +128,7 @@ const HansProjection=(()=>{
      hint.textContent=manual?'自訂單體只計屬性相剋，不套用對王倍率。':
        region?'依無際篇章公開表試算，伺服器實際上限與保底待確認。':
        '此副本可支援屬性，啟用狀態待確認。開啟後聖、暗攻擊也會影響首領特性。';
+     if(innate&&needsWeapon)hint.textContent+=' 武器原有屬性已依主手裝備帶入。';
      if(!enabled)return {enabled};
      const match=HansModel.elementHit(elements,skill,{boss,defense:defense.value,level:Number(level.value),
        weapon:weapon.value,forge:forge.value,converter:converter.value,cap:cap.valueAsNumber,
@@ -213,33 +219,40 @@ const HansProjection=(()=>{
    }
    function render(){
      if(!selected())return;
-     const s=which(),boss=targetMode.value==='boss',raid=boss&&s?.mode==='遠征副本';
-     const target=who();
-     settings.hidden=!boss;
+     const selectedBoss=targetMode.value==='boss';
+     const combat=api.battle?.(selectedBoss)??{boss:selectedBoss,limited:false};
+     const {boss,limited}=combat,stageBound=boss&&!limited;
+     const s=stageBound?which():null,raid=s?.mode==='遠征副本';
+     const target=stageBound?who():null;
+     targetMode.parentElement.hidden=limited;
+     settings.hidden=!stageBound;
      more.textContent=target?[target.name,target.type,target.race||'種族待確認',target.element?target.element+'屬性 '+(target.elementLv??'待確認'):'屬性待確認'].join(' · ')+'。額外倍率預設 1，請勿重複計入屬性。':'頭目資料待確認。';
      const skill=selected().s,field=skill.id==='signum_crucis';
-     const {enabled,match}=matchElements(skill,boss,s);
+     if(limited)affinityBox.hidden=true;
+     const {enabled,match}=limited?{enabled:false}:matchElements(skill,boss,s);
      const params={bonus:bonus.valueAsNumber,fieldEstimate:field};
      if(skill.rankStep)params.shots=shots.valueAsNumber;
      const link={jobId:current,skillId:skill.id,params};
-     const item=api.calculate(link,boss);
+     const context=stageBound?{stageId:s?.id,region:s?.mode==='無際篇章',regionName:s?.region}:{};
+     const item=api.calculate(link,boss,context);
+     api.outfit?.show(item.setup);
      const {t,result:v}=item;
      const lane=raid?HansRaid.factor(s.id,phase.value,skill.id,current,match&&{element:match.attack,cap:match.cap}):1;
-     const opts={boss,raid,lane,affinity:enabled?match?.multiplier??null:1,correction:boss?correction.valueAsNumber:1,enemyId:enemy.value};
-     const valid=bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!boss||correction.validity.valid);
-     const x=valid&&(!boss||target)?singleCast(item,opts):null;
+     const opts={boss,raid,lane,affinity:enabled?match?.multiplier??null:1,correction:stageBound?correction.valueAsNumber:1,enemyId:target?.id||''};
+     const valid=bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!stageBound||correction.validity.valid);
+     const x=valid&&(!stageBound||target)?singleCast(item,opts):null;
      expanded=result.querySelector('details')?.open??expanded;
      result.replaceChildren();
      const heading=el(result,'div',null,'hp-strike-head');
      heading.append(window.HansTalents.skillIcon(skill.id,32));
      el(heading,'b',skill.name);
-     el(heading,'small',skill.stat+' · '+(boss?target?.name||'待確認':enabled?'自訂屬性單體':'一般單體'));
+     el(heading,'small',skill.stat+' · '+(limited?combat.name+(boss?' · 頭目':' · 對人'):boss?target?.name||'待確認':enabled?'自訂屬性單體':'一般單體'));
      const edit=el(heading,'a',t.learned?'查看天賦 →':'前往學習 →');
      edit.href='#talents';
      edit.onclick=event=>{event.preventDefault();window.HansTalents.focus(current,skill.id)};
      if(!x){
        const message=!t.learned?'尚未學習這招，請先到天賦樹配點。':
-         boss&&!target?'頭目資料待確認，請選擇其他目標。':
+         stageBound&&!target?'頭目資料待確認，請選擇其他目標。':
          enabled&&!match?'屬性倍率待確認。請選擇敵人防禦屬性與等級，並檢查倍率上限和保底。':
          !valid||!v?'請檢查面板數值、同技增傷和發數，欄位不可留空。':
          t.blocked||(!item.enabled?'此招的單段傷害公式待確認。':lane==null?'此目標的技能倍率待確認。':'單段傷害待確認。');
@@ -252,6 +265,13 @@ const HansProjection=(()=>{
          (!x.affinity?' · 屬性免疫':!lane?' · 首領免疫':''),'hp-match');
      }
      showDamage(x,field);
+     if(item.setup?.enabled){
+       const baseline=api.calculate(link,boss,{without:true});
+       const raw=singleCast(baseline,opts);
+       const change=(from,to)=>from>0?(to>from?'+':'')+fmt(100*(to/from-1),2)+'%':'待確認';
+       if(raw)el(result,'p','同屬性、同目標，與未加裝備及卡片相比　一般 '+change(raw.normalHit,x.normalHit)+'　爆擊 '+change(raw.criticalHit,x.criticalHit),'ho-stat');
+       el(result,'p','套用後爆率 '+fmt(v.odds.rate*100)+'% · 爆傷 ×'+fmt(v.odds.mult+v.odds.critOver,4)+' · 冷卻 '+fmt(v.before,4)+' 秒 · 詠唱 '+fmt(v.cast,4)+' 秒','hc-note');
+     }
      const applied=t.applied.length?t.applied.join('、'):'尚無可套用的傷害天賦';
      el(result,'p','天賦 · '+applied+(t.dmg?'　同技傷害 +'+fmt(t.dmg*100)+'%':''),'hc-note');
      if(field)el(result,'p','法陣持續 '+fmt(x.duration)+' 秒，假設全程留在圈內，每滿 1 秒計 1 跳。首尾判定、易傷與追加傷害待確認。','hc-note');

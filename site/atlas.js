@@ -1,6 +1,6 @@
 'use strict';
 // The same index powers offline navigation, full-text search and validation.
-function createAtlas(data){
+function createAtlas(data,history){
  const ui=typeof module==='object'&&module.exports?require('./card-ui.js'):CardUI;
  const {stages,monsters,cards,sets,gear,sprites}=data;
  const gs=(typeof module==='object'&&module.exports?require('./gs.js'):createCardGS)(data.gs.groups,data);
@@ -212,13 +212,13 @@ function createAtlas(data){
  function levelText(c,i){
    const v=level(c,i);
    const scores=data.gs.rows[c.id];
-   return gs.detail(scores?.[i],i?scores?.[0]:null)+ui.stats({stats:ui.splitStats(v.stats)})+para(v.effect,'effect');
+   return gs.detail(scores?.[i],i?scores?.[0]:null)+ui.stats({stats:ui.splitStats(v.stats)})+para(v.effect,'effect')+ui.cardHistory(history,c.id,v.labels[i]);
  }
  function cardDetail(c){
    const x=monster.get(c.monsterId),v=gs.preview(c),picture=media(c,true);
    let body=tags([rank(c.rarity),tag(c.slot),tag('#'+c.id),...c.chapters.map(n=>tag(chapter(n))),...(c.region?[tag(c.region)]:[])])+
     '<h2 id="title">'+esc(c.name)+'</h2>'+(picture?screen([picture]):para('原卡圖待確認'))+
-    (v.fallback?para(v.raid?'這張卡依副本難度分級，可在下方選擇惡夢或地獄 I～V。':c.id===300251?'巨大失落之龍僅有原卡，不套用周目。':'補償卡不分周目，保留原值。'):'')+
+         (v.fallback?para(v.raid?'這張卡依副本難度分級，可在下方選擇惡夢或地獄 I～V。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。'):'')+
     (v.labels.length>1?'<label class="level">卡片等級<select id="grade">'+v.labels.map((s,i)=>'<option value="'+i+'"'+(v.i===i?' selected':'')+'>'+esc(gs.gradeName(s))+'</option>').join('')+'</select></label>':'')+
     gs.picker+'<div id="power" aria-live="polite">'+levelText(c,v.i)+'</div>';
    if(v.labels.length>1)body+=para('依卡片等級列出公開參數，未計角色、裝備部位及套裝修正。各階取得條件依遊戲開放。');
@@ -249,7 +249,7 @@ if(typeof module==='object'&&module.exports)module.exports=createAtlas;
 if(typeof document!=='undefined'){
  const by=id=>document.getElementById(id);
  const data=JSON.parse(by('atlas-data').textContent);
- const app=createAtlas(data),{tabs,roster,esc}=app;
+ const app=createAtlas(data,CardUI.historyData()),{tabs,roster,esc}=app;
  const photos=new Map();
  for(const list of [data.cards,data.monsters])for(const item of list){
    const info=app.media(item,list===data.cards);

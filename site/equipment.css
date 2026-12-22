@@ -12,6 +12,10 @@
 .gear-grades{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:8px 0}
 .gear-grades span{background:var(--field,#10182c);text-align:center;padding:4px 2px;border-radius:8px;font-size:13px}
 .gear-grades b{display:block;font-size:16px;color:var(--mint)}
+.gear-mode{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}
+.gear-mode select{width:auto;min-width:8em;min-height:40px}
+.gear-trigger{display:block;color:var(--mint);margin-top:4px;font-size:14px}
+.gear-trigger.inactive{color:var(--dim)}
 .gear-badges,.gear-parts,.gear-star{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .gear-badges{font-size:12px;font-weight:600}
 .gear-badges>*{color:var(--violet);background:var(--field,#263256);padding:1px 6px;border-radius:5px}

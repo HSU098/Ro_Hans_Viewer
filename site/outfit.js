@@ -1,0 +1,330 @@
+'use strict';
+const HansOutfit=(()=>{
+  const node=typeof module==='object'&&module.exports;
+  const cards=node?require('./loadout.js'):HansCards;
+  const sets=node?require('./set-bonus.js'):HansSetBonus;
+  const Gear=node?require('./gear-bonus.js'):HansGear;
+  const attributes=['str','agi','vit','int','dex','luk'];
+  const labels={atk:'ATK',matk:'MATK',crit:'爆擊率',critical:'爆傷',general:'全域傷害',elite:'頭目與菁英',undead:'頭目與不死系',
+    haste:'急速',castHaste:'詠唱加速',repeat:'雙重',pierce:'穿透',melee:'近戰攻擊',area:'範圍增傷',hybrid:'混合增傷',
+    ...Object.fromEntries(attributes.map(k=>[k,k.toUpperCase()]))};
+  const decimal=x=>Number(x.toFixed(10));
+  const fmt=n=>decimal(n).toLocaleString('zh-TW',{maximumFractionDigits:4});
+  const describe=stats=>Object.entries(stats||{}).filter(([k,n])=>labels[k]&&n).map(([k,n])=>
+    labels[k]+' '+(n>0?'+':'')+fmt(n)+(attributes.includes(k)||k==='atk'||k==='matk'?'':'%')).join(' · ');
+  function add(target,source,n=1){
+    for(const [k,x] of Object.entries(source||{})){
+      if(labels[k]&&Number.isFinite(x)&&x)target[k]=decimal((target[k]||0)+n*x);
+    }
+    return target;
+  }
+  const asSlot=slot=>slot.startsWith('頭飾')?'頭飾':slot.startsWith('飾品')?'飾品':
+    ({盾牌:'盾',披肩:'披風',鞋子:'鞋'})[slot]||slot;
+  function slotOf(e){return e.item.slot==='武器'?'武器':asSlot(e.slot)}
+  function maxHoles(e,gear){
+    if(e.item.starter)return 0;
+    return slotOf(e)==='武器'?(gear.isTwoHanded(e.item)?8:6):slotOf(e)==='盾'?5:4;
+  }
+  function sockets(e,gear){
+    return Math.min(maxHoles(e,gear),Math.max(e.sockets||0,e.holes||0));
+  }
+  function socketPlan(gear,parts,entries,{strict=false,enhance=true,giftSlot=''}={}){
+    const equipped=parts.entries.filter(e=>e.item&&!e.reason);
+    const main=equipped.find(e=>e.slot==='武器'),off=equipped.find(e=>e.slot==='盾牌');
+    const single=main&&!gear.isTwoHanded(main.item)&&off?.item.slot!=='武器';
+    const boosted=slot=>enhance&&((slot==='武器'&&single)||(slot==='盾'&&off?.item.slot==='盾牌'));
+    const capacity={},used={},extras=[],applied=[],stats={},boost=new Set();
+    for(const e of equipped){
+      const slot=slotOf(e);
+      capacity[slot]=(capacity[slot]||0)+sockets(e,gear);
+    }
+    // Fill fixed slots first so the compensation card never takes another card's only socket.
+    const order=[...entries].sort((a,b)=>Number(a.card.slot==='任何部位')-Number(b.card.slot==='任何部位'));
+    for(const entry of order){
+      const {card,index,copies=1}=entry;
+      const slot=card.slot!=='任何部位'?card.slot:giftSlot||Object.keys(capacity).find(k=>capacity[k]>(used[k]||0))||'任何部位';
+      const free=Math.max(0,(capacity[slot]||0)-(used[slot]||0));
+      if(copies>free)extras.push(card.name+'（'+slot+'缺 '+(copies-free)+' 孔）');
+      const n=strict?Math.min(copies,free):copies;
+      if(!n)continue;
+      used[slot]=(used[slot]||0)+n;
+      const factor=boosted(slot)?1.3:1;
+      if(factor!==1)boost.add(slot);
+      const bonus=cards.bonuses(card,index);
+      // These two raw attributes scale with the same grade coefficient as damage.
+      // Round only after the hand bonus, not once per intermediate display value.
+      if(card.id===4202)bonus.luk=bonus.general*3/5;
+      if(card.id===4680)bonus.str=bonus.general*3/4;
+      for(const k of Object.keys(bonus)){
+        const value=bonus[k]*factor;
+        bonus[k]=attributes.includes(k)?Math.round(value+1e-8):value;
+      }
+      add(stats,bonus,n);
+      applied.push({card,index,copies:n,slot,bonus,factor});
+    }
+    return {capacity,used,extras,applied,stats,boost:[...boost],strict};
+  }
+  function evaluate(gear,parts,entries,catalog,settings={}){
+    const plan=socketPlan(gear,parts,entries,settings);
+    const set=sets.evaluate(catalog,plan.applied,settings);
+    const stats=add(add(add({},parts.stats),plan.stats),set.stats);
+    const weapon=parts.entries.find(e=>e.slot==='武器'&&!e.reason)?.item;
+    const combat=Gear.battle(settings),mechanisms={};
+    let gearMultiplier=1;
+    for(const r of parts.sets){
+      if(!r.tiers.some(t=>t.active&&t.mechanism))continue;
+      const effect=mechanisms[r.id]={};
+      if(combat.limited)effect.note=combat.name+'不觸發四件區域機制，套裝能力值仍全額計入。';
+      else if(!r.stages.includes(settings.stageId))effect.note='僅限'+r.region+'。請在「輸出目標」指定該區頭目。';
+      else if(r.id==='b1_marsh'){
+        const checked=settings.toggles?.marshHunter===true;
+        effect.control={key:'marshHunter',label:'閃避後 2 秒內，疾風獵人傷害 +10%',checked};
+        effect.note='實際開放狀態待確認。勾選後假設增傷已觸發，DPS 顯示增傷期間的估值。';
+        if(checked)gearMultiplier=1.1;
+      }else effect.note='符合區域條件。此機制不直接增加單段傷害，未計入 DPS。';
+    }
+    return {parts,plan,set,stats,weapon,mechanisms,gearMultiplier,enabled:!!(entries.length||parts.entries.length),
+      multiplier:set.multiplier*gearMultiplier,cooldownMultiplier:set.cooldownMultiplier};
+  }
+  // Keep input values untouched. Re-selecting a grade recalculates from the same baseline.
+  function apply(panel,outfit){
+    if(!outfit?.enabled)return panel;
+    const p={...panel},s=outfit.stats;
+    for(const [key,n] of Object.entries(s)){
+      if(!attributes.includes(key))p[key]=(p[key]||0)+n;
+    }
+    p.extraAttributes=Object.fromEntries(attributes.map(k=>[k,s[k]||0]));
+    const {dex,agi,luk}=p.extraAttributes;
+    p.dex=(p.dex||0)+dex;
+    if(p.derive){
+      p.agi+=agi;p.luk+=luk;
+    }else{
+      p.crit+=luk*.3;
+      p.repeat+=dex*.1+luk*.05;
+      p.haste+=agi*(1/.6-1)*100/99;
+    }
+    p.loadoutFactor=outfit.multiplier;
+    p.loadoutCooldown=outfit.cooldownMultiplier;
+    return p;
+  }
+
+  function mount(root,data,refresh){
+    const gear=Gear.create(data.gear);
+    const el=(parent,tag,cls,text)=>{
+      const n=document.createElement(tag);
+      if(cls)n.className=cls;
+      if(text!=null)n.textContent=text;
+      parent.append(n);return n;
+    };
+    const opt=(field,key,label)=>field.append(new Option(label,String(key)));
+    const select=(parent,title)=>{
+      const x=el(parent,'select');x.setAttribute('aria-label',title);return x;
+    };
+    function button(parent,title,fn){
+      const x=el(parent,'button',null,title);x.type='button';x.onclick=fn;return x;
+    }
+    function check(parent,title,checked,fn){
+      const line=el(parent,'label','ho-check');
+      const x=el(line,'input');x.type='checkbox';x.checked=checked;
+      line.append(title);x.onchange=()=>fn(x.checked);
+      return x;
+    }
+    const link=(parent,href,title)=>{
+      const a=el(parent,'a',null,title+' ↗');a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;
+    };
+    let job='',mode='normal',entries=[],selected=[],parts,cache=new Map(),lastKey='',toggles={};
+    const settings={strict:false,enhance:true,giftSlot:''};
+    const request=()=>{cache.clear();lastKey='';refresh()};
+    const sheet=el(root,'details','hl-sheet ho-gear');
+    const count=el(el(sheet,'summary',null,'選擇裝備'),'span');
+    const searchRow=el(sheet,'div','ho-search');
+    const slot=select(searchRow,'裝備部位');
+    for(const k of gear.slots)opt(slot,k,k==='盾牌'?'盾牌／副手':k);
+    const query=el(searchRow,'input');query.type='search';query.placeholder='裝備名稱、類型或編號';
+    query.setAttribute('aria-label','搜尋裝備');
+    const choose=select(searchRow,'選擇裝備名稱');
+    const message=el(sheet,'p','hl-matches');
+    const worn=el(sheet,'div','ho-worn');
+    const removeAll=button(sheet,'卸下全部裝備',()=>{entries=[];redraw()});
+    el(sheet,'p','hl-note','精煉與升星預設為 0。孔數預設依品質，可改為打洞後的總孔數。特殊 T10 假設已啟用強化詞綴。隨機詞綴與實際開放條件待確認。');
+    const cardPanel=el(root,'div');
+    const cardUI=cards.mount(cardPanel,data.cards,picks=>{
+      selected=picks;
+      request();
+    });
+    const rules=el(root,'div','ho-rules');
+    check(rules,'限已穿裝備的孔位',false,v=>{settings.strict=v;request()});
+    check(rules,'單手武器與盾牌卡 ×1.3',true,v=>{settings.enhance=v;request()});
+    const gift=select(rules,'補償卡插入部位');
+    opt(gift,'','補償卡自動選位');
+    for(const k of new Set(gear.slots.map(asSlot)))opt(gift,k,'補償卡 · '+k);
+    gift.onchange=()=>{settings.giftSlot=gift.value;request()};
+    const panel=el(root,'section','ho-preview');
+    panel.setAttribute('aria-label','已套用的裝備、卡片與套裝');
+    const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\s#]/gu,'');
+    function options(){
+      const word=normalize(query.value);
+      const all=gear.options(slot.value,job,entries);
+      const available=all.filter(i=>normalize([i.id,i.name,i.type,i.region].join(' ')).includes(word));
+      choose.replaceChildren();
+      opt(choose,'',available.length?'選擇裝備（'+available.length+' 件）':'無符合裝備');
+      for(const i of available)opt(choose,i.id,i.name+' · '+i.type+' #'+i.id);
+      choose.disabled=!available.length;
+      message.textContent=!all.length?'目前職業或主手武器不適用此部位。':!available.length?'未找到裝備，請檢查部位及關鍵字。':'選擇名稱即可裝備或替換。切換職業時，不相容的裝備會暫停計算。';
+    }
+    function property(row,e,key,label,choices,offset=0){
+      const field=select(el(row,'label',null,label),e.slot+' '+label);
+      choices.forEach((text,i)=>opt(field,offset+i,text));
+      field.value=String(e[key]??offset);
+      field.onchange=()=>{
+        e[key]=Number(field.value);
+        if(key==='quality')delete e.holes;
+        redraw(field.getAttribute('aria-label'));
+      };
+    }
+    function pieceView(entry){
+      const e=entries.find(x=>x.slot===entry.slot);
+      const box=el(worn,'div','ho-item'),title=el(box,'div','ho-heading');
+      el(title,'b',null,e.slot+' · '+(entry.item?.name||'#'+e.id));
+      button(title,'卸下',()=>{entries=entries.filter(x=>x!==e);redraw()}).setAttribute('aria-label','卸下'+e.slot);
+      if(entry.reason){el(box,'p','ho-warning','未套用 · '+entry.reason);return}
+      const grid=el(box,'div','ho-fields');
+      if(!entry.item.starter){
+        property(grid,e,'tier','階級',[...Array.from({length:10},(_,i)=>'T'+(i+1)),'T10・第五章','T10・無際'],1);
+        property(grid,e,'quality','品質',['普通','優良','稀有','史詩','傳說']);
+        const plus=Array.from({length:11},(_,i)=>'+'+i);
+        if(gear.canRefine(entry.item))property(grid,e,'refine','精煉',plus);
+        property(grid,e,'star','升星',plus);
+        if([9,10,12].includes(e.tier))property(grid,e,'lap','取得周目',['不計','一周目','二周目','三周目','四周目','五周目','六周目']);
+        const base=entry.sockets||0;
+        property(grid,e,'holes','總孔數',Array.from({length:maxHoles(entry,gear)-base+1},(_,i)=>base+i+' 孔'),base);
+      }
+      el(box,'p','ho-stat',describe(entry.stats)||'未提供常駐輸出加成');
+      if(entry.notes?.length)el(box,'small',null,entry.notes.join(' '));
+    }
+    function redraw(focus){
+      for(const e of entries)if(![9,10,12].includes(e.tier))e.lap=0;
+      parts=gear.compute(entries,job,{mode});cache.clear();lastKey='';
+      worn.replaceChildren();parts.entries.forEach(pieceView);
+      count.textContent=entries.length?'已穿 '+parts.entries.filter(e=>!e.reason).length+' / '+gear.slots.length+' 件':'武器、防具、飾品';
+      removeAll.hidden=!entries.length;
+      options();
+      if(focus)Array.from(worn.querySelectorAll('select')).find(x=>x.getAttribute('aria-label')===focus)?.focus({preventScroll:true});
+      if(!syncing)refresh();
+    }
+    slot.onchange=()=>{query.value='';options()};
+    query.oninput=options;
+    choose.onchange=()=>{
+      if(!choose.value)return;
+      const item=data.gear.items.find(i=>i.id===Number(choose.value));
+      entries=entries.filter(e=>e.slot!==slot.value);
+      entries.push({slot:slot.value,id:item.id,tier:item.region?12:1,quality:0,refine:0,star:0});
+      query.value='';redraw();
+    };
+    let syncing=false;
+    function sync(id,battleMode='normal'){
+      if(id===job&&mode===battleMode)return;
+      job=id;mode=battleMode;syncing=true;try{redraw()}finally{syncing=false}
+    }
+    function read(id,ctx={}){
+      const key=JSON.stringify([id,ctx]);
+      if(!cache.has(key)){
+        const gearResult=id===job&&mode===Gear.battle(ctx).id?parts:gear.compute(entries,id,ctx);
+        const x=evaluate(gear,gearResult,selected,data.cards.sets,{...settings,...ctx,toggles});
+        cache.set(key,x);
+      }
+      return cache.get(key);
+    }
+    function show(o){
+      if(!o||lastKey===o)return;
+      lastKey=o;
+      panel.hidden=!o.enabled;
+      rules.hidden=!selected.length;
+      gift.hidden=!selected.some(x=>x.card.id===94441);
+      const focus=document.activeElement?.dataset?.condition;
+      panel.replaceChildren();
+      if(!o.enabled){toggles={};return}
+      const {parts:out,plan,set,mechanisms}=o;
+      const enabled=set.rows.filter(r=>r.active);
+      const active=out.sets.filter(s=>s.tiers.some(t=>t.active));
+      const total=plan.applied.reduce((n,x)=>n+x.copies,0);
+      const head=el(panel,'div','ho-heading');
+      el(head,'b',null,'加成明細');
+      el(head,'small',null,(settings.strict?'依孔位':'自由試配')+' · '+total+' 張卡 · '+enabled.length+' 組卡片套裝 · '+active.length+' 組裝備套裝');
+      const line=(label,value)=>{
+        if(!value)return;
+        const p=el(panel,'div','ho-source');el(p,'span',null,label);el(p,'strong',null,value);
+      };
+      line('裝備含套裝',describe(out.stats));
+      line('卡片常駐',describe(plan.stats));
+      line('套裝與狀態',[describe(set.stats),o.multiplier!==1?'技能傷害 ×'+fmt(o.multiplier):'',
+        set.cooldownMultiplier!==1?'冷卻 ×'+fmt(set.cooldownMultiplier):''].filter(Boolean).join(' · '));
+      if(plan.boost.length)el(panel,'p','hl-note',plan.boost.join('、')+'卡的常駐數值已含 ×1.3。');
+      if(plan.extras.length)el(panel,'p','ho-warning',(settings.strict?'孔位不足的張數已排除，優先保留先選的卡。':'自由試配仍計入下列卡片。')+plan.extras.join('、'));
+      if(out.entries.some(e=>e.reason))el(panel,'p','ho-warning','部分裝備不適用，請展開「選擇裝備」查看。');
+      if(out.notes?.length)el(panel,'p','hl-note',out.notes.join(' '));
+      if(plan.applied.length){
+        const detail=el(panel,'details','ho-detail');
+        el(detail,'summary',null,'查看每張卡的部位、等級及加成');
+        for(const {card,index,copies,slot,bonus,factor} of plan.applied){
+          const row=el(detail,'div','ho-source');
+          link(row,'./atlas.html#cards/'+card.id,card.name);
+          el(row,'span',null,slot+' · '+data.cards.tiers[card.tier][index]+' · '+copies+' 張'+(factor!==1?' · ×1.3':'')+'　每張 '+(describe(bonus)||'無常駐輸出加成'));
+        }
+      }
+      if(plan.applied.some(x=>[4403,4973].includes(x.card.id))){
+        el(panel,'p','hl-note','齊爾【超頻】只退還非普攻、非環繞職業技能的剩餘冷卻。卡片獨立冷卻不變。已計入急速，擊殺頻率不固定，未計入擊殺退還秒數。');
+      }
+      const rows=el(panel,'div','ho-sets');
+      const all=set.rows.flatMap(r=>r.controls);
+      for(const effect of Object.values(mechanisms))if(effect.control)all.push(effect.control);
+      for(const k of Object.keys(toggles))if(!all.some(c=>c.key===k&&c.checked)){
+        delete toggles[k];cache.clear();
+      }
+      function condition(card,c){
+        const input=check(card,c.label,c.checked,on=>{
+          if(c.group)for(const other of all)if(other.group===c.group)delete toggles[other.key];
+          toggles[c.key]=on;request();
+        });
+        input.dataset.condition=c.key;
+        if(focus===c.key)input.focus({preventScroll:true});
+      }
+      function box(name,status,hit){
+        const box=el(rows,'div','ho-set'+(hit?' ho-active':''));
+        const title=el(box,'div','ho-heading');
+        el(title,'b',null,name);
+        el(title,'strong',null,status);
+        return box;
+      }
+      for(const r of [...set.rows].sort((a,b)=>Number(b.active)-Number(a.active))){
+        const card=box(r.name,r.count+' '+r.unit+' · '+(r.active?'已湊齊':r.tiers[0].status),r.active);
+        const desc=el(card,'details');
+        el(desc,'summary',null,'門檻與效果'+(r.hint?' · '+r.hint:''));
+        for(const t of r.tiers)el(desc,'p',t.active?'ho-stat':'hl-note',t.count+' '+r.unit+'（'+t.status+'）'+t.effect);
+        const links=el(desc,'div','ho-actions');
+        button(links,'挑選成員卡',()=>cardUI.filterSet(r.id));
+        link(links,'./sets.html#sets/'+r.id,'套裝詳情');
+        if(r.note)el(card,'p','hl-note',r.note);
+        if(r.controls.length)el(card,'small',null,'符合下列條件時才勾選');
+        for(const c of r.controls)condition(card,c);
+      }
+      for(const r of out.sets){
+        const hit=r.tiers.some(t=>t.active);
+        const card=box(r.name,r.count+' 件 · '+(hit?'已達門檻':'尚未達標'),hit);
+        if(r.requirement)el(card,'small',null,r.requirement);
+        for(const t of r.tiers){
+          el(card,'p',t.active?'ho-stat':'hl-note',t.pieces+' 件 · '+(t.statsText||t.effect));
+          if(t.mechanism)el(card,'p','hl-note',t.mechanism);
+          if(t.cooldownNote)el(card,'p','hl-note',t.cooldownNote+'未計入 DPS。');
+        }
+        const effect=mechanisms[r.id];
+        if(effect?.note)el(card,'p','hl-note',effect.note);
+        if(effect?.control)condition(card,effect.control);
+      }
+      rows.hidden=!rows.childElementCount;
+    }
+    return {sync,read,show,element:()=>parts?.element||''};
+  }
+  return {apply,evaluate,mount,describe,socketPlan};
+})();
+if(typeof module==='object'&&module.exports)module.exports=HansOutfit;

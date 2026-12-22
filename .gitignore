@@ -37,6 +37,9 @@
 !/site/projection.js
 !/site/raid.js
 !/site/loadout.js
+!/site/gear-bonus.js
+!/site/set-bonus.js
+!/site/outfit.js
 !/site/loadout.css
 !/site/skills.json
 !/site/talents.json
@@ -70,6 +73,7 @@
 !/docs/SKILLS.md
 !/docs/TALENT_EFFECTS.md
 !/docs/ATLAS.md
+!/docs/card-history.json
 !/docs/V0.29.0.md
 !/.github/
 /.github/*
@@ -79,11 +83,15 @@
 !/tests/
 /tests/*
 !/tests/catalog.test.mjs
+!/tests/check-source.test.mjs
 !/tests/sets.test.mjs
 !/tests/calculator.test.mjs
 !/tests/attributes.test.mjs
 !/tests/skills.test.mjs
 !/tests/loadout.test.mjs
+!/tests/gear-bonus.test.mjs
+!/tests/set-bonus.test.mjs
+!/tests/outfit.test.mjs
 !/tests/raid.test.mjs
 !/tests/talent-rules.test.mjs
 !/tests/talents.test.mjs
@@ -98,4 +106,6 @@
 !/tools/
 /tools/*
 !/tools/build.mjs
+!/tools/card-history.mjs
+!/tests/card-history.test.mjs
 !/tools/check-source.mjs

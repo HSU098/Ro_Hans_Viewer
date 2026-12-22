@@ -71,7 +71,7 @@ test('白名單只含同版卡圖、待機圖集、技能與天賦圖示、裝�
   const w=worker();
   assert.equal(icons.version,world.version);
   assert.equal(equipment.version,world.version);
-  assert.equal(paths.length,914);
+  assert.equal(paths.length,930);
   assert.equal(iconPaths.length,1459);
   for(const x of equipment.items){
     if(x.icon)assert.match(x.icon,/^items\/[1-9]\d*\.png$/);
@@ -123,7 +123,7 @@ test('舊版圖片服務升至 v4，裝備使用本機快取網址及匿名備�
   const createElement=tag=>({tag,style:{},isConnected:true,children:[],credentialless:false,
     setAttribute(k,v){this[k]=v},append(child){this.children.push(child)},classList:new Set()});
   const service={
-    controller:{scriptURL:base+'image-cache.js?v=3',postMessage:m=>messages.push(m)},
+    controller:{scriptURL:base+'image-cache.js?v=4',postMessage:m=>messages.push(m)},
     async register(url,{scope}){registrations.push([url,scope]);this.controller.scriptURL=url}
   };
   const load=sw=>runInNewContext(read('portraits.js')+'\nHansPortraits;',{
@@ -136,7 +136,7 @@ test('舊版圖片服務升至 v4，裝備使用本機快取網址及匿名備�
   holder.classList.remove=holder.classList.delete;
   assert.ok(load(service).mount(holder,info,44,44,true));
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(registrations,[[base+'image-cache.js?v=4',base]]);
+  assert.deepEqual(registrations,[[base+'image-cache.js?v=5',base]]);
   const box=holder.children[0],img=box.children[0];
   assert.equal(box.style.width,'100%');assert.equal(box.style.height,'100%');
   assert.equal(img.src,base+'_art/'+world.version+'/'+x.icon);

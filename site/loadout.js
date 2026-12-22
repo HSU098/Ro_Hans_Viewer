@@ -2,12 +2,15 @@
 
 const HansCards=(()=>{
   const labels={general:'傷害',elite:'對頭目與菁英傷害',undead:'對頭目與不死系傷害'};
+  const attrs=['str','agi','vit','int','dex','luk'];
+  const extended={...labels,crit:'暴擊率',critical:'暴擊傷害',repeat:'雙重施放機率',pierce:'穿透機率',haste:'急速',castHaste:'詠唱速度',...Object.fromEntries(attrs.map(k=>[k,k.toUpperCase()]))};
   const keys=Object.keys(labels);
   const names={general:'全域',elite:'頭目與菁英',undead:'頭目與不死系'};
   const laps=['原卡','改','改²','改³','改⁴','改⁵'];
 
   // Only read unconditional stat lines. Card skills, set bonuses and GS are separate.
-  function extract(world){
+  function extract(world,{all=false}={}){
+    const fields=all?extended:labels;
     const {cardCategory,cardCategories}=require('./gs.js');
     const tiers=[...world.levels.tiers,['補償卡']];
     const cards=[];
@@ -20,24 +23,30 @@ const HansCards=(()=>{
       const template=row?.stats??(id===94441?stats.join('、'):null);
       if(!template||!tiers[tier]?.length)continue;
       const card={id,name,slot,tier,category:cardCategory(source)};
+      if(all){
+        if([4590,4376,27328,4684].includes(id))card.setValues=row.effect[1];
+        if([4367,4485,4490,4993].includes(id))card.setValues=row.effect.at(-1);
+        if(source.region)card.region=source.region;
+        if(source.sets?.length)card.sets=source.sets;
+      }
       let column=1;
       for(const line of (typeof template==='string'?template:template[0]).split('、')){
         const first=column;
         column+=line.split('#').length-1;
-        const key=keys.find(k=>line.startsWith(labels[k]+' '));
+        const key=Object.keys(fields).find(k=>line.startsWith(fields[k]+' '));
         if(!key)continue;
-        const match=/^\S+ \+(#|\d+(?:\.\d+)?)%$/.exec(line);
+        const match=/^\S+ ([+−-])(#|\d+(?:\.\d+)?)(%?)$/.exec(line);
         const grades=tiers[tier];
         if(!match||card[key])throw new Error('無法解析增傷卡片 '+id);
-        const values=match[1]==='#'?template[first]:grades.map(()=>Number(match[1]));
+        const values=match[2]==='#'?template[first]:grades.map(()=>Number(match[2]));
         if(!Array.isArray(values)||values.length!==grades.length||!values.every(Number.isFinite)){
           throw new Error('增傷等級不完整 '+id);
         }
-        card[key]=values;
+        card[key]=values.map(x=>match[1]==='+'?x:-x);
       }
-      if(keys.some(k=>card[k]))cards.push(card);
+      if(all||keys.some(k=>card[k]))cards.push(card);
     }
-    return {tiers,cards,categories:cardCategories.filter(category=>cards.some(c=>c.category===category))};
+    return {tiers,cards,...(all?{sets:world.sets}:{}),categories:cardCategories.filter(category=>cards.some(c=>c.category===category))};
   }
 
   function grade(label){
@@ -57,7 +66,18 @@ const HansCards=(()=>{
     for(const k of keys)sum[k]=Number(sum[k].toFixed(6));
     return sum;
   }
-  const format=stats=>keys.filter(k=>stats[k]).map(k=>names[k]+' +'+stats[k]+'%').join('、');
+  function bonuses(card,index){
+    const out={};
+    for(const k of Object.keys(extended)){
+      const n=card[k]?.[index];
+      if(n)out[k]=attrs.includes(k)?Math.round(n):n;
+    }
+    return out;
+  }
+  function format(stats){
+    return Object.entries(stats).filter(([k,v])=>extended[k]&&v).map(([k,v])=>
+      (names[k]||extended[k])+' '+(v>0?'+':'')+v+(attrs.includes(k)?'':'%')).join('、');
+  }
 
   function mount(root,data,onChange){
     const make=(tag,cls,text)=>{
@@ -78,20 +98,29 @@ const HansCards=(()=>{
       return el;
     }
     const sheet=make('details','hl-sheet');
-    const summary=make('summary',null,'卡片增傷');
+    const summary=make('summary',null,'卡片與套裝');
     const count=make('span');
     summary.append(count);
     const filter=make('div','hl-filter');
     const search=make('input');
     search.type='search';
-    search.placeholder='搜尋卡名、卡號或部位';
-    search.setAttribute('aria-label','搜尋增傷卡片');
+    search.placeholder='搜尋卡名、卡號或套裝';
+    search.setAttribute('aria-label','搜尋卡名、卡號或套裝');
+    const setPick=make('select'),slotPick=make('select');
+    setPick.setAttribute('aria-label','篩選卡片套裝');
+    slotPick.setAttribute('aria-label','篩選卡片部位');
+    option(setPick,'','全部套裝');
+    for(const set of data.sets||[])option(setPick,set.id,set.name);
+    option(slotPick,'','全部部位');
+    for(const slot of new Set(data.cards.map(c=>c.slot)))option(slotPick,slot,slot);
+    for(const pick of [slotPick,setPick])pick.addEventListener('change',updateFilter);
     const reset=button('清除篩選',()=>{
+      slotPick.value=setPick.value='';
       search.value='';
       for(const box of filters.values())box.checked=false;
       updateFilter();
     });
-    filter.append(search,reset);
+    filter.append(search,slotPick,setPick,reset);
     const groups=make('div','hl-groups');
     groups.setAttribute('role','group');
     groups.setAttribute('aria-label','卡片分類，可複選，未勾選時顯示全部');
@@ -102,14 +131,16 @@ const HansCards=(()=>{
     const matches=make('p','hl-matches');
     matches.setAttribute('role','status');
     const list=make('ul','hl-list');
-    list.setAttribute('aria-label','可勾選的增傷卡片');
+    list.setAttribute('aria-label','可勾選的卡片');
     const choices=make('div','hl-chosen');
     choices.setAttribute('role','group');
     choices.setAttribute('aria-label','已選卡片，按一下即可移除');
-    const totals=make('div','hl-totals');
-    totals.setAttribute('role','status');
-    const note=make('p','hl-note','只列已核對常駐增傷的 '+data.cards.length+' 張卡。每張限選一次，同類增傷相加，對頭目時兩項特攻皆生效。卡片等級待確認、觸發效果、套裝與鎧甲防禦屬性均未計入。未驗證裝備欄位與使用權限。');
-    sheet.append(summary,filter,groups,matches,list,choices,totals,note);
+    const clear=button('移除全部卡片',()=>{
+      for(const {check,quantity} of selected.values()){check.checked=false;quantity.value='1';quantity.hidden=true}
+      selected.clear();refresh();
+    });
+    const note=make('p','hl-note','勾選後可調整等級與張數。同卡按張數累計面板屬性，套裝只計一次。未列出的卡片觸發技不加入單次傷害。');
+    sheet.append(summary,filter,groups,matches,list,choices,clear,note);
     root.replaceChildren(sheet);
 
     function checkbox(label,onCheck){
@@ -124,14 +155,15 @@ const HansCards=(()=>{
       const query=normalize(search.value);
       const active=[...filters].filter(([,box])=>box.checked).map(([name])=>name);
       let shown=0;
-      for(const {item,category,keywords} of rows){
-        item.hidden=!!((active.length&&!active.includes(category))||!keywords.includes(query));
+      const set=data.sets?.find(s=>s.id===setPick.value);
+      for(const {item,category,keywords,card} of rows){
+        item.hidden=!!((active.length&&!active.includes(category))||!keywords.includes(query)||(set&&!set.cards.includes(card.id))||(slotPick.value&&slotPick.value!==card.slot));
         if(!item.hidden)shown++;
       }
       list.scrollTop=0;
       list.hidden=!shown;
-      reset.disabled=!query&&!active.length;
-      matches.textContent=shown?'顯示 '+shown+' 張 · 分類可複選，勾選卡片即套用':'沒有符合的增傷卡片，請調整分類或關鍵字。';
+      reset.disabled=!query&&!active.length&&!slotPick.value&&!set;
+      matches.textContent=shown?'顯示 '+shown+' 張 · 分類可複選，勾選卡片即套用':'沒有符合的卡片，請調整分類或關鍵字。';
     }
     function addRow(card){
       const item=make('li');
@@ -142,6 +174,12 @@ const HansCards=(()=>{
       const preview=make('small','hl-preview');
       copy.append(detail,preview);
       label.append(check,copy);
+      const controls=make('div','hl-levels');
+      const quantity=make('select');
+      quantity.setAttribute('aria-label',card.name+'張數');
+      const max=card.slot==='頭飾'?12:card.slot==='武器'?12:card.slot==='飾品'?8:card.slot==='盾'?5:card.slot==='任何部位'?1:4;
+      for(let i=1;i<=max;i++)option(quantity,i,i+' 張');
+      quantity.value='1';
       const level=make('select');
       level.setAttribute('aria-label',card.name+'等級');
       tierNames[card.tier].forEach((title,i)=>option(level,i,title));
@@ -149,18 +187,25 @@ const HansCards=(()=>{
       level.disabled=tierNames[card.tier].length===1;
       function apply(){
         const index=Number(level.value);
-        preview.textContent=format(values(card,index));
+        preview.textContent=format(bonuses(card,index))||(card.sets?.length?'套裝成員':'無常駐輸出加成');
+        quantity.hidden=!check.checked||max===1;
+        const copies=Number(quantity.value);
         if(check.checked){
-          if(selected.get(card.id)?.index===index)return;
-          selected.set(card.id,{card,index,check});
-        }else if(!selected.delete(card.id))return;
+          if(selected.get(card.id)?.index===index&&selected.get(card.id).copies===copies)return;
+          selected.set(card.id,{card,index,check,quantity,copies});
+        }else{
+          quantity.value='1';
+          if(!selected.delete(card.id))return;
+        }
         refresh();
       }
+      quantity.addEventListener('change',apply);
       level.addEventListener('change',apply);
       apply();
-      item.append(label,level);
+      controls.append(level,quantity);
+      item.append(label,controls);
       list.append(item);
-      rows.push({item,category:card.category,keywords:normalize([card.name,card.slot,card.id].join(' '))});
+      rows.push({item,card,category:card.category,keywords:normalize([card.name,card.slot,'#'+card.id,...(card.sets||[])].join(' '))});
     }
     for(const category of data.categories){
       const cards=data.cards.filter(c=>c.category===category);
@@ -173,9 +218,11 @@ const HansCards=(()=>{
     }
     function refresh(notify=true){
       choices.replaceChildren();
-      for(const {card,index,check} of selected.values()){
-        const remove=button(card.name+' · '+tierNames[card.tier][index]+' ×',()=>{
-          check.checked=false;
+      let n=0;
+      for(const {card,index,check,quantity,copies} of selected.values()){
+        n+=copies;
+        const remove=button(card.name+' · '+tierNames[card.tier][index]+(copies>1?' ×'+copies:'')+' ✕',()=>{
+          check.checked=false;quantity.hidden=true;quantity.value='1';
           selected.delete(card.id);
           refresh();
           search.focus({preventScroll:true});
@@ -183,20 +230,18 @@ const HansCards=(()=>{
         remove.setAttribute('aria-label','移除'+card.name);
         choices.append(remove);
       }
-      const sums=total(selected.values());
-      count.textContent=selected.size?'已選 '+selected.size+' 張':'尚未選取';
-      totals.replaceChildren();
-      for(const key of keys){
-        const el=make('div',null,names[key]);
-        el.append(make('strong',null,'+'+sums[key]+'%'));
-        totals.append(el);
-      }
-      if(notify)onChange(sums);
+      clear.hidden=!n;
+      count.textContent=n?'已選 '+n+' 張':data.cards.length+' 張可選';
+      if(notify)onChange([...selected.values()].map(({card,index,copies})=>({card,index,copies})));
     }
     search.addEventListener('input',updateFilter);
     updateFilter();
     refresh(false);
+    return {filterSet(id){
+      reset.click();setPick.value=id;sheet.open=true;updateFilter();
+      setPick.focus({preventScroll:true});sheet.scrollIntoView({block:'start'});
+    }};
   }
-  return {extract,mount,grade,values,total};
+  return {extract,mount,grade,values,total,bonuses,format};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansCards;

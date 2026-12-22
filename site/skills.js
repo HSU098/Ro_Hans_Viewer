@@ -111,10 +111,10 @@ function input(parent,label,start,minimum,step='any'){
 const values={...model.defaults,bow:false};
 let attributes=null;
 let otherAttack={atk:0,matk:0};
-let cardStats={general:0,elite:0,undead:0};
-function cardChange(next){
- cardStats=next;
- window.HansCalc.refresh();
+let outfit;
+function mountLoadout(panel,catalog){
+ outfit=HansOutfit.mount(panel,catalog,()=>{window.HansCalc.refresh();refreshSheet?.()});
+ return outfit;
 }
 function activeStats(){
  if(!attributes)return {...values};
@@ -170,14 +170,13 @@ function makeStats(quick=false){
  number(stats,'agi','AGI 敏捷');number(stats,'luk','LUK 幸運');
  toggle('stat2','套用六圍時試算 VIT 每點增傷 0.2%、LUK 每點爆傷 +0.15%（開關待確認）');
  note('已輸入面板總值時保持關閉。開啟後，每點 DEX 加雙重 0.1%，LUK 加爆率 0.3% 與雙重 0.05%，AGI 加約 0.6734% 急速。DEX 另用於詠唱門檻。');
- toggle('bow','弓箭手系持弓，另加 20% 角色穿透');
+ toggle('bow','未選主手時假設弓箭手系持弓，另加 20% 角色穿透');
  const pools=group();
  for(const [k,label] of [['general','全域傷害 %'],['melee','近戰攻擊力 %'],['area','範圍技能傷害 %'],['hybrid','混合傷害 %'],['elite','頭目與菁英 %'],['undead','頭目與不死系 %']])number(pools,k,label);
  toggle('ov','試算雙重、穿透與詠唱溢出');
  const over=group();
  for(const [k,label] of [['kd','雙重係數'],['kp','穿透係數'],['kc','詠唱係數'],['cap','加權上限 %']])number(over,k,label,0,k==='cap'?1000000:10);
  note('伺服器開關、係數與上限待確認。預設關閉，開啟後用公開預設係數示範，填 0 表示無上限。爆率溢出獨立計算。');
- toggle('pvp','對人情境，僅將溢出加成減半');
  const reset=e('button','還原共用範例','btn');reset.type='button';box.append(reset);
  const warn=e('p','','stat-alert');warn.setAttribute('role','alert');box.append(warn);
  function update(){
@@ -189,7 +188,7 @@ function makeStats(quick=false){
    }
    stats.hidden=!active.derive;over.hidden=!values.ov;
    for(const k of ['atk','matk'])widgets[k].parentElement.firstChild.textContent=(attributes?'外加 ':'面板 ')+k.toUpperCase();
-   hint.textContent=attributes?'六圍已套用。武器欄只填六圍以外的 ATK、MATK，避免重複。':'輸入配點前的面板值。物理技能用 ATK，魔法技能用 MATK。攻擊力填 0 時以 ×1 試算。';
+   hint.textContent=(attributes?'六圍已套用。外加 ATK、MATK 請排除六圍。':'請填配點前的面板值。攻擊力填 0 時以 ×1 試算。')+'所有輸入值請先扣除下方選用的裝備和卡片，避免重複加成。';
    warn.textContent=validStats()?'':'請檢查數值。係數限 0 至 10，欄位不得空白。';
  }
  statsForms.push(update);update();
@@ -216,17 +215,19 @@ function bonuses(t,count=1){
  if(t.int)entries.push('INT +'+t.int+'（需套用六圍）');
  return entries.join('、');
 }
-function calculate(link,boss=false){
+function calculate(link,boss=false,context={}){
  const {jobId,skillId,params={}}=link,s=byID.get(skillId);
  const t=window.HansTalents.profile(jobId,s),c=jobs.get(jobId);
- const stat={...activeStats(),...params,boss,stage:c.stage};
- for(const key of ['general','elite','undead'])stat[key]+=cardStats[key];
- if(values.bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))stat.pierce+=20;
+ const combat=window.HansCalc.battle(boss);
+ const setup=context.without?null:outfit?.read(jobId,{...context,boss:combat.boss,mode:combat.id});
+ const stat=HansOutfit.apply({...activeStats(),...params,boss:combat.boss,pvp:combat.pvp,stage:c.stage},setup);
+ const bow=setup?.weapon?setup.weapon.type==='弓':values.bow;
+ if(bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))stat.pierce+=20;
  stat.fieldEstimate=s.id==='signum_crucis'&&!!params.fieldEstimate&&jobId!=='super_novice';
  const enabled=(s.model||stat.fieldEstimate)&&jobId!=='super_novice';
  const result=validStats()?model.project(enabled?s:{...s,model:false},stat,t):null;
  const warning=!t.learned?'尚未點選「'+s.name+'」學習節點，僅供預覽。':!t.spent?'尚未配點。':!t.specific?'未點此技能專屬天賦。':'';
- return {s,c,t,enabled,result,warning,link,baseJob:[...eligibleJobs(data.jobs,c.id,true)].at(-1)};
+ return {s,c,t,enabled,result,warning,link,setup,stat,baseJob:[...eligibleJobs(data.jobs,c.id,true)].at(-1)};
 }
 function summaryOf({s,c,t,warning,result}){
  const text=c.name+' · '+s.name+'專屬 '+t.specific+' 點 · 職業線共 '+t.spent+' 點。'+warning;
@@ -264,7 +265,7 @@ function preview(plan,n){
 }
 let refreshSheet=null,lastParams={};
 window.HansSkills={preview,bonuses};
-window.HansCalc.connect({jobs:data.jobs,elements:data.elements,linksForJob,calculate,summaryOf,oddsText,makeStats,mountAttributes,cardChange});
+window.HansCalc.connect({jobs:data.jobs,elements:data.elements,linksForJob,calculate,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
 function openSkill(s){
  const box=$('details');box.replaceChildren();active=s;computed=null;
  const j=jobs.get(s.job),chosen=jobs.get(current==='library'&&$('job').value||window.HansTalents.job());

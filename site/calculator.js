@@ -167,6 +167,12 @@ const buildTitle=add(setup,'div','head');
 add(buildTitle,'h2','','單次技能傷害');
 const jobControl=add(buildTitle,'select');
 jobControl.setAttribute('aria-label','試算職業');
+const battleRow=add(setup,'div','battle');
+const battleSelect=add(add(battleRow,'label','','戰鬥模式'),'select');
+battleSelect.setAttribute('aria-label','戰鬥模式');
+for(const m of HansGear.modes)battleSelect.append(new Option(m.name,m.id));
+const battleNote=add(battleRow,'small','note');
+const battle=(boss=false)=>HansGear.battle({mode:battleSelect.value,boss});
 const talentBox=add(setup,'div','talents');
 const talentLine=add(talentBox,'div','line');
 const talentHeading=add(talentLine,'strong');
@@ -195,6 +201,8 @@ let projection,lastJob;
 const saved=new Map();
 function connect(source){
   api=source;
+  api.battle=battle;
+  battleSelect.onchange=()=>refresh();
   for(const j of api.jobs)jobControl.append(new Option(j.name+' · '+['','基礎與擴充','二轉','三轉'][j.stage],j.id));
   jobControl.onchange=()=>{window.HansTalents.useJob(jobControl.value);refresh(true)};
   const cardPanel=add(setup,'div','cards');
@@ -202,7 +210,9 @@ function connect(source){
   const {basic,advanced}=api.makeStats(true);
   forecast.before(basic);cardPanel.before(advanced);
   const catalog=JSON.parse(document.getElementById('encounter-data').textContent);
-  HansCards.mount(cardPanel,catalog.cards,api.cardChange);
+  api.outfit=api.mountLoadout(cardPanel,catalog);
+  api.outfit.sync(window.HansTalents.job(),battle().id);
+  forecast.before(cardPanel);
   projection=HansProjection.mount(forecast,api);
 }
 function focusSlot(letter){
@@ -235,6 +245,12 @@ function switchJob(id){
 }
 function refresh(enter=false){
   if(!api)return;
+  const combat=battle();
+  api.outfit?.sync(window.HansTalents.job(),combat.id);
+  battleNote.textContent=combat.limited?
+    (combat.boss?'按頭目計算，溢出全額。':'按對人計算，溢出加成減半，不套用對王增傷。')+
+    '無際裝備只減半周目額外加成，套裝能力值全額，四件區域機制不觸發。場次與目標減傷待確認。':
+    '可在下方選擇一般單體、指定頭目或自訂屬性單體。指定頭目後依關卡判斷套裝效果。';
   options=api.linksForJob();
   const job=options[0]?.c;
   const spent=options[0]?.t.spent||0;
@@ -656,6 +672,6 @@ titleLine.after(pickers);
 for(const child of [...root.children])if(child!==setup)report.append(child);
 root.append(report);
 function requestStrike(jobId,skillId,params){projection?.request(jobId,skillId,params)}
-window.HansCalc={selectSkill,focusSlot,connect,refresh,requestStrike,boss:()=>!!scope};
+window.HansCalc={selectSkill,focusSlot,connect,refresh,requestStrike,battle,boss:()=>battle(!!scope).boss};
 reset(true);
 })();

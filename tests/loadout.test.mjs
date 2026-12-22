@@ -93,12 +93,12 @@ function controls(){
   root.ownerDocument={createElement:make};
   const walk=node=>[node,...node.children.flatMap(walk)];
   const find=name=>walk(root).find(el=>el.textContent===name||el['aria-label']===name);
-  mount(root,data,v=>calls.push(v));
+  mount(root,data,entries=>calls.push(total(entries)));
   const choose=(el,value)=>{el.value=String(value);el.events.change()};
   const check=(label,value=true)=>{const box=find(label);box.checked=value;box.events.change()};
   const list=walk(root).find(el=>el.className==='hl-list');
   const shown=()=>list.children.filter(li=>!li.hidden).length;
-  const search=text=>{const box=find('搜尋增傷卡片');box.value=text;box.events.input()};
+  const search=text=>{const box=find('搜尋卡名、卡號或套裝');box.value=text;box.events.input()};
   return {find,calls,choose,check,search,shown};
 }
 

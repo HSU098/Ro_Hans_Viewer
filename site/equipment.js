@@ -16,13 +16,28 @@
  by('type').innerHTML='<option value="">全部類型</option>'+types.map(t=>'<option>'+esc(t)+'</option>').join('');
  by('set').innerHTML='<option value="">不限套裝</option>'+[...sets.values()].map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
  const guide=data.frontier;
+ let mode=guide&&equipmentMode(guide,'normal');
+ function modePicker(id){
+   return '<label class="gear-mode">適用模式<select id="'+id+'">'+Object.entries(equipmentModes).map(([key,name])=>
+     '<option value="'+key+'"'+(key===mode.key?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+ }
+ function gradeList(){
+   return mode.factors.map((f,i)=>'<span>第 '+(i+1)+' 階<b>×'+f.toFixed(3).replace(/0$/,'')+'</b></span>').join('');
+ }
+ function switchMode(value){
+   mode=equipmentMode(guide,value);
+   by('guide-mode').value=mode.key;
+   by('gear-grades').innerHTML=gradeList();
+ }
  if(guide){
    by('guide').innerHTML='<h3>周目與裝備階級</h3><p>'+esc(guide.gradeNote)+'</p>'+
-     '<div class="gear-grades">'+guide.gradeFactors.map((f,i)=>'<span>第 '+(i+1)+' 階<b>×'+f.toFixed(2)+'</b></span>').join('')+'</div>'+
+     modePicker('guide-mode')+'<div class="gear-grades" id="gear-grades" aria-live="polite">'+gradeList()+'</div>'+
+     '<p>'+esc(guide.modeNote)+'例如六周目的一般倍率為 ×2.00，改用世界王時為 ×1.50。</p>'+
      '<p>階級依取得周目判定，與裝備的 T 值分開。上述倍率不計入圖鑑數值。</p>'+
      '<h3>武器屬性與鐵匠鍛造</h3><p>無際武器共 24 把，23 把有明列屬性。船錨扳手沿用遊戲的預設無屬性。</p><p>'+esc(guide.forgeNote)+'</p>'+
      '<h3>五區套裝</h3><p>'+esc(guide.setNote)+'</p><div class="pills">'+[...sets.values()].map(s=>
        '<a class="pill" href="#equipment?set='+encodeURIComponent(s.id)+'">'+esc(s.region+' · '+s.name)+'</a>').join('')+'</div>';
+   by('guide-mode').onchange=event=>switchMode(event.target.value);
  }
  const controls={
    q:by('q'),type:by('type'),sort:by('sort'),set:by('set'),group:by('group'),
@@ -72,14 +87,26 @@
      '<div id="star-values" aria-live="polite">'+esc(equipmentStars(x).join('、'))+'</div></div>'+
      '<p class="sub">選擇有效 T 值查看基礎加成，不含精煉、升星、無際周目倍率與套裝效果。</p>';
  }
+ function setPerks(s){
+   return s.bonus.map(b=>{
+     let text=esc(b.statsText||b.effect);
+     if(b.mechanism){
+       const title=b.mechanism.match(/^【.+?】/)?.[0]||'區域機制';
+       text+='<span class="gear-trigger'+(mode.limited?' inactive':'')+'">'+
+         esc(mode.limited?title+'在'+mode.name+'不觸發。':b.mechanism)+'</span>';
+     }
+     if(b.cooldownNote)text+='<span class="gear-trigger">'+esc(b.cooldownNote)+'</span>';
+     return '<div><b>'+b.pieces+' 件</b><span>'+text+'</span></div>';
+   }).join('');
+ }
  function setInfo(x,s,stages){
    const parts=s.pieces.map(group=>'<div class="gear-parts">'+group.map(id=>{
      const label=esc(item.get(id).name);
      return id===x.id?'<b aria-current="true">'+label+'</b>':'<a href="#equipment/'+id+query+'">'+label+'</a>';
    }).join('<small>或</small>')+'</div>').join('');
-   const perks=s.bonus.map(b=>'<div><b>'+b.pieces+' 件</b><span>'+esc(b.effect)+'</span></div>').join('');
    return '<h3>'+esc(s.name)+' · '+s.pieces.length+' 個部位</h3><p>'+esc(guide.setNote)+'</p>'+parts+
-     '<div class="gear-perks">'+perks+'</div><h3>'+esc(s.region)+' · 套裝取得</h3><p>'+esc(s.drop)+'</p>'+
+     modePicker('gear-set-mode')+'<p class="sub">'+esc(guide.modeNote)+'</p>'+
+     '<div class="gear-perks" id="gear-perks" aria-live="polite">'+setPerks(s)+'</div><h3>'+esc(s.region)+' · 套裝取得</h3><p>'+esc(s.drop)+'</p>'+
      '<p class="sub">機率按套裝部件計算。指定部位與個人取得率待確認。</p>'+stages(s.stages.filter(id=>stage.has(id)));
  }
  function detail(x){
@@ -110,6 +137,10 @@
      html+='<h3>取得來源</h3><p>'+origin(x)+(x.unavailableDrop?'，取得方式待確認':'')+'</p>';
    }
    by('detail').innerHTML=html;
+   if(x.set)by('gear-set-mode').onchange=event=>{
+     switchMode(event.target.value);
+     by('gear-perks').innerHTML=setPerks(sets.get(x.set));
+   };
    const tier=by('star-tier');
    if(tier)tier.onchange=()=>{by('star-values').textContent=equipmentStars(x,Number(tier.value)).join('、')};
    by('return').href='#equipment'+query;

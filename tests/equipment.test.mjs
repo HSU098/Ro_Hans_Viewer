@@ -69,7 +69,7 @@ function launch(hash){
  for(const match of html.matchAll(/\bid="([\w-]+)"/g)){
    nodes[match[1]]={value:'',focus(){},scrollIntoView(){},querySelectorAll:()=>[]};
  }
- for(const id of ['prev','next','clear','star-tier','star-values'])nodes[id]={};
+ for(const id of ['prev','next','clear','star-tier','star-values','guide-mode','gear-grades','gear-set-mode','gear-perks'])nodes[id]={};
  for(const id of ['chapter','slot','source','region','element']){
    const row=nodes[id];
    row.querySelector=()=>({setAttribute(){}});
@@ -130,4 +130,28 @@ test('無際武器篩選、圖示缺值與固有加成詳情',()=>{
  assert.match(e.detail.innerHTML,/熔岩護體.*每場最多掉落 1 件.*#stages\/bd1_lava/s);
  e.close.onclick();
  assert.equal(location.hash,'#equipment?set=b1_lava');
+});
+
+test('圖鑑與套裝詳情共用模式，額外周目數值、區域觸發和四件能力值分開判定',()=>{
+ const {nodes:e,location}=launch('#equipment/15390?set=b1_marsh');
+ assert.match(e.guide.innerHTML,/主戰場、世界王與 PvP.*額外加成減半.*套裝能力值不減半/);
+ assert.match(e.detail.innerHTML,/疾風獵人.*2 秒傷害 \+10%/);
+ for(const [key,label] of [['battlefield','主戰場'],['worldBoss','世界王'],['pvp','PvP']]){
+   e['gear-set-mode'].onchange({target:{value:key}});
+   assert.equal(e['guide-mode'].value,key);
+   assert.match(e['gear-grades'].innerHTML,/×1\.075.*×1\.50/);
+   assert.ok(e['gear-perks'].innerHTML.includes('【疾風獵人】在'+label+'不觸發'));
+   assert.match(e['gear-perks'].innerHTML,/傷害 \+16%.*\+32%.*暴擊率 \+3%/);
+   assert.doesNotMatch(e['gear-perks'].innerHTML,/2 秒傷害 \+10%/);
+ }
+ location.replace('#equipment/15383?set=b1_phantom');
+ assert.match(e.detail.innerHTML,/【時間超越】在PvP不觸發.*每 30 秒.*獨立判定/);
+ e['gear-set-mode'].onchange({target:{value:'normal'}});
+ assert.match(e['gear-perks'].innerHTML,/【時間超越】在時間停滯區內仍正常冷卻/);
+ assert.match(e['gear-grades'].innerHTML,/×1\.15.*×2\.00/);
+ e.close.onclick();
+ e['guide-mode'].onchange({target:{value:'worldBoss'}});
+ location.replace('#equipment/15051?set=south_sea');
+ assert.match(e.detail.innerHTML,/value="worldBoss" selected.*傷害 \+13%.*16\.5%.*5 件.*傷害 \+11%/);
+ assert.doesNotMatch(e.detail.innerHTML,/gear-trigger/);
 });

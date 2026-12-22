@@ -118,6 +118,83 @@ const CardUI=(()=>{
      }
    };
  }
- return {defaultSort,atGrade,splitStats,stats,card,mount,favorites};
+ // The same dated entries are embedded in both pages to support file:// browsing.
+ function historyData(){
+   const text=document.getElementById('card-history')?.textContent;
+   return text?JSON.parse(text):null;
+ }
+ const decimal=n=>Number(n.toFixed(6)).toLocaleString('zh-TW',{maximumFractionDigits:6});
+ function direction(c){
+   if(c.type==='formula')return ['formula','公式變更'];
+   if(c.type==='add')return ['new','新增'];
+   if(c.type==='remove')return ['down','移除'];
+   if(Number.isFinite(c.from)&&Number.isFinite(c.to))
+     return c.to>c.from?['up','↑ 提升']:c.to<c.from?['down','↓ 下降']:['same','持平'];
+   return ['edit',c.from!=null||c.to!=null?'待確認':'變更'];
+ }
+ function changeLine(c){
+   const [tone,label]=direction(c);
+   const {from,to,unit=''}=c;
+   const amount=n=>Number.isFinite(n)?decimal(n)+escape(unit):'待確認';
+   const known=Number.isFinite(from)&&Number.isFinite(to);
+   const delta=known?Number((to-from).toFixed(6)):0;
+   const diff=delta?(delta>0?'+':'−')+decimal(Math.abs(delta))+(unit==='%'?' 個百分點':escape(unit)):'';
+   const values=from!=null||to!=null?'<span class="ch-values">'+
+     (c.type==='add'?'':amount(from)+' → ')+'<strong>'+amount(to)+'</strong></span>':'';
+   return '<div class="ch-line ch-'+tone+'"><div class="ch-row"><span class="ch-label">'+escape(c.label)+
+     (c.scope?' <small>'+escape(c.scope)+'</small>':'')+'</span>'+values+
+     '<span class="ch-diff">'+label+(diff?' '+diff:'')+'</span></div>'+
+     (c.note?'<div class="ch-note">'+escape(c.note)+'</div>':'')+'</div>';
+ }
+ function cardHistory(data,id,grade){
+   if(!data)return '';
+   const changes=[],rules=[];
+   for(const event of data.events){
+     for(const entry of event.entries){
+       if(!entry.ids.includes(id))continue;
+       (entry.rule?rules:changes).push({...event,added:entry.added,changes:entry.changes});
+     }
+   }
+   const nice=s=>s==='地獄'?'地獄 I':s.startsWith('地獄')?'地獄 '+s.slice(2).normalize('NFKC'):s;
+   function section(event,index){
+     const other=new Map(),common=[],current=[];
+     for(const c of event.changes){
+       if(!c.grade)common.push(c);
+       else if(c.grade===grade)current.push(c);
+       else{
+         if(!other.has(c.grade))other.set(c.grade,[]);
+         other.get(c.grade).push(c);
+       }
+     }
+     const block=(name,list)=>'<div class="ch-grade">'+escape(nice(name))+'</div>'+list.map(changeLine).join('');
+     const visible=[...common,...current];
+     const items=visible.length?visible:event.changes;
+     const kinds=new Set(items.map(c=>direction(c)[0]));
+     const numbers=items.filter(c=>Number.isFinite(c.from)&&Number.isFinite(c.to)&&c.from!==c.to);
+     const prefix=numbers.length&&numbers.every(c=>c.label.includes('GS'))?'GS ':'';
+     const trend=kinds.has('up')&&kinds.has('down')?'mixed':kinds.has('up')?'up':kinds.has('down')?'down':
+       kinds.has('formula')?'formula':kinds.has('new')?'new':'edit';
+     const badge={up:prefix+'↑ 提升',down:!numbers.length&&items.some(c=>c.type==='remove')?'移除':prefix+'↓ 下降',
+       mixed:'有升有降',formula:'公式變更',new:'新增',edit:event.type==='同版修正'?'同版修正':'調整'}[trend];
+     const info=event.type==='同版修正'?' · 核對日':'';
+     return '<details class="ch-event"'+(index===0?' open':'')+'><summary><span>'+escape(event.date)+info+'</span>'+
+       '<b>'+escape(event.version)+'</b><span class="ch-flag ch-'+trend+'">'+badge+'</span></summary>'+
+       '<div class="ch-body">'+common.map(changeLine).join('')+(current.length?block(grade,current):'')+
+       (other.size?'<details class="ch-more"'+(visible.length?'':' open')+'><summary>'+
+         (current.length?'其他等級':'有異動的等級')+'（'+other.size+'）</summary>'+
+         [...other].map(([name,list])=>block(name,list)).join('')+'</details>':'')+
+       '<a class="ch-link" href="./updates.html#news/'+encodeURIComponent(event.id)+'">查看 '+escape(event.version)+' 版本記錄 →</a></div></details>';
+   }
+   const added=changes.some(e=>e.added);
+   return '<section class="card-history" aria-label="卡片改版紀錄"><div class="ch-head"><h3>改版紀錄</h3>'+
+     (changes.length?'<span>'+changes.length+' 筆</span>':'')+'</div>'+
+     (changes.length?changes.map(section).join(''):'<div class="ch-note">尚無可確認的單卡異動。</div>')+
+     (rules.length?'<details class="ch-rules"><summary>適用的共通規則（'+rules.length+'）</summary>'+
+       '<div class="ch-note">依目前卡片類型列出。日期指規則調整日，個別卡片的推出時間可能較晚。</div>'+
+       rules.map(section).join('')+'</details>':'')+
+     '<div class="ch-foot">'+(added?'':'逐階比對從 '+escape(data.baseline)+' 起。')+
+     '日期依遊戲公告或標示的核對日。升降表示同項數值變化，公式改動不直接比較強弱。</div></section>';
+ }
+ return {defaultSort,atGrade,splitStats,stats,card,mount,favorites,historyData,cardHistory};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;

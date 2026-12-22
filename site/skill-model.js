@@ -40,9 +40,9 @@ const HansModel=(()=>{
    huuma:2,spear_boomerang:2,shield_boomerang:2,axe_boomerang:2,kunai_splash:16,round_trip:24,
    jupitel_thunder:1,venom_knife:1,acid_terror:1,full_moon_kick:1,rolling_cutter:1,aimed_bolt:1,
    cannon_spear:1,ignition_break:1,wind_cutter:1,knuckle_arrow:1,comet:1};
- function attackStats(a,{atk=0,matk=0}={},intBonus=0){
+ function attackStats(a,{atk=0,matk=0,extraAttributes:plus={}}={},intBonus=0){
    const effective=x=>x-Math.max(0,x-99)/2;
-   const str=effective(a.str),dex=effective(a.dex),int=effective(a.int)+intBonus;
+   const str=effective(a.str)+(plus.str||0),dex=effective(a.dex)+(plus.dex||0),int=effective(a.int)+intBonus+(plus.int||0);
    const melee=atk+3*str,ranged=atk+str+3*dex,magic=matk+3*int;
    return {melee,ranged,magic,hybrid:ranged+magic};
  }
@@ -51,11 +51,9 @@ const HansModel=(()=>{
    return stage>=2?Math.max(1+.0075*z**3,1.5*first):first;
  }
  function sourcePower(s,p,tal){
-   const x=p.attributes?attackStats(p.attributes,p,tal.int||0):{};
+   const x=attackStats(p.attributes||{str:0,dex:0,int:0},p,p.attributes?tal.int||0:0);
    const power=k=>{
-     if(p.attributes)return attackPower(x[k],p.stage);
-     const panel=k==='magic'?p.matk:k==='hybrid'?p.atk+p.matk:p.atk;
-     return panel>0?attackPower(panel,p.stage):1;
+     return p.attributes||x[k]>0?attackPower(x[k],p.stage):1;
    };
    const melee=power('melee')*(1+p.melee/100+(tal.melee||0));
    if(['tornado_kick','heel_drop','roundhouse','counter_kick'].includes(s.id))return Math.max(melee,power('ranged'),power('magic'));
@@ -66,7 +64,7 @@ const HansModel=(()=>{
    const p={...defaults,...inputs};
    const derived=p.derive;
    const rate=p.crit/100+(derived?p.luk*.003:0)+(tal.crit||0);
-   const mult=p.critical/100+(tal.critical||0)+(p.stat2&&p.attributes?.luk?p.attributes.luk*.0015:0);
+   const mult=p.critical/100+(tal.critical||0)+(p.stat2&&p.attributes?.luk?(p.attributes.luk+(p.extraAttributes?.luk||0))*.0015:0);
    const repeat=p.repeat/100+(derived?p.dex*.001+p.luk*.0005:0)+(tal.repeat||0);
    const pierce=p.pierce/100+(tal.pierce||0);
    const cast=p.castHaste/100+(tal.cast||0);
@@ -96,7 +94,7 @@ const HansModel=(()=>{
    const haste=p.haste/100+(p.derive?p.agi*(1/.6-1)/99:0)+(tal.cd||0);
    const castSpeed=odds.cast+(tal.skillCast||0);
    const cast=s.cast*Math.max(0,1-dex/(s.castKind==='area'?150:100))/(1+Math.max(0,castSpeed));
-   const cd=h=>s.cd/(1+Math.max(0,h));
+   const cd=h=>s.cd*(p.loadoutCooldown??1)/(1+Math.max(0,h));
    const before=cd(haste);
    const out={cast,before,odds,haste,castSpeed,gain:null};
    const field=s.id==='signum_crucis'&&p.fieldEstimate;
@@ -113,7 +111,8 @@ const HansModel=(()=>{
    // Compare identical encounters. Omitted equipment, target and job multipliers cancel.
    const factor=key=>1+p[key]/100+(tal[key]||0);
    const independent=factor('general')*(s.area?factor('area'):1)*(s.stat==='混合'?factor('hybrid'):1)
-     *(p.stat2&&p.attributes?.vit?1+p.attributes.vit*.002:1)*(p.boss?factor('elite')*factor('undead'):1)*(tal.direct??1);
+     *(p.stat2&&p.attributes?.vit?1+(p.attributes.vit+(p.extraAttributes?.vit||0))*.002:1)
+     *(p.boss?factor('elite')*factor('undead'):1)*(tal.direct??1)*(p.loadoutFactor??1);
    const power=sourcePower(s,p,tal);
    const beast=p.boss&&s.id==='beast_strafing'?(tal.heavy?2.5:1.5):1;
    const basePerHit=pool*independent*power*beast;

@@ -1,3 +1,4 @@
+import {releases,validateHistory,historyFor} from './card-history.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
@@ -36,11 +37,11 @@ export function setCatalog(world){
   return {version:world.version,verified:world.verified,sets:world.sets,cards};
 }
 // Classify by the card album. Some MINI cards do not have a single boss as a source.
-export function encounterData(world){
+export function encounterData(world,gear){
   const stages=world.stages.map(({id,name,mode,region,bosses})=>({id,name,mode,region,bosses}));
   const ids=new Set(stages.flatMap(s=>s.bosses));
   const bosses=world.monsters.filter(m=>ids.has(m.id)).map(({id,name,type,hp,race,element,elementLv})=>({id,name,type,hp,race,element,elementLv}));
-  return {stages,bosses,cards:HansCards.extract(world)};
+  return {stages,bosses,cards:HansCards.extract(world,{all:true}),gear};
 }
 
 export function bossCatalog(world){
@@ -156,18 +157,21 @@ export function compile(){
     .replace(itemPaths,(_,open,end)=>open+lines(paths,6)+end);
   const treeSlot=/(<script type="application\/json" id="talent-data">)[\s\S]*?(<\/script>)/;
   if(!treeSlot.test(sheet))throw new Error('職業技能頁缺少天賦資料區塊');
-  const encounters=encounterData(world);
+  const encounters=encounterData(world,gear);
   const targets=/<script type="application\/json" id="encounter-data">[\s\S]*?<\/script>/;
   if(!targets.test(sheet))throw Error('缺少副本試算資料');
   const skills=sheet.replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
     .replace(treeSlot,(_,open,end)=>open+JSON.stringify(talents).replaceAll('<','\\u003c')+end)
     .replace(iconSlot,(_,open,end)=>open+JSON.stringify(icons).replaceAll('<','\\u003c')+end);
-  const announcements=readFileSync(new URL('../docs/GAME_UPDATES.md',import.meta.url),'utf8');
-  const news=announcements.split(/\r?\n/).filter(line=>line.startsWith('| V')).map(line=>{
-    const [version,date,type,name,summary]=line.slice(1,-1).split('|').map(x=>x.trim());
-    if(!summary||!/^V\d+\.\d+\.\d+$/.test(version))throw new Error('版本紀錄格式有誤');
-    return {id:version.slice(1)+(type==='預告'?'-preview':''),version,date,type,name,summary};
-  });
+  const news=releases();
+  const history=JSON.parse(readFileSync(new URL('../docs/card-history.json',import.meta.url),'utf8'));
+  validateHistory(world,history,news);
+  function embedHistory(page,cards){
+    const slot=/(<script type="application\/json" id="card-history">)[\s\S]*?(<\/script>)/;
+    if(!slot.test(page))throw Error('卡片改版紀錄區塊遺失');
+    const data=JSON.stringify(historyFor(history,news,cards)).replaceAll('<','\\u003c');
+    return page.replace(slot,(_,start,end)=>start+data+end);
+  }
   if(news[0]?.version!=='V'+world.version)throw Error('版本記錄與世界版本不一致');
   const atlasSlot=/(<script type="application\/json" id="atlas-data">)[\s\S]*?(<\/script>)/;
   const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n');
@@ -178,7 +182,7 @@ export function compile(){
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
   const info={version:world.version,verified:world.verified,news};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
-  return {html:versionAssets(html),csv,skills:versionAssets(skills),worker,atlas:versionAssets(atlas),equipment:versionAssets(equipment),sets:versionAssets(sets),updates:versionAssets(updates),catalog,news};
+  return {html:versionAssets(embedHistory(html,catalog.cards)),csv,skills:versionAssets(skills),worker,atlas:versionAssets(embedHistory(atlas,world.cards)),equipment:versionAssets(equipment),sets:versionAssets(sets),updates:versionAssets(updates),catalog,news};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   const {html,csv,skills,worker,atlas,equipment,sets,updates,catalog}=compile();

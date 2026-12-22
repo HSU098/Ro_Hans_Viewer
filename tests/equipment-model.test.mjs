@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {buildEquipment,createEquipmentIndex,equipmentStars} from '../site/equipment-model.js';
+import {buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode} from '../site/equipment-model.js';
 
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
 const world=JSON.parse(read('world.json'));
@@ -196,6 +196,22 @@ test('固有加成以有效 T 值計算，未加上強化及無際周目倍率',
  assert.deepEqual(equipmentStars({},1),[]);
  assert.deepEqual(registered.frontier.gradeFactors,[1.15,1.32,1.49,1.66,1.83,2]);
  assert.match(registered.frontier.gradeNote,/預設關閉.*待確認/);
+});
+
+test('主戰場、世界王與 PvP 只減半無際周目增加的部分，四種區域機制另列',()=>{
+ const f=registered.frontier;
+ for(const mode of ['battlefield','worldBoss','pvp']){
+   const result=equipmentMode(f,mode);
+   assert.equal(result.limited,true);
+   assert.deepEqual(result.factors,[1.075,1.16,1.245,1.33,1.415,1.5]);
+ }
+ assert.deepEqual(equipmentMode(f,'normal').factors,[1.15,1.32,1.49,1.66,1.83,2]);
+ assert.equal(equipmentMode(f,'constructor').key,'normal');
+ const tiers=f.sets.map(s=>s.bonus.find(b=>b.pieces===4));
+ assert.deepEqual(tiers.slice(1).map(t=>t.mechanism.match(/^【(.+?)】/)[1]),['熔岩護體','疾風獵人','天使庇護','時間超越']);
+ assert.equal(tiers[0].mechanism,undefined);
+ assert.ok(tiers.every(t=>t.effect.startsWith(t.statsText)));
+ assert.equal(tiers.filter(t=>t.cooldownNote).length,1);
 });
 
 test('離線瀏覽器可直接載入兩個全域函式，副本直接候選不需附會掉落怪物',()=>{

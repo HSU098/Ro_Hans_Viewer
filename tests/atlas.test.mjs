@@ -76,6 +76,7 @@ function launchAtlas(hash,stored=new Map()){
  Object.defineProperty(elements.difficulty,'innerHTML',{set(markup){
    this.options=Array.from(markup.matchAll(/<option value="([^"]*)"/g),([,value])=>({value}));
  }});
+ elements['card-history'].textContent=html.match(/id="card-history">([\s\S]*?)<\/script>/)[1];
  elements['atlas-data'].textContent=JSON.stringify(world);
  elements.panel.showModal=()=>{elements.panel.open=true};
  elements.panel.close=()=>{elements.panel.open=false};
@@ -106,13 +107,18 @@ test('無際五區的卡號逐一反查，宿主、闖入與世界王不可混�
      assert.match(a.detail('cards',c),/10%.*60 次.*保底/);
    }
  }
- const missing=active.filter(c=>!c.image);
- assert.equal(missing.length,16);
- assert.ok(missing.every(c=>c.region==='馬來亞區'));
+ for(const c of active)assert.deepEqual(c.image,[300,400]);
+ for(const id of [4220,4246,4305,4311,4331,4582,4583,4584,4585,4586,4587,4588,4589,4590,4591,4592]){
+   assert.equal(card(id).region,'馬來亞區');
+   assert.equal(a.media(card(id),true).path,'cards/'+id+'.png');
+   assert.doesNotMatch(a.detail('cards',card(id)),/原卡圖待確認/);
+ }
  assert.equal(active.filter(c=>c.mechanismPending).length,24);
  assert.equal(a.find('cards',{tag:'屬性'}).length,16);
  assert.equal(card(300019).monsterId,'lost_dragon');
  assert.equal(card(300251).monsterId,'wb_lost_dragon');
+ assert.equal(card(300251).name,'飛拉加里安卡片');
+ for(const q of ['飛拉加里安','巨大失落之龍'])assert.deepEqual(a.find('cards',{q}).map(c=>c.id),[300251]);
  assert.deepEqual(card(300251).sources,['世界王']);
  assert.equal(a.sources.get(300251).length,0);
  assert.equal(stages.filter(s=>s.heroMids).length,24);
@@ -145,6 +151,8 @@ test('世界圖鑑以舊職業連結開啟卡片，切換 GS 類型後返回保�
  assert.equal(elements['gs-job'].value,'魔法');
  assert.equal(elements['detail-job'].value,'魔法');
  assert.match(elements.detail.innerHTML,/單卡 GS 108/);
+ assert.match(elements.detail.innerHTML,/改版紀錄/);
+ assert.match(elements.detail.innerHTML,/GS ↑ 提升/);
  elements['detail-job'].value='遠程';elements['detail-job'].onchange();
  assert.match(elements.power.innerHTML,/單卡 GS 116/);
  assert.equal(new URLSearchParams(location.hash.split('?')[1]).get('job'),'遠程');
@@ -302,7 +310,7 @@ test('裝備、蛋、成就、卡片的對應與反查',()=>{
  assert.ok(a.find('monsters',{q:gear[9001]}).some(x=>x.id==='poring'));
 });
 test('PNG 座標均有效。圖像僅指向同站素材，無未隔離的跨站載入',()=>{
- assert.equal(cards.filter(c=>c.image).length,451);
+ assert.equal(cards.filter(c=>c.image).length,467);
  assert.equal(Object.keys(sprites).length,463);
  for(const x of [...monsters,...cards.filter(c=>c.image)]){
    const info=a.media(x,!!x.image);
