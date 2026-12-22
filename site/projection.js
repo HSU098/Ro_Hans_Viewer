@@ -17,9 +17,12 @@ const HansProjection=(()=>{
    if(!Number.isFinite(count)||count<=0)return null;
    const target=boss&&!raid&&undeadTargets.has(enemyId)?(field?3:holyHits.has(s.id)?2:1):1;
    const scale=job*skill*bossFactor*classHit*lane*correction*target;
-   const hit=s.value*v.perHit*scale/(1+v.odds.twice);
-   if(!Number.isFinite(hit)||hit<0)return null;
-   return {job,skill,boss:bossFactor,classHit,target,count,hit,full:hit*count,lane,duration,uncertain:volatile.has(s.id)};
+   const base=s.value*v.basePerHit*scale;
+   const normalHit=base*v.odds.normal,criticalHit=base*v.odds.critical,hit=base*v.odds.hit;
+   const normalFull=normalHit*count,criticalFull=criticalHit*count;
+   if(![normalFull,criticalFull,hit*count].every(n=>Number.isFinite(n)&&n>=0))return null;
+   return {job,skill,boss:bossFactor,classHit,target,count,normalHit,criticalHit,normalFull,criticalFull,
+     hit,full:hit*count,lane,duration,uncertain:volatile.has(s.id)};
  }
  function predict(item,settings={}){
    const {seconds=60}=settings;
@@ -61,6 +64,7 @@ const HansProjection=(()=>{
    opt(targetMode,'normal','一般單體');opt(targetMode,'boss','指定頭目');
    const result=el(root,'div',null,'hp-strike');
    result.setAttribute('aria-live','polite');
+   let expanded=false;
    const settings=el(root,'div',null,'hp-settings');
    const grid=el(settings,'div',null,'hp-grid');
    const mode=control(grid,'關卡模式'),stage=control(grid,'關卡或副本'),enemy=control(grid,'目標頭目');
@@ -128,6 +132,25 @@ const HansProjection=(()=>{
      pending=null;
      render();
    }
+   function showDamage(x,field){
+     const table=el(result,'table',null,'hp-damage');
+     table.setAttribute('aria-label','單次施放的單段與全中總傷害');
+     const head=el(el(table,'thead'),'tr');
+     for(const title of ['一次施放','一般傷害','爆擊傷害'])el(head,'th',title).scope='col';
+     const body=el(table,'tbody');
+     function row(label,normal,critical){
+       const tr=el(body,'tr');
+       el(tr,'th',label).scope='row';
+       for(const amount of [normal,critical]){
+         const text=fmt(amount,3);
+         if(text.length>10)table.classList.add('hp-long');
+         el(tr,'td',text);
+       }
+     }
+     row(field?'每跳':'單段',x.normalHit,x.criticalHit);
+     row(x.count+(field?' 跳':' 段')+'全中',x.normalFull,x.criticalFull);
+     if(x.count>1)el(result,'p','全中總傷害以同一敵人為準。一般欄全程未爆擊，爆擊欄全程爆擊。','hc-note');
+   }
    function render(){
      if(!selected())return;
      const s=which(),boss=targetMode.value==='boss',raid=boss&&s.mode==='遠征副本';
@@ -144,6 +167,7 @@ const HansProjection=(()=>{
      const opts={boss,raid,lane,correction:boss?correction.valueAsNumber:1,enemyId:enemy.value};
      const valid=bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!boss||correction.validity.valid);
      const x=valid?singleCast(item,opts):null;
+     expanded=result.querySelector('details')?.open??expanded;
      result.replaceChildren();
      const heading=el(result,'div',null,'hp-strike-head');
      heading.append(window.HansTalents.skillIcon(skill.id,32));
@@ -158,21 +182,19 @@ const HansProjection=(()=>{
          t.blocked||(!item.enabled?'此招的單段傷害公式待確認。':lane==null?'此目標的技能倍率待確認。':'單段傷害待確認。');
        el(result,'strong',message,'hp-warn');return;
      }
-     const unit=field?'跳':'段';
-     const label=el(result,'div',null,'hp-number');
-     el(label,'span','每'+unit+'期望傷害');el(label,'strong',fmt(x.hit,3));
-     const formula='一次施放全數命中 · '+fmt(x.hit,3)+' × '+x.count+' '+unit+' ≈ '+fmt(x.full,3);
-     el(result,'p',x.count===1?'單段技能，命中一次即為本次傷害。':formula,'hp-full');
+     showDamage(x,field);
      const applied=t.applied.length?t.applied.join('、'):'尚無可套用的傷害天賦';
      el(result,'p','天賦 · '+applied+(t.dmg?'　同技傷害 +'+fmt(t.dmg*100)+'%':''),'hc-note');
      if(field)el(result,'p','法陣持續 '+fmt(x.duration)+' 秒，假設全程留在圈內，每滿 1 秒計 1 跳。首尾判定、易傷與追加傷害待確認。','hc-note');
-     if(x.uncertain)el(result,'p','按同一目標承受全部可命中的落點、投射物或往返段數估算。','hc-note');
+     if(x.uncertain&&x.count===1)el(result,'p','假設這次攻擊命中目標。','hc-note');
      const details=el(result,'details');
+     details.open=expanded;
      el(details,'summary','計算明細與 DPS');
      const long=predict(item,opts);
-     el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+' × 暴擊與溢出期望 '+fmt(v.odds.hit,4)+'，另套用職業、卡片及目標修正。','hc-note');
+     el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+'，另套用職業、卡片及目標修正。','hc-note');
+     el(details,'p','一般 ×'+fmt(v.odds.normal,4)+'　爆擊 ×'+fmt(v.odds.critical,4)+'。兩欄均含已啟用的溢出加成，爆擊欄另含爆率溢出。','hc-note');
      el(details,'p','職業 ×'+fmt(x.job,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　額外 ×'+fmt(opts.correction,5),'hc-note');
-     el(details,'p','單次傷害已按暴擊率取期望，未含雙重施放。每段及合計皆使用未取整數值計算。','hc-note');
+     el(details,'p','依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(x.hit,3)+'，全中平均 '+fmt(x.full,3)+'。合計使用未取整數值，單次施放不含雙重施放。','hc-note');
      if(long)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');
      if(t.omitted.length)el(details,'p','條件或換算待確認 · '+t.omitted.join('、'),'hc-note');
    }

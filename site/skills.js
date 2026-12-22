@@ -142,7 +142,7 @@ const statsForms=[];
 const signed=(value,n=2)=>(value>0?'+':'')+num(value,n)+'%';
 function makeStats(quick=false){
  const box=e('details',null,'battle-stats');
- box.append(e('summary',quick?'雙重、增傷、溢出與進階設定':'能力值、暴擊與溢出設定'));
+ box.append(e('summary',quick?'雙重、增傷、溢出與進階設定':'能力值、爆擊與溢出設定'));
  const wrap=e('div',null,'hp-stats'),panel=e('div',null,'hp-primary');
  const hint=e('small',null,'hc-note');
  if(quick)wrap.append(panel,hint);
@@ -157,23 +157,23 @@ function makeStats(quick=false){
    const l=e('label',null,'stat-toggle'),c=e('input');
    c.type='checkbox';c.checked=values[id];widgets[id]=c;l.append(c,label);box.append(l);
  }
- note('本頁共用，填配點前的百分比，暴傷 160 代表 ×1.6。各招的同技增傷請在技能欄填寫。初始值為範例。');
+ note('本頁共用，填配點前的百分比，爆傷 160 代表 ×1.6。各招的同技增傷請在技能欄填寫。初始值為範例。');
  const weapon=quick?panel:group();
  number(weapon,'atk','面板 ATK');number(weapon,'matk','面板 MATK');
  const base=group();
- for(const [k,label] of [['crit','暴擊率 %'],['critical','暴傷倍率 %'],['haste','急速 %'],['dex','DEX 靈巧'],['repeat','雙重施放 %'],['pierce','角色穿透 %'],['castHaste','詠唱加速 %']])number(quick&&['crit','critical','haste','dex'].includes(k)?panel:base,k,label,['haste','castHaste'].includes(k)?-1000:0);
- toggle('derive','另計能力值帶來的暴率、雙重與急速');
+ for(const [k,label] of [['crit','爆擊率 %'],['critical','爆傷倍率 %'],['haste','急速 %'],['dex','DEX 靈巧'],['repeat','雙重施放 %'],['pierce','角色穿透 %'],['castHaste','詠唱加速 %']])number(quick&&['crit','critical','haste','dex'].includes(k)?panel:base,k,label,['haste','castHaste'].includes(k)?-1000:0);
+ toggle('derive','另計能力值帶來的爆率、雙重與急速');
  const stats=group();
  number(stats,'agi','AGI 敏捷');number(stats,'luk','LUK 幸運');
- toggle('stat2','套用六圍時試算 VIT 每點增傷 0.2%、LUK 每點暴傷 +0.15%（開關待確認）');
- note('已輸入面板總值時保持關閉。開啟後，每點 DEX 加雙重 0.1%，LUK 加暴率 0.3% 與雙重 0.05%，AGI 加約 0.6734% 急速。DEX 另用於詠唱門檻。');
+ toggle('stat2','套用六圍時試算 VIT 每點增傷 0.2%、LUK 每點爆傷 +0.15%（開關待確認）');
+ note('已輸入面板總值時保持關閉。開啟後，每點 DEX 加雙重 0.1%，LUK 加爆率 0.3% 與雙重 0.05%，AGI 加約 0.6734% 急速。DEX 另用於詠唱門檻。');
  toggle('bow','弓箭手系持弓，另加 20% 角色穿透');
  const pools=group();
  for(const [k,label] of [['general','全域傷害 %'],['melee','近戰攻擊力 %'],['area','範圍技能傷害 %'],['hybrid','混合傷害 %'],['elite','頭目與菁英 %'],['undead','頭目與不死系 %']])number(pools,k,label);
  toggle('ov','試算雙重、穿透與詠唱溢出');
  const over=group();
  for(const [k,label] of [['kd','雙重係數'],['kp','穿透係數'],['kc','詠唱係數'],['cap','加權上限 %']])number(over,k,label,0,k==='cap'?1000000:10);
- note('伺服器開關、係數與上限待確認。預設關閉，開啟後用公開預設係數示範，填 0 表示無上限。暴率溢出獨立計算。');
+ note('伺服器開關、係數與上限待確認。預設關閉，開啟後用公開預設係數示範，填 0 表示無上限。爆率溢出獨立計算。');
  toggle('pvp','對人情境，僅將溢出加成減半');
  const reset=e('button','還原共用範例','btn');reset.type='button';box.append(reset);
  const warn=e('p','','stat-alert');warn.setAttribute('role','alert');box.append(warn);
@@ -206,7 +206,7 @@ function makeStats(quick=false){
  return quick?{basic:wrap,advanced:box}:box;
 }
 const validStats=()=>Object.entries(activeStats()).every(([k,x])=>k==='attributes'||typeof x==='boolean'||Number.isFinite(x));
-const fieldNames={dmg:'技能傷害',cd:'急速',general:'全域傷害',cast:'詠唱加速',skillCast:'技能詠唱',crit:'暴擊率',critical:'暴傷',repeat:'雙重',echo:'技能雙重',pierce:'角色穿透',skillPierce:'技能穿透',melee:'近戰攻擊力',elite:'對王與菁英',undead:'對王與不死系',area:'範圍技能傷害',hybrid:'混合傷害',bolts:'每目標發數',hits:'段數'};
+const fieldNames={dmg:'技能傷害',cd:'急速',general:'全域傷害',cast:'詠唱加速',skillCast:'技能詠唱',crit:'爆擊率',critical:'爆傷',repeat:'雙重',echo:'技能雙重',pierce:'角色穿透',skillPierce:'技能穿透',melee:'近戰攻擊力',elite:'對王與菁英',undead:'對王與不死系',area:'範圍技能傷害',hybrid:'混合傷害',bolts:'每目標發數',hits:'段數'};
 function bonuses(t,count=1){
  const entries=Object.entries(fieldNames).filter(([key])=>t[key]).map(([key,label])=>label+' '+(['hits','bolts'].includes(key)?'+'+t[key]*count:signed(100*t[key]*count)));
  if(t.direct!=null&&t.direct!==1)entries.push('直擊 ×'+num(t.direct));
@@ -232,8 +232,8 @@ function summaryOf({s,c,t,warning,result}){
 }
 function oddsText(s,v){
  const a=v.odds,pct=x=>num(100*x,2)+'%';
- return '暴擊 '+pct(a.rate)+' · 暴傷 ×'+num(a.mult+a.critOver)+' · 雙重 '+(a.canRepeat?pct(a.twice):'不適用')+
-   (a.canPierce?' · 角色穿透 '+pct(a.pierce):'')+'。暴率溢出 +'+num(a.critOver)+' 倍，三項溢出 '+(values.ov?'+'+num(a.extra)+' 倍':'未開啟')+'。每段期望 ×'+num(a.hit)+'，含雙重 ×'+num(a.expected)+'。'+(attributes?'攻擊倍率 ×'+num(v.power)+'。':'')+' 每段基值期望 '+num(s.value*v.raw.perHit,2)+' → '+num(s.value*v.perHit,2)+'（含雙重，未計職業、模式與目標修正）。';
+ return '爆擊 '+pct(a.rate)+' · 爆傷 ×'+num(a.mult+a.critOver)+' · 雙重 '+(a.canRepeat?pct(a.twice):'不適用')+
+   (a.canPierce?' · 角色穿透 '+pct(a.pierce):'')+'。爆率溢出 +'+num(a.critOver)+' 倍，三項溢出 '+(values.ov?'+'+num(a.extra)+' 倍':'未開啟')+'。每段期望 ×'+num(a.hit)+'，含雙重 ×'+num(a.expected)+'。'+(attributes?'攻擊倍率 ×'+num(v.power)+'。':'')+' 每段基值期望 '+num(s.value*v.raw.perHit,2)+' → '+num(s.value*v.perHit,2)+'（含雙重，未計職業、模式與目標修正）。';
 }
 function linksForJob(){
  const jobId=window.HansTalents.job(),line=eligibleJobs(data.jobs,jobId,true);

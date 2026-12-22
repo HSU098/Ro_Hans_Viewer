@@ -8,8 +8,7 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
 #talents select,#tal-url{appearance:auto;color:inherit;font-size:15px;border:1px solid var(--t-edge);border-radius:8px;padding:6px 8px;min-height:40px;background:var(--t-surface);width:100%}
 #tal-message:not(:empty){font-size:14px;color:var(--gold);margin:6px 0}
 .tal-controls{display:grid;grid-template-columns:minmax(164px,25%) 1fr auto;align-items:center;gap:18px;margin:12px 0}
-.tal-controls label,.tal-stage label{font-size:13px;color:var(--t-muted)}
-.tal-controls label{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.tal-controls label{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:13px;color:var(--t-muted)}
 .tal-trail{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}
 #tal-total{font-size:14px;color:var(--mint)}
 .tal-view,.tal-zoom,.tal-buttons,.tal-head,.tal-branches{display:flex;align-items:center;gap:7px}
@@ -26,8 +25,6 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
 .tal-stage button strong{font-size:17px}
 #tal-stages button small{font-weight:600;font-size:14px;color:var(--mint)}
 .tal-stage progress{grid-column:1/-1;accent-color:var(--mint);height:8px;width:100%}
-.tal-stage label{display:flex;gap:5px;align-items:center;white-space:nowrap}
-#tal-stages select{min-height:36px;width:62px;padding:3px 5px}
 .tal-key{display:flex;align-items:center;flex-wrap:wrap;font-size:13px;gap:4px 20px;margin:10px 2px}
 .tal-dash:before,.tal-solid:before{content:"";display:inline-block;width:26px;margin-right:6px;border-top:2px dashed var(--t-edge);vertical-align:middle}
 .tal-solid:before{border-top:3px solid var(--mint)}
@@ -109,7 +106,6 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
  .tal-controls{grid-template-columns:minmax(210px,26%) 1fr auto;gap:10px}
  .tal-trail{flex-direction:column;align-items:start}
  .tal-stage{padding:9px}
- .tal-stage label{flex-direction:column;gap:1px}
  .tal-stage button{gap:4px}
  .tal-stage button strong{font-size:15px}
 }
@@ -136,18 +132,16 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
  .tal-stage button{display:flex;flex-direction:column;justify-content:center;font-size:13px;padding:0;gap:0}
  .tal-stage button strong{font-size:clamp(12px,3.35vw,15px)}
  #tal-stages button small{font-size:13px}
- .tal-stage label{font-size:11px;flex-direction:row;justify-content:center;gap:3px}
- #tal-stages select{font-size:14px;width:51px;min-height:34px;padding:2px}
  .tal-key{font-size:12px;gap:2px 8px;margin:7px 0}
  .tal-dash:before,.tal-solid:before{width:16px;margin-right:3px}
- .tal-box{grid-template-columns:1fr 1.05fr;gap:4px 8px;padding:8px 10px;height:clamp(152px,25dvh,200px);margin-bottom:8px;font-size:13px;line-height:1.38}
+ .tal-box{grid-template-columns:minmax(118px,1fr) minmax(0,1.1fr);gap:4px 8px;padding:8px 10px;height:clamp(164px,29dvh,236px);margin-bottom:8px;font-size:13px;line-height:1.38}
  #tal-info,#tal-preview{grid-column:1/-1}
  .tal-heading{font-size:16px;margin:1px 0}
  #tal-info p,#tal-info small{font-size:13px}
  .tal-act,.tal-output{display:contents;font-size:13px}
  .tal-buttons{grid-area:2/1;justify-content:flex-start;flex-wrap:wrap;gap:4px}
  #talents #tal-max{padding-inline:9px}
- #tal-calc{grid-area:2/2;align-self:center}
+ #talents #tal-calc{grid-area:2/2;align-self:center;font-size:13px}
  #tal-reason{grid-area:3/1}
  #tal-skill{grid-area:3/2}
  #tal-preview{grid-row:4}
@@ -158,9 +152,6 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
  .skill-caption{gap:7px}
 }
 @media(max-width:395px){
- .tal-stage label{font-size:0}
- #tal-stages select{width:100%;text-align:center}
- .tal-stage label:before{content:"Lv.";font-size:12px}
  .tal-key span:last-child{flex-basis:100%}
 }
 @media(max-width:365px){

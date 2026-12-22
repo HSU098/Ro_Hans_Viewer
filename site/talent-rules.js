@@ -1,10 +1,9 @@
 'use strict';
 
-// Each allocation belongs to one job. Its parent and successor have separate budgets.
+// The planner gives each stage a fixed, independent allocation.
 function createTalentRules(trees,jobs){
-  const extended=new Set(['ninja','gunslinger','super_novice']);
   const ranks=new Map(jobs.map(job=>[job.id,job.stage]));
-  const cap=id=>!ranks.has(id)?0:extended.has(id)||ranks.get(id)===3?70:50;
+  const cap=id=>!ranks.has(id)?0:ranks.get(id)===3?70:50;
   const key=(branch,id)=>branch+':'+id;
   const family=path=>path?.includes('.')?path.slice(0,path.lastIndexOf('.')):null;
   const entries=new Map();

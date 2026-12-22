@@ -1,7 +1,8 @@
 'use strict';
-// Each stage keeps its own budget and branch. Old single-job links remain readable.
+// Each stage keeps its own branch. Legacy levels are validated only when importing links.
 function createPlanner(trees,jobs,version){
  const rules=(typeof module==='object'&&module.exports?require('./talent-rules.js'):createTalentRules)(trees,jobs);
+ const legacyExtended=new Set(['ninja','gunslinger','super_novice']);
  const empty=job=>({job,branch:0,budget:rules.cap(job),points:{}});
  function key(branch,node){return branch+':'+node.id}
  function change(plan,node,step){
@@ -13,20 +14,21 @@ function createPlanner(trees,jobs,version){
    return {plan:{...plan,points:after}};
  }
  function link(plan){
-   const {job,branch,budget,points}=plan,items=[];
+   const {job,branch,points}=plan,items=[];
    trees[job].forEach((b,i)=>b.nodes.forEach((n,j)=>{
      const v=points[key(i,n)];
      if(v)items.push([i,j,v].join('.'));
    }));
-   return '#talents?'+new URLSearchParams({v:version,job,branch,lv:budget,p:items.join('-')});
+   return '#talents?'+new URLSearchParams({v:version,job,branch,lv:rules.cap(job),p:items.join('-')});
  }
  function parse(hash){
    const query=new URLSearchParams(hash.split('?')[1]);
    const job=query.get('job');
    if(!Object.hasOwn(trees,job)||!rules.cap(job))return {error:'無法辨識配點職業。'};
    if((query.has('v')||query.get('p'))&&query.get('v')!==version)return {error:'配點連結的遊戲版本不同，未套用舊版點數。'};
-   const branch=Number(query.get('branch')||0),budget=Number(query.get('lv')||rules.cap(job));
-   if(!Number.isInteger(branch)||!trees[job][branch]||budget<1||!Number.isInteger(budget))return {error:'請檢查分支與職業等級。'};
+   const branch=Number(query.get('branch')||0),budget=rules.cap(job);
+   const level=Number(query.get('lv')??budget),oldLimit=legacyExtended.has(job)?70:budget;
+   if(!Number.isInteger(branch)||!trees[job][branch]||!Number.isInteger(level)||level<1||level>oldLimit)return {error:'請檢查分享連結的分支與職業等級。'};
    const points={},raw=query.get('p');
    if(raw&&raw.length>1000)return {error:'配點連結過長。'};
    for(const item of raw?raw.split('-'):[]){
@@ -35,7 +37,9 @@ function createPlanner(trees,jobs,version){
      if(!n||v<1||Object.hasOwn(points,key(i,n)))return {error:'配點連結包含無效節點。'};
      points[key(i,n)]=v;
    }
-   const error=rules.validate(job,points,budget);
+   const spent=rules.total(points);
+   if(spent>budget)return {error:'此轉已分配 '+spent+' 點，超過固定上限 '+budget+' 點，未套用整條配點。'};
+   const error=rules.validate(job,points,Math.min(level,budget));
    return error?{error}:{plan:{job,branch,budget,points}};
  }
  const byId=new Map(jobs.map(j=>[j.id,j]));
@@ -205,7 +209,11 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
  const current=()=>get(active);
  const branchOf=p=>trees[p.job][p.branch];
  const amount=(p,n,i=p.branch)=>p.points[key(i,n)]||0;
- const problem=(p,n)=>rules.check(p.job,p.branch,n.id,p.points,p.budget);
+ function problem(p,n){
+   const need=rules.gate(p.job,p.branch,n.row);
+   if(need>=p.budget)return '前排需先投入 '+need+' 點，本轉固定 '+p.budget+' 點，無法再點此天賦。';
+   return rules.check(p.job,p.branch,n.id,p.points,p.budget);
+ }
  const make=(tag,txt,cls)=>{
    const element=document.createElement(tag);
    if(txt!=null)element.textContent=txt;
@@ -250,18 +258,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
      tab.setAttribute('aria-label',stages[j.stage]+' '+j.name);
      tab.append(make('span',stages[j.stage]),make('strong',j.name),spent,bar);
      tab.onclick=()=>{overview=false;selectStage(id);render();sync()};
-     const label=make('label','Job Lv.'),budget=make('select');
-     budget.setAttribute('aria-label',j.name+' 職業等級');
-     for(let i=1;i<=rules.cap(id);i++)budget.append(new Option(String(i),String(i)));
-     budget.onchange=()=>{
-       const value=Number(budget.value),p=get(id);
-       if(value<rules.total(p.points)){
-         budget.value=String(p.budget);msg(j.name+'已配點數超過該等級上限，請先退點或重置該轉。');return;
-       }
-       if(active!==id)selectStage(id);
-       assign({...p,budget:value});
-     };
-     label.append(budget);card.append(tab,label);el('stages').append(card);
+     card.append(tab);el('stages').append(card);
      const panel=make('div',null,'tal-panel'),header=make('div',null,'tal-head');
      const back=make('button','復原'),clear=make('button','重置'),left=make('small');
      back.setAttribute('aria-label',j.name+' 復原');clear.setAttribute('aria-label',j.name+' 重置');
@@ -285,7 +282,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
        branches.append(button);
      });
      panel.append(header,branches,board);el('panels').append(panel);
-     const part={j,card,tab,spent,bar,budget,panel,branches,board,back,clear,left,buttons:new Map()};
+     const part={j,card,tab,spent,bar,panel,branches,board,back,clear,left,buttons:new Map()};
      panels.set(id,part);buildBoard(id);
      if(typeof ResizeObserver==='function'){
        part.observer=new ResizeObserver(()=>draw(part));part.observer.observe(board);
@@ -314,7 +311,6 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
      part.spent.textContent=spent+' / '+plan.budget;
      part.bar.max=plan.budget;part.bar.value=spent;
      part.left.textContent='剩 '+left+' 點';
-     part.budget.value=String(plan.budget);
      part.back.disabled=!historyOf(id).length;part.clear.disabled=!spent;
      if(part.panel.hidden)continue;
      trees[id].forEach((b,i)=>{

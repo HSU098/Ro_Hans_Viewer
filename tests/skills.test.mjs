@@ -5,6 +5,7 @@ import {compile} from '../tools/build.mjs';
 import book from '../site/skills.js';
 import calc from '../site/calculator.js';
 import model from '../site/skill-model.js';
+import projection from '../site/projection.js';
 import createPlanner from '../site/talents.js';
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8');
 const db=JSON.parse(read('skills.json'));
@@ -123,6 +124,47 @@ test('往返射擊加裝子彈點滿，20 發全中同一敵人共 40 段',()=>{
  const tal=planner.effects(new Map([[s.job,plan]]),s.job,s);
  assert.equal(tal.hits,16);
  assert.equal(model.simulate(s,{},tal).count,40);
+});
+function strike(id,params,tal={},settings={boss:false}){
+ const s=get(id),c=jobs.find(j=>j.id===s.job);
+ const result=model.project(s,{...params,boss:settings.boss,stage:c.stage},tal);
+ const item={s,c,result,t:{learned:true,...tal}};
+ const x=projection.singleCast(item,settings);
+ near(projection.predict(item,settings).cast,x.full*(1+Math.min(1,(params.repeat||0)/100)));
+ return x;
+}
+function checkDamage(x,normal,critical,count,rate){
+ assert.equal(x.count,count);
+ near(x.normalHit,normal);near(x.criticalHit,critical);
+ near(x.normalFull,normal*count);near(x.criticalFull,critical*count);
+ near(x.hit,x.normalHit*(1-rate)+x.criticalHit*rate);
+ near(x.full,x.normalFull*(1-rate)+x.criticalFull*rate);
+}
+test('爆擊率從 0% 到 100% 只改變期望，雙重施放不增加單次一般或爆擊傷害',()=>{
+ for(const crit of [0,35,100])for(const repeat of [0,100]){
+   const x=strike('firebolt',{shots:5,crit,critical:160,repeat});
+   checkDamage(x,59.265,59.265*1.6,5,crit/100);
+ }
+});
+test('爆率溢出只加在爆擊，雙重與穿透溢出同時加在一般及爆擊',()=>{
+ const x=strike('round_trip',{crit:110,critical:160,repeat:110,pierce:90,ov:true});
+ const base=57*1.25*1.26;
+ // 爆率溢出 +0.5，雙重和穿透合計溢出 +1.25。
+ checkDamage(x,base*2.25,base*3.35,24,1);
+});
+test('對王和遠征修正同時套用兩種傷害，天賦增發以未取整單段值計算全中合計',()=>{
+ const settings={boss:true,raid:true,lane:.3,correction:.85};
+ const params={crit:25,critical:160,elite:20};
+ const base=57*1.2*1.4*6.71*.3*.85;
+ checkDamage(strike('round_trip',params,{},settings),base,base*1.6,24,.25);
+ const x=strike('round_trip',params,{hits:16,crit:.1,critical:.2},settings);
+ checkDamage(x,base,base*1.8,40,.35);
+});
+test('天使之光的每跳與法陣全中分列，滿點增傷、不死修正及完整秒數各計一次',()=>{
+ const x=strike('signum_crucis',{fieldEstimate:true,crit:50,critical:200},
+   {dmg:.3,fieldDuration:.45},{boss:true,enemyId:'ancient_mummy'});
+ const base=9*1.3*1.21*3;
+ checkDamage(x,base,base*2,8,.5);
 });
 test('本機版查表與 JSON 一致，所有必要資源都能離線使用',()=>{
  const html=read('skills.html').replaceAll('\r\n','\n');

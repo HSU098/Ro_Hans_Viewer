@@ -58,9 +58,10 @@ const HansModel=(()=>{
    const x=canPierce?Math.max(0,pierce-.75):0;
    const c=skill.cast>0&&p.dex>=threshold?Math.max(0,cast):0;
    const extra=p.ov?5*h*Math.min(p.cap>0?p.cap/100:Infinity,d*p.kd+x*p.kp+c*p.kc):0;
-   const hit=1+extra+clamp(rate)*(mult-1+critOver);
+   const normal=1+extra,critical=mult+critOver+extra;
+   const hit=normal+(critical-normal)*clamp(rate);
    const twice=canRepeat?clamp(repeat+(tal.echo||0)):0;
-   return {rate,mult,critOver,extra,hit,twice,canRepeat,canPierce,repeat,pierce,cast,d,x,c,expected:hit*(1+twice)};
+   return {rate,mult,critOver,extra,normal,critical,hit,twice,canRepeat,canPierce,repeat,pierce,cast,d,x,c,expected:hit*(1+twice)};
  }
  function simulate(s,inputs={},tal={}){
    const p={...defaults,shots:hits[s.id]??(s.id==='soul_strike'?3:1),aspect:0,rarity:0,bonus:0,...inputs};
@@ -93,10 +94,11 @@ const HansModel=(()=>{
      *(p.stat2&&p.attributes?.vit?1+p.attributes.vit*.002:1)*(p.boss?factor('elite')*factor('undead'):1)*(tal.direct??1);
    const power=sourcePower(s,p,tal);
    const beast=p.boss&&s.id==='beast_strafing'?(tal.heavy?2.5:1.5):1;
-   const perHit=pool*independent*odds.expected*power*beast;
+   const basePerHit=pool*independent*power*beast;
+   const perHit=basePerHit*odds.expected;
    const weight=perHit*count/(before+cast);
    if(!Number.isFinite(gain)||!Number.isFinite(weight)||weight<=0)return null;
-   return {...out,after,gain,magnitude,countFactor,frequency,weight,perHit,count,pool,power};
+   return {...out,after,gain,magnitude,countFactor,frequency,weight,basePerHit,perHit,count,pool,power};
  }
  function project(s,inputs,tal){
    const raw=simulate(s,inputs),now=simulate(s,inputs,tal);

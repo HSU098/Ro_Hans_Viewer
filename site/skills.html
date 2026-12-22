@@ -8,25 +8,25 @@
 <title>職業技能、天賦樹配點與輸出試算｜RO 倖存者・HANS</title>
 <link rel="stylesheet" href="./loadout.css?v=59a62d858d12">
 <link rel="stylesheet" href="./attributes.css?v=2f0a95927807">
-<link rel="stylesheet" href="./talents.css?v=198d45bee8a6">
+<link rel="stylesheet" href="./talents.css?v=948839cc801c">
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./skills.css?v=4d9cf5a56370">
-<link rel="stylesheet" href="./calculator.css?v=382aa7e403b8">
+<link rel="stylesheet" href="./calculator.css?v=a3f6b5ddb98a">
 <link rel="stylesheet" href="./theme.css?v=d2d27a91406d">
 <link rel="stylesheet" href="./navigation.css?v=6c52069ad2ce">
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./attributes.js?v=98348e90b8ee"></script>
 <script defer src="./loadout.js?v=34e783a9d6ec"></script>
 <script defer src="./raid.js?v=0adb65afd73b"></script>
-<script defer src="./projection.js?v=e73ead739154"></script>
-<script defer src="./skill-model.js?v=9bd0506fe376"></script>
+<script defer src="./projection.js?v=6fd6ab65ed19"></script>
+<script defer src="./skill-model.js?v=af787db39c38"></script>
 <script defer src="./calculator.js?v=e320280626ca"></script>
-<script defer src="./talent-rules.js?v=971b3c8dc9d3"></script>
+<script defer src="./talent-rules.js?v=2e82f511ba98"></script>
 <script defer src="./portraits.js?v=971195111fcc"></script>
-<script defer src="./talents.js?v=9f1aa7191726"></script>
-<script defer src="./skills.js?v=f0b0cf1b0195"></script>
+<script defer src="./talents.js?v=a0a19a46bfe4"></script>
+<script defer src="./skills.js?v=f3b0d0ded93d"></script>
 </head>
 <body class="skills-page">
 <header><div class="wrap" id="site-menu">
@@ -65,7 +65,7 @@
     </div>
    </div>
   </div>
-  <div id="tal-stages" role="group" aria-label="各轉職業等級與配點"></div>
+  <div id="tal-stages" role="group" aria-label="各轉已用點數與固定上限"></div>
   <div class="tal-key"><span class="tal-dash">未強化</span><span class="tal-solid">已強化</span><span>選轉職看單棵樹，按 −／＋ 配點</span></div>
   <div class="tal-layout">
    <aside class="tal-box" aria-label="節點配點">
@@ -83,9 +83,9 @@
    <div id="tal-panels"></div>
   </div>
   <details class="tal-help"><summary>點數、支線與試算範圍</summary>
-   <p>選擇三轉職業後，各轉分開設定 Job Lv.，每級提供 1 點。選擇上方轉職可專心編輯一棵樹。「全轉總覽」可一起看各轉配置。影狼、叛亂者由一轉直達三轉，超級初學者可從輸出試算進入獨立配點。</p>
+   <p>本頁固定一轉 50 點、二轉 50 點、三轉 70 點，各轉獨立配點。上方顯示已用點數與上限，可選一個轉職或查看「全轉總覽」。影狼、叛亂者由一轉直達三轉，合計 120 點。超級初學者可從輸出試算進入獨立配點。</p>
    <p>連線依遊戲前置條件及同支線繪製。上游節點已加點時，其下方連線變成實線。實際前置以技能說明為準。左側數字為同棵樹前排所需點數，同組路線只能擇一。二轉、三轉各自專精一棵樹。</p>
-   <p>重置只清空該轉，可用復原取回。複製連結可保存這條職業線各轉的等級、分支與配點。試算合併所選職業與前置職業的加成，主動技能須先學習。裝備條件、特殊觸發與實戰數值待確認。<a href="./talents.json" download>下載天賦 JSON</a></p>
+   <p>重置只清空該轉，可用復原取回。複製連結可保存這條職業線各轉的分支與配點。試算合併所選職業與前置職業的加成，主動技能須先學習。裝備條件、特殊觸發與實戰數值待確認。<a href="./talents.json" download>下載天賦 JSON</a></p>
   </details>
  </section>
  <section id="library" hidden>
@@ -106,12 +106,12 @@
  <section id="methods" hidden>
   <h2>計算與核對說明</h2>
   <details open><summary>單段傷害和全中合計怎麼看？</summary>
-   <p>選一招技能並填入面板，試算會套用天賦樹。每段傷害是含暴擊機率的平均值。一次施放全中合計 ＝ 未取整的每段傷害 × 同一敵人承受的全部段數。雙重施放的第二次攻擊只計入明細中的長期 DPS。</p>
+   <p>選一招技能並填入面板，試算會套用天賦樹。一般傷害按每段都未爆擊計算，爆擊傷害按每段都爆擊計算。各欄全中總傷害 ＝ 該欄未取整的單段傷害 × 同一敵人承受的全部段數。每段是否爆擊不一定相同，可展開「計算明細與 DPS」查看依爆擊率加權的平均值。雙重施放只計入長期 DPS。</p>
    <p>例如服事的「烈焰十字」每點為「天使之光」每跳增加 6% 同技傷害。只計這項天賦，基值 9 在 1 點時為 9.54，5 點時為 11.7。假設敵人全程留在法陣內，每滿 1 秒計 1 跳，首尾判定待確認。</p>
   </details>
   <details><summary>配點與機率如何影響試算？</summary>
    <p>填入配點前的同池傷害、急速與機率。技能傷害和傷害牌相加，急速和冷卻牌相加。全域、範圍及對王等不同項目分別相乘。模型假設同一目標存活且每段命中，計算配點前後的每秒直擊期望值比。配點前數據會先按此比例調整各招傷害和分母，再比較 A 或 B 的單次升級。輸入已含配點的戰報時，請選「已含天賦」。</p>
-   <p>每段期望倍率 ＝ 1 ＋ 三項溢出倍率 ＋ 有效暴擊率 ×（暴擊倍率 − 1 ＋ 暴率溢出倍率）。暴率與雙重機率最高計 100%。常態雙重期望次數 ＝ 1 ＋ 有效雙重機率。暴率超過 100% 的部分乘 5 加入暴傷。暴傷請填未計溢出的總倍率百分比。</p>
+   <p>每段期望倍率 ＝ 1 ＋ 三項溢出倍率 ＋ 有效爆擊率 ×（爆擊倍率 − 1 ＋ 爆率溢出倍率）。爆率與雙重機率最高計 100%。常態雙重期望次數 ＝ 1 ＋ 有效雙重機率。爆率超過 100% 的部分乘 5 加入爆傷。爆傷請填未計溢出的總倍率百分比。</p>
    <p>雙重超過 100%、可穿透技能的角色穿透超過 75%、DEX 達門檻後的詠唱加速，可依係數加權。加總後先套用上限再乘 5，直接加進每擊倍率。技能專屬雙重、穿透及詠唱不計這三項溢出。對人情境的溢出倍率減半。伺服器開關與係數待確認，預設關閉三項換算。持續傷害、燃燒、額外觸發與傷害上限不納入直擊估算。</p>
   </details>
   <p id="coverage" class="sub"></p>
@@ -120,7 +120,7 @@
    <p>平均 DPS ＝ 有效傷害 ÷ 經過的遊戲秒數。近 5 秒 DPS 需要分時紀錄，不能由一個總數還原。若只有占比也可以比較相對增幅。</p>
   </details>
   <details><summary>基值、傷害倍率與實戰數字有何差別？</summary>
-   <p>基值以初始模板的每發、每段或每次命中為單位，含可確認的冷卻補償。職業、模式、專屬技能倍率另列。計算時還要考慮同池加成、攻擊基準、暴擊、天賦、目標減免和模式上限。基值 300 不代表 300% 或實際扣血 300。</p>
+   <p>基值以初始模板的每發、每段或每次命中為單位，含可確認的冷卻補償。職業、模式、專屬技能倍率另列。計算時還要考慮同池加成、攻擊基準、爆擊、天賦、目標減免和模式上限。基值 300 不代表 300% 或實際扣血 300。</p>
    <p>技能的面板效果與實際強化項目分開。一般傷害牌依品質增加同池傷害 20%、25%、30% 或 40%，冷卻牌增加急速 6%、7.5%、9% 或 12%。傳說複合強化、特殊職業、爬塔、變換技能與額外觸發需另核對。</p>
   </details>
   <details><summary>冷卻、詠唱與升級試算的限制</summary>

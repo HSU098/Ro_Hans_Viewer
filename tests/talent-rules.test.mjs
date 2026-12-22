@@ -19,11 +19,13 @@ const trees=Object.fromEntries(jobs.map(j=>[j.id,[branch,branch,branch]]));
 const rules=createTalentRules(trees,jobs);
 const unlocked={'0:start':2,'0:left':3,'0:bridge':4};
 
-test('職業點數各自計算，擴充職與三轉採用相應上限',()=>{
+test('所有職業每轉獨立配點，一轉與二轉各 50 點，三轉 70 點',()=>{
   assert.equal(jobs.length,40);
   for(const job of jobs){
-    const higher=job.stage===3||['ninja','gunslinger','super_novice'].includes(job.id);
-    assert.equal(rules.cap(job.id),higher?70:50);
+    const limit=job.stage===3?70:50;
+    assert.equal(rules.cap(job.id),limit,job.id);
+    assert.equal(rules.validate(job.id,{},limit),'');
+    assert.ok(rules.validate(job.id,{},limit+1));
   }
   assert.equal(rules.total(unlocked),9);
   assert.equal(rules.validate('mage',unlocked,9),'');
@@ -113,12 +115,20 @@ function canMax(job,i,nodes,target){
   return false;
 }
 
-test('每個天賦都存在能在本職業點數內合法點滿的配法',()=>{
+test('固定點數後，只有超級初學者最後兩排的 5 個天賦受前排門檻限制',()=>{
+  const locked=[];
   for(const [job,branches] of Object.entries(live))for(const [i,{nodes}] of branches.entries()){
     assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length);
     for(const n of nodes){
       assert.ok(Number.isInteger(n.max)&&n.max>0);
-      assert.ok(canMax(job,i,nodes,n),job+' 第 '+(i+1)+' 樹的 '+n.id);
+      const need=actual.gate(job,i,n.row);
+      if(need>=actual.cap(job))locked.push([job,n.id,need]);
+      assert.equal(canMax(job,i,nodes,n),need<actual.cap(job),job+' 第 '+(i+1)+' 樹的 '+n.id);
     }
   }
+  assert.deepEqual(locked,[
+    ['super_novice','p8',50],
+    ['super_novice','s1af',55],['super_novice','s1bf',55],
+    ['super_novice','s2af',55],['super_novice','s2bf',55]
+  ]);
 });

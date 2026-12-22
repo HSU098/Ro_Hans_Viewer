@@ -99,14 +99,13 @@ function talentPage(hash='#talents',small=false){
  const stage=i=>by('stages').children[i];
  const panel=i=>by('panels').children[i];
  const board=i=>panel(i).children.find(e=>e.className==='tal-board');
- const level=i=>stage(i).lastChild.lastChild;
  const node=(i,name)=>{
    const target=board(i).children.find(e=>e['aria-label']===name+' 配點');
    assert.ok(target,name);
    const [select,controls]=target.children,[minus,rank,plus]=controls.children;
    return {target,select,minus,rank,plus};
  };
- return {by,api,ctx,choose,stage,panel,board,level,node};
+ return {by,api,ctx,choose,stage,panel,board,node};
 }
 test('從單段試算前往配點時直接選中指定技能，無須等待畫面捲動',()=>{
  const {api,ctx,by}=talentPage();
@@ -201,8 +200,8 @@ test('最小縮放只隱藏技能名稱，不隱藏圖示容器內的圖片',()=
  const mini=read('talents.css').split('\n').filter(s=>s.includes('[data-mini=true]'));
  assert.deepEqual(mini,['#tal-panels[data-mini=true] .tal-name{display:none}']);
 });
-test('三轉選單只列 16 職，大主教總覽可分別調整服事、祭司、大主教的職業等級',()=>{
- const {by,choose,panel,level}=talentPage();
+test('三轉選單只列 16 職，保留各轉進度，取消等級選單並固定 50、50、70 點',()=>{
+ const {by,choose,panel,stage,api,ctx,node}=talentPage();
  const options=by('job').children.map(o=>o.value);
  assert.equal(options.length,16);
  assert.deepEqual(options,jobs.filter(j=>j.stage===3).map(j=>j.id));
@@ -212,14 +211,34 @@ test('三轉選單只列 16 職，大主教總覽可分別調整服事、祭司�
  assert.equal(by('all')['aria-pressed'],'true');
  assert.deepEqual([0,1,2].map(i=>panel(i)['aria-label']),['服事天賦樹','祭司天賦樹','大主教天賦樹']);
  assert.ok([0,1,2].every(i=>!panel(i).hidden));
- assert.deepEqual([0,1,2].map(i=>level(i).children.length),[50,50,70]);
+ const caps=()=>by('stages').children.map((card,i)=>{
+   assert.equal(card.children.length,1);
+   const tab=stage(i).children[0];
+   assert.equal(tab.tag,'button');
+   assert.equal(tab.lastChild.tag,'progress');
+   assert.equal(tab.children[2].textContent,'0 / '+tab.lastChild.max);
+   return tab.lastChild.max;
+ });
+ assert.deepEqual(caps(),[50,50,70]);
  assert.equal(by('total').textContent,'合計 0 / 170 點');
- choose(level(0),8);choose(level(1),15);choose(level(2),42);
- assert.deepEqual([0,1,2].map(i=>level(i).value),['8','15','42']);
- assert.equal(by('total').textContent,'合計 0 / 65 點');
+ for(const id of ['kagerou','rebellion']){
+   choose(by('job'),id);
+   assert.deepEqual(caps(),[50,70]);
+   assert.equal(by('total').textContent,'合計 0 / 120 點');
+ }
+ api.useJob('super_novice');ctx.location.hash='#talents';api.activate();
+ assert.deepEqual(caps(),[50]);
+ assert.equal(by('total').textContent,'合計 0 / 50 點');
+ for(const name of ['初心者韌性','破格收尾']){
+   const talent=node(0,name);
+   assert.equal(talent.plus.disabled,true);
+   talent.select.onclick();
+   assert.match(by('reason').textContent,/前排需先投入 5[05] 點，本轉固定 50 點/);
+   assert.equal(by('max').disabled,true);
+ }
 });
-test('各轉獨立加減點與復原，檢查前置、降級及重置，更新不重建節點',()=>{
- const {by,choose,panel,level,node}=talentPage();
+test('各轉獨立加減點與復原，檢查前置及重置，更新不重建節點',()=>{
+ const {by,choose,panel,node,stage}=talentPage();
  choose(by('job'),'arch_bishop');
  const {target,select,minus,rank,plus}=node(0,'神聖療癒');
  const next=node(0,'廣域脈衝');
@@ -234,10 +253,11 @@ test('各轉獨立加減點與復原，檢查前置、降級及重置，更新�
  by('max').onclick();assert.equal(plus.disabled,true);
  assert.equal(next.plus.disabled,false);next.plus.onclick();
  assert.equal(minus.disabled,true);
- choose(level(0),5);
- assert.equal(level(0).value,'50');assert.match(by('message').textContent,/超過/);
+ assert.equal(stage(0).children[0].lastChild.value,6);
  node(1,'光耀之堂').plus.onclick();
+ assert.equal(by('balance').textContent,'剩餘 49 點');
  node(2,'讚頌').plus.onclick();
+ assert.equal(by('balance').textContent,'剩餘 69 點');
  assert.equal(by('total').textContent,'合計 8 / 170 點');
  const action=(i,label)=>panel(i).children[0].children.find(e=>e['aria-label']===label).onclick();
  action(0,'服事 復原');
@@ -298,10 +318,9 @@ test('所有分支共 525 條前置線及 1288 條路線，SVG 反映配點與�
  skill.plus.onclick();assert.equal(edge.classList.contains('open'),true);
  skill.minus.onclick();assert.equal(edge.classList.contains('open'),false);
 });
-test('複製並開啟完整網址，還原各轉分支、等級、配點及目前選擇的轉職',async()=>{
- const {by,choose,level,panel,node,ctx,api}=talentPage();
+test('複製並開啟完整網址，還原各轉分支、配點及目前選擇的轉職，使用固定上限',async()=>{
+ const {by,choose,panel,node,ctx,api}=talentPage();
  choose(by('job'),'arch_bishop');
- choose(level(0),8);choose(level(1),15);choose(level(2),42);
  node(0,'神聖療癒').plus.onclick();
  node(2,'讚頌').plus.onclick();
  panel(1).children.find(e=>e.className==='tal-branches').children[1].onclick();
@@ -312,14 +331,47 @@ test('複製並開啟完整網址，還原各轉分支、等級、配點及目�
  assert.equal(hash,api.link());
  const saved=p.restore(hash);
  assert.equal(saved.job,'arch_bishop');assert.equal(saved.active,'priest');
- assert.deepEqual(saved.plans.get('priest'),{job:'priest',branch:1,budget:15,points:{'1:s1':1}});
+ assert.deepEqual(saved.plans.get('priest'),{job:'priest',branch:1,budget:50,points:{'1:s1':1}});
  const reopened=talentPage(hash);
  assert.equal(reopened.api.link(),hash);
- assert.equal(reopened.by('total').textContent,'合計 3 / 65 點');
+ assert.equal(reopened.by('total').textContent,'合計 3 / 170 點');
  assert.equal(reopened.panel(1).dataset.active,'true');
  assert.equal(reopened.node(0,'神聖療癒').rank.textContent,'1 / 5');
  assert.equal(reopened.node(1,'聖之祈福').rank.textContent,'1 / 1');
  assert.equal(reopened.node(2,'讚頌').rank.textContent,'1 / 1');
+});
+test('舊版低等級連結先驗證原點數，再套用固定上限，重新分享不含舊限制',()=>{
+ const hash='#talents?v='+version+'&job=arch_bishop&branch=0&lv=42&p=0.0.1&active=acolyte&stage1=0:1:0.1.1&stage2=1:15:1.0.1';
+ const page=talentPage(hash);
+ assert.equal(page.by('total').textContent,'合計 3 / 170 點');
+ assert.equal(page.by('balance').textContent,'剩餘 49 點');
+ page.node(0,'神聖療癒').plus.onclick();
+ assert.equal(page.by('balance').textContent,'剩餘 48 點');
+ const params=new URLSearchParams(page.api.link().split('?')[1]);
+ assert.equal(params.get('lv'),'70');
+ assert.equal(params.get('stage1'),'0:50:0.1.2');
+ assert.equal(params.get('stage2'),'1:50:1.0.1');
+ assert.ok(p.restore(hash.replace('0:1:0.1.1','0:1:0.1.2')).error);
+});
+test('擴充一轉舊版 51～70 級連結最多保留 50 點，超額時整條拒絕並保留現有配點',()=>{
+ for(const id of ['ninja','gunslinger','super_novice'])for(const lv of [51,70]){
+   const old=p.parse('#talents?v='+version+'&job='+id+'&lv='+lv+'&p=0.0.1');
+   assert.equal(old.plan.budget,50);
+   assert.equal(p.rules.total(old.plan.points),1);
+ }
+ const points='0.0.5-0.1.5-0.2.3-0.3.3-0.4.3-0.5.2-0.6.3-0.7.3-0.8.2-0.9.2-0.10.3-0.11.2-0.12.1-0.13.2-0.14.1-1.0.5-1.1.5';
+ const link='#talents?v='+version+'&job=kagerou&branch=0&lv=70&p=&active=ninja&stage1=1:70:'+points;
+ const page=talentPage(link);
+ assert.equal(page.by('total').textContent,'合計 50 / 120 點');
+ assert.equal(page.by('balance').textContent,'剩餘 0 點');
+ assert.equal(page.node(0,'放電').plus.disabled,true);
+ const before=page.api.link(),invalid=link+'-1.2.1';
+ const rejected=p.restore(invalid);
+ assert.match(rejected.error,/忍者.*51.*50.*未套用/);
+ assert.equal(rejected.plans,undefined);
+ page.ctx.location.hash=invalid;page.api.activate();
+ assert.match(page.by('message').textContent,/超過固定上限 50 點/);
+ assert.equal(page.api.link(),before);
 });
 test('整條職業線可還原含跳級的轉職，拒絕不符職業、階段、版本、等級及前置的連結',()=>{
  for(const job of p.finals){
