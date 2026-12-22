@@ -1,9 +1,17 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
 import createAtlas from '../site/atlas.js';
 
 const site = file => new URL('../site/'+file,import.meta.url);
+// Keep long-lived browser caches while making new markup load matching scripts and styles.
+function versionAssets(html){
+  return html.replace(/((?:src|href)="\.\/)([a-z-]+\.(?:css|js))(?:\?v=[a-f0-9]+)?"/g,(_,start,file)=>{
+    const text=readFileSync(site(file),'utf8').replaceAll('\r\n','\n');
+    return start+file+'?v='+createHash('sha256').update(text).digest('hex').slice(0,12)+'"';
+  });
+}
 const bossTypes=['MVP','隱藏王','小王'];
 const chapterName=n=>'第'+('一二三四五六七八九十'[n-1]??n)+'章';
 const unique=list=>[...new Set(list)];
@@ -52,7 +60,7 @@ export function bossCatalog(world){
     const tags=categories.filter(([,rule])=>rule.test(text)).map(([tag])=>tag);
     if(!tags.length)tags.push('其他');
     return {
-      id,name,rarity,chapter:chapters[0]??'待確認',chapters,slot,
+      id,name,rarity,chapter:chapters[0]??'待確認',chapters,slot,gs:world.gs.rows[id][0],
       skill:special?.[1]??(c.effect?'特殊效果':'原卡屬性'),
       effect:special?.[2]||(c.effect||stats.join('、')),stats,
       boss:m?.name??(c.sources.includes('英雄')?'帶英雄詞綴的精英':'待確認'),
@@ -66,21 +74,21 @@ export function bossCatalog(world){
   cards.sort((a,b)=>chapters.indexOf(a.chapter)-chapters.indexOf(b.chapter)||
     bossTypes.indexOf(a.rarity)-bossTypes.indexOf(b.rarity)||
     (order.get(a.stageId)??Infinity)-(order.get(b.stageId)??Infinity)||a.id-b.id);
-  return {version,verified,source,cards};
+  return {version,verified,source,groups:world.gs.groups,cards};
 }
 
 export function compile(){
   const world=JSON.parse(readFileSync(site('world.json'),'utf8'));
   const catalog=bossCatalog(world);
-  const template=readFileSync(site('index.html'),'utf8').replaceAll('\r\n','\n');
+  const template=readFileSync(site('boss.html'),'utf8').replaceAll('\r\n','\n');
   const block=/(<script type="application\/json" id="catalog">)[\s\S]*?(<\/script>)/;
   if(!block.test(template))throw new Error('找不到內嵌資料區塊');
   const json=JSON.stringify(catalog).replaceAll('<','\\u003c');
   const html=template.replace(block,(_,open,end)=>open+json+end);
-  const rows=[['卡片 ID','卡名','卡冊分類','章節與副本','部位','原卡屬性','特殊能力','特殊效果','關聯怪物','關卡與取得來源','實際個人掉率','補充','遊戲版本','核對日期','遊戲來源']];
+  const rows=[['卡片 ID','卡名','卡冊分類','章節與副本','部位','原卡屬性','特殊能力','特殊效果','關聯怪物','關卡與取得來源','實際個人掉率','補充','遊戲版本','核對日期','遊戲來源',...catalog.groups.map(g=>g.name+'原卡 GS（推算）')]];
   for(const c of catalog.cards){
     const special=c.skill!=='原卡屬性';
-    rows.push([c.id,c.name,c.rarity,c.chapters.join('、'),c.slot,c.stats.join('、'),special?c.skill:'',special?c.effect:'',c.boss,c.stage,c.dropRate,c.note,'V'+catalog.version,catalog.verified,catalog.source]);
+    rows.push([c.id,c.name,c.rarity,c.chapters.join('、'),c.slot,c.stats.join('、'),special?c.skill:'',special?c.effect:'',c.boss,c.stage,c.dropRate,c.note,'V'+catalog.version,catalog.verified,catalog.source,...c.gs.map(v=>v??'待確認')]);
   }
   const field=v=>{
     const s=String(v);
@@ -103,13 +111,13 @@ export function compile(){
   const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n');
   if(!atlasSlot.test(book)||!news.length)throw new Error('世界圖鑑缺少資料區塊或公告');
   const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify({...world,news}).replaceAll('<','\\u003c')+end);
-  return {html,csv,skills,atlas,catalog};
+  return {html:versionAssets(html),csv,skills:versionAssets(skills),atlas:versionAssets(atlas),catalog};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   const {html,csv,skills,atlas,catalog}=compile();
   writeFileSync(site('cards.json'),JSON.stringify(catalog,null,2)+'\n');
   writeFileSync(site('atlas.html'),atlas);
-  writeFileSync(site('index.html'),html);
+  writeFileSync(site('boss.html'),html);
   writeFileSync(site('cards.csv'),csv);
   writeFileSync(site('skills.html'),skills);
 }

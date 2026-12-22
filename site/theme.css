@@ -74,7 +74,15 @@ html[data-theme="light"] .boss-page .switch button[aria-pressed=true],
 html[data-theme="light"] .boss-page .labels span+span{background:var(--lilac);color:var(--violet)}
 html[data-theme="light"] .boss-page :is(article:hover,.btn:hover,.choice:has(option:checked:not([value=""]))){border-color:var(--violet)}
 html[data-theme="light"] .boss-page :is(.reset,.switch button,.tabs b,.favorite,.location .ic,dt){color:var(--muted)}
-html[data-theme="light"] .boss-page .sort select{background:transparent}
+html[data-theme="light"] .boss-page :is(.sort,.choice) select{background:transparent}
+.boss-page .choice,.boss-page .choice select{border-radius:9px}
+.boss-page .choice .ic{pointer-events:none}
+.picture,.frame{container-type:size;position:relative;overflow:hidden}
+.portrait-window{display:block;position:relative;overflow:hidden;flex:none;pointer-events:none}
+.portrait-window img{display:block;position:absolute;max-width:none;max-height:none}
+.portrait-loading::after{content:'';width:15px;height:15px;position:absolute;top:calc(50% - 9px);left:calc(50% - 9px);border:2px solid var(--line);border-top-color:var(--violet);border-radius:50%;animation:portrait-spin .95s linear infinite}
+@keyframes portrait-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.portrait-loading::after{animation:none}}
 html[data-theme="light"] .boss-page .tabs b{background:#e4eaf5}
 html[data-theme="light"] .boss-page .location{border-color:var(--line)}
 html[data-theme="light"] .boss-page :is(.labels span,.stats li){color:var(--blue);background:var(--sky)}
@@ -157,3 +165,37 @@ html[data-theme="light"] #calculator .hc-option{background:var(--field)}
 html[data-theme="light"] #calculator .hc-option:has(button[aria-pressed=true]){background:#fff8e9;border-color:#d6af68}
 html[data-theme="light"] #calculator .hc-summary{color:var(--muted)}
 html[data-theme="light"] #calculator .hc-more{border-color:var(--line)}
+
+/* Single-card score shared by the two card lists. */
+.atlas-page .summary{flex-wrap:wrap;gap:4px 10px}
+.atlas-page .summary strong{margin-right:auto}
+.gs-choice,.summary .gs-choice{display:flex;align-items:center;gap:6px;color:var(--dim,var(--muted));font-size:14px;white-space:nowrap}
+.gs-choice select{width:auto;height:40px;appearance:auto;padding:4px 8px;border-radius:9px;border:1px solid #465274;color:#e1e8ff;background:#1d2540;font-size:14px}
+html[data-theme="light"] .gs-choice select{color:var(--ink);background:white;border-color:var(--edge)}
+.gs-badge{padding:1px 8px;border-radius:6px;background:#153c3e;color:#8ee9cf;font-size:13px;line-height:22px;white-space:nowrap}
+html[data-theme="light"] .gs-badge{background:var(--seafoam);color:var(--mint)}
+dialog .gs-choice{margin-top:12px;font-size:16px;font-weight:600;gap:12px;color:inherit}
+dialog .gs-choice select{flex:1}
+.gs-box{margin-top:12px;padding:12px 14px;background:#10182e;border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums}
+html[data-theme="light"] .gs-box{background:var(--field)}
+.gs-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;color:var(--mint,#8ee9cf)}
+.gs-total strong{font-size:19px}
+.gs-total span,.gs-breakdown{font-size:14px}
+.gs-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0;text-align:center}
+.gs-breakdown>div{padding:3px;border:1px solid var(--line);border-radius:8px}
+.gs-breakdown .chosen{color:var(--mint,#8ee9cf);border-color:currentColor}
+.gs-breakdown b,.gs-box small{display:block}
+.gs-breakdown b{font-size:18px}
+.gs-box small{font-size:13px;color:var(--dim,var(--muted))}
+.atlas-page .tiletop .tag{display:inline-block;white-space:nowrap}
+@media(max-width:610px){
+ .boss-page .options #status{flex-basis:100%}
+ .options .gs-choice,.summary .gs-choice{font-size:13px;gap:4px}
+ .gs-choice select,.boss-page .options .art-choice select{font-size:13px;padding:4px}
+ .summary .gs-choice{order:3;width:100%;padding:0}
+ .summary .gs-choice select{flex:1}
+}
+@media(max-width:380px){
+ .boss-page .options .art-choice{font-size:0;gap:0}
+ .options .gs-choice select{max-width:110px}
+}

@@ -28,7 +28,7 @@ test('世界圖鑑的資料、編譯產物與版本紀錄一致',()=>{
  assert.equal(new Set(news.map(x=>x.version)).size,108);
  assert.deepEqual(a.find('news',{q:'0.28.36'}).map(x=>x.type),['預告','更新']);
  assert.deepEqual(ids(a.find('news',{q:'第六章',type:'預告'})),['0.28.36-preview']);
- for(const f of ['index.html','skills.html'])assert.ok(read(f).includes('./atlas.html'));
+ for(const f of ['boss.html','skills.html'])assert.ok(read(f).includes('./atlas.html'));
  // The public monster ID "cookie" is 綠餅人. Reject credential fields and browser access.
  assert.equal(monsters.find(x=>x.id==='cookie').name,'綠餅人');
  const {cookie:portrait,...others}=sprites;

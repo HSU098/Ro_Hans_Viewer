@@ -5,6 +5,8 @@
 !/site/
 /site/*
 !/site/index.html
+!/site/boss.html
+!/site/navigation.css
 !/site/site.css
 !/site/catalog.js
 !/site/cards.json
@@ -17,6 +19,8 @@
 !/site/atlas.css
 !/site/atlas.js
 !/site/portraits.js
+!/site/gs.js
+!/site/image-cache.js
 !/site/theme.css
 !/site/theme.js
 !/site/world.json
@@ -49,6 +53,9 @@
 !/tests/skills.test.mjs
 !/tests/atlas.test.mjs
 !/tests/theme.test.mjs
+!/tests/image-cache.test.mjs
+!/tests/navigation.test.mjs
+!/tests/gs.test.mjs
 !/tools/
 /tools/*
 !/tools/build.mjs

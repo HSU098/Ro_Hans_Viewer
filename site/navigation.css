@@ -1,0 +1,78 @@
+/* Shared page switcher. Page-specific controls sit outside the main navigation. */
+#site-menu{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+  gap:16px;min-height:66px;width:min(1180px,92%);padding:8px 0;
+  --nav-ink:#d0d9f0;--nav-active:#ffe4a7;--nav-bg:#382e2c;--nav-border:#765942;
+  --nav-hover:#262f4c;--nav-tools:#18203a
+}
+#site-menu .brand{
+  display:flex;align-items:center;gap:10px;width:max-content;white-space:nowrap;
+  font-size:20px;letter-spacing:.01em;font-weight:800;color:#fff
+}
+#site-menu .brand svg{display:block;width:34px;shape-rendering:crispEdges}
+#site-menu .brand b{
+  display:block;font:750 11px/1.6 "Segoe UI",sans-serif;letter-spacing:1.4px;
+  padding:1px 7px;color:#cabfff;border:1px solid #534a85;background:#2a254b;border-radius:5px
+}
+#site-menu nav{
+  position:static;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;
+  padding:0;border:0;background:transparent;box-shadow:none
+}
+#site-menu nav a{
+  display:flex;align-items:center;justify-content:center;width:auto;height:auto;min-height:44px;
+  padding:0 16px;font-size:15px;font-weight:650;white-space:nowrap;
+  background:transparent;border:1px solid transparent;color:var(--nav-ink);border-radius:10px
+}
+#site-menu nav a:hover{background:var(--nav-hover)}
+#site-menu nav [aria-current="page"]{
+  background:var(--nav-bg);color:var(--nav-active);border-color:var(--nav-border);font-weight:750
+}
+#site-menu #theme-toggle{justify-self:end}
+html[data-theme="light"] #site-menu{
+  --nav-ink:#384c6b;--nav-active:#233f85;--nav-bg:#e6eeff;
+  --nav-border:#a6bce6;--nav-hover:#eff3fa
+}
+html[data-theme="light"] #site-menu .brand{color:var(--ink)}
+html[data-theme="light"] #site-menu .brand b{background:var(--lilac);color:var(--violet);border-color:#c9bfee}
+
+.boss-tools,.skill-sections{display:flex;align-items:center;gap:8px}
+.boss-tools{
+  background:#171e37;border:1px solid #414967;border-radius:14px;
+  padding:6px;margin-bottom:14px;box-shadow:0 8px 24px #0002
+}
+.boss-tools a,.boss-tools button,.skill-sections a{
+  display:inline-flex;gap:7px;align-items:center;justify-content:center;
+  padding:0 14px;min-height:44px;border-radius:9px;color:#d1dcf7;font-size:14px;
+  font-weight:600;white-space:nowrap
+}
+.boss-tools a:last-child{margin-left:auto;color:var(--gold)}
+.boss-tools .ic{width:16px;height:16px}
+.boss-tools :is(button,a):hover,.skill-sections a:hover{color:var(--gold);background:#293451}
+.skill-sections{padding:6px 0;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+html[data-theme="light"] .boss-tools{background:var(--panel);border-color:var(--line);box-shadow:var(--lift)}
+html[data-theme="light"] :is(.boss-tools,.skill-sections) :is(button,a){color:var(--blue)}
+html[data-theme="light"] :is(.boss-tools,.skill-sections) :is(button,a):hover{background:var(--sky)}
+@media(max-width:780px){
+  #site-menu{gap:10px;min-height:60px}
+  #site-menu .brand{font-size:18px;gap:7px}
+  #site-menu .brand svg{width:28px}
+  #site-menu nav a{font-size:14px;padding:0 11px}
+}
+@media(max-width:720px){
+  .skill-sections{margin:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-bottom:0}
+  .skill-sections a{padding:0 4px}
+  html[data-theme="light"] .skill-sections{background:var(--panel);box-shadow:0 -4px 16px #1a305212}
+  .skills-page .mast{margin-bottom:14px}
+}
+@media(max-width:560px){
+  #site-menu{grid-template-columns:1fr auto;gap:4px 8px;width:94%;padding:4px 0 7px}
+  #site-menu nav{grid-area:2/1/3/-1}
+  #site-menu nav a{padding:0 4px}
+  #site-menu #theme-toggle{grid-area:1/2}
+  .boss-tools{padding:4px;gap:3px}
+  .boss-tools :is(button,a){font-size:13px;padding:0 7px;gap:4px}
+}
+@media(max-width:365px){
+  .boss-tools :is(button,a){padding:0 5px}
+  .boss-tools .ic{display:none}
+}

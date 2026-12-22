@@ -33,7 +33,7 @@ h1 span{color:var(--gold)}
 #tabs small{background:#0b132795;border-radius:12px;padding:1px 8px;font:600 13px/1.55 "Segoe UI",sans-serif}
 #tabs a:hover{background:#263350;color:white}
 #tabs a[aria-current]{background:#ffda89;color:#39251d;box-shadow:inset 0 -3px #d3a35f}
-#tabs a[aria-current] small{background:#8c520f24}
+#tabs a[aria-current] small{background:#8c520f24;color:inherit}
 form{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 12px;font-size:15px;scroll-margin-top:12px}
 select{min-width:0;max-width:100%;padding-right:20px}
 form select{flex:0 1 160px}
@@ -106,11 +106,11 @@ dd{font-weight:600;font-size:15px}
 .media{align-items:flex-start;flex-wrap:wrap;margin:16px 0}
 figure{flex:1;min-width:125px}
 figcaption{text-align:center}
-.frame{justify-content:center;min-height:180px;padding:6px;border-radius:12px;background:radial-gradient(ellipse at center,#354063,#10182c);border:1px solid var(--line);overflow:hidden}
-.frame.card{min-height:252px}
+.frame{justify-content:center;height:180px;padding:6px;border-radius:12px;background:radial-gradient(ellipse at center,#354063,#10182c);border:1px solid var(--line);overflow:hidden}
+.frame.card{height:254px}
 .frame:not(.card),.frame iframe{background:transparent;border:0}
 iframe{max-width:100%;border:0;display:block;pointer-events:none}
-.lead .frame{flex:0 0 68px;height:86px;min-height:0;padding:0}
+.lead .frame{flex:0 0 68px;height:86px;padding:0}
 @media(max-width:935px){
  #results{grid-template-columns:repeat(2,minmax(0,1fr))}
  form select{flex:0 1 130px}
@@ -143,7 +143,11 @@ iframe{max-width:100%;border:0;display:block;pointer-events:none}
  .pills{gap:6px}.pill{min-height:42px}
  .stats>div{padding:9px}
  .route small{font-size:12px}
- .media{display:grid;grid-template-columns:1fr}
+ .media{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px}
+ .media:has(figure+figure){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .media figure{min-width:0}
+ .media:has(figure+figure) .frame{height:clamp(144px,48vw,204px);padding:3px}
+ .media figcaption{overflow-wrap:anywhere;font-size:12px}
  .news p{font-size:15px}
 }
 @media(max-width:390px){

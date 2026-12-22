@@ -16,7 +16,8 @@ if(typeof module!=='undefined') module.exports={findCards};
 if(typeof document!=='undefined') launch();
 function launch(){
  const by=id=>document.getElementById(id);
- const {cards,version,verified,source}=JSON.parse(by('catalog').textContent);
+ const {cards,version,verified,source,groups}=JSON.parse(by('catalog').textContent);
+ const gs=createCardGS(groups);
  const filters=by('filters'),results=by('results'),panel=by('panel');
  const icon=n=>'<svg aria-hidden="true" class="ic"><use href="#i-'+n+'"/></svg>';
  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -25,6 +26,13 @@ function launch(){
  const limit=18;
  let page=Math.max(1,parseInt(url.searchParams.get('page'),10)||1);
  const canDisplay=HansPortraits.supported();
+ const artPreference='hans-boss-art-v1';
+ if(canDisplay){
+   try{
+     const mode=localStorage.getItem(artPreference);
+     if(['off','sprite','card'].includes(mode))by('images').value=mode;
+   }catch{}
+ }
  if(!canDisplay){by('images').value='off';by('images').disabled=true}
  let stars=new Set(),temporary=false,starred=false,list=false,toastTimer;
  try{
@@ -71,7 +79,12 @@ function launch(){
      HansPortraits.mount(holder,info,holder.clientWidth,holder.clientHeight,!detail);
    }
  }
- const labels=c=>'<div class="labels"><span>'+escape(c.chapter)+'</span><span>'+escape(c.slot)+'</span><span class="rank'+(c.rarity==='小王'?' mini':'')+'">'+escape(c.rarity)+'</span></div>';
+ const labels=c=>'<div class="labels"><span>'+escape(c.chapter)+'</span><span>'+escape(c.slot)+'</span><span class="rank'+(c.rarity==='小王'?' mini':'')+'">'+escape(c.rarity)+'</span><b class="gs-badge" data-score="'+c.id+'">'+gs.label(c.gs)+'</b></div>';
+ function updateScores(){
+   for(const badge of document.querySelectorAll('[data-score]')){
+     badge.textContent=gs.label(cards.find(c=>c.id===Number(badge.dataset.score))?.gs);
+   }
+ }
  function star(c){
    const on=stars.has(c.id),text=(on?'取消收藏':'收藏')+c.name;
    return '<button class="favorite" data-star="'+c.id+'" aria-pressed="'+on+'" aria-label="'+escape(text)+'" title="'+escape(text)+'">'+icon('star')+'</button>';
@@ -88,7 +101,7 @@ function launch(){
    pressed('grid',!list);pressed('list',list);
    results.classList.toggle('compact',list);
    by('status').textContent=(shown.length?'顯示 '+(start+1)+'–'+(start+visible.length)+' 張，共 '+shown.length+' 張':'沒有符合條件的王卡')+
-     (!canDisplay?'　此瀏覽器不支援無憑證圖像。':by('images').value==='sprite'?'　使用怪物原有的透明待機圖。':by('images').value==='card'?'　原卡插畫保留原有背景。':'');
+     (shown.length?' · 原卡 GS 推算值':'')+(!canDisplay?'　此瀏覽器不支援無憑證圖像。':'');
    results.innerHTML=visible.map(c=>
      '<article><div class="identity">'+art(c)+'<div class="heading"><h2><button data-card="'+c.id+'" aria-haspopup="dialog">'+escape(c.name)+'</button></h2>'+labels(c)+'</div></div>'+star(c)+
      '<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>'+
@@ -120,6 +133,7 @@ function launch(){
    setURL('card-'+c.id);
    const rows=[['關聯怪物',c.boss],['取得來源',c.stage],['個人掉率',c.dropRate]];
    show('<div class="identity">'+art(c)+'<div class="heading"><small>卡片 #'+c.id+'</small><h2 id="title">'+escape(c.name)+'</h2>'+labels(c)+'</div></div>'+
+   gs.picker+'<div id="gs-power" aria-live="polite">'+gs.detail(c.gs)+'</div>'+
    '<h3>原卡屬性</h3><ul class="stats">'+c.stats.map(s=>'<li>'+escape(s)+'</li>').join('')+'</ul>'+
    '<p class="note">尋寶率影響掉落品質，卡片間只取最高值。掉卡機率另列。</p>'+
    (c.skill==='原卡屬性'?'':'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>')+
@@ -128,9 +142,14 @@ function launch(){
    '<a class="btn" href="./atlas.html#cards/'+c.id+'">比較卡片等級、查看原圖與關卡 →</a>'+
    '<div class="actions"><small>HANS V'+escape(version)+' · 原卡</small><button id="copy" class="btn">'+icon('link')+(location.protocol==='file:'?'複製卡片資料':'複製連結')+'</button></div>');
    images(by('body'),true);
+   gs.bind(by('detail-job'),()=>{
+     by('gs-job').value=gs.job;
+     by('gs-power').innerHTML=gs.detail(c.gs);
+     updateScores();
+   });
    by('copy').onclick=async()=>{
      const share=new URL(location.href);share.search='';share.hash='card-'+c.id;
-     const value=location.protocol==='file:'?[c.name,c.chapter,c.slot,c.boss,c.stage,...c.stats,c.skill,c.effect].join(' · '):share.href;
+     const value=location.protocol==='file:'?[c.name,c.chapter,c.slot,gs.job||'全部職業',gs.label(c.gs)+'（推算）',c.boss,c.stage,...c.stats,c.skill,c.effect].join(' · '):share.href;
      try{await navigator.clipboard.writeText(value);by('copy').textContent='已複製'}
      catch{
        let box=by('copyFallback');
@@ -143,7 +162,8 @@ function launch(){
    '<p>本頁依 <a href="'+escape(source)+'" target="_blank" rel="noopener noreferrer">HANS 遊戲</a> V'+escape(version)+' 公開卡冊分類整理，核對日期為 '+escape(verified)+'。共 '+cards.length+' 張 MVP、隱藏王及小王卡，包含英雄、節慶與副本來源。</p>'+
    '<h3>如何看效果</h3><p>點卡片查看原卡屬性和特效，再從詳情連到世界圖鑑比較改造與副本等級。效果分類方便查詢，並非官方評級。</p>'+
    '<h3>掉落與限制</h3><p>依卡片登錄的頭目與關卡名單交叉核對。闖入王可能不會出現，雙頭目需注意同組擊破條件。實際掉率待確認，未進行擊殺測試。</p>'+
-   '<h3>圖像與隱私</h3><p>支援無憑證嵌入的瀏覽器可載入 HANS 怪物待機圖或卡片原圖。選「純文字」可停用列表圖像。兩張英雄精英卡沒有單一對應怪物。本機儲存收藏卡號及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>'+
+   '<h3>原卡 GS</h3><p>依遊戲公開公式推算。選擇職業可看對應分數，未選時顯示各職業最低至最高分。實際裝備後的角色戰力待確認。</p>'+
+   '<h3>圖像與隱私</h3><p>圖像首次顯示時匿名向 HANS 讀取，支援的瀏覽器可在裝置上快取最多 48 張。選「純文字」可停用王卡頁圖像。兩張英雄精英卡沒有單一對應怪物。本機儲存收藏卡號、GS 職業、圖像及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>'+
    '<div class="actions"><a href="./cards.json" download>下載 JSON</a><a class="btn" href="./cards.csv" download>下載全部 CSV</a></div>');
  results.addEventListener('click',e=>{
    const el=e.target.closest('button');
@@ -153,7 +173,14 @@ function launch(){
  });
  by('all').onclick=()=>{starred=false;refresh()};
  by('starred').onclick=()=>{starred=true;refresh()};
- by('images').onchange=render;
+ by('images').onchange=()=>{
+   try{localStorage.setItem(artPreference,by('images').value)}catch{}
+   render();
+ };
+ gs.bind(by('gs-job'),updateScores);
+ window.addEventListener('pageshow',e=>{
+   if(e.persisted){gs.restore();by('gs-job').value=gs.job;updateScores();fromLink()}
+ });
  by('pager').onclick=e=>{
    const b=e.target.closest('button');if(!b||b.disabled)return;
    page+=Number(b.dataset.step);render();setURL();

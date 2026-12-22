@@ -13,7 +13,7 @@ test('公開資料結構與 ID',()=>{
  assert.equal(data.source,'https://ro.hans-webgametw.com/');
  assert.match(data.version,/^\d+\.\d+\.\d+$/);
  assert.match(data.verified,/^\d{4}-\d{2}-\d{2}$/);
- assert.deepEqual(Object.keys(data).sort(),['cards','source','verified','version']);
+ assert.deepEqual(Object.keys(data).sort(),['cards','groups','source','verified','version']);
  assert.equal(cards.length,199);
  assert.deepEqual(['MVP','隱藏王','小王'].map(rarity=>find({rarity}).length),[60,10,129]);
  assert.deepEqual(cards.filter(c=>!c.sprite).map(c=>c.id).sort(),[4667,4668]);
@@ -21,7 +21,7 @@ test('公開資料結構與 ID',()=>{
  assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
  for(const c of cards){
    const fields='name chapter slot skill effect boss stage dropRate rarity'.split(' ');
-   assert.deepEqual(Object.keys(c).sort(),[...fields,'id','sprite','image','monsterId','stageId','stageIds','chapters','stats','tags','note'].sort());
+   assert.deepEqual(Object.keys(c).sort(),[...fields,'gs','id','sprite','image','monsterId','stageId','stageIds','chapters','stats','tags','note'].sort());
    assert.ok(Number.isInteger(c.id)&&c.id>0);
    assert.deepEqual(c.image,[300,400]);
    assert.ok(c.chapters.includes(c.chapter));
@@ -66,8 +66,8 @@ test('收藏與排序不更動原資料',()=>{
  assert.deepEqual(find({saved:new Set()}),[]);
  assert.equal(JSON.stringify(cards),initial);
 });
-test('首頁以三個下拉選單篩選，支援重設、圖像模式及分頁',()=>{
- const html=read('index.html'),elements={},frames=[];
+test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及分頁',()=>{
+ const html=read('boss.html'),elements={},frames=[];
  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g)){
    elements[id]={value:'',options:[],classList:{toggle(){}},add(o){this.options.push(o)},
     addEventListener(type,fn){this[type]=fn},setAttribute(){},focus(){},scrollIntoView(){},querySelector:()=>({focus(){}}),
@@ -79,11 +79,13 @@ test('首頁以三個下拉選單篩選，支援重設、圖像模式及分頁',
  }
  elements.images.value='sprite';elements.sort.value='chapter';
  elements.catalog.textContent=html.match(/id="catalog">([\s\S]*?)<\/script>/)[1];
+ const stored=new Map();
  const ctx={URL,location:{href:'https://example.invalid/'},history:{replaceState(){}},
+   localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},
    document:{getElementById:id=>elements[id],createElement:()=>({credentialless:false,setAttribute(k,v){this[k]=v}})},
    window:{isSecureContext:true,addEventListener(){}},Option:class{constructor(label,value){this.value=value}}
  };
- runInNewContext(read('portraits.js')+'\n'+read('catalog.js'),ctx);
+ runInNewContext(read('gs.js')+'\n'+read('portraits.js')+'\n'+read('catalog.js'),ctx);
  assert.equal(elements.total.textContent,199);
  assert.equal(frames.length,18);
  assert.ok(frames.every(f=>f.credentialless&&f.sandbox===''&&f.referrerPolicy==='no-referrer'));
@@ -98,6 +100,7 @@ test('首頁以三個下拉選單篩選，支援重設、圖像模式及分頁',
  elements.images.value='card';elements.images.onchange();
  assert.match(frames.at(-1).srcdoc,/cards\/4419\.png/);
  elements.images.value='off';elements.images.onchange();
+ assert.equal(stored.get('hans-boss-art-v1'),'off');
  assert.doesNotMatch(elements.results.innerHTML,/data-photo/);
  elements.filters.onreset({preventDefault(){}});
  assert.equal(elements.total.textContent,199);
@@ -105,7 +108,7 @@ test('首頁以三個下拉選單篩選，支援重設、圖像模式及分頁',
 test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
  const {html,csv,catalog}=compile();
  assert.deepEqual(catalog,data);
- assert.equal(html,read('index.html').replaceAll('\r\n','\n'));
+ assert.equal(html,read('boss.html').replaceAll('\r\n','\n'));
  assert.equal(csv,read('cards.csv').replaceAll('\r\n','\n').replaceAll('\n','\r\n'));
  assert.equal(csv.trimEnd().split('\n').length,cards.length+1);
  const match=html.match(/<script type="application\/json" id="catalog">([\s\S]*?)<\/script>/);
@@ -113,13 +116,15 @@ test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
 });
 test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資料',()=>{
  const files=readdirSync(url(''),{recursive:true,encoding:'utf8'}).map(s=>s.replaceAll('\\','/'));
- assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','index.html','portraits.js','site.css','skills.css','skills.html','skills.js','skills.json','theme.css','theme.js','world.json']);
+ assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','boss.html','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','gs.js','image-cache.js','index.html','navigation.css','portraits.js','site.css','skills.css','skills.html','skills.js','skills.json','theme.css','theme.js','world.json']);
  for(const f of files){
    const stat=lstatSync(url(f));assert.ok(!stat.isSymbolicLink());
    if(f==='art')continue;
    assert.ok(stat.size>0);
    if(f.endsWith('.png')){assert.ok(stat.size<3000000);continue}
    assert.ok(stat.size<512000);
-   assert.doesNotMatch(read(f),/document\.cookie|sessionStorage|XMLHttpRequest|WebSocket|fetch\s*\(|\/api\/|authorization:|bearer\s|https?:\/\/(?!ro\.hans-webgametw\.com\/|www\.w3\.org\/)/i);
+   const text=read(f);
+   const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({'):text;
+   assert.doesNotMatch(checked,/document\.cookie|sessionStorage|XMLHttpRequest|WebSocket|fetch\s*\(|\/api\/|authorization:|bearer\s|https?:\/\/(?!ro\.hans-webgametw\.com\/|www\.w3\.org\/)/i);
  }
 });

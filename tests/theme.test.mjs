@@ -44,17 +44,18 @@ test('儲存功能停用仍可切換主題，忽略無效值',()=>{
  assert.equal(t.root.dataset.theme,'light');
  assert.equal(t.saved(),undefined);
 });
-test('各頁載入切換功能，王卡首頁與世界圖鑑共用透明圖像元件及篩選欄',()=>{
- for(const f of ['index','atlas','skills']){
+test('各頁載入切換功能，王卡圖鑑與世界圖鑑共用透明圖像及 GS 元件',()=>{
+ for(const f of ['boss','atlas','skills']){
    const html=read(f+'.html');
-   assert.match(html,/href="\.\/theme\.css"/);
-   assert.match(html,/src="\.\/theme\.js"/);
+   assert.match(html,/href="\.\/theme\.css\?v=[a-f0-9]{12}"/);
+   assert.match(html,/src="\.\/theme\.js\?v=[a-f0-9]{12}"/);
    assert.equal((html.match(/id="theme-toggle"/g)||[]).length,1);
    assert.doesNotMatch(html,/精選王卡|精選卡片/);
    if(f==='skills')continue;
-   assert.match(html,/src="\.\/portraits\.js"/);
+   assert.match(html,/src="\.\/portraits\.js\?v=[a-f0-9]{12}"/);
+   assert.match(html,/src="\.\/gs\.js\?v=[a-f0-9]{12}"/);
    for(const key of ['chapter',f==='atlas'?'type':'rarity','slot'])assert.ok(html.includes('<select id="'+key+'"'));
  }
  assert.match(read('theme.css'),/html\[data-theme="light"\]/);
- assert.match(read('index.html'),/透明怪物.*原卡圖.*純文字/);
+ assert.match(read('boss.html'),/透明怪物.*原卡圖.*純文字/);
 });

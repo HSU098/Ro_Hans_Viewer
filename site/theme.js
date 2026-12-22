@@ -6,10 +6,13 @@
  const root=document.documentElement;
  const bar=document.querySelector('meta[name="theme-color"]');
  let chosen=null,button;
- try{
-   const value=localStorage.getItem(key);
-   if(valid(value))chosen=value;
- }catch{}
+ function restore(){
+   try{
+     const value=localStorage.getItem(key);
+     chosen=valid(value)?value:null;
+   }catch{}
+ }
+ restore();
  function apply(){
    const mode=chosen||(preference.matches?'light':'dark');
    root.dataset.theme=mode;
@@ -37,6 +40,7 @@
    });
  });
  preference.addEventListener?.('change',()=>{if(!chosen)apply()});
+ window.addEventListener('pageshow',e=>{if(e.persisted){restore();apply()}});
  window.addEventListener('storage',e=>{
    if(e.key!==key&&e.key!==null)return;
    chosen=valid(e.newValue)?e.newValue:null;

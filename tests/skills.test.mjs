@@ -88,7 +88,7 @@ test('本機版查表與 JSON 一致，所有必要資源都能離線使用',()=
  const html=read('skills.html').replaceAll('\r\n','\n');
  assert.equal(compile().skills,html);
  assert.deepEqual(JSON.parse(html.match(/id="skill-data">([\s\S]*?)<\/script>/)[1]),db);
- assert.match(read('index.html'),/href="\.\/skills\.html"/);
+ assert.match(read('boss.html'),/href="\.\/skills\.html"/);
  for(const file of ['skills.js','skills.css','calculator.js','calculator.css'])assert(html.includes('./'+file)&&read(file).length>0);
  assert.doesNotMatch(read('skills.js'),/\.innerHTML|\beval\(|localStorage|window\.open/);
 });

@@ -96,7 +96,7 @@ article:hover{border-color:#686799;transform:translateY(-2px)}
 .heading{min-width:0;overflow-wrap:anywhere}
 .location span{overflow-wrap:anywhere}
 @media(max-width:640px){.art-choice{margin-left:auto}.art-choice select{min-height:40px}.options{gap:8px}}
-@media(max-width:355px){.bar{flex-wrap:wrap}.bar .tabs{min-height:42px}.views{margin-left:auto}}
+@media(max-width:355px){.options{gap:4px}.options #status{min-width:0;flex:auto}.art-choice{font-size:0;gap:0}.art-choice select{font-size:13px}.bar{flex-wrap:wrap}.bar .tabs{min-height:42px}.views{margin-left:auto}}
 h2{font-size:20px;line-height:1.4;font-weight:750;letter-spacing:.1px}
 h2 button{text-align:left;line-height:inherit}
 article h2 button:after{position:absolute;inset:0;content:'';border-radius:15px}

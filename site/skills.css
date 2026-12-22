@@ -21,6 +21,7 @@ nav a:hover,nav a:first-child{color:var(--gold)}
 .mast .wrap{padding:32px 0 40px}.mast b{color:var(--gold);font-size:13px;letter-spacing:.08em}.mast p{color:#d8e3fa;text-shadow:0 1px 4px #070913}
 h1{font-size:clamp(30px,4vw,46px);line-height:1.35;margin:6px 0;letter-spacing:.04em}
 h1 span,#owner,.gold{color:var(--gold)}
+@media(max-width:355px){.mast h1{font-size:clamp(22px,7.9vw,28px)}}
 .links{gap:10px;flex-wrap:wrap;margin-top:18px}
 .btn{min-height:44px;justify-content:center;background:#1b253e;border-radius:9px;border:1px solid #3b486a;color:#e5edff;padding:6px 15px;font-weight:600;font-size:15px}
 .btn:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}

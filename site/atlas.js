@@ -81,6 +81,7 @@ function createAtlas(data){
    if(!isCard&&sprites[x.sprite])return {key:'m-'+x.id,path:'sprites/'+x.sprite+'.png',...sprites[x.sprite],alt:name(x)};
  }
  const {frameHTML,mediaURL}=typeof module==='object'&&module.exports?require('./portraits.js'):HansPortraits;
+ const gs=(typeof module==='object'&&module.exports?require('./gs.js'):createCardGS)(data.gs.groups);
  const tag=(v,t='')=>'<span class="tag '+t+'">'+esc(v)+'</span>';
  const tags=arr=>'<div class="tags">'+arr.join('')+'</div>';
  const pill=(kind,x,suffix='')=>'<a class="pill" href="#'+kind+'/'+esc(x.id)+'">'+esc(name(x))+(suffix?'<b>'+esc(suffix)+'</b>':'')+'</a>';
@@ -113,7 +114,7 @@ function createAtlas(data){
      sub=[x.place,x.gsMin!=null?'戰力 '+number(x.gsMin):'',x.runLength?'基準 '+time(x.runLength):''].filter(Boolean).join(' · ');
      bottom=cta(x.mode==='每日王'?'輪替候選':'關卡首領',name(preview(x))+(x.duo.length?' · 雙王':'')+(x.intruders.length?' · 闖入 '+name(monster.get(x.intruders[0])):''));
    }else if(kind==='cards'){
-     picture=media(x,true);top=rank(x.rarity)+' #'+x.id;
+     picture=media(x,true);top=rank(x.rarity)+' #'+x.id+' '+tag(gs.label(data.gs.rows[x.id]?.[0]),'special');
      sub=x.slot+' · '+x.stats.join('、');
      bottom=cta(npcOnly(x)?'取得方式':'來源',npcOnly(x)?'節慶 NPC 抽獎':listNames(sources.get(x.id))||x.sources.join('、'));
    }else{
@@ -169,14 +170,15 @@ function createAtlas(data){
  }
  function levelText(c,i){
    const v=level(c,i);
-   return para(v.stats,'focus')+para(v.effect,'effect');
+   const scores=data.gs.rows[c.id];
+   return gs.detail(scores?.[i],i?scores?.[0]:null)+para(v.stats,'focus')+para(v.effect,'effect');
  }
  function cardDetail(c){
    const x=monster.get(c.monsterId),v=level(c);
    let body=tags([rank(c.rarity),tag(c.slot),tag('#'+c.id),...c.chapters.map(n=>tag(chapter(n)))])+
     '<h2 id="title">'+esc(c.name)+'</h2>'+screen([media(c,true),media(x)])+
     (v.labels.length>1?'<label class="level">卡片等級<select id="grade">'+v.labels.map((s,i)=>'<option value="'+i+'">'+esc(s)+'</option>').join('')+'</select></label>':'')+
-    '<div id="power">'+levelText(c,0)+'</div>';
+    gs.picker+'<div id="power" aria-live="polite">'+levelText(c,0)+'</div>';
    if(c.image)body+=para('依卡片等級列出公開參數，未計角色、裝備部位及套裝修正。各階取得條件依遊戲開放。');
    else body+=para('補償卡的獨立圖檔待確認。');
    if(x)body+=group('卡冊對應怪物',pill('monsters',x,x.type));
@@ -201,7 +203,7 @@ function createAtlas(data){
     '<h2 id="title">'+esc(x.name)+'</h2>'+para(x.summary,'effect')+para('歷史公告摘要。日期沿用遊戲標題，後續版本可能再調整。');
    return monsterDetail(x);
  }
- return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available};
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available,gs};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;
@@ -221,16 +223,21 @@ if(typeof document!=='undefined'){
    stages:['搜尋關卡、怪物、卡片或副本裝備','時間從開場算起。每日王為輪替候選，特殊關卡開放狀態待確認。'],
    monsters:['搜尋怪物、地圖、卡片、裝備或蛋','含副本機關。點選怪物可查出現關卡、裝備候選、卡片與寵物蛋。'],
    bosses:['搜尋 BOSS、關卡、卡片或裝備','包含 MVP、小王與副本首領。可用分類找雙王、闖入者或有擊殺成就的首領。'],
-   cards:['搜尋卡名、編號、效果、套裝或關卡','含 392 張原卡與 1 張補償卡。點選卡片可切換等級，查特效、套裝與來源。'],
+   cards:['卡名、編號、效果、套裝或關卡','列表顯示原卡或補償卡 GS 推算值。選職業看個別分數，點卡片比較各階 GS 與效果。'],
    news:['搜尋版號或更新內容','依公告順序排列。V0.28.36 同時有預告與更新，舊版數字僅代表當時規則。']
  };
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
  by('tabs').innerHTML=Object.entries(tabs).map(([key,t])=>'<a href="#'+key+'">'+t+'<small>'+roster[key].length+'</small></a>').join('');
  function renderImages(el){
+   if(!imagesOK){
+     const area=el.querySelector('.media');
+     if(area)area.textContent='此瀏覽器不支援無憑證圖像，可繼續查閱文字。';
+     return;
+   }
    for(const holder of el.querySelectorAll('[data-image]')){
      const info=photos.get(holder.dataset.image);
-     if(!info||!imagesOK){holder.textContent='此瀏覽器不支援無憑證圖片。';continue}
-     const mini=holder.dataset.mini==='1',w=mini?64:info.card?180:Math.min(holder.clientWidth-16,240),h=mini?82:info.card?240:168;
+     if(!info){holder.textContent='圖片待確認';continue}
+     const mini=holder.dataset.mini==='1',w=mini?64:Math.min(holder.clientWidth-12,info.card?180:240),h=mini?82:Math.min(holder.clientHeight-12,info.card?240:168);
      HansPortraits.mount(holder,info,w,h,mini);
    }
  }
@@ -286,6 +293,7 @@ if(typeof document!=='undefined'){
      by('q').value=(params.get('q')||'').slice(0,100);
      by('q').placeholder=hints[kind][0];by('tip').textContent=hints[kind][1];
      by('toggle').hidden=kind==='news'||!imagesOK;
+     by('gs-field').hidden=kind!=='cards';
      page=Math.max(1,parseInt(params.get('page'),10)||1);
      back='#'+kind+suffix().replaceAll('&amp;','&');
      if(!row&&dialog.open){dialog.close();by('detail').replaceChildren()}
@@ -301,7 +309,11 @@ if(typeof document!=='undefined'){
    dialog.scrollTop=0;
    by('close').focus({preventScroll:true});
    renderImages(by('detail'));
-   if(by('grade'))by('grade').onchange=()=>{by('power').innerHTML=app.levelText(row,Number(by('grade').value))};
+   if(kind==='cards'){
+     const update=()=>{by('power').innerHTML=app.levelText(row,Number(by('grade')?.value??0))};
+     if(by('grade'))by('grade').onchange=update;
+     app.gs.bind(by('detail-job'),()=>{by('gs-job').value=app.gs.job;update()});
+   }
  }
  const close=()=>{location.replace(back)};
  by('return').onclick=e=>{e.preventDefault();close()};
@@ -311,6 +323,10 @@ if(typeof document!=='undefined'){
  by('search').onsubmit=e=>{e.preventDefault();by('q').blur()};
  by('search').oninput=()=>{page=1;render(true)};
  by('images').onchange=()=>render(false);
+ app.gs.bind(by('gs-job'),()=>render(false));
+ window.addEventListener('pageshow',e=>{
+   if(e.persisted){app.gs.restore();by('gs-job').value=app.gs.job;visit()}
+ });
  window.addEventListener('hashchange',visit);
  visit();
 }

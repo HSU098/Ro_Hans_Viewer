@@ -11,15 +11,38 @@ const HansPortraits=(()=>{
    const style='position:absolute;left:'+(-x*scale)+'px;top:'+(-y*scale)+'px;width:'+info.size[0]*scale+'px;height:'+info.size[1]*scale+'px;'+(info.card?'':'image-rendering:pixelated');
    return '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src https://ro.hans-webgametw.com/assets/; style-src \'unsafe-inline\'">'+
-    '<body style="background:transparent;margin:0;overflow:hidden;display:grid;height:100vh;place-items:center;color:#adb9d9">'+
-    '<div style="position:relative;overflow:hidden;width:'+w*scale+'px;height:'+h*scale+'px">'+
+    '<body style="background:transparent;margin:0;overflow:hidden;height:100vh;color:#adb9d9">'+
+    '<div style="position:absolute;top:'+((height-h*scale)/2)+'px;left:'+((width-w*scale)/2)+'px;overflow:hidden;width:'+w*scale+'px;height:'+h*scale+'px">'+
     '<img referrerpolicy="no-referrer" alt="圖片待確認" style="'+style+'" src="'+mediaURL(info)+'"></div></body>';
  }
 
- const supported=()=>typeof window!=='undefined'&&window.isSecureContext&&'credentialless' in document.createElement('iframe');
- function mount(holder,info,w,h,mini){
-   if(!info||!supported())return false;
-   if(!(w>0&&h>0))return false;
+ const fallbackAvailable=()=>typeof window!=='undefined'&&window.isSecureContext&&'credentialless' in document.createElement('iframe');
+ const service=typeof navigator!=='undefined'&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&window.isSecureContext?navigator.serviceWorker:null;
+ const supported=()=>!!service||fallbackAvailable();
+ const root=service?new URL('./',location.href):null;
+ const workerURL=service?new URL('image-cache.js',root).href:'';
+ const ownController=()=>!!service?.controller&&service.controller.scriptURL===workerURL;
+ let pending;
+ async function connect(){
+   try{
+     await service.register(workerURL,{scope:root.href});
+     if(ownController())return true;
+     return await new Promise(resolve=>{
+       let timeout;
+       function done(){
+         clearTimeout(timeout);
+         service.removeEventListener('controllerchange',done);
+         resolve(ownController());
+       }
+       service.addEventListener('controllerchange',done);
+       timeout=setTimeout(done,4000);
+       if(ownController())done();
+     });
+   }catch{return false}
+ }
+ function fallback(holder,info,w,h,mini){
+   holder.classList?.remove('portrait-loading');
+   if(!fallbackAvailable()){holder.textContent='無法顯示圖片';return}
    const frame=document.createElement('iframe');
    frame.credentialless=true;
    frame.setAttribute('sandbox','');
@@ -30,6 +53,41 @@ const HansPortraits=(()=>{
    frame.loading=mini?'lazy':'eager';
    frame.srcdoc=frameHTML(info,w,h);
    holder.append(frame);
+ }
+ function cached(holder,info,mini){
+   const [x,y,w,h]=info.rect||[0,0,...info.size];
+   const [W,H]=info.size,limit=info.card?1:3;
+   const box=document.createElement('span'),image=document.createElement('img');
+   box.className='portrait-window';
+   box.style.width='min(100cqw,'+(100*w/h)+'cqh,'+w*limit+'px)';
+   box.style.height='min(100cqh,'+(100*h/w)+'cqw,'+h*limit+'px)';
+   image.style.cssText='width:'+100*W/w+'%;height:'+100*H/h+'%;left:'+(-100*x/w)+'%;top:'+(-100*y/h)+'%;'+(info.card?'':'image-rendering:pixelated');
+   image.referrerPolicy='no-referrer';
+   image.alt=info.alt;
+   image.loading=mini?'lazy':'eager';
+   image.decoding='async';
+   image.onload=()=>holder.classList.remove('portrait-loading');
+   image.onerror=()=>{
+     if(ownController())service.controller.postMessage({type:'forget-image',path:info.path});
+     holder.classList.remove('portrait-loading');
+     holder.textContent='圖片暫無法顯示';
+   };
+   box.append(image);
+   holder.append(box);
+   image.src=new URL('_art/0.28.42/'+info.path,root).href;
+ }
+ function mount(holder,info,w,h,mini){
+   if(!info||!supported()||!(w>0&&h>0))return false;
+   mediaURL(info);
+   if(!service){fallback(holder,info,w,h,mini);return true}
+   holder.classList.add('portrait-loading');
+   function draw(){
+     if(!holder.isConnected)return;
+     if(ownController())cached(holder,info,mini);
+     else fallback(holder,info,w,h,mini);
+   }
+   if(ownController())draw();
+   else (pending??=connect()).then(draw);
    return true;
  }
  return {mediaURL,frameHTML,supported,mount};
