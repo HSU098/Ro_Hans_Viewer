@@ -56,7 +56,7 @@ function launch(){
  ui.load(params);
  const gradeQuery=()=>new URLSearchParams(gs.params).toString();
  function setURL(hash=''){
-   const clean=new URL(location.href);
+   const clean=new URL('boss.html',location.href);
    clean.search=gradeQuery();
    if(page>1)clean.searchParams.set('page',String(page));
    if(starred)clean.searchParams.set('saved','1');
@@ -66,7 +66,7 @@ function launch(){
      if(v && !(key==='sort' && v===defaultBossSort))clean.searchParams.set(key,v);
    }
    clean.hash=hash;
-   try{history.replaceState(null,'',clean);window.HansApp?.remember()}catch{}
+   try{history.replaceState(null,'',window.HansApp?.address?.(clean)??clean);window.HansApp?.remember()}catch{}
  }
  const art=c=>!canDisplay?'':c.image?'<span class="picture card" data-photo="'+c.id+'"></span>':'<span class="picture card">原卡圖待確認</span>';
  function images(root,detail=false){
@@ -151,7 +151,7 @@ function launch(){
      setURL('card-'+c.id);
    });
    by('copy').onclick=async()=>{
-     const share=new URL(location.href);share.search=gradeQuery();share.hash='card-'+c.id;
+     const share=new URL('boss.html',location.href);share.search=gradeQuery();share.hash='card-'+c.id;
      const value=location.protocol==='file:'?[c.name,c.grade,c.chapter,c.slot,gs.job||'全部',gs.label(c.gs)+'（推算）',c.boss,c.stage,...c.stats,c.skill,c.effect].join(' · '):share.href;
      try{await navigator.clipboard.writeText(value);by('copy').textContent='已複製'}
      catch{

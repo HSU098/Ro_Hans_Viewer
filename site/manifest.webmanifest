@@ -1,0 +1,15 @@
+{
+  "id": "/Ro_Hans_Viewer/",
+  "name": "RO 倖存者・HANS 玩家圖鑑",
+  "short_name": "HANS 圖鑑",
+  "lang": "zh-Hant-TW",
+  "start_url": "./atlas.html?launch=home",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#101528",
+  "background_color": "#101528",
+  "icons": [
+    { "src": "./touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

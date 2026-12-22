@@ -40,6 +40,12 @@ function createProgress(root,pages,header){
  const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
  const seen=new Map();
  let blocked=false,cleared=false,stale=false,incomplete=false,lastWrite=null,info;
+ function last(){
+   try{
+     const name=window.localStorage.getItem(prefix+'last');
+     return pages.includes(name)?name:undefined;
+   }catch{blocked=true}
+ }
  function read(name){
    if(cleared)return;
    let raw;
@@ -131,13 +137,14 @@ function createProgress(root,pages,header){
      }
      confirm=false;
      if(!clear())return;
-     history.replaceState(null,'',new URL('atlas.html',root).href);
+     const atlas=new URL('atlas.html',root);
+     history.replaceState(null,'',window.HansApp?.address?.(atlas)??atlas.href);
      location.reload();
    };
    actions.append(reset,close);dialog.append(title,status,note,actions);header.append(dialog);
    info();
  }
- return {route,read,write,install,clear};
+ return {route,read,last,write,install,clear};
 }
 if(typeof module==='object'&&module.exports)module.exports=createProgress;
 if(typeof window!=='undefined')window.HansProgress=createProgress;

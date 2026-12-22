@@ -14,8 +14,10 @@ const base='https://example.invalid/Ro_Hans_Viewer/';
 
 test('六個入口載入同一版導覽程式，靜態連結仍可直接開啟',()=>{
   const version=createHash('sha256').update(source).digest('hex').slice(0,12);
+  const home='./home.js?v='+createHash('sha256').update(read('home.js')).digest('hex').slice(0,12);
   const progress='./progress.js?v='+createHash('sha256').update(read('progress.js')).digest('hex').slice(0,12);
   for(const [name,html] of Object.entries(pages)){
+    assert.ok(html.includes('<script src="'+home+'"></script>')&&html.indexOf(home)<html.indexOf(progress),name);
     assert.ok(html.includes(progress)&&html.indexOf(progress)<html.indexOf('./app.js?v='),name);
     const scripts=[...html.matchAll(/<script\b[^>]*\bsrc="(\.\/app\.js[^"]*)"/g)];
     assert.deepEqual(scripts.map(m=>m[1]),['./app.js?v='+version],name);
@@ -96,7 +98,7 @@ test('主導覽回到使用者上次的清單或技能區，明確的分享連�
 });
 
 // The real router controls two mock pages. A form field stands in for each page's main subtree.
-function browser({start=href('atlas.html'),offline=false,saveData=false,storage}={}){
+function browser({start=href('atlas.html'),offline=false,saveData=false,storage,ios=false,installed=false}={}){
   const location=new URL(start),requests=[],events={},starts=[];
   const on=(key,fn)=>events[key]=fn;
   const stack=[start];let index=0;
@@ -105,8 +107,14 @@ function browser({start=href('atlas.html'),offline=false,saveData=false,storage}
     replaceState(_,title,next){location.href=next;stack[index]=location.href},
     go(n){index+=n;location.href=stack[index];events.popstate()}
   };
+  const menu=names.map(name=>({
+    href:href(name+'.html'),textContent:name,menu:true,dataset:{},hasAttribute:()=>false,
+    setAttribute(k,v){if(k==='href')this.href=new URL(v,location).href},
+    getAttribute(k){return k==='href'?this.href:null},removeAttribute(){},
+    click(){return fire(name+'.html',{node:this})}
+  }));
   const header={tagName:'HEADER',dataset:{},addEventListener:on,append(){},
-    querySelector:()=>({querySelectorAll:()=>[]}),contains:a=>a.menu};
+    querySelectorAll:()=>menu,querySelector:s=>s==='nav'?{offsetTop:53,querySelectorAll:()=>menu}:null,offsetHeight:150,contains:a=>a.menu};
   function page(name){
     const field={tagName:'MAIN',name,value:''};
     return {title:name,head:{querySelectorAll:()=>[]},
@@ -114,7 +122,8 @@ function browser({start=href('atlas.html'),offline=false,saveData=false,storage}
       querySelector:s=>s==='body > header'?header:s==='body > main'||s.startsWith('head script')?field:null};
   }
   const document={...page(pageOf(location,root)||'atlas'),addEventListener:on,dispatchEvent(){},querySelectorAll:()=>[],
-    documentElement:{style:{setProperty(){}},classList:{add(){}}},
+    removeEventListener(k,fn){if(events[k]===fn)delete events[k]},
+    documentElement:{style:{setProperty(k,v){this[k]=v}},classList:{add(){},remove(){}}},
     createElement:()=>({dataset:{},setAttribute(){},classList:{add(){},remove(){}},replaceChildren(){}}),
     createDocumentFragment:()=>({nodes:[],append(el){
       document.body.children=document.body.children.filter(node=>node!==el);
@@ -128,11 +137,13 @@ function browser({start=href('atlas.html'),offline=false,saveData=false,storage}
   const DOMParser=class{parseFromString(name){return page(name)}};
   const window={location,history,fetch,DOMParser,addEventListener:on,scrollY:0,scrollTo({top}){this.scrollY=top}};
   window.localStorage=storage;
-  runInNewContext((storage?read('progress.js')+'\n':'')+source,{window,document,history,location,URL,URLSearchParams,
+  window.navigator={standalone:ios};
+  window.matchMedia=query=>({matches:installed&&query==='(display-mode: standalone)'});
+  runInNewContext(read('home.js')+'\n'+(storage?read('progress.js')+'\n':'')+source,{window,document,history,location,URL,URLSearchParams,
     fetch,DOMParser,Event,navigator:{connection:{saveData}},clearTimeout,setTimeout:()=>1});
   for(const name of names)window.HansApp?.register(name,()=>starts.push(name));
   function fire(path,opts={},type='click'){
-    const link={href:href(path),menu:true,dataset:{},hasAttribute:()=>false,...opts.link};
+    const link=opts.node||{href:href(path),menu:true,dataset:{},hasAttribute:()=>false,...opts.link};
     const event={type,button:0,target:{closest:()=>link},preventDefault(){this.defaultPrevented=true},...opts};
     events[type]?.(event);
     return !!event.defaultPrevented;
@@ -147,7 +158,7 @@ function browser({start=href('atlas.html'),offline=false,saveData=false,storage}
     document.querySelector=s=>s==='body > dialog[open]'&&modal.open?modal:query(s);
     return modal;
   }
-  return {fire,window,history,location,requests,starts,showCard,events,
+  return {fire,menu,document,window,history,location,requests,starts,showCard,events,
     field:()=>document.body.children.find(el=>el.tagName==='MAIN')};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
@@ -389,4 +400,149 @@ test('圖鑑資源載入不全不會將空畫面存回本機',()=>{
   const b=browser({storage});
   b.events.DOMContentLoaded();b.events.pagehide();
   assert.equal(storage.getItem(key('atlas')),before);
+});
+
+test('iPhone 主畫面與標準獨立模式在同一文件內切換所有圖鑑，捲動不收起頁首',async()=>{
+  for(const options of [{ios:true},{installed:true},{start:href('atlas.html?launch=home')}]){
+    const b=browser(options);
+    b.events.DOMContentLoaded();
+    assert.ok(b.window.HansApp.standalone);
+    const css=b.document.documentElement.style;
+    assert.equal(css['--app-lift'],'0px');
+    assert.equal(css['--app-height'],'150px');
+    for(const [i,a] of b.menu.entries()){
+      assert.equal(new URL(a.href).hash,'#hans-'+names[i]);
+      assert.equal(new URL(a.href).pathname,root.pathname+'atlas.html');
+      assert.equal(a.click(),true);
+      await settle();
+      assert.equal(b.field().name,names[i]);
+      assert.equal(b.location.href,href('atlas.html?app='+names[i]));
+      b.field().value='已保存'+i;b.window.scrollY=i*101;
+    }
+    for(let i=names.length-2;i>=0;i--){
+      b.history.go(-1);
+      assert.equal(b.field().value,'已保存'+i);
+      assert.equal(b.window.scrollY,i*101);
+    }
+    assert.equal(b.requests.length,5);
+    assert.deepEqual(b.starts,names);
+  }
+  const normal=browser();
+  assert.equal(normal.window.HansApp.standalone,false);
+  assert.equal(normal.document.documentElement.style['--app-lift'],'46px');
+});
+test('主畫面冷啟動與重整從同一個目錄還原王卡篩選，不會先寫入世界圖鑑',async()=>{
+  const storage=memory(),boss=href('boss.html?chapter=2&page=3');
+  const a=browser({storage,start:boss});
+  savePanel(a,'boss');
+  a.field().value='第二章';a.window.scrollY=489;a.events.pagehide();
+  const original=storage.getItem(key('boss'));
+  for(const start of [href('atlas.html?launch=home'),href('atlas.html?app=boss&chapter=2&page=3'),href('atlas.html')]){
+    const b=browser({storage,start,ios:true});
+    b.window.HansApp.register('boss',()=>b.window.HansApp.persist('boss',()=>({text:b.field().value}),data=>{b.field().value=data.text}));
+    savePanel(b);b.events.pagehide();
+    assert.equal(storage.getItem(key('last')),'boss');
+    assert.equal(storage.getItem(key('atlas')),null);
+    await settle();
+    assert.equal(b.location.href,href('atlas.html?app=boss&chapter=2&page=3'));
+    assert.equal(b.field().value,'第二章');
+    assert.equal(b.window.scrollY,489);
+    b.events.pagehide();
+    assert.equal(storage.getItem(key('boss')),original);
+    assert.equal(b.window.HansApp.address(new URL(boss)),b.location.href);
+  }
+  const link=browser({storage,start:href('atlas.html#cards?q=波利'),ios:true});
+  savePanel(link);
+  assert.equal(link.field().name,'atlas');
+  assert.equal(decodeURI(link.location.hash),'#cards?q=波利');
+  assert.equal(link.requests.length,0);
+});
+test('App 中的站內詳情與新分頁連結留在啟動頁，外部和下載連結不攔截',async()=>{
+  const b=browser({ios:true,start:href('skills.html#calculator')});
+  b.events.DOMContentLoaded();
+  assert.equal(b.fire('atlas.html#cards/300251',{link:{menu:false,target:'_blank'}}),true);
+  await settle();
+  assert.equal(b.location.href,href('skills.html?app=atlas#cards/300251'));
+  assert.equal(b.fire('sets.html#sets/S9',{link:{menu:false}}),true);
+  await settle();
+  assert.equal(b.location.href,href('skills.html?app=sets#sets/S9'));
+  assert.equal(b.fire('https://example.com/sets.html',{link:{menu:false,target:'_blank'}}),false);
+  assert.equal(b.fire('boss.html',{link:{hasAttribute:()=>true}}),false);
+  assert.throws(()=>b.window.HansApp.address(href('../other/atlas.html')));
+  b.history.go(-1);
+  assert.equal(b.field().name,'atlas');
+  b.history.go(-1);
+  assert.equal(b.location.href,href('skills.html?app=skills#calculator'));
+});
+test('App 離線時保留原頁，可再重試，未載入的進度不會被清空',async()=>{
+  const storage=memory();
+  storage.setItem(key('last'),'skills');
+  const b=browser({ios:true,storage,offline:true});
+  savePanel(b);
+  await settle();
+  assert.equal(b.location.href,href('atlas.html?app=atlas'));
+  assert.equal(b.field().name,'atlas');
+  b.events.pagehide();
+  assert.equal(storage.getItem(key('last')),'skills');
+  assert.equal(b.menu[1].click(),true);
+  await settle();
+  assert.equal(b.requests.length,2);
+  assert.equal(b.location.href,href('atlas.html?app=atlas'));
+});
+test('主畫面程式尚未下載完時先攔截主選單，完成後只重播最後一個選擇',()=>{
+  const events={};
+  const document={documentElement:{classList:{add(){}}},addEventListener:(k,fn)=>events[k]=fn,
+    removeEventListener:(k,fn)=>{if(events[k]===fn)delete events[k]}};
+  const location=new URL('atlas.html?launch=home',root);
+  const window={navigator:{standalone:true}};
+  runInNewContext(read('home.js'),{window,document,location,URL});
+  const home=window.HansHome(root,names,pageOf);
+  const links=[{},{}];
+  for(const link of links){
+    const event={button:0,target:{closest:()=>link},preventDefault(){this.defaultPrevented=true}};
+    events.click(event);
+    assert.equal(event.defaultPrevented,true);
+  }
+  assert.equal(home.release(),links.at(-1));
+  assert.equal(events.click,undefined);
+});
+
+test('App 切換天賦後立即關閉，無須等計時器或 pagehide 即可接續配點',async()=>{
+  const storage=memory(),b=browser({storage,ios:true});
+  const mountSkills=screen=>screen.window.HansApp.register('skills',()=>{
+    const app=screen.window.HansApp;
+    for(const name of ['talents','skills','calculator']){
+      app.persist(name,()=>({value:screen.field().value}),data=>{screen.field().value=data.value});
+    }
+  });
+  mountSkills(b);
+  savePanel(b);
+  b.menu[names.indexOf('skills')].click();
+  await settle();
+  assert.equal(storage.getItem(key('last')),'skills');
+  b.field().value='ATK 6078';
+  b.location.hash='#talents';
+  b.window.scrollY=114;
+  b.events.popstate();
+  assert.equal(JSON.parse(storage.getItem(key('skills'))).list,'#talents');
+  const fresh=browser({storage,start:href('atlas.html?launch=home')});
+  mountSkills(fresh);savePanel(fresh);await settle();
+  assert.equal(fresh.location.href,href('atlas.html?app=skills#talents'));
+  assert.equal(fresh.field().value,'ATK 6078');
+  assert.equal(fresh.window.scrollY,114);
+  fresh.location.hash='#library';
+  fresh.events.hashchange({});
+  assert.equal(JSON.parse(storage.getItem(key('skills'))).list,'#library');
+});
+test('主畫面舊公告書籤與不可信的 app 參數不觸發外部導向',async()=>{
+  const legacy=browser({ios:true,start:href('atlas.html#news/0.17.0')});
+  legacy.events.DOMContentLoaded();await settle();
+  assert.equal(legacy.location.href,href('atlas.html?app=updates#news/0.17.0'));
+  assert.equal(legacy.requests[0].url,href('updates.html'));
+  for(const app of ['../other','https://other.example','__proto__']){
+    const b=browser({ios:true,start:href('atlas.html?app='+encodeURIComponent(app))});
+    b.events.DOMContentLoaded();
+    assert.equal(b.location.href,href('atlas.html?app=atlas'));
+    assert.equal(b.requests.length,0);
+  }
 });

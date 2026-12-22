@@ -210,3 +210,40 @@ header .progress-dialog .progress-state{color:var(--gold,#ffda89);font-weight:60
 .progress-actions .progress-clear{background:transparent;color:inherit}
 .progress-actions .progress-close{background:#ffda89;color:#36250d}
 html[data-theme="light"] .progress-actions .progress-close{background:var(--blue);color:white}
+
+html.app-opening body>main{visibility:hidden}
+.app-standalone .app-status button{
+ margin-inline-start:6px;background:transparent;border:1px solid currentColor;
+ color:inherit;border-radius:8px;min-height:44px;padding-inline:12px;cursor:pointer
+}
+
+/* Count the status bar once, inside the header measured by app.js. */
+html.app-standalone{
+ --safe-top:env(safe-area-inset-top,0px);
+ --safe-bottom:env(safe-area-inset-bottom,0px);
+ --safe-side:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+ scroll-padding-bottom:var(--safe-bottom)
+}
+.app-standalone body>header{padding-top:var(--safe-top)}
+.app-standalone body{padding-bottom:var(--safe-bottom)}
+.app-standalone :is(#site-menu,main>.wrap,main>.site-banner>.wrap,dialog){
+ max-width:calc(100% - 2 * var(--safe-side) - 16px)
+}
+.app-standalone #site-menu{--control-height:44px}
+.app-standalone #site-menu :is(.progress-entry,#theme-toggle){min-width:44px}
+.app-standalone #notice:not(:empty){bottom:max(26px,calc(var(--safe-bottom) + 8px))}
+html.app-standalone dialog{
+ inset:var(--safe-top) 0 var(--safe-bottom);
+ max-height:min(90dvh,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px))
+}
+/* In landscape the cutout reduces the space available to the six links. */
+@media(min-width:821px) and (max-width:1070px){
+ .app-standalone #site-menu{grid-template-columns:auto minmax(0,1fr) auto}
+ .app-standalone #site-menu nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .app-standalone #talents .tal-box{height:auto;max-height:clamp(144px,21dvh,186px)}
+}
+@media(max-height:500px){
+ .app-standalone #talents .tal-box{position:static}
+}

@@ -2,7 +2,7 @@
 // Keep the six plain HTML entry points usable by bookmarks, new tabs and local file downloads.
 (function(){
  const pages=['atlas','boss','sets','skills','equipment','updates'];
- const scripts=new Set(('theme progress app portraits gs card-ui atlas catalog sets equipment-model equipment updates attributes '+
+ const scripts=new Set(('home theme progress app portraits gs card-ui atlas catalog sets equipment-model equipment updates attributes '+
    'loadout gear-bonus set-bonus outfit raid projection skill-model calculator talent-rules talents skills').split(' '));
  const styles='site atlas card-ui card-tools equipment sets loadout attributes talents skills calculator theme updates navigation'.split(' ');
  function pageOf(url,root){
@@ -28,11 +28,25 @@
  const start=pageOf(new URL(location.href),root);
  const header=document.querySelector('body > header');
  if(!start||!header)return;
+ const home=window.HansHome?.(root,pages,pageOf);
+ const current=home?.current||(()=>new URL(location.href));
+ const address=home?.address||(url=>url.href||url);
  const nav=header.querySelector('nav'),links=[...nav.querySelectorAll('a')];
  const meta=document.querySelector('meta[name="description"]');
  const resources=new Map(),loaders=new Map(),views=new Map(),initializers=new Map();
  const main=document.documentElement;
- const keyOf=link=>pageOf(new URL(link.href),root);
+ const targets=new Map();
+ if(home){
+   // The actual links in a Home Screen app only point inside this document.
+   // Keep the original destinations for prefetch and same-document navigation.
+   for(const link of header.querySelectorAll('#site-menu a[href]')){
+     const url=new URL(link.href),name=pageOf(url,root);
+     if(!name)continue;
+     targets.set(link,url);
+     link.setAttribute('href','#hans-'+name);
+   }
+ }
+ const keyOf=link=>pageOf(targets.get(link)||new URL(link.href),root);
  const cssOrder=name=>styles.indexOf(name.split('.')[0]);
  const labels=new Map(links.map(a=>[keyOf(a),a.textContent.trim()]));
  const createView=(name,doc)=>({
@@ -41,7 +55,7 @@
    url:'',returnURL:'',scroll:0,modal:null,started:false
  });
  let active=createView(start,document);
- active.url=location.href;
+ active.url=current().href;
  active.started=true;
  views.set(start,active);
  for(const node of document.querySelectorAll('head link[rel="stylesheet"],head script[src]')){
@@ -55,7 +69,7 @@
  announce.setAttribute('role','status');
  header.append(announce);
  const barHeight=()=>{
-   const top=nav.offsetTop,lift=top>20?top-7:0,height=header.offsetHeight-lift;
+   const top=nav.offsetTop,lift=!home&&top>20?top-7:0,height=header.offsetHeight-lift;
    main.style.setProperty('--app-lift',lift+'px');
    main.style.setProperty('--app-height',height+'px');
  };
@@ -79,8 +93,9 @@
    for(const handler of active.handlers.get(type)||[])handler(event);
  }
  function remember(){
-   if(pageOf(new URL(location.href),root)!==active.name)return;
-   if(!['#search','#filters'].includes(location.hash))active.url=location.href;
+   const url=current();
+   if(pageOf(url,root)!==active.name)return;
+   if(!['#search','#filters'].includes(url.hash))active.url=url.href;
    schedule();
    if(!detailHash(location.hash))active.returnURL='';
  }
@@ -90,6 +105,17 @@
  let timer,initialScroll;
  const detail=hash=>detailHash(hash)||/^#(?:card-\d+|skill-[\w-]+)$/.test(hash);
  const pathFor=(name,suffix)=>new URL(name+'.html'+suffix,root).href;
+ const entry=current();
+ // Resolve legacy news bookmarks before the atlas can request another document.
+ if(home&&pageOf(entry,root)==='atlas'&&/^#news(?:[/?]|$)/.test(entry.hash)){
+   entry.pathname=root.pathname+'updates.html';
+ }
+ if(home?.resume&&!entry.search&&!entry.hash){
+   const last=progress?.last();
+   if(last)entry.pathname=root.pathname+last+'.html';
+ }
+ let opening=pageOf(entry,root)!==start;
+ if(opening)main.classList.add('app-opening');
  function begin(view,url,resume,fromView=false){
    view.parts=new Map();
    if(!progress)return url.href;
@@ -127,8 +153,8 @@
    }
    emit('ready',{explicit:view.explicit});
    if(view.reopen){
-     const oldURL=location.href;
-     history.replaceState(history.state,'',view.reopen);
+     const oldURL=current().href;
+     history.replaceState(history.state,'',address(view.reopen));
      view.returnURL=oldURL;
      emit('hashchange',{oldURL,newURL:view.reopen,resumeList:true,restoring:view.restoring});
      const modal=document.querySelector('body > dialog[open]');
@@ -141,7 +167,7 @@
  }
  function save(){
    clearTimeout(timer);
-   if(!progress||!active.ready)return;
+   if(!progress||!active.ready||opening)return;
    const {name,parts}=active,here=new URL(active.url);
    const modal=document.querySelector('body > dialog[open]');
    const values={};
@@ -161,17 +187,30 @@
    active.dirty=false;
  }
  function schedule(event){
-   if(!progress||!active.ready)return;
+   if(!progress||!active.ready||opening)return;
    if(event?.target?.closest?.('header'))return;
    if(event&&['input','change','click'].includes(event.type))active.edited=true;
    active.dirty=true;
    clearTimeout(timer);timer=setTimeout(save,180);
  }
- window.HansApp={register,listen,remember,persist,saved};
- const initialURL=begin(active,new URL(location.href),true);
- if(initialURL!==location.href){
-   history.replaceState(history.state,'',initialURL);
-   active.url=initialURL;
+ // A Home Screen app may be suspended before a delayed write runs. Commit
+ // navigation once the view, hash and scroll position agree. Keep typing and
+ // continuous scrolling debounced.
+ function saveNavigation(){
+   if(home&&active.dirty)save();
+ }
+ window.HansApp={register,listen,remember,persist,saved,standalone:!!home,address};
+ // Mount the launch document with its own URL, never another view's filters.
+ // While resuming another view it must not overwrite that view's last visit.
+ const initialURL=begin(active,opening?new URL(start+'.html',root):entry,true);
+ if(address(initialURL)!==location.href){
+   history.replaceState(history.state,'',address(initialURL));
+ }
+ active.url=initialURL;
+ function finishOpening(){
+   if(!opening)return;
+   opening=false;
+   main.classList.remove('app-opening');
  }
  function startPage(){
    if(views.get(start)!==active||active.ready)return;
@@ -180,6 +219,12 @@
      initialScroll=active.savedTop;
      window.scrollTo({top:initialScroll,behavior:'instant'});
    }
+   const tap=home?.release();
+   if(tap){
+     finishOpening();
+     tap.click();
+   }else if(opening)switchPage(entry,true,true);
+   else saveNavigation();
  }
  document.addEventListener('DOMContentLoaded',startPage,{once:true});
  if(progress){
@@ -272,8 +317,10 @@
    if(resumeList)view.returnURL ||= view.url;
    const position=first?(view.savedTop??0):(!changed||resumeList||href===view.returnURL)?view.scroll:0;
    park();
-   if(!pop)history.pushState(null,'',href);
-   else if(location.href!==href)history.replaceState(history.state,'',href);
+   finishOpening();
+   const next=address(href);
+   if(!pop)history.pushState(null,'',next);
+   else if(location.href!==next)history.replaceState(history.state,'',next);
    active=view;
    for(const [file,{node}] of resources)if(file.endsWith('.css')){
      const media=view.css.has(file)?'all':'not all';
@@ -307,6 +354,7 @@
    remember();
    if(!window.ResizeObserver)barHeight();
    window.scrollTo({top:position,behavior:'instant'});
+   saveNavigation();
    announce.textContent=labels.get(view.name);
  }
  let ticket=0;
@@ -324,9 +372,14 @@
    announce.replaceChildren();
  }
  function failed(href){
-   const retry=document.createElement('a');
-   retry.href=href;retry.dataset.reload='true';
-   retry.textContent='重新開啟';
+   const retry=document.createElement(home?'button':'a');
+   if(home){
+     retry.type='button';
+     retry.onclick=()=>switchPage(new URL(href),true);
+   }else{
+     retry.href=href;retry.dataset.reload='true';
+   }
+   retry.textContent=home?'重試':'重新開啟';
    announce.classList.add('app-failed');
    announce.replaceChildren('暫時無法切換，請檢查連線或版本。',retry);
  }
@@ -337,10 +390,12 @@
    const mine=ticket;
    if(!pop)remember();
    if(name===active.name){
+     finishOpening();
      if(pop&&active.url!==url.href){
        const oldURL=active.url;
        emit('hashchange',{oldURL,newURL:url.href});remember();
      }else if(menu)window.scrollTo({top:0,behavior:'instant'});
+     saveNavigation();
      return;
    }
    pending(name);
@@ -351,26 +406,39 @@
      show(view,href,pop,menu);
    }catch(error){
      if(mine!==ticket)return;
-     if(pop||active.name===name){location.replace(href);return}
+     finishOpening();
+     if(!home&&(pop||active.name===name)){location.replace(href);return}
+     if(home&&pop)history.replaceState(history.state,'',address(active.url));
      failed(href);
    }finally{if(mine===ticket)pending('')}
  }
  function localLink(event){
    const a=event.target.closest?.('a[href]');
-   if(!a||a.hasAttribute('download')||a.dataset.reload||a.target&&a.target!=='_self')return;
-   const url=new URL(a.href,location.href);
+   if(!a||a.hasAttribute('download')||a.dataset.reload||!home&&a.target&&a.target!=='_self')return;
+   const url=targets.get(a)||new URL(a.getAttribute?.('href')||a.href,current());
    if(!pageOf(url,root))return;
-   return {url,menu:header.contains(a)};
+   return {url,menu:header.contains(a),fragment:a.getAttribute?.('href')?.startsWith('#')};
  }
  document.addEventListener('click',event=>{
-   if(event.defaultPrevented||event.button!==0||event.metaKey||event.altKey||event.ctrlKey||event.shiftKey)return;
+   if(event.defaultPrevented||event.button!==0||!home&&(event.metaKey||event.altKey||event.ctrlKey||event.shiftKey))return;
    const link=localLink(event);
    if(!link)return;
    const {url,menu}=link;
-   if(pageOf(url,root)===active.name&&!menu){cancel();return}
+   if(pageOf(url,root)===active.name&&!menu){
+     cancel();
+     if(home&&!link.fragment){
+       event.preventDefault();
+       const next=address(url);
+       if(next!==location.href){
+         history.pushState(null,'',next);
+         switchPage(url,false,true);
+       }
+     }
+     return;
+   }
    event.preventDefault();
    switchPage(url,menu);
- });
+ },!!home);
  // Predict only explicit navigation intent. A slow or metered connection waits for a click.
  let hoverTimer;
  function hint(event){
@@ -387,10 +455,11 @@
  header.addEventListener('pointerleave',()=>clearTimeout(hoverTimer));
  header.addEventListener('pointerdown',hint);
  header.addEventListener('focusin',hint);
- window.addEventListener('popstate',()=>switchPage(new URL(location.href),false,true));
+ window.addEventListener('popstate',()=>switchPage(current(),false,true));
  window.addEventListener('hashchange',event=>{
-   if(active.url===location.href||pageOf(new URL(location.href),root)!==active.name)return;
-   cancel();emit('hashchange',event);remember();
+   const url=current();
+   if(active.url===url.href||pageOf(url,root)!==active.name)return;
+   cancel();emit('hashchange',event);remember();saveNavigation();
  });
  window.addEventListener('resize',e=>emit('resize',e));
  window.addEventListener('pageshow',e=>{

@@ -64,6 +64,36 @@ test('六頁主導覽順序與入口一致，僅標記當前頁，站名連回�
  }
 });
 
+test('首頁和六個入口共用單一主畫面 App，首次啟動與普通圖鑑連結可區分',()=>{
+ const app=JSON.parse(read('manifest.webmanifest'));
+ const base=new URL('https://example.test/Ro_Hans_Viewer/');
+ const manifest=new URL('manifest.webmanifest',base);
+ const start=new URL(app.start_url,manifest);
+ // Manifest IDs use the start URL origin. Scope and start URLs use the manifest URL.
+ assert.equal(new URL(app.id,start.origin).href,base.href);
+ assert.equal(new URL(app.scope,manifest).href,base.href);
+ assert.equal(start.href,new URL('atlas.html?launch=home',base).href);
+ assert.equal(app.display,'standalone');
+ assert.equal(app.lang,'zh-Hant-TW');
+ for(const file of ['index.html',...Object.keys(pages)]){
+   const head=read(file).split('</head>')[0];
+   const links=[...head.matchAll(/<link rel="manifest" href="([^"]+)">/g)];
+   assert.equal(links.length,1,file);
+   assert.equal(new URL(links[0][1],new URL(file,base)).href,manifest.href,file);
+   const meta=Object.fromEntries([...head.matchAll(/<meta name="([^"]+)" content="([^"]+)">/g)].map(m=>[m[1],m[2]]));
+   assert.equal(meta['mobile-web-app-capable'],'yes',file);
+   assert.equal(meta['apple-mobile-web-app-capable'],'yes',file);
+   assert.equal(meta['apple-mobile-web-app-title'],app.short_name,file);
+   assert.equal(meta['apple-mobile-web-app-status-bar-style'],'default',file);
+   assert.equal(meta['theme-color'],app.theme_color,file);
+   assert.match(meta.viewport,/viewport-fit=cover/,file);
+ }
+ assert.ok(app.icons.some(i=>i.src==='./touch-icon.png'&&i.sizes==='180x180'&&i.type==='image/png'));
+ assert.ok(app.icons.some(i=>i.src==='./favicon.svg'&&i.sizes==='any'&&i.type==='image/svg+xml'));
+ const png=readFileSync(new URL('../site/touch-icon.png',import.meta.url));
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[180,180]);
+});
+
 test('六頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
  const firstTool={
    'atlas.html':'id="tabs"','boss.html':'id="filters"','sets.html':'id="search"',

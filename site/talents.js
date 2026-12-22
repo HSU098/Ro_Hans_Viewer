@@ -458,7 +458,7 @@ function mountPlanner(){
  }
  el('max').onclick=()=>spend(selected.max-amount(current(),selected));
  el('share').onclick=async()=>{
-   const url=new URL(link(),location.href);
+   const url=new URL(link(),new URL('skills.html',location.href));
    const text=location.protocol==='file:'?url.hash:url.href;
    try{await navigator.clipboard.writeText(text);msg('已複製各轉配點'+(location.protocol==='file:'?'代碼':'連結'))}
    catch{msg('請手動複製配點連結。');el('url').hidden=false;el('url').value=text;el('url').select()}

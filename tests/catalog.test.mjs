@@ -347,8 +347,8 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
  assert.deepEqual(files.sort(),[
    'app.js','art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js',
    'boss.html','calculator.css','calculator.js','card-tools.css','card-ui.css','card-ui.js','cards.csv','cards.json','catalog.js',
-   'equipment-model.js','equipment.css','equipment.html','equipment.js','equipment.json','favicon.svg','gear-bonus.js','gs.js','image-cache.js',
-   'index.html','loadout.css','loadout.js','navigation.css','outfit.js','portraits.js','progress.js','projection.js','raid.js','set-bonus.js','sets.css','sets.html','sets.js','site.css',
+   'equipment-model.js','equipment.css','equipment.html','equipment.js','equipment.json','favicon.svg','gear-bonus.js','gs.js','home.js','image-cache.js',
+   'index.html','loadout.css','loadout.js','manifest.webmanifest','navigation.css','outfit.js','portraits.js','progress.js','projection.js','raid.js','set-bonus.js','sets.css','sets.html','sets.js','site.css',
    'skill-icons.json','skill-model.js','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css',
    'talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json'
  ]);

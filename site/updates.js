@@ -111,7 +111,7 @@ function mountUpdates(){
     by('copy').textContent=location.protocol==='file:'?'複製記錄摘要':'複製連結';
     by('copy').onclick=async()=>{
       const text=location.protocol==='file:'?[item.version,item.type,item.name,item.summary].join(' · '):
-        new URL(app.link({},item.id),location.href).href;
+        new URL(app.link({},item.id),new URL('updates.html',location.href)).href;
       try{await navigator.clipboard.writeText(text);by('message').textContent='已複製'}
       catch{
         const input=by('share-link');

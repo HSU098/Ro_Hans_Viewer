@@ -152,7 +152,10 @@ const HansOutfit=(()=>{
       return x;
     }
     const link=(parent,href,title)=>{
-      const a=el(parent,'a',null,title+' ↗');a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;
+      const local=typeof window!=='undefined'&&window.HansApp?.standalone;
+      const a=el(parent,'a',null,title+(local?' →':' ↗'));a.href=href;
+      if(!local){a.target='_blank';a.rel='noopener noreferrer'}
+      return a;
     };
     let job='',mode='normal',entries=[],selected=[],parts,cache=new Map(),lastKey='',toggles={};
     const settings={strict:false,enhance:true,giftSlot:''};
