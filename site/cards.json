@@ -64,6 +64,7 @@
       "id": 4197,
       "name": "波利之王卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -120,6 +121,7 @@
       "id": 4128,
       "name": "黃金蟲卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -172,6 +174,7 @@
       "id": 4137,
       "name": "海盜之王卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -226,6 +229,7 @@
       "id": 4525,
       "name": "魔鬼大烏賊卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -283,6 +287,7 @@
       "id": 4123,
       "name": "虎王卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -339,6 +344,7 @@
       "id": 4131,
       "name": "月夜貓卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -395,6 +401,7 @@
       "id": 4143,
       "name": "獸人英雄卡片",
       "rarity": "MVP",
+      "category": "副本卡",
       "chapter": "第一章",
       "chapters": [
         "第一章",
@@ -452,6 +459,7 @@
       "id": 4144,
       "name": "俄塞里斯卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -505,6 +513,7 @@
       "id": 4147,
       "name": "巴風特卡片",
       "rarity": "MVP",
+      "category": "世界王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -559,6 +568,7 @@
       "id": 4243,
       "name": "安東尼奧卡片",
       "rarity": "MVP",
+      "category": "世界王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -616,6 +626,7 @@
       "id": 4318,
       "name": "冰暴騎士卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -671,6 +682,7 @@
       "id": 4330,
       "name": "墨蛇君卡片",
       "rarity": "MVP",
+      "category": "世界王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -728,6 +740,7 @@
       "id": 4372,
       "name": "白素貞卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -785,6 +798,7 @@
       "id": 4179,
       "name": "龍蠅卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -836,6 +850,7 @@
       "id": 4211,
       "name": "蝗蟲之王卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -887,6 +902,7 @@
       "id": 4266,
       "name": "藍瘋兔卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -939,6 +955,7 @@
       "id": 4306,
       "name": "蛙王卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -989,6 +1006,7 @@
       "id": 4047,
       "name": "幽靈波利卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1041,6 +1059,7 @@
       "id": 4314,
       "name": "梅納海葵卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1092,6 +1111,7 @@
       "id": 4111,
       "name": "海神卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1143,6 +1163,7 @@
       "id": 4125,
       "name": "狄奧斯卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1192,6 +1213,7 @@
       "id": 4524,
       "name": "大腳龍蝦卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1243,6 +1265,7 @@
       "id": 4054,
       "name": "天使波利卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1293,6 +1316,7 @@
       "id": 4174,
       "name": "惡魔波利卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1343,6 +1367,7 @@
       "id": 4183,
       "name": "遊蕩狼卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1394,6 +1419,7 @@
       "id": 4221,
       "name": "邪骸戰士長卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1446,6 +1472,7 @@
       "id": 4290,
       "name": "狂暴月夜貓卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1497,6 +1524,7 @@
       "id": 4328,
       "name": "妖君卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1547,6 +1575,7 @@
       "id": 4155,
       "name": "哥布靈首領卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1597,6 +1626,7 @@
       "id": 4291,
       "name": "犬妖首領卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1648,6 +1678,7 @@
       "id": 4322,
       "name": "獸人戰士長卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1698,6 +1729,7 @@
       "id": 4248,
       "name": "狂暴木乃伊卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1749,6 +1781,7 @@
       "id": 4188,
       "name": "狂暴大腳熊卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1800,6 +1833,7 @@
       "id": 4216,
       "name": "雪熊卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1850,6 +1884,7 @@
       "id": 4319,
       "name": "水靈龜卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1901,6 +1936,7 @@
       "id": 4323,
       "name": "卡崙寶寶卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -1952,6 +1988,7 @@
       "id": 4324,
       "name": "卡崙卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -2003,6 +2040,7 @@
       "id": 4417,
       "name": "冰巨人卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -2053,6 +2091,7 @@
       "id": 4418,
       "name": "蓋俄斯提卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -2104,6 +2143,7 @@
       "id": 4172,
       "name": "紙妖卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -2155,6 +2195,7 @@
       "id": 4210,
       "name": "邪骸浪人卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -2206,6 +2247,7 @@
       "id": 4259,
       "name": "機木人卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第一章",
       "chapters": [
         "第一章"
@@ -2257,6 +2299,7 @@
       "id": 4134,
       "name": "德古拉男爵卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2311,6 +2354,7 @@
       "id": 4238,
       "name": "鴞裊男爵卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2365,6 +2409,7 @@
       "id": 4386,
       "name": "迪塔勒泰晤勒斯卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2422,6 +2467,7 @@
       "id": 4419,
       "name": "水晶龍卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2479,6 +2525,7 @@
       "id": 4168,
       "name": "黑暗之王卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2535,6 +2582,7 @@
       "id": 4276,
       "name": "死靈騎士卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2590,6 +2638,7 @@
       "id": 4441,
       "name": "墮落大神官 悉潘卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2646,6 +2695,7 @@
       "id": 4142,
       "name": "死靈卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2697,6 +2747,7 @@
       "id": 4254,
       "name": "獸牙怪卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2747,6 +2798,7 @@
       "id": 4303,
       "name": "巨大白幽靈卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2798,6 +2850,7 @@
       "id": 4207,
       "name": "弒神者卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2848,6 +2901,7 @@
       "id": 4229,
       "name": "鐘塔守護者卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2898,6 +2952,7 @@
       "id": 4237,
       "name": "鴞裊首領卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2949,6 +3004,7 @@
       "id": 4250,
       "name": "行刑者卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -2999,6 +3055,7 @@
       "id": 4378,
       "name": "黃俄希托斯卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3050,6 +3107,7 @@
       "id": 4380,
       "name": "紅貝勒斯卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3101,6 +3159,7 @@
       "id": 4384,
       "name": "三頭龍卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3152,6 +3211,7 @@
       "id": 4140,
       "name": "深淵騎士卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3202,6 +3262,7 @@
       "id": 4169,
       "name": "迷幻之王卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3254,6 +3315,7 @@
       "id": 4300,
       "name": "凱美拉卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3305,6 +3367,7 @@
       "id": 4320,
       "name": "血腥騎士卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3356,6 +3419,7 @@
       "id": 4176,
       "name": "無顱武士卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3407,6 +3471,7 @@
       "id": 4191,
       "name": "銀月魔女卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3458,6 +3523,7 @@
       "id": 4214,
       "name": "嗜血怪人卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第二章",
       "chapters": [
         "第二章"
@@ -3509,6 +3575,7 @@
       "id": 4263,
       "name": "元靈武士卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -3566,6 +3633,7 @@
       "id": 4407,
       "name": "巴基力 蘭特克力斯卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -3621,6 +3689,7 @@
       "id": 4430,
       "name": "伊夫利特卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -3676,6 +3745,7 @@
       "id": 4399,
       "name": "魔劍士 達納托斯的記憶卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -3732,6 +3802,7 @@
       "id": 4490,
       "name": "封印月夜貓卡片",
       "rarity": "隱藏王",
+      "category": "隱藏王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -3788,6 +3859,7 @@
       "id": 4485,
       "name": "封印幽暗夢魘卡片",
       "rarity": "隱藏王",
+      "category": "隱藏王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -3842,6 +3914,7 @@
       "id": 4487,
       "name": "封印伊夫利特卡片",
       "rarity": "隱藏王",
+      "category": "隱藏王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -3897,6 +3970,7 @@
       "id": 4488,
       "name": "封印黑暗之王卡片",
       "rarity": "隱藏王",
+      "category": "隱藏王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -3952,6 +4026,7 @@
       "id": 4262,
       "name": "惡雲仙人卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4002,6 +4077,7 @@
       "id": 4282,
       "name": "天狗卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4052,6 +4128,7 @@
       "id": 4302,
       "name": "塔奧群卡卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4102,6 +4179,7 @@
       "id": 4171,
       "name": "暗黑祭司卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4152,6 +4230,7 @@
       "id": 4440,
       "name": "行妖術者卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4202,6 +4281,7 @@
       "id": 4426,
       "name": "漂流浪人卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4253,6 +4333,7 @@
       "id": 4429,
       "name": "火蜥蝪卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4304,6 +4385,7 @@
       "id": 4431,
       "name": "火鳥卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4355,6 +4437,7 @@
       "id": 4394,
       "name": "慰勞者卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4406,6 +4489,7 @@
       "id": 4395,
       "name": "塔納托斯的悲哀卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4457,6 +4541,7 @@
       "id": 4396,
       "name": "塔納托斯的憎恨卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4508,6 +4593,7 @@
       "id": 4397,
       "name": "塔納托斯的絕望卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4558,6 +4644,7 @@
       "id": 4398,
       "name": "塔納托斯的苦惱卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第三章",
       "chapters": [
         "第三章"
@@ -4608,6 +4695,7 @@
       "id": 4374,
       "name": "貝思波卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -4663,6 +4751,7 @@
       "id": 4403,
       "name": "齊爾-D-01卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -4717,6 +4806,7 @@
       "id": 4357,
       "name": "闇●騎士領主 賽依連卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -4773,6 +4863,7 @@
       "id": 4359,
       "name": "闇●十字刺客 艾勒梅斯卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -4828,6 +4919,7 @@
       "id": 4363,
       "name": "闇●神官 瑪嘉雷特卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -4884,6 +4976,7 @@
       "id": 4365,
       "name": "闇●超魔導師 凱特莉娜卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -4939,6 +5032,7 @@
       "id": 4988,
       "name": "闇●神射手的庇護卡片",
       "rarity": "MVP",
+      "category": "隱藏王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -4992,6 +5086,7 @@
       "id": 4992,
       "name": "冬至・卡崙卡片",
       "rarity": "MVP",
+      "category": "節慶卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5048,6 +5143,7 @@
       "id": 4994,
       "name": "新年・豬婆龍卡片",
       "rarity": "MVP",
+      "category": "節慶卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5103,6 +5199,7 @@
       "id": 4972,
       "name": "英雄・貝思波卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5160,6 +5257,7 @@
       "id": 4973,
       "name": "英雄・齊爾-D-01卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5216,6 +5314,7 @@
       "id": 4968,
       "name": "英雄・闇●十字刺客 艾勒梅斯卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5273,6 +5372,7 @@
       "id": 4974,
       "name": "英雄・闇●騎士領主 賽依連卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5331,6 +5431,7 @@
       "id": 4969,
       "name": "英雄・闇●神官 瑪嘉雷特卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5391,6 +5492,7 @@
       "id": 4975,
       "name": "英雄・闇●超魔導師 凱特莉娜卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5448,6 +5550,7 @@
       "id": 4367,
       "name": "闇●神射手 迪文卡片",
       "rarity": "隱藏王",
+      "category": "隱藏王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5504,6 +5607,7 @@
       "id": 4993,
       "name": "冬至・冰暴騎士卡片",
       "rarity": "隱藏王",
+      "category": "節慶卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5559,6 +5663,7 @@
       "id": 4995,
       "name": "新年・白素貞卡片",
       "rarity": "隱藏王",
+      "category": "節慶卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5615,6 +5720,7 @@
       "id": 4242,
       "name": "阿修羅機械戰士卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5667,6 +5773,7 @@
       "id": 4354,
       "name": "雙子星-S58卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5718,6 +5825,7 @@
       "id": 4392,
       "name": "監視者卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5771,6 +5879,7 @@
       "id": 4669,
       "name": "莫內慕斯卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5822,6 +5931,7 @@
       "id": 4342,
       "name": "RSX-0806卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5874,6 +5984,7 @@
       "id": 4672,
       "name": "愛麗瑟原型機卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5928,6 +6039,7 @@
       "id": 4673,
       "name": "愛麗俄守衛卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -5980,6 +6092,7 @@
       "id": 4674,
       "name": "愛麗莎女僕長卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6031,6 +6144,7 @@
       "id": 4358,
       "name": "闇●騎士領主卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6082,6 +6196,7 @@
       "id": 4360,
       "name": "闇●十字刺客卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6133,6 +6248,7 @@
       "id": 4361,
       "name": "闇●神工匠 哈沃得卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6183,6 +6299,7 @@
       "id": 4352,
       "name": "變異的闇●劍士卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6236,6 +6353,7 @@
       "id": 4675,
       "name": "變異的闇●弓箭手卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6288,6 +6406,7 @@
       "id": 4676,
       "name": "變異的闇●服事卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6341,6 +6460,7 @@
       "id": 4640,
       "name": "英雄・監視者卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6398,6 +6518,7 @@
       "id": 4641,
       "name": "英雄・雙子星-S58卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6452,6 +6573,7 @@
       "id": 4642,
       "name": "英雄・莫內慕斯卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6507,6 +6629,7 @@
       "id": 4643,
       "name": "英雄・阿修羅機械戰士卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6561,6 +6684,7 @@
       "id": 4667,
       "name": "英雄精英・闇之研究所卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6610,6 +6734,7 @@
       "id": 4644,
       "name": "英雄・RSX-0806卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6664,6 +6789,7 @@
       "id": 4645,
       "name": "英雄・愛麗瑟原型機卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6716,6 +6842,7 @@
       "id": 4646,
       "name": "英雄・愛麗俄守衛卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6769,6 +6896,7 @@
       "id": 4647,
       "name": "英雄・愛麗莎女僕長卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6822,6 +6950,7 @@
       "id": 4648,
       "name": "英雄・賽倫卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6875,6 +7004,7 @@
       "id": 4649,
       "name": "英雄・艾勒梅斯卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6928,6 +7058,7 @@
       "id": 4650,
       "name": "英雄・闇●神工匠 哈沃得卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -6980,6 +7111,7 @@
       "id": 4651,
       "name": "英雄・變異的闇●劍士卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -7035,6 +7167,7 @@
       "id": 4652,
       "name": "英雄・變異的闇●弓箭手卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -7088,6 +7221,7 @@
       "id": 4653,
       "name": "英雄・變異的闇●服事卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第四章",
       "chapters": [
         "第四章"
@@ -7143,6 +7277,7 @@
       "id": 4121,
       "name": "皮里恩卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7199,6 +7334,7 @@
       "id": 4146,
       "name": "蟻后卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7253,6 +7389,7 @@
       "id": 4148,
       "name": "法老王卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7308,6 +7445,7 @@
       "id": 4236,
       "name": "古埃及王卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7363,6 +7501,7 @@
       "id": 4989,
       "name": "受傷的莫洛克卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7418,6 +7557,7 @@
       "id": 4990,
       "name": "莫洛克化身・真卡片",
       "rarity": "MVP",
+      "category": "一般 BOSS 卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7473,6 +7613,7 @@
       "id": 4976,
       "name": "英雄・皮里恩卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7531,6 +7672,7 @@
       "id": 4977,
       "name": "英雄・蟻后卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7588,6 +7730,7 @@
       "id": 4970,
       "name": "英雄・古埃及王卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7645,6 +7788,7 @@
       "id": 4978,
       "name": "英雄・法老王卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7702,6 +7846,7 @@
       "id": 4971,
       "name": "英雄・莫洛克化身・真卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7759,6 +7904,7 @@
       "id": 4979,
       "name": "英雄・受傷的莫洛克卡片",
       "rarity": "MVP",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7816,6 +7962,7 @@
       "id": 4462,
       "name": "硬石猛瑪卡片",
       "rarity": "MVP",
+      "category": "節慶卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7872,6 +8019,7 @@
       "id": 4376,
       "name": "嗒妮小姐卡片",
       "rarity": "MVP",
+      "category": "節慶卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7927,6 +8075,7 @@
       "id": 4991,
       "name": "魔王莫洛克卡片",
       "rarity": "隱藏王",
+      "category": "隱藏王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -7982,6 +8131,7 @@
       "id": 4996,
       "name": "不死的柯謝伊卡片",
       "rarity": "隱藏王",
+      "category": "節慶卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8040,6 +8190,7 @@
       "id": 4997,
       "name": "讓特卡片",
       "rarity": "隱藏王",
+      "category": "節慶卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8095,6 +8246,7 @@
       "id": 4677,
       "name": "沙漠之狼首領卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8146,6 +8298,7 @@
       "id": 4678,
       "name": "傘蜥王卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8200,6 +8353,7 @@
       "id": 4679,
       "name": "泥人巨像卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8252,6 +8406,7 @@
       "id": 4198,
       "name": "狂暴蟻后卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8303,6 +8458,7 @@
       "id": 4681,
       "name": "兵蟻隊長卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8354,6 +8510,7 @@
       "id": 4682,
       "name": "巨卵巢卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8406,6 +8563,7 @@
       "id": 4138,
       "name": "安畢斯卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8457,6 +8615,7 @@
       "id": 4683,
       "name": "瘋●伊希斯卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8509,6 +8668,7 @@
       "id": 4684,
       "name": "瘋●牛頭人卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8561,6 +8721,7 @@
       "id": 4685,
       "name": "瘋●狂暴木乃伊卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8613,6 +8774,7 @@
       "id": 4686,
       "name": "瘋●邪惡箱卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8666,6 +8828,7 @@
       "id": 4203,
       "name": "半龍人卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8717,6 +8880,7 @@
       "id": 4687,
       "name": "瘋●黑狐卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8770,6 +8934,7 @@
       "id": 4688,
       "name": "瘋●木乃伊卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8823,6 +8988,7 @@
       "id": 4689,
       "name": "瘋●木乃伊犬卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8875,6 +9041,7 @@
       "id": 4690,
       "name": "莫洛克化身・憤怒卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8928,6 +9095,7 @@
       "id": 4691,
       "name": "莫洛克化身・暗影卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -8980,6 +9148,7 @@
       "id": 4692,
       "name": "莫洛克化身・不死卡片",
       "rarity": "小王",
+      "category": "小王卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9032,6 +9201,7 @@
       "id": 4654,
       "name": "英雄・沙漠之狼首領卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9085,6 +9255,7 @@
       "id": 4655,
       "name": "英雄・傘蜥王卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9138,6 +9309,7 @@
       "id": 4656,
       "name": "英雄・泥人巨像卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9190,6 +9362,7 @@
       "id": 4668,
       "name": "英雄精英・沙之王朝卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9239,6 +9412,7 @@
       "id": 4657,
       "name": "英雄・狂暴蟻后卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9292,6 +9466,7 @@
       "id": 4658,
       "name": "英雄・兵蟻隊長卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9345,6 +9520,7 @@
       "id": 4659,
       "name": "英雄・巨卵巢卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9397,6 +9573,7 @@
       "id": 4660,
       "name": "英雄・胡狼頭神卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9450,6 +9627,7 @@
       "id": 4661,
       "name": "英雄・狂暴木乃伊卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9504,6 +9682,7 @@
       "id": 4662,
       "name": "英雄・邪惡箱卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9559,6 +9738,7 @@
       "id": 4663,
       "name": "英雄・半龍人卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9612,6 +9792,7 @@
       "id": 4664,
       "name": "英雄・莫洛克化身・憤怒卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9665,6 +9846,7 @@
       "id": 4665,
       "name": "英雄・莫洛克化身・暗影卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9718,6 +9900,7 @@
       "id": 4666,
       "name": "英雄・莫洛克化身・不死卡片",
       "rarity": "小王",
+      "category": "英雄卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9770,6 +9953,7 @@
       "id": 4463,
       "name": "藤獅卡片",
       "rarity": "小王",
+      "category": "節慶卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9818,6 +10002,7 @@
       "id": 4998,
       "name": "新年娃娃卡片",
       "rarity": "小王",
+      "category": "節慶卡",
       "chapter": "第五章",
       "chapters": [
         "第五章"
@@ -9867,6 +10052,7 @@
       "id": 4534,
       "name": "邪惡章魚卡片",
       "rarity": "MVP",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -9924,6 +10110,7 @@
       "id": 4980,
       "name": "賽琳‧基米卡片",
       "rarity": "MVP",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -9978,6 +10165,7 @@
       "id": 4456,
       "name": "尼德霍格之影卡片",
       "rarity": "MVP",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10032,6 +10220,7 @@
       "id": 4983,
       "name": "驚駭森靈皇后卡片",
       "rarity": "MVP",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10085,6 +10274,7 @@
       "id": 4601,
       "name": "闇答萊屍卡片",
       "rarity": "MVP",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10137,6 +10327,7 @@
       "id": 4985,
       "name": "死神 安庫卡片",
       "rarity": "MVP",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10191,6 +10382,7 @@
       "id": 4145,
       "name": "別西卜卡片",
       "rarity": "MVP",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10245,6 +10437,7 @@
       "id": 4533,
       "name": "章魚腳卡片",
       "rarity": "小王",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10294,6 +10487,7 @@
       "id": 4981,
       "name": "發條士兵長卡片",
       "rarity": "小王",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10343,6 +10537,7 @@
       "id": 4982,
       "name": "尼德霍格的記憶卡片",
       "rarity": "小王",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10392,6 +10587,7 @@
       "id": 4984,
       "name": "暗黑驚駭森靈卡片",
       "rarity": "小王",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10441,6 +10637,7 @@
       "id": 4603,
       "name": "墮落根莖卡片",
       "rarity": "小王",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10490,6 +10687,7 @@
       "id": 4986,
       "name": "無顱武士長卡片",
       "rarity": "小王",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"
@@ -10539,6 +10737,7 @@
       "id": 4987,
       "name": "使徒卡片",
       "rarity": "小王",
+      "category": "副本卡",
       "chapter": "遠征副本",
       "chapters": [
         "遠征副本"

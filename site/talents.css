@@ -1,61 +1,62 @@
-#talents{--t-surface:#202a46;--t-muted:#b5c2df;--t-on:#17433f;--t-sel:#35305a;--t-link:#c8b1ff;--t-edge:#6477a3;margin:14px auto 26px}
+#talents{--t-surface:#202a46;--t-muted:#b5c2df;--t-on:#17433f;--t-sel:#35305a;--t-link:#c8b1ff;--t-edge:#6477a3;margin:10px auto 20px;font-size:14px;line-height:1.45}
 html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#def6ef;--t-sel:#fff4db;--t-link:#314e9e;--t-edge:#8197bc}
-#talents h2{font-size:clamp(19px,3vw,25px);margin:0}
+#talents h2{font-size:clamp(18px,2.6vw,22px);margin:0}
 #talents button:disabled{opacity:.45;cursor:not-allowed}
 #talents small,.tal-key,.tal-help p{color:var(--t-muted)}
-#talents .btn{font-size:14px;padding-inline:12px}
+#talents .btn{font-size:13px;padding:4px 10px;min-height:38px}
 #talents a{color:var(--t-link);font-weight:600}
-#talents select,#tal-url{appearance:auto;color:inherit;font-size:15px;border:1px solid var(--t-edge);border-radius:8px;padding:6px 8px;min-height:40px;background:var(--t-surface);width:100%}
-#tal-message:not(:empty){font-size:14px;color:var(--gold);margin:6px 0}
-.tal-controls{display:grid;grid-template-columns:minmax(164px,25%) 1fr auto;align-items:center;gap:18px;margin:12px 0}
-.tal-controls label{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:13px;color:var(--t-muted)}
-.tal-trail{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}
-#tal-total{font-size:14px;color:var(--mint)}
-.tal-view,.tal-zoom,.tal-buttons,.tal-head,.tal-branches{display:flex;align-items:center;gap:7px}
+#talents select,#tal-url{appearance:auto;color:inherit;font-size:14px;border:1px solid var(--t-edge);border-radius:7px;padding:4px 7px;min-height:36px;background:var(--t-surface);width:100%}
+#tal-message:not(:empty){font-size:13px;color:var(--gold);margin:5px 0}
+.tal-controls{display:grid;grid-template-columns:minmax(164px,25%) 1fr auto;align-items:center;gap:14px;margin:9px 0}
+.tal-controls label{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:12px;color:var(--t-muted)}
+.tal-trail{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
+#tal-total{font-size:13px;color:var(--mint)}
+.tal-view,.tal-zoom,.tal-buttons,.tal-head,.tal-branches{display:flex;align-items:center;gap:6px}
 .tal-zoom{gap:0;border-radius:9px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
-.tal-zoom button{height:42px;font-size:21px;min-width:42px}
-#tal-scale{font-size:14px;font-weight:650;padding:0 5px;min-width:56px;color:var(--mint)}
+.tal-zoom button{height:36px;font-size:19px;min-width:36px}
+#tal-scale{font-size:13px;font-weight:650;padding:0 4px;min-width:50px;color:var(--mint)}
 #talents #tal-all[aria-pressed=true]{border-color:var(--t-link);color:var(--t-link);background:var(--t-surface)}
-#tal-stages,#tal-panels{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));align-items:start;gap:12px}
-.tal-stage,.tal-panel,.tal-box,.tal-help{border-radius:14px;background:var(--panel);border:1px solid var(--line);min-width:0}
-.tal-stage{display:flex;gap:7px;align-items:center;padding:9px 13px;align-self:stretch}
+#tal-stages,#tal-panels{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));align-items:start;gap:10px}
+.tal-stage,.tal-panel,.tal-box,.tal-help{border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:0}
+.tal-stage{display:flex;align-items:stretch;align-self:stretch}
 .tal-stage[data-active=true]{border-color:var(--t-link);background:var(--t-surface)}
-.tal-stage button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 8px;text-align:left;padding:0 3px 0 0;flex:1}
-.tal-stage button span{font-size:13px;color:var(--t-link);font-weight:650}
-.tal-stage button strong{font-size:17px}
-#tal-stages button small{font-weight:600;font-size:14px;color:var(--mint)}
-.tal-stage progress{grid-column:1/-1;accent-color:var(--mint);height:8px;width:100%}
-.tal-key{display:flex;align-items:center;flex-wrap:wrap;font-size:13px;gap:4px 20px;margin:10px 2px}
-.tal-dash:before,.tal-solid:before{content:"";display:inline-block;width:26px;margin-right:6px;border-top:2px dashed var(--t-edge);vertical-align:middle}
+.tal-stage button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 7px;text-align:left;padding:7px 11px;flex:1;border-radius:inherit}
+.tal-stage button span{font-size:12px;color:var(--t-link);font-weight:650}
+.tal-stage button strong{font-size:15px}
+#tal-stages button small{font-weight:600;font-size:13px;color:var(--mint)}
+.tal-stage progress{grid-column:1/-1;accent-color:var(--mint);height:7px;width:100%;min-width:0}
+.tal-key{display:flex;align-items:center;flex-wrap:wrap;font-size:12px;gap:3px 16px;margin:7px 2px}
+.tal-dash:before,.tal-solid:before{content:"";display:inline-block;width:22px;margin-right:5px;border-top:2px dashed var(--t-edge);vertical-align:middle}
 .tal-solid:before{border-top:3px solid var(--mint)}
 .tal-layout{position:relative}
-.tal-box{position:sticky;top:calc(var(--section-tabs-height,68px) + 3px);z-index:2;box-shadow:0 6px 20px #04091918;overflow-anchor:none;overflow:auto;display:grid;grid-template-columns:1.36fr .8fr 1.1fr;align-items:start;gap:14px;height:130px;padding:9px 14px;margin:0 0 12px}
+.tal-box{position:sticky;top:calc(var(--section-tabs-height,68px) + 3px);z-index:2;box-shadow:0 6px 20px #04091918;overflow-anchor:none;overflow:auto;display:grid;grid-template-columns:1.36fr .8fr 1.1fr;align-items:start;gap:11px;height:118px;padding:7px 11px;margin:0 0 9px}
 .tal-box>*{min-width:0;overflow-wrap:anywhere}
 #tal-info{line-height:1.38}
-#tal-info small{display:block;font-size:13px}
+#tal-info small{display:block;font-size:12px}
 #tal-info .tal-sum{color:var(--mint);font-weight:600;font-variant-numeric:tabular-nums;text-wrap:balance}
-.tal-heading{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.4;margin:2px 0}
-.tal-heading b{font-size:14px;color:var(--gold);white-space:nowrap}
-#tal-info p{font-size:14px}
+.tal-heading{display:flex;align-items:center;gap:9px;font-size:15px;line-height:1.35;margin:1px 0}
+.tal-heading b{font-size:13px;color:var(--gold);white-space:nowrap}
+#tal-info p{font-size:13px}
 .tal-buttons{justify-content:space-between}
-#tal-balance{color:var(--mint);font-size:14px;white-space:nowrap}
-#talents #tal-max{min-height:36px;padding:4px 14px}
-.tal-act,.tal-output{display:grid;gap:3px;line-height:1.38;font-size:14px;padding-left:12px;border-left:1px solid var(--line)}
+#tal-balance{color:var(--mint);font-size:13px;white-space:nowrap}
+#talents #tal-max{min-height:32px;padding:3px 11px}
+.tal-act,.tal-output{display:grid;gap:2px;line-height:1.38;font-size:13px;padding-left:10px;border-left:1px solid var(--line)}
 #tal-reason{color:var(--t-muted)}
 #talents #tal-preview{padding:0;border:none}
+#tal-preview small{font-size:12px}
 #talents #tal-calc{text-align:left}
-#tal-panels{--zoom:1;--icon-base:30px;--step:39px;--name:15px;--pad:8px;--gap:23px}
-#tal-panels[data-all=true]{--icon-base:24px;--step:29px;--name:12px;--pad:5px;--gap:19px}
-.tal-panel{container-type:inline-size;padding:8px 10px 14px}
+#tal-panels{--zoom:1;--icon-base:26px;--step:34px;--name:13px;--pad:6px;--gap:20px}
+#tal-panels[data-all=true]{--icon-base:21px;--step:26px;--name:12px;--pad:4px;--gap:16px}
+.tal-panel{container-type:inline-size;padding:6px 8px 11px}
 .tal-panel[data-active=true]{border-color:var(--t-edge)}
-.tal-head{font-size:16px;padding-bottom:6px;flex-wrap:wrap}
+.tal-head{font-size:14px;padding-bottom:5px;flex-wrap:wrap}
 .tal-head strong{margin-right:auto}
-.tal-head button{font-size:13px;min-height:34px;padding:4px 7px;color:var(--t-link);border:1px solid var(--line);border-radius:8px}
-.tal-branches{align-items:stretch;gap:5px;margin-bottom:13px}
-.tal-branches button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;padding:6px 3px;line-height:1.35;min-height:44px;font-size:14px;font-weight:650;background:var(--t-surface);border:1px solid var(--line);border-radius:9px}
+.tal-head button{font-size:12px;min-height:30px;padding:3px 6px;color:var(--t-link);border:1px solid var(--line);border-radius:7px}
+.tal-branches{align-items:stretch;gap:4px;margin-bottom:10px}
+.tal-branches button{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;padding:4px 3px;line-height:1.3;min-height:38px;font-size:13px;font-weight:650;background:var(--t-surface);border:1px solid var(--line);border-radius:8px}
 .tal-branches button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:var(--t-sel)}
 .tal-branches small{font-size:12px;font-weight:500;white-space:nowrap}
-.tal-board{display:grid;position:relative;grid-template-columns:22px repeat(var(--tal-cols),minmax(0,1fr));gap:max(17px,calc(var(--gap) * var(--zoom))) 10px;align-items:stretch}
+.tal-board{display:grid;position:relative;grid-template-columns:19px repeat(var(--tal-cols),minmax(0,1fr));gap:max(15px,calc(var(--gap) * var(--zoom))) 8px;align-items:stretch}
 .tal-board svg{position:absolute;inset:0;width:100%;height:100%;fill:none;pointer-events:none;overflow:visible}
 .tal-board path{stroke:var(--t-edge);stroke-width:2;stroke-dasharray:4 3;stroke-linejoin:round}
 .tal-board path.open{stroke:var(--mint);stroke-width:3;stroke-dasharray:none}
@@ -68,87 +69,81 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
 .tal-icon iframe{display:block;width:100%;height:100%;border:0}
 .tal-select .tal-icon{width:calc(var(--icon-base) * var(--zoom));height:calc(var(--icon-base) * var(--zoom))}
 .tal-node{container-type:inline-size;position:relative;display:flex;flex-direction:column;min-width:0;line-height:1.28;background:var(--t-surface);border:1px solid var(--t-edge);border-radius:9px;font-size:clamp(12px,calc(var(--name) * var(--zoom)),18px);font-weight:600;overflow-wrap:anywhere;overflow:hidden}
-.tal-node .tal-select{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:calc(var(--pad) * var(--zoom)) 2px 3px}
+.tal-node .tal-select{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:26px;padding:calc(var(--pad) * var(--zoom)) 2px 2px}
 .tal-select .tal-name{max-width:100%;text-wrap:balance}
 #tal-panels[data-mini=true] .tal-name{display:none}
 .tal-node button:focus-visible,.tal-zoom button:focus-visible{outline-offset:-3px}
 .tal-step{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center}
-.tal-step button{padding:0;min-height:max(27px,calc(var(--step) * var(--zoom)));font-size:19px;line-height:1;font-weight:700;background:var(--panel);color:var(--gold);border-top:1px solid var(--line)}
+.tal-step button{padding:0;min-height:max(25px,calc(var(--step) * var(--zoom)));font-size:17px;line-height:1;font-weight:700;background:var(--panel);color:var(--gold);border-top:1px solid var(--line)}
 .tal-step button:last-child{color:var(--mint);background:var(--t-on)}
 .tal-step button:disabled{background:transparent;color:var(--t-muted)}
 .tal-step button:enabled:is(:hover,:active){background:var(--mint);color:var(--bg)}
-.tal-step b{padding:3px 5px;white-space:nowrap;font-size:13px;color:var(--t-muted)}
+.tal-step b{padding:2px 4px;white-space:nowrap;font-size:12px;color:var(--t-muted)}
 .tal-node[data-state=locked]{background:var(--panel);color:var(--t-muted);border:1px dashed var(--t-edge);font-weight:400}
 .tal-node:is([data-state=spent],[data-state=full]){border-color:var(--mint);background:var(--t-on)}
 .tal-node:is([data-state=spent],[data-state=full]) b{color:var(--mint)}
 .tal-node[data-learn="1"]:before{content:"◆";font-size:8px;position:absolute;right:3px;top:1px;color:var(--gold);pointer-events:none}
 .tal-node[data-selected=true]{box-shadow:0 0 0 2px var(--gold);border-color:var(--gold);background:var(--t-sel)}
 .tal-node:hover,.tal-branches button:hover,.tal-head button:enabled:hover{border-color:var(--gold)}
-.tal-help{font-size:14px;padding:12px 16px;margin-top:14px}
-.tal-help p{margin-top:8px}
+.tal-help{font-size:13px;padding:9px 13px;margin-top:10px}
+.tal-help p{margin-top:6px}
 @container (max-width: 565px){
- .tal-branches button{display:grid;grid-template-columns:auto auto;align-content:center;gap:2px 5px;font-size:13px}
+ .tal-branches button{display:grid;grid-template-columns:auto auto;align-content:center;gap:1px 4px;font-size:12px}
  .tal-branches small{grid-column:1/-1}
  .tal-board{grid-template-columns:15px repeat(var(--tal-cols),minmax(0,1fr));column-gap:5px}
- .tal-gate{font-size:11px}
 }
 @container (max-width: 340px){
  .tal-head{font-size:14px;gap:4px}
  .tal-head button{font-size:12px;padding-inline:4px}
- .tal-branches button{display:flex;flex-direction:column;font-size:12px;gap:3px}
+ .tal-branches button{display:flex;flex-direction:column;gap:2px}
 }
 @container (max-width: 115px){
  .tal-step{grid-template-columns:repeat(2,minmax(0,1fr))}
- .tal-step b{grid-column:1/-1;grid-row:1;padding:0 0 3px;font-size:11px}
+ .tal-step b{grid-column:1/-1;grid-row:1;padding:0 0 2px}
  .tal-step button:last-child{border-left:1px solid var(--line)}
 }
 @media(max-width:1100px){
  .tal-controls{grid-template-columns:minmax(210px,26%) 1fr auto;gap:10px}
  .tal-trail{flex-direction:column;align-items:start}
- .tal-stage{padding:9px}
- .tal-stage button{gap:4px}
- .tal-stage button strong{font-size:15px}
+ .tal-stage button{padding:6px 8px;gap:3px}
 }
 @media(max-width:1020px){
  #tal-panels{grid-template-columns:minmax(0,1fr)}
- .tal-box{gap:9px;height:150px;padding:10px}
- .tal-act,.tal-output{padding-left:9px}
+ .tal-box{gap:8px;height:135px;padding:8px}
+ .tal-act,.tal-output{padding-left:7px}
  .tal-stage button{grid-template-columns:1fr auto}
  .tal-stage button span{grid-column:1/-1}
 }
 @media(max-width:720px){
- #talents .btn{font-size:13px;padding:5px 8px;min-height:38px}
- .tal-controls{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px;margin:8px 0}
- .tal-controls label{display:block;font-size:12px}
- .tal-controls select{display:block;margin-top:3px}
+ #talents{margin:8px auto 16px}
+ #talents .btn{padding:4px 7px;min-height:36px}
+ .tal-controls{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:5px;margin:6px 0}
+ .tal-controls label{display:block}
+ .tal-controls select{display:block;margin-top:2px}
  .tal-trail{grid-column:1/-1;grid-row:2;display:flex;align-items:center;flex-direction:row;justify-content:space-between;font-size:13px}
  #tal-total{font-size:12px}
- .tal-zoom button{min-width:36px;height:38px}
- #tal-scale{min-width:44px;padding:0;font-size:13px}
+ #tal-scale{min-width:44px;padding:0}
  .tal-view{gap:4px}
- #talents #tal-all{font-size:12px;padding:4px 6px;min-height:40px}
- #tal-stages{gap:6px}
- .tal-stage{flex-direction:column;align-items:stretch;padding:6px;gap:5px;border-radius:10px}
- .tal-stage button{display:flex;flex-direction:column;justify-content:center;font-size:13px;padding:0;gap:0}
+ #talents #tal-all{font-size:12px;padding:4px 5px;min-height:38px}
+ #tal-stages,#tal-panels{gap:5px}
+ .tal-stage{border-radius:9px}
+ .tal-stage button{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.35;padding:5px 4px;gap:0}
  .tal-stage button strong{font-size:clamp(12px,3.35vw,15px)}
- #tal-stages button small{font-size:13px}
- .tal-key{font-size:12px;gap:2px 8px;margin:7px 0}
+ #tal-stages button small{font-size:12px}
+ .tal-key{gap:2px 8px;margin:5px 0}
  .tal-dash:before,.tal-solid:before{width:16px;margin-right:3px}
- .tal-box{grid-template-columns:minmax(118px,1fr) minmax(0,1.1fr);gap:4px 8px;padding:8px 10px;height:clamp(164px,29dvh,236px);margin-bottom:8px;font-size:13px;line-height:1.38}
+ .tal-box{grid-template-columns:minmax(118px,1fr) minmax(0,1.1fr);gap:3px 6px;padding:6px 8px;height:clamp(156px,27dvh,220px);margin-bottom:6px;font-size:13px;line-height:1.35}
  #tal-info,#tal-preview{grid-column:1/-1}
- .tal-heading{font-size:16px;margin:1px 0}
- #tal-info p,#tal-info small{font-size:13px}
- .tal-act,.tal-output{display:contents;font-size:13px}
+ .tal-act,.tal-output{display:contents}
  .tal-buttons{grid-area:2/1;justify-content:flex-start;flex-wrap:wrap;gap:4px}
- #talents #tal-max{padding-inline:9px}
+ #talents #tal-max{padding-inline:7px}
  #talents #tal-calc{grid-area:2/2;align-self:center;font-size:13px}
  #tal-reason{grid-area:3/1}
  #tal-skill{grid-area:3/2}
  #tal-preview{grid-row:4}
- .tal-panel{padding:6px 6px 10px}
- #tal-panels,#tal-panels[data-all=true]{--step:42px;--icon-base:26px;--name:13px;--pad:6px;--gap:20px}
+ .tal-panel{padding:5px 5px 8px}
+ #tal-panels,#tal-panels[data-all=true]{--step:38px;--icon-base:24px;--name:13px;--pad:4px;--gap:17px}
  .tal-node{font-size:clamp(12px,calc(var(--name) * var(--zoom)),15px)}
- .tal-step button{min-height:max(36px,calc(var(--step) * var(--zoom)))}
  .skill-caption{gap:7px}
 }
 @media(max-width:395px){
@@ -158,10 +153,12 @@ html[data-theme="light"] #talents{--t-surface:#f5f8ff;--t-muted:#4c607f;--t-on:#
  .tal-view{flex-direction:row}
  #talents #tal-all{padding:3px;width:37px;line-height:1.2}
  #tal-stages{gap:4px}
- .tal-stage{padding:5px 3px}
+ .tal-stage button{padding-inline:3px}
  #talents .btn{padding-inline:5px}
 }
 @media(pointer:coarse),(max-width:720px){
+ .tal-head button,#talents #tal-max,.tal-node .tal-select{min-height:36px}
+ .tal-step button{min-height:max(36px,calc(var(--step) * var(--zoom)))}
  @container (max-width: 56px){
   .tal-step{grid-template-columns:1fr}
   .tal-step button:last-child{border-left:0}

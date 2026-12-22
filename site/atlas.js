@@ -46,7 +46,7 @@ function createAtlas(data){
      if(x.raidStage&&!chapters.includes(0))chapters.push(0);
      classes=[x.rarity,...x.sources,...(x.sets.length?['套裝組合']:[]),...(x.effect?['特殊效果']:[])];
      const v=gs.preview(x);
-     fields=[x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
+     fields=[gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
    }else{
      const routes=where.get(x.id);
      chapters=unique(routes.map(s=>s.chapter));
@@ -54,30 +54,38 @@ function createAtlas(data){
      fields=[x.level,x.race,x.size,x.element,x.achievement?.name,...items(x.gear),gear[x.egg],...routes.flatMap(stageTitle),...mapped.get(x.id).flatMap(c=>[c.id,c.name])];
    }
    const haystack=[x.name,x.id,...fields,...classes,...chapters.map(chapter)].filter(v=>v!=null&&v!=='').map(norm).join(' ');
-   return {x,classes,chapters,haystack};
+   return {x,classes,chapters,haystack,effects:kind==='cards'?gs.effectTags(x):[]};
  };
  for(const [k,list] of Object.entries(roster))index[k]=list.map(x=>catalog(k,x));
  let indexedGrade=gs.summary;
- function find(kind,{chapter:ch='',type='',slot='',q='',sort=''}={}){
+ function find(kind,{chapter:ch='',type='',slot='',q='',sort='',categories='',tag=''}={}){
    if(kind==='cards'&&indexedGrade!==gs.summary){
      index.cards=cards.map(x=>catalog('cards',x));indexedGrade=gs.summary;
    }
    const words=String(q).trim().split(/\s+/).map(norm).filter(Boolean);
-   const matches=index[kind].filter(row=>(ch===''||row.chapters.includes(Number(ch)))&&(!type||row.classes.includes(type))&&
-    (!slot||row.x.slot===slot)&&words.every(w=>row.haystack.includes(w))).map(row=>row.x);
+   const chapters=ch===''?null:new Set(String(ch).split(',').map(Number));
+   const [groups,slots,effects]=[categories,slot,tag].map(v=>kind==='cards'&&v?new Set(v.split(',')):null);
+   const matches=index[kind].filter(row=>(!groups||groups.has(gs.category(row.x)))&&
+    (!chapters||row.chapters.some(n=>chapters.has(n)))&&(!type||row.classes.includes(type))&&
+    (!slots||slots.has(row.x.slot))&&(!effects||row.effects.some(t=>effects.has(t)))&&
+    words.every(w=>row.haystack.includes(w))).map(row=>row.x);
    if(kind!=='cards')return matches;
    if(!sort)return matches.sort((a,b)=>a.id-b.id);
    return gs.order(matches,sort,x=>gs.preview(x).scores);
  }
  function options(kind){
    return {chapter:[1,2,3,4,5,0].map(n=>[String(n),chapter(n)]),
-     type:unique(index[kind].flatMap(row=>row.classes)).map(t=>[t,kind==='monsters'&&t==='一般'?'一般怪物':t]),
-     slot:kind==='cards'?unique(cards.map(c=>c.slot)).map(t=>[t,t]):[]};
+     type:unique(index[kind].flatMap(row=>row.classes)).map(t=>[t,kind==='monsters'&&t==='一般'?'一般怪物':t])};
  }
  function media(x,isCard=false){
    if(!x)return;
-   if(isCard&&x.image)return {key:'c-'+x.id,path:'cards/'+x.id+'.png',size:x.image,card:true,alt:name(x)};
-   if(!isCard&&sprites[x.sprite])return {key:'m-'+x.id,path:'sprites/'+x.sprite+'.png',...sprites[x.sprite],alt:name(x)};
+   if(isCard){
+     // The gift shares the Fallen Bishop illustration only. Keep its own stats and card ID.
+     const art=x.id===94441?card.get(4441):x;
+     if(!art?.image)return;
+     return {key:'c-'+x.id,path:'cards/'+art.id+'.png',size:art.image,card:true,alt:name(art),shared:art.id!==x.id};
+   }
+   if(sprites[x.sprite])return {key:'m-'+x.id,path:'sprites/'+x.sprite+'.png',...sprites[x.sprite],alt:name(x)};
  }
  const {frameHTML,mediaURL}=typeof module==='object'&&module.exports?require('./portraits.js'):HansPortraits;
  const tag=(v,t='')=>'<span class="tag '+t+'">'+esc(v)+'</span>';
@@ -93,7 +101,8 @@ function createAtlas(data){
  const img=(info,mini=false)=>{
    if(!info)return '';
    const mark='<div class="frame'+(info.card?' card':'')+'" data-image="'+esc(info.key)+'" data-mini="'+(mini?'1':'0')+'"></div>';
-   return mini?mark:'<figure>'+mark+'<figcaption>'+esc(info.alt)+(info.card?' · 卡圖':' · 待機')+'</figcaption></figure>';
+   const caption=info.shared?'與「'+info.alt+'」共用卡圖':info.alt+(info.card?' · 卡圖':' · 待機');
+   return mini?mark:'<figure>'+mark+'<figcaption>'+esc(caption)+'</figcaption></figure>';
  };
  const screen=infos=>infos.some(Boolean)?'<div class="media">'+infos.map(i=>img(i)).join('')+'</div>':'';
  const focusCard=c=>[...c.sources,c.rarity,c.slot].join(' · ');
@@ -113,8 +122,8 @@ function createAtlas(data){
    }else if(kind==='cards'){
      const v=gs.preview(x);
      picture=media(x,true);top=rank(x.rarity)+' #'+x.id+' '+tag(gs.label(v.scores),'special');
-     sub=x.slot+' · '+v.tag+' · '+v.stats;
-     effect=para(v.effect,'tile-effect');
+     sub=gs.category(x)+' · '+x.slot+' · '+v.tag+' · '+v.stats;
+     effect=(!picture&&images?para('原卡圖待確認'):'')+para(v.effect,'tile-effect');
      bottom=cta(npcOnly(x)?'取得方式':'來源',npcOnly(x)?'節慶 NPC 抽獎':listNames(sources.get(x.id))||x.sources.join('、'));
    }else{
      picture=media(x);
@@ -173,14 +182,13 @@ function createAtlas(data){
    return gs.detail(scores?.[i],i?scores?.[0]:null)+para(v.stats,'focus')+para(v.effect,'effect');
  }
  function cardDetail(c){
-   const x=monster.get(c.monsterId),v=gs.preview(c);
+   const x=monster.get(c.monsterId),v=gs.preview(c),picture=media(c,true);
    let body=tags([rank(c.rarity),tag(c.slot),tag('#'+c.id),...c.chapters.map(n=>tag(chapter(n)))])+
-    '<h2 id="title">'+esc(c.name)+'</h2>'+screen([media(c,true),media(x)])+
+    '<h2 id="title">'+esc(c.name)+'</h2>'+(picture?screen([picture]):para('原卡圖待確認'))+
     (v.fallback?para(v.raid?'這張卡依副本難度分級，可在下方選擇惡夢或地獄 I～V。':'補償卡不分周目，保留原值。'):'')+
     (v.labels.length>1?'<label class="level">卡片等級<select id="grade">'+v.labels.map((s,i)=>'<option value="'+i+'"'+(v.i===i?' selected':'')+'>'+esc(gs.gradeName(s))+'</option>').join('')+'</select></label>':'')+
     gs.picker+'<div id="power" aria-live="polite">'+levelText(c,v.i)+'</div>';
-   if(c.image)body+=para('依卡片等級列出公開參數，未計角色、裝備部位及套裝修正。各階取得條件依遊戲開放。');
-   else body+=para('補償卡的獨立圖檔待確認。');
+   if(v.labels.length>1)body+=para('依卡片等級列出公開參數，未計角色、裝備部位及套裝修正。各階取得條件依遊戲開放。');
    if(x)body+=group('卡冊對應怪物',pill('monsters',x,x.type));
    const routes=sources.get(c.id);
    let method=c.id===94441?'V0.18.1 公告的信件補償，非擊殺掉落。':npcOnly(c)?'僅限節慶 NPC 抽獎':routes.map(s=>route('stages',s,s.mode,
@@ -214,7 +222,7 @@ if(typeof document!=='undefined'){
    const info=app.media(item,list===data.cards);
    if(info)photos.set(info.key,info);
  }
- const pageSize=18,dialog=by('panel'),fields=['q','chapter','type','slot'];
+ const pageSize=18,dialog=by('panel'),fields=['q','chapter','type'];
  const imagesOK=HansPortraits.supported();
  let kind='stages',page=1,back='',origin=null;
  const hints={
@@ -238,8 +246,13 @@ if(typeof document!=='undefined'){
      HansPortraits.mount(holder,info,w,h,mini);
    }
  }
+ const updateCardList=()=>{page=1;render(true)};
+ const cardFilters=createCardGS.cardFilters({
+   chapter:by('card-chapters'),categories:by('card-groups'),slot:by('card-slots'),tag:by('card-effects')
+ },data.cards,app.options('cards').chapter,updateCardList);
  const state=()=>({...Object.fromEntries(fields.map(id=>[id,by(id).value])),
-   ...(kind==='cards'?{sort:by('sort').value,...app.gs.params}:{})});
+   ...(kind==='cards'?{...Object.fromEntries(Object.entries(cardFilters).map(([key,f])=>[key,f.value])),
+     sort:by('sort').value,...app.gs.params}:{})});
  const suffix=()=>{
    const params=new URLSearchParams();
    for(const [k,v] of Object.entries(state()))if(v)params.set(k,v);
@@ -251,7 +264,7 @@ if(typeof document!=='undefined'){
    page=Math.min(page,pages);
    by('count').textContent=tabs[kind]+'　'+rows.length+' / '+roster[kind].length+' 筆';
    const from=(page-1)*pageSize,suf=suffix();
-   if(kind==='cards')by('tip').textContent=app.gs.summary+' · 單卡 GS 推算值。'+app.gs.hint(by('sort').value)+'分類選「副本」可只看副本卡。';
+   if(kind==='cards')by('tip').textContent=app.gs.summary+' · 單卡 GS 推算值。'+app.gs.hint(by('sort').value)+'同一列符合任一勾選項目即可，不同列需同時符合。';
    by('results').innerHTML=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,by('images').checked,suf)).join('')||
      '<div class="empty">找不到符合的資料。試試較短的關鍵字。<button type="button" id="clear">清除篩選</button></div>';
    if(by('clear'))by('clear').onclick=reset;
@@ -267,7 +280,12 @@ if(typeof document!=='undefined'){
    }
  }
  function turn(delta){page+=delta;render(true);by('search').scrollIntoView()}
- function reset(e){e?.preventDefault();for(const id of fields)by(id).value='';by('sort').value='';page=1;render(true);by('q').focus()}
+ function reset(e){
+   e?.preventDefault();
+   for(const id of fields)by(id).value='';
+   for(const f of Object.values(cardFilters))f.value='';
+   by('sort').value='';updateCardList();by('q').focus();
+ }
  function visit(){
    const raw=location.hash.slice(1);
    if(/^news(?:[/?]|$)/.test(raw)){location.replace('./updates.html#'+raw);return}
@@ -285,11 +303,12 @@ if(typeof document!=='undefined'){
      for(const a of by('tabs').querySelectorAll('a')){
        if(a.hash==='#'+kind)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
      }
-     const fields=app.options(kind);
-     for(const [key,list] of Object.entries(fields)){
+     const typeLabel=kind==='stages'?'全部模式':kind==='cards'?'卡冊條件':'全部分類';
+     by('type').setAttribute('aria-label',typeLabel);
+     for(const [key,list] of Object.entries(app.options(kind))){
        const select=by(key);
-       select.hidden=!list.length;
-       select.innerHTML='<option value="">'+({chapter:'全部章節',type:kind==='stages'?'全部模式':'全部分類',slot:'全部部位'})[key]+'</option>'+
+       select.hidden=!list.length||(kind==='cards'&&key==='chapter');
+       select.innerHTML='<option value="">'+(key==='chapter'?'全部章節':typeLabel)+'</option>'+
          list.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
        select.value=list.some(([v])=>params.get(key)===v)?params.get(key):'';
      }
@@ -297,7 +316,9 @@ if(typeof document!=='undefined'){
      by('q').placeholder=hints[kind][0];by('tip').textContent=hints[kind][1];
      by('toggle').hidden=!imagesOK;
      by('gs-field').hidden=kind!=='cards';
+     by('card-filters').hidden=kind!=='cards';
      if(kind==='cards'){
+       for(const [key,f] of Object.entries(cardFilters))f.value=params.get(key);
        app.gs.setLap(params.get('lap'));
        app.gs.setDifficulty(params.get('difficulty')==='none'?'':params.get('difficulty'));
        by('lap').value=String(app.gs.lap);
@@ -344,7 +365,6 @@ if(typeof document!=='undefined'){
  by('search').onsubmit=e=>{e.preventDefault();by('q').blur()};
  by('search').oninput=()=>{page=1;render(true)};
  by('images').onchange=()=>render(false);
- const updateCardList=()=>{page=1;render(true)};
  app.gs.bind(by('gs-job'),updateCardList);
  app.gs.bindLap(by('lap'),updateCardList);
  app.gs.bindDifficulty(by('difficulty'),updateCardList);

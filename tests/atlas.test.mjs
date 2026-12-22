@@ -18,10 +18,43 @@ const byId=list=>new Set(ids(list));
 const monsterIds=byId(monsters);
 const appearances=s=>new Set([...s.monsters,...s.bosses,...s.intruders,...s.summons]);
 
+test('世界圖鑑卡片可勾選來源並搭配部位，其他圖鑑不受影響',()=>{
+ assert.equal(a.find('cards',{categories:'一般卡'}).length,193);
+ assert.equal(a.find('cards',{categories:'副本卡,英雄卡'}).length,56);
+ assert.deepEqual(ids(a.find('cards',{categories:'副本卡',slot:'武器'})),ids(a.find('cards',{type:'副本',slot:'武器'})));
+ assert.equal(a.find('stages',{categories:'副本卡'}).length,stages.length);
+});
+test('世界卡片的四列可複選，效果與王卡標籤一致',()=>{
+ const album=JSON.parse(read('cards.json')).cards;
+ const expected=album.filter(c=>c.chapters.some(n=>['第一章','第二章'].includes(n))&&
+   ['盔甲','武器'].includes(c.slot)&&['一般 BOSS 卡','小王卡'].includes(c.category)&&
+   c.tags.some(t=>['生存','傷害'].includes(t)));
+ assert.ok(expected.length>0);
+ assert.deepEqual(byId(a.find('cards',{chapter:'1,2',slot:'盔甲,武器',categories:'一般 BOSS 卡,小王卡',tag:'生存,傷害'})),byId(expected));
+ assert.deepEqual(ids(a.find('cards',{chapter:'0',categories:'補償卡'})),[94441]);
+});
+test('世界圖鑑的 393 張卡片在清單和詳情各顯示一張卡圖',()=>{
+ for(const c of cards)for(const content of [a.tile('cards',c,true),a.detail('cards',c)]){
+   const images=[...content.matchAll(/data-image="([^"]+)"/g)].map(m=>m[1]);
+   assert.deepEqual(images,['c-'+c.id]);
+   assert.doesNotMatch(content,/原卡圖待確認/);
+ }
+});
+test('漢斯先生的禮物只與墮落大神官共用插畫，保留補償卡的卡號、數值及取得方式',()=>{
+ const gift=card(94441),base=card(4441),picture=a.media(gift,true);
+ assert.equal(picture.path,'cards/4441.png');
+ assert.equal(a.mediaURL(picture),a.mediaURL(a.media(base,true)));
+ assert.deepEqual(picture.size,base.image);
+ assert.equal(picture.alt,base.name);
+ const body=a.detail('cards',gift);
+ assert.match(body,/#94441.*大神官卡片・漢斯先生的禮物.*與「墮落大神官 悉潘卡片」共用卡圖/s);
+ assert.match(body,/單卡 GS 38.*傷害 \+8\.8%.*信件補償/s);
+ assert.doesNotMatch(a.tile('cards',gift,false),/data-image=/);
+});
 test('世界圖鑑以舊職業連結開啟卡片，切換 GS 類型後返回保留查詢及分數',()=>{
  const elements={},events={};
  for(const id of [...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>m[1]).concat(['detail-job','power'])){
-   elements[id]={value:'',focus(){},querySelector:()=>null,querySelectorAll:()=>[],replaceChildren(){}};
+   elements[id]={value:'',focus(){},setAttribute(){},querySelector:()=>null,querySelectorAll:()=>[],replaceChildren(){}};
  }
  elements['atlas-data'].textContent=JSON.stringify(world);
  elements.panel.showModal=()=>{elements.panel.open=true};

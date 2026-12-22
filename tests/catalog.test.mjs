@@ -20,7 +20,7 @@ test('公開資料結構與 ID',()=>{
  assert.deepEqual(cards.filter(c=>!c.stageId).map(c=>c.id).sort(),[4463,4998]);
  assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
  for(const c of cards){
-   const fields='name chapter slot skill effect boss stage dropRate rarity'.split(' ');
+   const fields='name chapter slot skill effect boss stage dropRate rarity category'.split(' ');
    assert.deepEqual(Object.keys(c).sort(),[...fields,'gs','id','sprite','image','monsterId','stageId','stageIds','chapters','stats','tags','note'].sort());
    assert.ok(Number.isInteger(c.id)&&c.id>0);
    assert.deepEqual(c.image,[300,400]);
@@ -74,7 +74,19 @@ test('王卡圖鑑橫幅下方直接顯示搜尋，說明與下載併入頁尾',
  assert.match(footer,/id="catalog-help"/);
  for(const ext of ['csv','json'])assert.ok(footer.includes('href="./cards.'+ext+'" download'));
 });
-test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及分頁',()=>{
+test('王卡來源採用遊戲標記，分類列內取聯集，與章節、部位、效果取交集',()=>{
+ const categories=['一般 BOSS 卡','英雄卡','副本卡','小王卡','世界王卡','隱藏王卡','節慶卡'];
+ assert.deepEqual(categories.map(category=>find({categories:category}).length),[32,41,15,91,3,7,10]);
+ assert.equal(find({categories:'英雄卡,副本卡'}).length,56);
+ const options={chapter:'第一章,第二章',slot:'盔甲,武器',categories:'一般 BOSS 卡,小王卡',tag:'生存,傷害'};
+ const selected=cards.filter(c=>c.chapters.some(x=>['第一章','第二章'].includes(x))&&
+   ['盔甲','武器'].includes(c.slot)&&['一般 BOSS 卡','小王卡'].includes(c.category)&&
+   c.tags.some(x=>['生存','傷害'].includes(x))).map(c=>c.id);
+ assert.ok(selected.length>0);
+ assert.deepEqual(find(options),selected);
+ assert.deepEqual(find({categories:'英雄卡',chapter:'第一章'}),[]);
+});
+test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和分頁後一律顯示原卡圖',()=>{
  const html=read('boss.html'),elements={},frames=[];
  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g)){
    elements[id]={value:'',options:[],classList:{toggle(){}},add(o){this.options.push(o)},
@@ -85,10 +97,17 @@ test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及�
       }));
     }};
  }
- elements.images.value='sprite';elements.sort.value='chapter';
+ for(const id of ['chapter','card-groups','rarity','slot','tag']){
+   const group=elements[id];
+   group.clear={setAttribute(k,v){this[k]=v}};
+   group.querySelector=()=>group.clear;
+   group.querySelectorAll=()=>group.boxes=[...group.innerHTML.matchAll(/type="checkbox" value="([^"]+)"/g)].map(([,value])=>({value,checked:false}));
+ }
+ elements.sort.value=html.match(/<select id="sort"[^>]*><option value="([^"]+)"/)[1];
+ assert.equal(elements.sort.value,'gs-desc');
  elements['boss-levels'].textContent=html.match(/id="boss-levels">([\s\S]*?)<\/script>/)[1];
  elements.catalog.textContent=html.match(/id="catalog">([\s\S]*?)<\/script>/)[1];
- const stored=new Map([['hans-card-job-v1','劍士']]);
+ const stored=new Map([['hans-card-job-v1','劍士'],['hans-boss-art-v1','sprite']]);
  const location=new URL('https://example.invalid/boss.html?job=弓箭手');
  const ctx={URL,URLSearchParams,location,history:{replaceState(_state,_title,url){location.href=url}},
    localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},
@@ -98,24 +117,39 @@ test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及�
  runInNewContext(read('gs.js')+'\n'+read('portraits.js')+'\n'+read('catalog.js'),ctx);
  assert.equal(elements.total.textContent,199);
  assert.equal(elements['gs-job'].value,'遠程');
+ const visibleIDs=()=>[...elements.results.innerHTML.matchAll(/data-card="(\d+)"/g)].map(m=>Number(m[1]));
+ const topRanged=[...cards].sort((a,b)=>b.gs[1]-a.gs[1]||a.id-b.id).slice(0,18).map(c=>c.id);
+ assert.deepEqual(visibleIDs(),topRanged);
  assert.equal(stored.get('hans-card-job-v1'),'劍士');
  assert.equal(frames.length,18);
  assert.ok(frames.every(f=>f.credentialless&&f.sandbox===''&&f.referrerPolicy==='no-referrer'));
  elements.pager.onclick({target:{closest:()=>({dataset:{step:'1'}})}});
  assert.match(elements.status.textContent,/19–36/);
- for(const [id,v] of Object.entries({chapter:'第二章',rarity:'MVP',slot:'盔甲'})){
-   assert.ok(elements[id].options.some(o=>o.value===v));elements[id].value=v;
- }
- elements.q.value='水晶龍';elements.filters.input();
- assert.equal(elements.total.textContent,1);
- assert.match(frames.at(-1).srcdoc,/sprites\/ktullanux\.png/);
- elements.images.value='card';elements.images.onchange();
- assert.match(frames.at(-1).srcdoc,/cards\/4419\.png/);
- elements.images.value='off';elements.images.onchange();
- assert.equal(stored.get('hans-boss-art-v1'),'off');
- assert.doesNotMatch(elements.results.innerHTML,/data-photo/);
- elements.filters.onreset({preventDefault(){}});
+ const check=(id,v)=>{
+   const box=elements[id].boxes.find(o=>o.value===v);
+   assert.ok(box,v);box.checked=true;elements[id].onchange();
+ };
+ check('card-groups','英雄卡');check('card-groups','副本卡');
+ assert.equal(elements.total.textContent,56);
+ assert.equal(location.searchParams.get('categories'),'英雄卡,副本卡');
+ assert.equal(location.searchParams.get('page'),null);
+ elements['card-groups'].clear.onclick();
  assert.equal(elements.total.textContent,199);
+ assert.equal(location.searchParams.get('categories'),null);
+ for(const [id,v] of Object.entries({chapter:'第二章',rarity:'MVP',slot:'盔甲'}))check(id,v);
+ elements.q.value='水晶龍';elements.q.input();
+ assert.equal(elements.total.textContent,1);
+ assert.match(frames.at(-1).srcdoc,/cards\/4419\.png/);
+ assert.equal(elements.images,undefined);
+ assert.ok(frames.every(f=>f.srcdoc.includes('/cards/')&&!f.srcdoc.includes('/sprites/')));
+ elements.sort.value='chapter';elements.sort.onchange();
+ assert.equal(location.searchParams.get('sort'),'chapter');
+ elements.filters.onreset({preventDefault(){}});
+ assert.equal(elements.sort.value,'gs-desc');
+ assert.equal(location.searchParams.has('sort'),false);
+ assert.deepEqual(visibleIDs(),topRanged);
+ assert.equal(elements.total.textContent,199);
+ for(const id of ['chapter','card-groups','rarity','slot','tag'])assert.ok(elements[id].boxes.every(b=>!b.checked));
  for(const id of ['detail-job','gs-power','copy','atlas-card'])elements[id]={};
  elements.panel.showModal=()=>{elements.panel.open=true};
  assert.equal(elements['catalog-help'].hidden,false);
@@ -124,6 +158,7 @@ test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及�
  assert.match(elements.body.innerHTML,/資料說明/);
  elements.panel.open=false;
  elements.results.click({target:{closest:()=>({dataset:{card:'4640'}})}});
+ assert.match(frames.at(-1).srcdoc,/cards\/4640\.png/);
  assert.equal(elements['detail-job'].value,'遠程');
  assert.match(elements.body.innerHTML,/單卡 GS 115/);
  elements['detail-job'].value='魔法';elements['detail-job'].onchange();

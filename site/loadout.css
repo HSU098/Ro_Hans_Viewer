@@ -1,52 +1,69 @@
 .hl-sheet{
-  container-type:inline-size;padding-inline:clamp(10px,2vw,18px);
-  border:1px solid var(--line);border-radius:13px;background:var(--panel);
+  container-type:inline-size;padding-inline:clamp(9px,1.6vw,14px);
+  border:1px solid var(--line);border-radius:12px;background:var(--panel);
   color:inherit;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
 }
 :is(#calculator,.skills-page) .hl-sheet summary{
-  padding:12px 0;min-height:46px;cursor:pointer;font-weight:700;color:var(--gold);
+  padding:8px 0;min-height:var(--control-height,40px);cursor:pointer;font-weight:700;color:var(--gold);
 }
-.hl-sheet summary span{margin-left:12px;display:inline-block;color:var(--sub);font-size:14px;font-weight:500}
-.hl-fields{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;
-  gap:8px;border-top:1px solid var(--line);padding:12px 0;
+.hl-sheet summary span{margin-left:10px;display:inline-block;color:var(--sub);font-size:13px;font-weight:500}
+.hl-filter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;border-top:1px solid var(--line);padding-block:9px}
+#calculator .hl-sheet :is(button,select,input[type=search]){
+  min-height:var(--control-height,40px);padding:4px 8px;font-size:14px;
 }
-.hl-fields label{min-width:0;color:var(--sub);font-size:14px}
-.hl-fields label:first-child{grid-column:1/-1}
-:is(#calculator,.skills-page) .hl-sheet :is(select,button){
-  display:block;min-width:0;min-height:44px;margin:0;padding:6px 10px;
-  border:1px solid var(--edge,var(--line));border-radius:8px;cursor:pointer;
-  background:var(--panel);font-size:14px;font-weight:600;color:var(--gold);
+#calculator .hl-sheet input[type=search]{cursor:text}
+#calculator .hl-sheet input[type=checkbox]{
+  width:16px;height:16px;min-height:0;flex:0 0 16px;margin:0;padding:0;
+  accent-color:var(--mint);cursor:pointer;
 }
-:is(#calculator,.skills-page) .hl-sheet select{
-  width:100%;margin-top:4px;background:var(--field,#0e1629);
-  font-size:16px;font-weight:500;color:var(--ink,#f4f7ff);text-overflow:ellipsis;
+.hl-groups,.hl-chosen{display:flex;flex-wrap:wrap;gap:5px}
+.hl-groups label,.hl-list label{
+  display:flex;gap:6px;align-items:center;font-size:13px;line-height:1.4;cursor:pointer;
 }
-:is(#calculator,.skills-page) .hl-fields button{min-width:5.8em;background:var(--gold);color:var(--bg,#151d31)}
-html[data-theme="light"] :is(#calculator,.skills-page) .hl-fields button{background:var(--blue);color:white}
-:is(#calculator,.skills-page) .hl-sheet button:disabled{cursor:default;opacity:.55}
-:is(#calculator,.skills-page) .hl-sheet button:hover:not(:disabled){border-color:currentColor}
-.hl-sheet .hl-preview{font-size:14px;color:var(--mint);padding-bottom:10px}
-.hl-sheet :is(.hl-preview,.hl-list):empty{display:none}
-.hl-list{list-style:none;padding:0;margin:0}
+.hl-groups label{
+  flex:1 0 auto;justify-content:center;min-height:34px;
+  border:1px solid var(--line);border-radius:8px;padding:4px 7px;
+}
+#calculator .hl-sheet small{display:block;font-size:12px}
+.hl-groups label:has(:checked),.hl-list li:has(:checked),#calculator .hl-chosen button{
+  border-color:var(--mint);background:color-mix(in srgb,var(--mint) 8%,var(--panel));
+}
+.hl-groups label:has(:checked),#calculator .hl-list .hl-preview{color:var(--mint)}
+#calculator .hl-sheet .hl-matches{color:var(--sub);font-size:13px;padding-block:7px}
+.hl-list{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;
+  list-style:none;padding:2px 3px;margin:0 -3px;
+  max-height:clamp(216px,37dvh,352px);overflow-y:auto;scrollbar-gutter:stable;
+}
 .hl-list li{
-  border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;
-  gap:8px;align-items:center;padding-block:10px;font-size:15px;
+  display:grid;grid-template-columns:minmax(0,1fr) 9em;align-items:center;gap:6px;
+  font-size:14px;line-height:1.4;background:var(--hc-field);
+  border:1px solid var(--line);border-radius:10px;padding:7px 9px;
 }
-.hl-list small{display:block;color:var(--sub);font-size:14px}
-.hl-totals{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px;color:var(--sub);font-size:14px}
-.hl-totals div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px}
-.hl-totals strong{font-size:16px;color:var(--mint)}
-.hl-sheet .hl-note{padding-block:12px;font-size:14px;color:var(--sub)}
-@container (min-width:430px){
+.hl-list label{font-size:14px;font-weight:600;gap:9px}
+.hl-list label small{margin-top:2px;font-weight:400}
+#calculator .hl-sheet .hl-list select{font-size:13px;padding-inline:5px;text-overflow:ellipsis}
+.hl-chosen:not(:empty){margin-top:8px;max-height:150px;overflow-y:auto;padding:2px}
+#calculator .hl-chosen button{min-height:34px;font-size:13px;line-height:1.4;text-align:left}
+#calculator .hl-chosen button:hover{border-color:var(--gold)}
+.hl-totals{display:grid;gap:4px;border-top:1px solid var(--line);margin-top:9px;padding-top:7px;color:var(--sub);font-size:13px}
+.hl-totals div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 5px}
+.hl-totals strong{font-size:15px;color:var(--mint)}
+.hl-sheet .hl-note{padding-block:8px;color:var(--sub);font-size:13px}
+@container (min-width:730px){
+  .hl-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (min-width:450px){
   .hl-totals{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .hl-totals div{display:block}
-  .hl-totals strong{display:block}
+  .hl-totals div{justify-content:center}
 }
-@container (min-width:550px){
-  .hl-fields{grid-template-columns:minmax(0,1.6fr) minmax(158px,1fr) auto}
-  .hl-fields label:first-child{grid-column:auto}
+@container (max-width:550px){
+  #calculator .hl-sheet input[type=search]{font-size:16px}
+  .hl-groups label{font-size:12px;padding-inline:6px;gap:4px;min-height:38px}
+  .hl-list li{padding:6px;grid-template-columns:minmax(0,1fr) 9.2em}
+  .hl-list label{font-size:13px;gap:6px}
 }
-@container (max-width:260px){
-  .hl-fields{grid-template-columns:minmax(0,1fr)}
+@container (max-width:340px){
+  .hl-list li{grid-template-columns:minmax(0,1fr)}
+  #calculator .hl-sheet .hl-list select{width:calc(100% - 22px);margin-left:22px}
 }

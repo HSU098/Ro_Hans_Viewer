@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import HansCards from '../site/loadout.js';
 import createAtlas from '../site/atlas.js';
+import createCardGS from '../site/gs.js';
 
 const site = file => new URL('../site/'+file,import.meta.url);
 // Keep long-lived browser caches while making new markup load matching scripts and styles.
@@ -16,15 +17,6 @@ function versionAssets(html){
 const bossTypes=['MVP','隱藏王','小王'];
 const chapterName=n=>'第'+('一二三四五六七八九十'[n-1]??n)+'章';
 const unique=list=>[...new Set(list)];
-const categories=[
-  ['生存',/閃避|減傷|護甲|最大 HP|無敵|復活|護盾|致命傷害|受到傷害 -|受到的傷害 -|擋下/],
-  ['回復',/回復|恢復|吸血/],['暴擊',/暴擊/],['反擊',/反擊|反彈|被打破|受到傷害時/],
-  ['範圍',/範圍|公尺|濺射/],['控制',/暈眩|魅惑|凍結|冰凍|減速|緩速|定身/],
-  ['傷害',/傷害 \+|造成|該次傷害|單次傷害|對頭目|傷害 ×/],
-  ['技能',/急速|冷卻|詠唱|施放/],['移動',/移速|移動速度/],
-  ['穿透',/穿透/],['六圍',/STR|AGI|DEX|VIT|INT|LUK/],['資源',/拾取|Zeny|尋寶率/]
-];
-
 // Classify by the card album. Some MINI cards do not have a single boss as a source.
 export function encounterData(world){
   const stages=world.stages.map(({id,name,mode,bosses})=>({id,name,mode,bosses}));
@@ -64,11 +56,9 @@ export function bossCatalog(world){
     if(c.dropRate.startsWith('V'))notes.push(c.dropRate+'。現行個人取得率待確認。');
     if(c.sets.length)notes.push('可參與「'+c.sets.join('」、「')+'」組合。');
     const special=c.effect.match(/^【([^】]+)】(.+)$/u);
-    const text=stats.join('、')+' '+c.effect;
-    const tags=categories.filter(([,rule])=>rule.test(text)).map(([tag])=>tag);
-    if(!tags.length)tags.push('其他');
+    const tags=createCardGS.effectTags(c);
     return {
-      id,name,rarity,chapter:chapters[0]??'待確認',chapters,slot,gs:world.gs.rows[id][0],
+      id,name,rarity,category:createCardGS.cardCategory(c),chapter:chapters[0]??'待確認',chapters,slot,gs:world.gs.rows[id][0],
       skill:special?.[1]??(c.effect?'特殊效果':'原卡屬性'),
       effect:special?.[2]||(c.effect||stats.join('、')),stats,
       boss:m?.name??(c.sources.includes('英雄')?'帶英雄詞綴的精英':'待確認'),

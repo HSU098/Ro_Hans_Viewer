@@ -54,8 +54,10 @@ test('各頁載入切換功能，王卡圖鑑與世界圖鑑共用透明圖像�
    if(f==='skills'||f==='updates')continue;
    assert.match(html,/src="\.\/portraits\.js\?v=[a-f0-9]{12}"/);
    assert.match(html,/src="\.\/gs\.js\?v=[a-f0-9]{12}"/);
-   for(const key of ['chapter',f==='atlas'?'type':'rarity','slot'])assert.ok(html.includes('<select id="'+key+'"'));
+   assert.match(html,/id="card-groups" class="card-groups/);
+   if(f==='atlas')for(const key of ['card-chapters','card-slots','card-effects'])assert.ok(html.includes('id="'+key+'" class="card-groups'));
+   else for(const key of ['chapter','rarity','slot','tag'])assert.ok(html.includes('id="'+key+'" class="card-groups'));
  }
  assert.match(read('theme.css'),/html\[data-theme="light"\]/);
- assert.match(read('boss.html'),/透明怪物.*原卡圖.*純文字/);
+ assert.doesNotMatch(read('boss.html'),/透明怪物|id="images"/);
 });

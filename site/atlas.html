@@ -10,13 +10,13 @@
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./atlas.css?v=7c795a83211c">
-<link rel="stylesheet" href="./theme.css?v=d2d27a91406d">
-<link rel="stylesheet" href="./navigation.css?v=6c52069ad2ce">
+<link rel="stylesheet" href="./atlas.css?v=87831ed6575e">
+<link rel="stylesheet" href="./theme.css?v=88aa601baa2d">
+<link rel="stylesheet" href="./navigation.css?v=1310c75c27fe">
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./portraits.js?v=971195111fcc"></script>
-<script defer src="./gs.js?v=ea80f5be7b57"></script>
-<script defer src="./atlas.js?v=2a3b21a3a3f7"></script>
+<script defer src="./gs.js?v=0bcd574e273f"></script>
+<script defer src="./atlas.js?v=cb6210681e26"></script>
 </head>
 <body class="atlas-page">
 <a class="skip" href="#search">跳到搜尋</a>
@@ -42,9 +42,14 @@
    <label class="query"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" maxlength="100" id="q" aria-label="搜尋" enterkeyhint="search"></label>
    <select id="chapter" aria-label="章節"></select>
    <select id="type" aria-label="分類"></select>
-   <select id="slot" aria-label="卡片部位"></select>
    <button type="reset">重設</button>
   </form>
+  <div id="card-filters" hidden>
+   <div id="card-chapters" class="card-groups filter-row" role="group" aria-label="章節，可複選"></div>
+   <div id="card-groups" class="card-groups filter-row" role="group" aria-label="分類，可複選"></div>
+   <div id="card-slots" class="card-groups filter-row" role="group" aria-label="部位，可複選"></div>
+   <div id="card-effects" class="card-groups filter-row" role="group" aria-label="效果，可複選"></div>
+  </div>
   <div id="gs-field" class="card-tools" hidden>
    <label class="gs-choice">卡片周目<select id="lap" aria-label="卡片周目"></select></label>
    <label class="gs-choice">副本難度<select id="difficulty" aria-label="副本難度"></select></label>
@@ -63,7 +68,7 @@
    <p>範例可從<a href="#stages/c2_abyss">深淵之湖</a>的時間表找到闖入的水晶龍，或從<a href="#cards/4143">獸人英雄卡片</a>比較第一章與副本的卡片效果。</p>
    <p>時間從開場算起，表示關卡配置。每日王為輪替候選，特殊關卡開放時間、伺服器調整與未列的掉率待確認。技能的實際輸出請用<a href="./skills.html">職業技能</a>另行比較。</p>
    <p>單卡 GS 依公開公式推算。選「近戰」「魔法」或「遠程」查看對應分數。選「全部」時顯示三類的最低至最高分，依最高分排序。實際裝備後的角色戰力待確認。</p>
-   <p>六周目對應改⁵。「副本難度」優先套用於 15 張副本卡，含獸人英雄。選「分類 → 副本」可只看副本卡。未指定難度時，沒有一般周目階級的卡片保留原值。詳情可再切換各階比較。</p>
+   <p>六周目對應改⁵。「副本難度」優先套用於 15 張副本卡，含獸人英雄。在分類列勾選「副本卡」可只看副本卡。未指定難度時，沒有一般周目階級的卡片保留原值。詳情可再切換各階比較。</p>
    <p>預設顯示本頁圖片，取消勾選可隱藏列表縮圖。支援快取的瀏覽器會在裝置保留最多 48 張，未命中時才匿名讀取 HANS 公開圖片。圖檔屬原權利人。</p>
    <p>歷次公告已移至<a href="./updates.html">版本記錄</a>，可依版號或關鍵字搜尋。</p>
   </details>

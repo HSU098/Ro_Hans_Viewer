@@ -187,6 +187,7 @@ test('兩圖鑑依 GS 類型或全部最高分升降排序，不更動資料或�
       const expected=ids(world.cards).sort((a,b)=>sign*(score.get(a)-score.get(b))||a-b);
       assert.deepEqual(ids(app.find('cards',{sort})),expected);
       assert.deepEqual(ids(findCards(candidates,{sort},gs)),expected.filter(id=>bossIds.has(id)));
+      if(sort==='gs-desc')assert.deepEqual(ids(findCards(candidates,{},gs)),expected.filter(id=>bossIds.has(id)));
       assert.deepEqual(ids(candidates),initialOrder);
     }
   }

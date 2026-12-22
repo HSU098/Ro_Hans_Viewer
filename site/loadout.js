@@ -8,13 +8,15 @@ const HansCards=(()=>{
 
   // Only read unconditional stat lines. Card skills, set bonuses and GS are separate.
   function extract(world){
+    const {cardCategory,cardCategories}=require('./gs.js');
     const tiers=[...world.levels.tiers,['補償卡']];
     const cards=[];
-    for(const {id,name,slot,stats} of world.cards){
+    for(const source of world.cards){
+      const {id,name,slot,stats}=source;
       const row=world.levels.rows[id];
       const tier=row?.levels??tiers.length-1;
       const template=row?.stats??stats.join('、');
-      const card={id,name,slot,tier};
+      const card={id,name,slot,tier,category:cardCategory(source)};
       let column=1;
       for(const line of (typeof template==='string'?template:template[0]).split('、')){
         const first=column;
@@ -32,7 +34,7 @@ const HansCards=(()=>{
       }
       if(keys.some(k=>card[k]))cards.push(card);
     }
-    return {tiers,cards};
+    return {tiers,cards,categories:cardCategories.filter(category=>cards.some(c=>c.category===category))};
   }
 
   function grade(label){
@@ -76,93 +78,120 @@ const HansCards=(()=>{
     const summary=make('summary',null,'卡片增傷');
     const count=make('span');
     summary.append(count);
-    const fields=make('div','hl-fields');
-    const name=make('label',null,'卡片名稱');
-    const picker=make('select');
-    const gradeLabel=make('label',null,'卡片等級');
-    const level=make('select');
-    const preview=make('p','hl-preview');
-    const list=make('ul','hl-list');
-    const totals=make('div','hl-totals');
-    totals.setAttribute('role','status');
-    const selected=new Map();
-    const byId=new Map(data.cards.map(c=>[String(c.id),c]));
+    const filter=make('div','hl-filter');
+    const search=make('input');
+    search.type='search';
+    search.placeholder='搜尋卡名、卡號或部位';
+    search.setAttribute('aria-label','搜尋增傷卡片');
+    const reset=button('清除篩選',()=>{
+      search.value='';
+      for(const box of filters.values())box.checked=false;
+      updateFilter();
+    });
+    filter.append(search,reset);
+    const groups=make('div','hl-groups');
+    groups.setAttribute('role','group');
+    groups.setAttribute('aria-label','卡片分類，可複選，未勾選時顯示全部');
+    const filters=new Map(),rows=[],selected=new Map();
     const tierNames=data.tiers.map(labels=>labels.map(label=>
       label==='原卡'&&labels.includes('副本')&&!labels.includes('改')?'原卡':grade(label)
     ));
-    const groups=new Map();
-    option(picker,'','選擇卡片（'+data.cards.length+' 張）');
-    for(const card of data.cards){
-      if(!groups.has(card.slot)){
-        const group=make('optgroup');
-        group.label=card.slot;
-        groups.set(card.slot,group);
-        picker.append(group);
-      }
-      option(groups.get(card.slot),card.id,card.name);
-    }
-    const add=button('加入',()=>{
-      const card=byId.get(picker.value);
-      if(!card||add.disabled)return;
-      selected.set(card.id,{card,index:Number(level.value)});
-      refresh();
-      picker.focus();
-    });
-    name.append(picker);
-    gradeLabel.append(level);
-    fields.append(name,gradeLabel,add);
-    const note=make('p','hl-note','只計卡片常駐的三類增傷，同類相加。對頭目時兩項特攻皆生效。每張卡限列一次，不驗證裝備欄位或使用權限，也不計觸發效果與套裝。');
-    sheet.append(summary,fields,preview,list,totals,note);
+    const matches=make('p','hl-matches');
+    matches.setAttribute('role','status');
+    const list=make('ul','hl-list');
+    list.setAttribute('aria-label','可勾選的增傷卡片');
+    const choices=make('div','hl-chosen');
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label','已選卡片，按一下即可移除');
+    const totals=make('div','hl-totals');
+    totals.setAttribute('role','status');
+    const note=make('p','hl-note','只列有常駐增傷的 '+data.cards.length+' 張卡。每張限選一次，同類增傷相加，對頭目時兩項特攻皆生效。未驗證裝備欄位與使用權限，未計入觸發效果及套裝。');
+    sheet.append(summary,filter,groups,matches,list,choices,totals,note);
     root.replaceChildren(sheet);
 
-    function showGrade(){
-      const card=byId.get(picker.value);
-      const entry=card&&selected.get(card.id);
-      const index=Number(level.value);
-      const unchanged=entry?.index===index;
-      add.disabled=!card||unchanged;
-      add.textContent=unchanged?'已加入':entry?'更新等級':'加入';
-      preview.textContent=card?card.slot+' · '+format(values(card,index)):'';
+    function checkbox(label,onCheck){
+      const box=make('input');
+      box.type='checkbox';
+      box.setAttribute('aria-label',label);
+      box.addEventListener('change',onCheck);
+      return box;
     }
-    function showCard(){
-      level.replaceChildren();
-      const card=byId.get(picker.value);
-      if(card){
-        tierNames[card.tier].forEach((label,i)=>option(level,i,label));
-        level.value=String(selected.get(card.id)?.index??0);
-      }else option(level,'','請先選卡');
-      level.disabled=!card||data.tiers[card.tier].length<2;
-      showGrade();
+    const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+    function updateFilter(){
+      const query=normalize(search.value);
+      const active=[...filters].filter(([,box])=>box.checked).map(([name])=>name);
+      let shown=0;
+      for(const {item,category,keywords} of rows){
+        item.hidden=!!((active.length&&!active.includes(category))||!keywords.includes(query));
+        if(!item.hidden)shown++;
+      }
+      list.scrollTop=0;
+      list.hidden=!shown;
+      reset.disabled=!query&&!active.length;
+      matches.textContent=shown?'顯示 '+shown+' 張 · 分類可複選，勾選卡片即套用':'沒有符合的增傷卡片，請調整分類或關鍵字。';
+    }
+    function addRow(card){
+      const item=make('li');
+      const label=make('label');
+      const check=checkbox('勾選'+card.name,apply);
+      const copy=make('span',null,card.name);
+      const detail=make('small',null,card.category+' · '+card.slot);
+      const preview=make('small','hl-preview');
+      copy.append(detail,preview);
+      label.append(check,copy);
+      const level=make('select');
+      level.setAttribute('aria-label',card.name+'等級');
+      tierNames[card.tier].forEach((title,i)=>option(level,i,title));
+      level.value='0';
+      level.disabled=tierNames[card.tier].length===1;
+      function apply(){
+        const index=Number(level.value);
+        preview.textContent=format(values(card,index));
+        if(check.checked){
+          if(selected.get(card.id)?.index===index)return;
+          selected.set(card.id,{card,index,check});
+        }else if(!selected.delete(card.id))return;
+        refresh();
+      }
+      level.addEventListener('change',apply);
+      apply();
+      item.append(label,level);
+      list.append(item);
+      rows.push({item,category:card.category,keywords:normalize([card.name,card.slot,card.id].join(' '))});
+    }
+    for(const category of data.categories){
+      const cards=data.cards.filter(c=>c.category===category);
+      const label=make('label');
+      const check=checkbox(category,updateFilter);
+      filters.set(category,check);
+      label.append(check,make('span',null,category),make('small',null,cards.length));
+      groups.append(label);
+      for(const card of cards)addRow(card);
     }
     function refresh(notify=true){
-      list.replaceChildren();
-      for(const {card,index} of selected.values()){
-        const item=make('li');
-        const info=make('div',null,card.name+' · '+tierNames[card.tier][index]);
-        info.append(make('small',null,format(values(card,index))));
-        const remove=button('移除',()=>{
+      choices.replaceChildren();
+      for(const {card,index,check} of selected.values()){
+        const remove=button(card.name+' · '+tierNames[card.tier][index]+' ×',()=>{
+          check.checked=false;
           selected.delete(card.id);
           refresh();
-          picker.focus();
+          search.focus({preventScroll:true});
         });
         remove.setAttribute('aria-label','移除'+card.name);
-        item.append(info,remove);
-        list.append(item);
+        choices.append(remove);
       }
       const sums=total(selected.values());
-      count.textContent=selected.size?'已加入 '+selected.size+' 張':'尚未加入';
+      count.textContent=selected.size?'已選 '+selected.size+' 張':'尚未選取';
       totals.replaceChildren();
       for(const key of keys){
         const el=make('div',null,names[key]);
         el.append(make('strong',null,'+'+sums[key]+'%'));
         totals.append(el);
       }
-      showGrade();
       if(notify)onChange(sums);
     }
-    picker.addEventListener('change',showCard);
-    level.addEventListener('change',showGrade);
-    showCard();
+    search.addEventListener('input',updateFilter);
+    updateFilter();
     refresh(false);
   }
   return {extract,mount,grade,values,total};

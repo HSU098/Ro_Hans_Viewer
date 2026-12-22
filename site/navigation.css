@@ -1,5 +1,5 @@
 /* Align the wordmark, section title and content on every page. */
-:root{--site-width:min(1180px,92%);--banner-overlap:44px;scrollbar-gutter:stable}
+:root{--site-width:min(1110px,91%);--banner-overlap:35px;--control-height:38px;scrollbar-gutter:stable;font-size:15px}
 @supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
 body>header,main>.site-banner{
   font-family:"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif;
@@ -9,25 +9,25 @@ body>header{background:#101528;border-bottom:1px solid #32384e}
 main>.wrap,#site-menu,main>.site-banner>.wrap{width:var(--site-width);margin-inline:auto}
 #site-menu{
   display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
-  gap:16px;min-height:66px;padding:8px 0;
+  gap:12px;min-height:56px;padding:6px 0;
   --nav-ink:#d0d9f0;--nav-active:#ffe4a7;--nav-bg:#382e2c;--nav-border:#765942;
   --nav-hover:#262f4c
 }
 #site-menu .brand{
   display:flex;align-items:center;gap:10px;width:max-content;white-space:nowrap;
-  font-size:20px;line-height:1.3;letter-spacing:.01em;font-weight:800;color:#fff
+  font-size:18px;line-height:1.3;letter-spacing:.01em;font-weight:800;color:#fff
 }
-#site-menu .brand svg{display:block;width:34px;height:29px;shape-rendering:crispEdges}
+#site-menu .brand svg{display:block;width:29px;height:25px;shape-rendering:crispEdges}
 #site-menu .brand b{
   display:grid;place-items:center;font:750 11px/1 "Segoe UI",sans-serif;letter-spacing:1.4px;
   padding:0 7px;height:22px;color:#cabfff;border:1px solid #534a85;background:#2a254b;border-radius:5px
 }
 #site-menu nav{
-  position:static;display:grid;grid-template-columns:repeat(4,6.25em);gap:5px;font-size:15px;
+  position:static;display:grid;grid-template-columns:repeat(4,5.9em);gap:4px;font-size:14px;
   min-width:0;padding:0;border:0;background:transparent;box-shadow:none
 }
 #site-menu nav a{
-  display:grid;place-items:center;width:auto;height:auto;min-height:44px;
+  display:grid;place-items:center;width:auto;height:auto;min-height:var(--control-height);
   padding:0;font-size:inherit;line-height:1.35;font-weight:650;text-align:center;white-space:nowrap;
   background:transparent;border:1px solid transparent;color:var(--nav-ink);border-radius:10px
 }
@@ -35,7 +35,7 @@ main>.wrap,#site-menu,main>.site-banner>.wrap{width:var(--site-width);margin-inl
 #site-menu nav [aria-current="page"]{
   background:var(--nav-bg);color:var(--nav-active);border-color:var(--nav-border);font-weight:750
 }
-#site-menu #theme-toggle{justify-self:end;min-height:44px;min-width:44px;justify-content:center;line-height:1.35}
+#site-menu #theme-toggle{justify-self:end;min-height:var(--control-height);min-width:40px;justify-content:center;line-height:1.35}
 html[data-theme="light"] #site-menu{
   --nav-ink:#384c6b;--nav-active:#233f85;--nav-bg:#e6eeff;
   --nav-border:#a6bce6;--nav-hover:#eff3fa
@@ -46,7 +46,7 @@ html[data-theme="light"] #site-menu .brand b{background:var(--lilac);color:var(-
 /* Every page crops the landscape against the same three lines and bottom inset. */
 main>.site-banner{
   position:relative;isolation:isolate;background:#101731;overflow:hidden;margin:0;
-  --banner-top:clamp(32px,3.3vw,48px);--banner-foot:82px
+  --banner-top:clamp(20px,2.2vw,30px);--banner-foot:60px
 }
 main>.site-banner::before,main>.site-banner::after{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
@@ -63,18 +63,18 @@ main>.site-banner>.wrap{
   padding:var(--banner-top) 0 var(--banner-foot);min-height:0
 }
 .site-banner .section-label{
-  display:flex;gap:9px;align-items:center;white-space:nowrap;color:#ffda89;
-  font:700 12px/1.3 "Segoe UI",sans-serif;letter-spacing:.2em
+  display:flex;gap:7px;align-items:center;white-space:nowrap;color:#ffda89;
+  font:700 11px/1.3 "Segoe UI",sans-serif;letter-spacing:.18em
 }
-.section-label svg{width:22px;height:22px;fill:#ffda8920;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.section-label svg{width:19px;height:19px;fill:#ffda8920;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .section-label::after{content:"";width:60px;height:1px;background:linear-gradient(90deg,#ffda89ba,transparent)}
 main>.site-banner h1{
-  margin:8px 0 10px;font-size:clamp(40px,4.2vw,58px);font-weight:850;line-height:1.25;
+  margin:5px 0 6px;font-size:clamp(32px,3.3vw,46px);font-weight:850;line-height:1.25;
   letter-spacing:.04em;color:#fff;text-shadow:0 3px 16px #04081c88;white-space:nowrap
 }
 main>.site-banner h1 span{color:#ffda89}
 main>.site-banner .section-meta{
-  display:block;min-height:1.5em;max-width:100%;white-space:nowrap;font-size:14px;line-height:1.5;
+  display:block;min-height:1.5em;max-width:100%;white-space:nowrap;font-size:13px;line-height:1.5;
   font-weight:500;letter-spacing:.02em;color:#e0e6f7;text-shadow:0 1px 4px #070913
 }
 .site-banner #date::before{
@@ -84,7 +84,7 @@ main>.site-banner+.wrap{position:relative;margin-top:calc(-1 * var(--banner-over
 
 /* The atlas and skills tabs share one frame. Keep sticky panels clear of its full height. */
 :root{
-  --section-tab-height:54px;--section-tabs-padding:6px;
+  --section-tab-height:44px;--section-tabs-padding:5px;
   --section-tabs-height:calc(var(--section-tab-height) + 2 * var(--section-tabs-padding) + 2px)
 }
 :is(#tabs,.skill-sections){
@@ -95,7 +95,7 @@ main>.site-banner+.wrap{position:relative;margin-top:calc(-1 * var(--banner-over
 :is(#tabs,.skill-sections) a{
   display:flex;align-items:center;justify-content:center;gap:9px;min-height:var(--section-tab-height);
   padding:0;border-radius:11px;color:var(--dim,#b1bfdb);
-  font-size:16px;font-weight:700;line-height:1.62;white-space:nowrap
+  font-size:15px;font-weight:700;line-height:1.45;white-space:nowrap
 }
 :is(#tabs,.skill-sections) a:hover{background:#263350;color:white}
 :is(#tabs,.skill-sections) a[aria-current]{background:#ffda89;color:#39251d;box-shadow:inset 0 -3px #d3a35f}
@@ -106,11 +106,11 @@ html[data-theme="light"] :is(#tabs,.skill-sections) a:hover{background:var(--sky
 html[data-theme="light"] :is(#tabs,.skill-sections) a[aria-current]{
   background:var(--blue);color:white;box-shadow:inset 0 -3px #183d79
 }
-.skill-sections{position:sticky;inset:0 auto auto;z-index:3;margin-bottom:14px}
+.skill-sections{position:sticky;inset:0 auto auto;z-index:3;margin-bottom:10px}
 .skills-page :is(#calculator,#talents,#library,#methods,#report){scroll-margin-top:calc(var(--section-tabs-height) + 6px)}
 @media(max-width:835px){
-  #site-menu{gap:10px;min-height:60px}
-  #site-menu .brand{font-size:18px;gap:7px}
+  #site-menu{gap:8px;min-height:52px}
+  #site-menu .brand{font-size:17px;gap:7px}
   #site-menu .brand svg{width:28px;height:24px}
   #site-menu nav{font-size:14px;grid-template-columns:repeat(4,5.5em)}
 }
@@ -118,23 +118,23 @@ html[data-theme="light"] :is(#tabs,.skill-sections) a[aria-current]{
   :is(#tabs,.skill-sections) a{flex-direction:column;gap:2px;font-size:clamp(13px,3.6vw,15px)}
 }
 @media(max-width:720px){
-  :root{--site-width:94%;--banner-overlap:40px}
-  main>.site-banner{--banner-top:24px;--banner-foot:72px}
+  :root{--site-width:94%;--banner-overlap:29px;--control-height:44px}
+  main>.site-banner{--banner-top:15px;--banner-foot:48px}
   main>.site-banner::before{background-position:76% 32%;background-size:cover;mask-image:none}
   main>.site-banner::after{
     background:linear-gradient(0deg,#0d1121,transparent 31%),linear-gradient(90deg,#0d1632f5,#0e1536bb 42%,transparent 78%)
   }
   .site-banner .section-label{font-size:11px;gap:7px;letter-spacing:.17em}
-  .section-label svg{width:19px;height:19px}
+  .section-label svg{width:16px;height:16px}
   .section-label::after{width:46px}
-  main>.site-banner h1{font-size:clamp(30px,8.4vw,40px);margin:6px 0 7px}
+  main>.site-banner h1{font-size:clamp(25px,7.2vw,34px);margin:3px 0 4px}
   main>.site-banner .section-meta{font-size:clamp(11px,3.1vw,13px);letter-spacing:0}
   body.skills-page{padding-bottom:env(safe-area-inset-bottom,0px)}
 }
 @media(max-width:660px){
-  #site-menu{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:4px 0 7px}
+  #site-menu{grid-template-columns:minmax(0,1fr) auto;gap:0 7px;padding:1px 0 4px}
   #site-menu nav{grid-area:2/1/3/-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
-  #site-menu nav a{padding:0 2px;font-size:clamp(12px,3.9vw,15px)}
+  #site-menu nav a{padding:0 2px;font-size:clamp(12px,3.5vw,14px)}
   #site-menu #theme-toggle{grid-area:1/2;width:auto;padding:0 10px}
   #site-menu #theme-toggle span{display:block}
 }

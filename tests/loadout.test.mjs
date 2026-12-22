@@ -49,7 +49,15 @@ test('逐級對照圖鑑原始數值，1,605 筆包含副本與強化等級',()=
   assert.deepEqual(total([{card:raid,index:12},{card:card(94441),index:0}]),{general:143.2,elite:15.2,undead:201.6});
 });
 
-test('選卡預覽不送出，加入、改等與移除才重算，重複卡不疊加',()=>{
+test('增傷卡依取得來源分成九類，同一張卡只出現一次',()=>{
+  assert.deepEqual(data.categories,['一般 BOSS 卡','英雄卡','副本卡','小王卡','世界王卡','隱藏王卡','節慶卡','一般卡','補償卡']);
+  assert.deepEqual(data.categories.map(name=>data.cards.filter(c=>c.category===name).length),[24,22,7,43,1,5,9,53,1]);
+  assert.equal(card(4197).category,'一般 BOSS 卡');
+  assert.equal(card(4642).category,'英雄卡');
+  assert.equal(card(4601).category,'副本卡');
+});
+
+function controls(){
   const calls=[];
   const make=tag=>({
     tag,children:[],events:{},value:'',focus(){},
@@ -63,32 +71,58 @@ test('選卡預覽不送出，加入、改等與移除才重算，重複卡不�
   const walk=node=>[node,...node.children.flatMap(walk)];
   const find=name=>walk(root).find(el=>el.textContent===name||el['aria-label']===name);
   mount(root,data,v=>calls.push(v));
-  const [picker,level]=walk(root).filter(el=>el.tag==='select');
   const choose=(el,value)=>{el.value=String(value);el.events.change()};
-  const add=find('加入');
-  assert.equal(add.disabled,true);
-  choose(picker,4601);
-  assert.equal(level.children[0].textContent,'原卡');
-  assert.equal(level.children[12].textContent,'地獄 V');
-  choose(picker,4197);
+  const check=(label,value=true)=>{const box=find(label);box.checked=value;box.events.change()};
+  const list=walk(root).find(el=>el.className==='hl-list');
+  const shown=()=>list.children.filter(li=>!li.hidden).length;
+  const search=text=>{const box=find('搜尋增傷卡片');box.value=text;box.events.input()};
+  return {find,calls,choose,check,search,shown};
+}
+
+test('勾選即套用，調整等級、取消與按已選卡移除會重算，重複選取不疊加',()=>{
+  const {find,calls,choose,check}=controls();
+  const level=find('波利之王卡片等級');
   choose(level,5);
   assert.equal(calls.length,0);
-  add.events.click();
-  assert.equal(add.disabled,true);
-  add.events.click();
+  check('勾選波利之王卡片');
+  check('勾選波利之王卡片');
   assert.deepEqual(calls,[{general:17.5,elite:0,undead:0}]);
-  choose(picker,94441);
-  assert.equal(level.disabled,true);
-  add.events.click();
+  const gift=card(94441).name;
+  assert.equal(find(gift+'等級').disabled,true);
+  check('勾選'+gift);
   assert.deepEqual(calls.at(-1),{general:26.3,elite:15.2,undead:0});
-  choose(picker,4197);
-  assert.equal(level.value,'5');
   choose(level,0);
-  assert.equal(add.textContent,'更新等級');
-  add.events.click();
   assert.deepEqual(calls.at(-1),{general:13.8,elite:15.2,undead:0});
-  find('移除波利之王卡片').events.click();
+  check('勾選波利之王卡片',false);
   assert.deepEqual(calls.at(-1),{general:8.8,elite:15.2,undead:0});
-  find('移除'+card(94441).name).events.click();
+  find('移除'+gift).events.click();
+  assert.equal(find('勾選'+gift).checked,false);
   assert.deepEqual(calls.at(-1),{general:0,elite:0,undead:0});
+});
+
+test('分類複選、搜尋與清除篩選不影響已選卡與副本難度',()=>{
+  const {find,calls,choose,check,search,shown}=controls();
+  assert.equal(shown(),165);
+  check('副本卡');
+  assert.equal(shown(),7);
+  const level=find('闇答萊屍卡片等級');
+  assert.equal(level.children[0].textContent,'原卡');
+  assert.equal(level.children[12].textContent,'地獄 V');
+  check('勾選闇答萊屍卡片');
+  choose(level,12);
+  check('英雄卡');
+  assert.equal(shown(),29);
+  check('一般 BOSS 卡');
+  assert.equal(shown(),53);
+  search('闇答萊');
+  assert.equal(shown(),1);
+  check('副本卡',false);
+  assert.equal(shown(),0);
+  search('４１９７');
+  assert.equal(shown(),1);
+  find('清除篩選').events.click();
+  assert.equal(shown(),165);
+  assert.equal(level.value,'12');
+  assert.equal(find('勾選闇答萊屍卡片').checked,true);
+  assert.deepEqual(calls,[{general:8,elite:0,undead:12},{general:134.4,elite:0,undead:201.6}]);
 });

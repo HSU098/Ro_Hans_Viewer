@@ -1,11 +1,15 @@
 'use strict';
+const defaultBossSort='gs-desc';
 const words = v => String(v).normalize('NFKC').toLowerCase().replace(/[\s・·●．，、]/gu, '');
-function findCards(cards, {q='',chapter='',rarity='',slot='',tag='',sort='chapter',saved=null}={},gs) {
+function findCards(cards, {q='',chapter='',rarity='',slot='',tag='',sort=defaultBossSort,saved=null,categories=''}={},gs) {
+  const [types,chapters,ranks,slots,tags]=[categories,chapter,rarity,slot,tag].map(v=>v?new Set(v.split(',')):null);
   const terms=q.trim().split(/\s+/u).map(words).filter(Boolean);
   const result=cards.filter(c=>{
-    if ((saved && !saved.has(c.id)) || (chapter && !c.chapters.includes(chapter)) || (rarity==='副本'?!c.chapters.includes('遠征副本'):rarity && c.rarity!==rarity) ||
-        (slot && c.slot!==slot) || (tag && !c.tags.includes(tag))) return false;
-    const haystack=words([c.id,c.name,c.boss,...c.chapters,c.rarity,c.slot,c.grade,c.stage,c.skill,c.effect,c.monsterId,c.note,...c.stats,...c.tags].join(' '));
+    if ((saved && !saved.has(c.id)) || (chapters && !c.chapters.some(x=>chapters.has(x))) ||
+        (ranks && !ranks.has(c.rarity) && !(ranks.has('副本')&&c.chapters.includes('遠征副本'))) ||
+        (slots && !slots.has(c.slot)) || (tags && !c.tags.some(x=>tags.has(x)))) return false;
+    if(types&&!types.has(c.category))return false;
+    const haystack=words([c.id,c.name,c.boss,...c.chapters,c.rarity,c.category,c.slot,c.grade,c.stage,c.skill,c.effect,c.monsterId,c.note,...c.stats,...c.tags].join(' '));
     return terms.every(t=>haystack.includes(t));
   });
   if(sort==='id') return result.sort((a,b)=>a.id-b.id);
@@ -38,14 +42,6 @@ function launch(){
  const limit=18;
  let page=Math.max(1,parseInt(url.searchParams.get('page'),10)||1);
  const canDisplay=HansPortraits.supported();
- const artPreference='hans-boss-art-v1';
- if(canDisplay){
-   try{
-     const mode=localStorage.getItem(artPreference);
-     if(['off','sprite','card'].includes(mode))by('images').value=mode;
-   }catch{}
- }
- if(!canDisplay){by('images').value='off';by('images').disabled=true}
  let stars=new Set(),temporary=false,starred=false,list=false,toastTimer;
  try{
    const prior=JSON.parse(localStorage.getItem(storageKey)||'[]');
@@ -59,15 +55,22 @@ function launch(){
  const pressed=(id,on)=>by(id).setAttribute('aria-pressed',String(on));
  by('version').textContent='HANS V'+version;
  by('date').textContent=verified+' 核對';
- for(const key of ['chapter','rarity','slot','tag']){
-   const choices=new Set(cards.flatMap(c=>key==='tag'?c.tags:[c[key]]));
-   if(key==='rarity')choices.add('副本');
-   for(const v of choices) by(key).add(new Option(v,v));
+ const controls={
+   ...createCardGS.cardFilters({
+     chapter:by('chapter'),categories:by('card-groups'),slot:by('slot'),tag:by('tag')
+   },base,['第一章','第二章','第三章','第四章','第五章','遠征副本'],()=>refresh()),
+   rarity:createCardGS.checks(by('rarity'),'卡冊',['MVP','小王','隱藏王'],()=>refresh()),
+   q:by('q'),sort:by('sort')
+ };
+ const active=Object.keys(controls);
+ controls.sort.value=defaultBossSort;
+ const params=url.searchParams;
+ if(params.get('rarity')==='副本'){
+   params.set('categories','副本卡');params.delete('rarity');
  }
- const active=['q','chapter','rarity','slot','tag','sort'];
  for(const k of active){
-   const v=url.searchParams.get(k);
-   if(v && (k==='q'||Array.from(by(k).options).some(o=>o.value===v))) by(k).value=v.slice(0,100);
+   const v=params.get(k);
+   if(v&&(k!=='sort'||Array.from(by(k).options).some(o=>o.value===v)))controls[k].value=v.slice(0,100);
  }
  const gradeQuery=()=>new URLSearchParams(gs.params).toString();
  function setURL(hash=''){
@@ -75,25 +78,22 @@ function launch(){
    clean.search=gradeQuery();
    if(page>1)clean.searchParams.set('page',String(page));
    for(const key of active){
-     const v=by(key).value.trim();
-     if(v && !(key==='sort' && v==='chapter'))clean.searchParams.set(key,v);
+     const v=controls[key].value.trim();
+     if(v && !(key==='sort' && v===defaultBossSort))clean.searchParams.set(key,v);
    }
    clean.hash=hash;
    try{history.replaceState(null,'',clean)}catch{}
  }
- const art=c=>by('images').value==='off'?'':'<span class="picture '+by('images').value+'" data-photo="'+c.id+'"></span>';
+ const art=c=>!canDisplay?'':c.image?'<span class="picture card" data-photo="'+c.id+'"></span>':'<span class="picture card">原卡圖待確認</span>';
  function images(root,detail=false){
-   if(!canDisplay||by('images').value==='off')return;
-   const isCard=by('images').value==='card';
+   if(!canDisplay)return;
    for(const holder of root.querySelectorAll('[data-photo]')){
      const c=cards.find(t=>t.id===Number(holder.dataset.photo));
-     if(!isCard&&!c.sprite){holder.textContent='無單一怪物';continue}
-     const info=isCard?{path:'cards/'+c.id+'.png',size:c.image,card:true,alt:c.name}:
-       {...c.sprite,path:'sprites/'+c.sprite.id+'.png',alt:c.boss};
+     const info={path:'cards/'+c.id+'.png',size:c.image,card:true,alt:c.name};
      HansPortraits.mount(holder,info,holder.clientWidth,holder.clientHeight,!detail);
    }
  }
- const labels=c=>'<div class="labels"><span>'+escape(c.chapter)+'</span><span>'+escape(c.slot)+'</span><span class="rank'+(c.rarity==='小王'?' mini':'')+'">'+escape(c.rarity)+'</span><span>'+escape(c.grade)+'</span><b class="gs-badge" data-score="'+c.id+'">'+gs.label(c.gs)+'</b></div>';
+ const labels=c=>'<div class="labels"><span>'+escape(c.chapter)+'</span><span>'+escape(c.slot)+'</span><span class="rank'+(c.rarity==='小王'?' mini':'')+'">'+escape(c.rarity)+'</span><span>'+escape(c.category)+'</span><span>'+escape(c.grade)+'</span><b class="gs-badge" data-score="'+c.id+'">'+gs.label(c.gs)+'</b></div>';
  function updateScores(){
    for(const badge of document.querySelectorAll('[data-score]')){
      badge.textContent=gs.label(cards.find(c=>c.id===Number(badge.dataset.score))?.gs);
@@ -104,7 +104,7 @@ function launch(){
    return '<button class="favorite" data-star="'+c.id+'" aria-pressed="'+on+'" aria-label="'+escape(text)+'" title="'+escape(text)+'">'+icon('star')+'</button>';
  }
  function render(){
-   const query=Object.fromEntries(active.map(k=>[k,by(k).value]));
+   const query=Object.fromEntries(active.map(k=>[k,controls[k].value]));
    const all=findCards(cards,query,gs),liked=all.filter(c=>stars.has(c.id)),shown=starred?liked:all;
    const pageCount=Math.max(1,Math.ceil(shown.length/limit));
    page=Math.min(page,pageCount);
@@ -184,9 +184,9 @@ function launch(){
    '<p>本頁依 <a href="'+escape(source)+'" target="_blank" rel="noopener noreferrer">HANS 遊戲</a> V'+escape(version)+' 公開卡冊分類整理，核對日期為 '+escape(verified)+'。共 '+cards.length+' 張 MVP、隱藏王及小王卡，包含英雄、節慶與副本來源。</p>'+
    '<h3>如何看效果</h3><p>點卡片查看原卡屬性和特效，再從詳情連到世界圖鑑比較改造與副本等級。效果分類方便查詢，並非官方評級。</p>'+
    '<h3>掉落與限制</h3><p>依卡片登錄的頭目與關卡名單交叉核對。闖入王可能不會出現，雙頭目需注意同組擊破條件。實際掉率待確認，未進行擊殺測試。</p>'+
-   '<h3>卡片周目與副本難度</h3><p>六周目對應改⁵。可在分類選「副本」只看 15 張副本卡。指定難度後，副本卡優先顯示惡夢或地獄 I～V 的數值，包含獸人英雄。沒有一般周目階級的卡在未指定難度時顯示原卡。</p>'+
+   '<h3>卡片周目與副本難度</h3><p>六周目對應改⁵。可在分類勾選「副本卡」查看 15 張副本卡。同一列複選會顯示符合任一項的卡，跨列則須同時符合。指定難度後，副本卡優先顯示惡夢或地獄 I～V 的數值，包含獸人英雄。沒有一般周目階級的卡在未指定難度時顯示原卡。</p>'+
    '<h3>單卡 GS</h3><p>依遊戲公開公式推算。選「近戰」「魔法」或「遠程」可按對應分數排序。選「全部」時顯示三類的最低至最高分，依最高分排序。下載的 CSV 和 JSON 列出原卡資料。實際裝備後的角色戰力待確認。</p>'+
-   '<h3>圖像與隱私</h3><p>圖像首次顯示時匿名向 HANS 讀取，支援的瀏覽器可在裝置上快取最多 48 張。選「純文字」可停用王卡頁圖像。兩張英雄精英卡沒有單一對應怪物。本機儲存收藏卡號、GS 類型、圖像及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>');
+   '<h3>圖像與隱私</h3><p>清單與詳情均使用 HANS 原卡圖。首次顯示時匿名讀取，支援的瀏覽器可在裝置上快取最多 48 張。本機儲存收藏卡號、GS 類型及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>');
  }
  results.addEventListener('click',e=>{
    const el=e.target.closest('button');
@@ -196,10 +196,6 @@ function launch(){
  });
  by('all').onclick=()=>{starred=false;refresh()};
  by('starred').onclick=()=>{starred=true;refresh()};
- by('images').onchange=()=>{
-   try{localStorage.setItem(artPreference,by('images').value)}catch{}
-   render();
- };
  gs.bind(by('gs-job'),()=>refresh());
  function changeGrade(){cards=base.map(c=>bossAtGrade(c,gs));refresh()}
  gs.bindLap(by('lap'),changeGrade);
@@ -220,12 +216,12 @@ function launch(){
  by('list').onclick=()=>{list=true;render()};
  const refresh=()=>{page=1;render();setURL()};
  filters.addEventListener('submit',e=>{e.preventDefault();refresh();by('q').blur()});
- filters.addEventListener('input',refresh);
+ by('q').addEventListener('input',refresh);
  by('sort').onchange=refresh;
  filters.onreset=e=>{
    e.preventDefault();
    starred=false;
-   for (const key of active) by(key).value=key==='sort'?'chapter':'';
+   for(const key of active)controls[key].value=key==='sort'?defaultBossSort:'';
    refresh();
  };
  by('clear').onclick=()=>filters.reset();

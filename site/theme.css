@@ -8,7 +8,7 @@
 #theme-toggle svg{display:block;width:20px;height:20px;flex:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
 #theme-toggle:hover{border-color:currentColor;background:#303959}
 #theme-toggle:focus-visible{outline:3px solid currentColor;outline-offset:2px}
-.boss-page .art-choice select{appearance:auto;width:auto}
+
 @media(max-width:900px){
   #theme-toggle{width:42px;padding:0}
   #theme-toggle span{display:none}
@@ -45,16 +45,16 @@ html[data-theme="light"] header nav{color:var(--muted)}
 html[data-theme="light"] #theme-toggle{background:var(--lilac);color:#493586;border-color:#c3b6e9}
 html[data-theme="light"] #theme-toggle:hover{border-color:currentColor;background:#e1d9ff}
 html[data-theme="light"] :is(.hero,.mast){--gold:#ffda89;--base:#0d1121;--bg:#0d1121;color:#fff}
-html[data-theme="light"] :is(.query,.choice,select,option){background:var(--panel);border-color:var(--edge);color:var(--ink)}
+html[data-theme="light"] :is(.query,select,option){background:var(--panel);border-color:var(--edge);color:var(--ink)}
 html[data-theme="light"] .query input{color:var(--ink)}
 html[data-theme="light"] input::placeholder{color:#5f708a;opacity:1}
-html[data-theme="light"] :is(.query,.choice):focus-within{border-color:var(--violet);box-shadow:0 0 0 2px #7255bd36}
+html[data-theme="light"] .query:focus-within{border-color:var(--violet);box-shadow:0 0 0 2px #7255bd36}
 html[data-theme="light"] dialog{background:var(--panel);border-color:var(--line);color:var(--ink);box-shadow:0 24px 72px #18264755}
 html[data-theme="light"] dialog::backdrop{background:#17253c85}
 html[data-theme="light"] footer{color:var(--muted)}
 
 /* Boss cards */
-html[data-theme="light"] .boss-page :is(header nav a,.switch,.close,.btn,.art-choice select){
+html[data-theme="light"] .boss-page :is(header nav a,.switch,.close,.btn){
   background:var(--panel);color:var(--blue);border-color:var(--edge)
 }
 html[data-theme="light"] .boss-page nav .skill-link,
@@ -72,11 +72,8 @@ html[data-theme="light"] .boss-page .explore a:nth-child(4),
 html[data-theme="light"] .boss-page .explore a:hover,
 html[data-theme="light"] .boss-page .switch button[aria-pressed=true],
 html[data-theme="light"] .boss-page .labels span+span{background:var(--lilac);color:var(--violet)}
-html[data-theme="light"] .boss-page :is(article:hover,.btn:hover,.choice:has(option:checked:not([value=""]))){border-color:var(--violet)}
+html[data-theme="light"] .boss-page :is(article:hover,.btn:hover){border-color:var(--violet)}
 html[data-theme="light"] .boss-page :is(.reset,.switch button,.tabs b,.favorite,.location .ic,dt){color:var(--muted)}
-html[data-theme="light"] .boss-page :is(.sort,.choice) select{background:transparent}
-.boss-page .choice,.boss-page .choice select{border-radius:9px}
-.boss-page .choice .ic{pointer-events:none}
 .picture,.frame{container-type:size;position:relative;overflow:hidden}
 .portrait-window{display:block;position:relative;overflow:hidden;flex:none;pointer-events:none}
 .portrait-window img{display:block;position:absolute;max-width:none;max-height:none}
@@ -94,9 +91,6 @@ html[data-theme="light"] .boss-page .modal .note{color:var(--muted)}
 html[data-theme="light"] .boss-page .modal .ability{background:var(--field)}
 html[data-theme="light"] .boss-page .modal a{color:var(--violet)}
 html[data-theme="light"] #notice:not(:empty){color:white;background:#354061}
-@media(max-width:640px){
-  html[data-theme="light"] .boss-page .sort select{color:transparent}
-}
 
 /* Atlas */
 html[data-theme="light"] #tabs{background:var(--panel);border-color:var(--line);box-shadow:var(--lift)}
@@ -176,10 +170,10 @@ html[data-theme="light"] .gs-choice select{color:var(--ink);background:white;bor
 html[data-theme="light"] .gs-badge{background:var(--seafoam);color:var(--mint)}
 dialog .gs-choice{margin-top:12px;font-size:16px;font-weight:600;gap:12px;color:inherit}
 dialog .gs-choice select{flex:1}
-.gs-box{margin-top:12px;padding:12px 14px;background:#10182e;border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums}
+.gs-box{margin-top:9px;padding:9px 11px;background:#10182e;border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums}
 html[data-theme="light"] .gs-box{background:var(--field)}
 .gs-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;color:var(--mint,#8ee9cf)}
-.gs-total strong{font-size:19px}
+.gs-total strong{font-size:17px}
 .gs-total span,.gs-breakdown{font-size:14px}
 .gs-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0;text-align:center}
 .gs-breakdown>div{padding:3px;border:1px solid var(--line);border-radius:8px}
@@ -191,47 +185,78 @@ html[data-theme="light"] .gs-box{background:var(--field)}
 @media(max-width:610px){
  .boss-page .options #status{flex-basis:100%}
  .options .gs-choice,.summary .gs-choice{font-size:13px;gap:4px}
- .gs-choice select,.boss-page .options .art-choice select{font-size:13px;padding:4px}
+ .gs-choice select{font-size:13px;padding:4px}
  .summary .gs-choice{order:3;width:100%;padding:0}
  .summary .gs-choice select{flex:1}
 }
 @media(max-width:380px){
- .boss-page .options .art-choice{font-size:0;gap:0}
+
  .options .gs-choice select{max-width:110px}
 }
 
+/* The same checkbox rows work with both card catalogues. */
+.card-groups{
+ display:grid;grid-template-columns:3.2em minmax(0,1fr);align-items:start;
+ font-size:14px;line-height:1.4;gap:5px;min-width:0;
+ --chip-bg:#232e4b;--chip-ink:#d8e1f6;--chip-on:#ffda89;--chip-active:#38291b;--chip-edge:#916e37
+}
+html[data-theme="light"] .card-groups{
+ --chip-bg:#f0f4fc;--chip-ink:#354e78;--chip-on:#194582;--chip-active:#deebff;--chip-edge:#8aa9dc
+}
+.card-groups strong{display:flex;align-items:center;min-height:30px;white-space:nowrap;font-weight:700}
+.filter-options{display:flex;flex-wrap:wrap;gap:4px}
+.filter-options :is(label,button){
+ display:inline-flex;align-items:center;justify-content:center;min-height:30px;
+ padding:3px 9px;gap:5px;border-radius:7px;border:1px solid transparent;
+ background:var(--chip-bg);color:var(--chip-ink);cursor:pointer;white-space:nowrap;
+ font-size:13px;font-weight:500;line-height:1.35
+}
+.filter-options input{margin:0;width:13px;height:13px;accent-color:var(--blue,#3564af);cursor:pointer}
+.filter-options :is(label:has(:checked),button[aria-pressed=true]){
+ color:var(--chip-on);background:var(--chip-active);border-color:var(--chip-edge);font-weight:700
+}
+.filter-options :is(label,button):hover{border-color:var(--chip-edge)}
+.filter-options label:focus-within{outline:2px solid var(--chip-on);outline-offset:1px}
+.boss-page .filter-row{border-top:1px solid var(--line);padding-top:6px}
+.boss-page #filters{row-gap:6px}
+.boss-page #rarity{align-self:center}
+.atlas-page #card-filters{padding:7px 10px;border:1px solid var(--line);background:var(--panel);border-radius:12px;margin:8px 0}
+.atlas-page .filter-row+.filter-row{margin-top:5px;padding-top:5px;border-top:1px solid var(--line)}
+@media(max-width:740px),(pointer:coarse){
+ .card-groups{font-size:13px;grid-template-columns:2.4em minmax(0,1fr)}
+ .card-groups strong,.filter-options :is(label,button){min-height:36px}
+ .filter-options :is(label,button){font-size:13px;padding:3px 6px;gap:4px}
+ .boss-page .filter-row{padding-top:4px}
+ .boss-page #filters{row-gap:4px}
+}
+@media(max-width:380px){
+ .filter-options :is(label,button){font-size:12px;padding-inline:5px}
+}
 /* Keep the same selectors visible in both catalogues, even on small screens. */
 .card-tools:not([hidden]){
  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;
- gap:10px 14px;margin:14px 0 10px
+ gap:7px 10px;margin:9px 0 7px
 }
-.boss-page .card-tools{grid-template-columns:repeat(5,minmax(0,1fr))}
-.card-tools label,.card-tools label.art-choice{
+
+.card-tools label{
  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
  font-size:13px;line-height:1.4;gap:4px;margin:0;font-weight:600;min-width:0
 }
-.card-tools label.gs-choice select,.boss-page .card-tools .art-choice select{
- width:100%;min-width:0;min-height:42px;padding:5px 9px;font-size:14px;
+.card-tools label.gs-choice select{
+ width:100%;min-width:0;min-height:var(--control-height);height:auto;padding:4px 8px;font-size:14px;
  font-weight:500;border-radius:9px;line-height:1.4;appearance:auto
 }
 .boss-page .bar{margin-bottom:10px}
-.boss-page #status{margin:10px 0 15px;line-height:1.65}
+.boss-page #status{margin:6px 0 10px;line-height:1.5}
 .boss-page article .ability p{display:block;overflow:visible}
 .boss-page article .ability .bonuses{font-size:14px;color:var(--muted);margin-top:8px}
 @media(max-width:800px){
  .card-tools:not([hidden]){gap:9px 8px}
- .boss-page .card-tools{grid-template-columns:repeat(6,minmax(0,1fr))}
- .boss-page .card-tools label{grid-column:span 2}
- .boss-page .card-tools label:nth-child(-n+2){grid-column:span 3}
 }
 @media(max-width:615px){
- .atlas-page .card-tools:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
- .card-tools label.gs-choice select,.boss-page .card-tools .art-choice select{padding-inline:6px}
+ .card-tools:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card-tools label.gs-choice select{padding-inline:6px}
 }
 @media(max-width:425px){
- .boss-page .card-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
- .boss-page .card-tools label,.boss-page .card-tools label:nth-child(-n+2){grid-column:span 1}
- .boss-page .card-tools label.art-choice{grid-column:1/-1;flex-direction:row;align-items:center;gap:10px}
- .boss-page .card-tools .art-choice select{flex:1}
- .card-tools label.gs-choice select,.boss-page .card-tools .art-choice select{font-size:13px}
+ .card-tools label.gs-choice select{font-size:13px}
 }
