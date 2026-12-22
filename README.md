@@ -1,18 +1,18 @@
 # RO 倖存者・HANS 玩家圖鑑
 
-**[世界圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/)** · **[王卡圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/boss.html)** · **[技能試算](https://hsu098.github.io/Ro_Hans_Viewer/skills.html)**
+**[世界圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/)** · **[王卡圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/boss.html)** · **[職業技能](https://hsu098.github.io/Ro_Hans_Viewer/skills.html)** · **[版本記錄](https://hsu098.github.io/Ro_Hans_Viewer/updates.html)**
 
-首頁預設開啟世界圖鑑。手機與電腦都可從頁首切換三個頁面，並選擇淺色或深色背景。首次依系統設定顯示，之後沿用本機偏好。舊版王卡搜尋、篩選與單卡連結仍會開啟王卡圖鑑。
+首頁預設開啟世界圖鑑。手機與電腦都可從頁首切換四個頁面，並選擇淺色或深色背景。首次依系統設定顯示，之後沿用本機偏好。四頁共用書本圖示，方便在瀏覽器分頁與書籤中辨認。舊版王卡搜尋、篩選與單卡連結仍會開啟王卡圖鑑。
 
 ## 世界圖鑑
 
-**[關卡與掉落](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html)** · [怪物](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#monsters) · [BOSS](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#bosses) · [卡片與升級](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards) · [版本紀錄](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#news)
+**[關卡與掉落](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html)** · [怪物](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#monsters) · [BOSS](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#bosses) · [卡片與升級](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards)
 
 核對 HANS V0.28.42，收錄第一至五章 58 筆關卡配置，另有遠征、個人副本、每日王候選與無限之塔，共 96 筆。可查 410 種怪物與機關（含 178 種 BOSS）、392 張原卡與 1 張補償卡。卡片詳情可切換等級，查看屬性、特效、套裝及來源。
 
 試試從[深淵之湖](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#stages/c2_abyss)查水晶龍的闖入時間，或查[獸人英雄卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards/4143)的章節與副本版本。實際個人掉率未核實的欄位標「待確認」。
 
-[收錄範圍與判讀](docs/ATLAS.md) · [世界圖鑑 JSON](site/world.json) · [109 則繁中版本摘要](docs/GAME_UPDATES.md)
+[收錄範圍與判讀](docs/ATLAS.md) · [世界圖鑑 JSON](site/world.json)
 
 ## 王卡圖鑑
 
@@ -24,15 +24,27 @@
 
 [首批十張核對紀錄](docs/VERIFICATION.md) · [王卡 CSV](site/cards.csv) · [王卡 JSON](site/cards.json)
 
-### 如何看單卡 GS
+## 切換周目、副本難度與 GS 排序
 
-世界圖鑑和王卡圖鑑都可查看單張卡片的戰力（GS）。選擇 40 個職業之一，查看該職業所屬的近戰、遠程或魔法分數。也可查看三組分數的最低值到最高值。王卡清單與下載檔列出原卡 GS，想比較不同階級可到世界圖鑑切換卡片等級。
+| 依 GS 由高到低 | 世界圖鑑 | 王卡圖鑑 |
+| --- | --- | --- |
+| 六周目 | [所有卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?lap=6&sort=gs-desc) | [所有王卡](https://hsu098.github.io/Ro_Hans_Viewer/boss.html?lap=6&sort=gs-desc) |
+| 地獄 V | [只看副本卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?type=副本&difficulty=hell5&sort=gs-desc) | [只看副本王卡](https://hsu098.github.io/Ro_Hans_Viewer/boss.html?rarity=副本&difficulty=hell5&sort=gs-desc) |
 
-GS 依 HANS V0.28.42 公開公式推算，只用來比較單卡。角色換卡後的實際戰力和傷害增幅仍待實測。
+1. 在世界圖鑑的「卡片」或王卡圖鑑選擇一至六周目。選「六周目」後，有對應階級的卡片會顯示改⁵ 的屬性、效果和單卡戰力（GS）。
+2. 「副本難度」可另選惡夢或地獄 I～V。選定後，15 張副本卡會優先顯示該難度的數值，其餘卡片沿用周目設定。若只想看這 15 張，將「分類」設為「副本」。兩個圖鑑共用瀏覽器記住的周目與副本難度。
+3. 選擇職業，再選 GS 由高到低或由低到高。清單上的卡片依目前顯示的階級一起排序。選「全部職業」時，清單顯示各職業的分數範圍，依最高值排序。兩個方向都把「待確認」排在最後。
+4. 開啟世界圖鑑的卡片詳情，可單獨比較其他階級。例如獸人英雄同時有周目與副本版本，六周目 GS 為 118，惡夢為 378，地獄 V 為 1,008。
+
+未指定副本難度時，393 張卡片中有 378 張可切換至六周目，另 14 張副本卡和 1 張補償卡保留原值並標明例外。王卡 CSV 與 JSON 下載檔固定列出原卡數值。GS 依 HANS V0.28.42 公開公式推算，角色換卡後的實際戰力和傷害增幅仍待實測。
 
 ## 職業技能與試算
 
-**[技能輸出與升級效益試算](https://hsu098.github.io/Ro_Hans_Viewer/skills.html)** · [職業技能圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/skills.html#library)
+**[技能天賦樹配點](https://hsu098.github.io/Ro_Hans_Viewer/skills.html#talents)** · [輸出與升級效益試算](https://hsu098.github.io/Ro_Hans_Viewer/skills.html) · [技能圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/skills.html#library)
+
+天賦樹涵蓋 40 個職業、118 棵樹與 3,013 個節點。選擇職業和 Job Lv.，點選節點後可加點、退點、點滿、復原或重置。配點時會檢查點數、前置與互斥路線。按「複製配點連結」即可保存或分享這個職業的配置。
+
+可用[劍士進階狂擊 5 點示例](https://hsu098.github.io/Ro_Hans_Viewer/skills.html#talents?v=0.28.42&job=swordsman&branch=0&lv=50&p=0.2.5)試操作。查看對應技能時可對照已投入的天賦，輸出試算暫未自動套用天賦效果。全程不需登入或修改遊戲角色。
 
 依 [HANS 遊戲](https://ro.hans-webgametw.com/) V0.28.42 公開資料，收錄 40 個職業 ID、246 招技能的基礎冷卻和詠唱。其中 129 招提供一般強化牌條件試算。可手動輸入輸出占比或傷害，比較同一基準下的兩個方案。2026-12-22 核對。
 
@@ -44,17 +56,21 @@ GS 依 HANS V0.28.42 公開公式推算，只用來比較單卡。角色換卡�
 
 [技能核對範圍](docs/SKILLS.md) · [公式與職業係數](docs/COMBAT.md) · [技能 JSON](site/skills.json)
 
+## 版本記錄
+
+[版本記錄](https://hsu098.github.io/Ro_Hans_Viewer/updates.html)收錄 V0.5.0 至 V0.28.42 的 109 則繁中公告摘要。可搜尋版號或關鍵字，依類型篩選更新與預告。舊版世界圖鑑的 `#news` 書籤會轉到這個獨立頁面。也可在 GitHub 閱讀[完整摘要表](docs/GAME_UPDATES.md)。
+
 ## 圖片與離線查詢
 
-不用開啟遊戲或登入。世界圖鑑在開啟詳情或勾選「載入本頁圖像」時才載入圖片。王卡圖鑑可選「透明怪物」、「原卡圖」或「純文字」，瀏覽器會記住這項偏好。怪物待機圖保留原生透明區域，卡片插畫保留原有背景。
+不用開啟遊戲或登入。世界圖鑑預設勾選「載入本頁圖像」，取消勾選即可關閉清單圖片。王卡圖鑑可選「透明怪物」、「原卡圖」或「純文字」，瀏覽器會記住這項偏好。怪物待機圖保留原生透明區域，卡片插畫保留原有背景。
 
 線上版在支援快取的瀏覽器中最多保留 48 份卡圖與怪物圖集，兩個圖鑑共用。再次查看已快取的圖時，不必重新向 HANS 下載。首次載入、快取被清除或替換後，仍需連線讀取 HANS 公開圖片。讀圖不傳送 Cookie 或登入憑證。
 
-也可[下載專案](https://github.com/HSU098/Ro_Hans_Viewer/archive/refs/heads/main.zip)並解壓縮。直接開啟 `site/atlas.html`、`site/boss.html` 或 `site/skills.html` 即可離線查文字與試算。專案未附 HANS 圖檔，離線時圖片可能無法顯示。
+也可[下載專案](https://github.com/HSU098/Ro_Hans_Viewer/archive/refs/heads/main.zip)並解壓縮。直接開啟 `site/atlas.html`、`site/boss.html`、`site/skills.html` 或 `site/updates.html` 即可離線查文字與試算。專案未附 HANS 圖檔，離線時圖片可能無法顯示。
 
-## 規劃與歷史公告
+## 網站規劃
 
-[全站規劃與技能效益算法](docs/VIEWER_DESIGN.md) · [遊戲版本紀錄｜V0.5.0 至 V0.28.42](docs/GAME_UPDATES.md)
+[全站規劃與技能效益算法](docs/VIEWER_DESIGN.md)
 
 `docs/PREVIEW.html` 是第一版設計留存，包含關卡與版本搜尋示範。最新技能資料和試算以 `site/skills.html` 為準。
 
@@ -62,7 +78,7 @@ GS 依 HANS V0.28.42 公開公式推算，只用來比較單卡。角色換卡�
 
 [維護計畫](docs/PLAN.md) · [GitHub Pages 發布指南](docs/GITHUB_PAGES.md) · [部署狀態](https://github.com/HSU098/Ro_Hans_Viewer/actions/workflows/pages.yml)
 
-使用 Node.js 24，網站無須安裝套件。檢查目前遊戲來源版本時另需 curl。更新 `site/world.json`、`docs/GAME_UPDATES.md` 或 `site/skills.json` 後，先產生三頁的內嵌資料與王卡 JSON 與 CSV，再跑測試。
+使用 Node.js 24，網站無須安裝套件。檢查目前遊戲來源版本時另需 curl。更新 `site/world.json`、`docs/GAME_UPDATES.md`、`site/talents.json` 或 `site/skills.json` 後，先產生四頁的內嵌資料及王卡 JSON、CSV，再跑測試。
 
 ```sh
 node tools/build.mjs

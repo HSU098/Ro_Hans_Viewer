@@ -66,7 +66,7 @@ const e=(tag,text,cl='')=>{
 const option=(name,value)=>new Option(name,value);
 const message=s=>s.support?'輔助／控制':s.value!=null?num(s.value):pending;
 const sectionNames=['','基礎與擴充','二轉','三轉'];
-$('version').textContent='HANS V'+data.version+'　·　'+jobs.size+' 個職業　·　'+byID.size+' 個技能';
+$('version').textContent='HANS V'+data.version+'　·　'+data.verified+' 核對';
 const modelCount=data.skills.filter(s=>s.model).length;
 $('coverage').textContent=data.verified+' 核對。依技能 ID 統計 '+byID.size+' 招，含 '+data.skills.filter(s=>s.cast).length+' 招有詠唱設定，'+modelCount+' 招提供一般強化牌情境試算。每招的適用條件請看技能詳情。';
 for(let i=1;i<4;i++){
@@ -120,7 +120,7 @@ function input(parent,label,start,minimum,step='any'){
 }
 function openSkill(s){
  const box=$('details');box.replaceChildren();active=s;computed=null;
- const j=jobs.get(s.job),chosen=jobs.get($('job').value);
+ const j=jobs.get(s.job),chosen=jobs.get(current==='talents'?window.HansTalents.job():$('job').value);
  context=chosen&&canUse(s,chosen.id,eligibleJobs(data.jobs,chosen.id,true))?chosen:j;
  const c=context,enabled=s.model&&c.id!=='super_novice';
  $('owner').textContent=j.name+'　·　'+kinds[s.type];
@@ -131,6 +131,10 @@ function openSkill(s){
   const cell=e('div',name);cell.append(e('b',v));stats.append(cell);
  }
  box.append(stats);
+ if(current==='talents'){
+  const summary=window.HansTalents.skillSummary(s.id);
+  if(summary)box.append(e('p','本次試配　'+summary+'。下方試算尚未自動計入天賦加成。','callout'));
+ }
  if(s.note)box.append(e('p',s.note));
  if(s.value>0){
   const formula=s.base!=null&&s.scale!==1?'初始值 '+num(s.base,6)+' × 冷卻補償 '+num(s.scale,6)+' ≈ '+num(s.value,6)+'。':'初始名義基值 '+num(s.value,6)+'。';
@@ -186,21 +190,35 @@ function openSkill(s){
  if(!$('sheet').open)$('sheet').showModal();
  $('sheet').scrollTop=0;
 }
+const sections=['calculator','talents','library','methods'];
+let current='calculator';
+function showSection(id){
+ current=id;
+ for(const item of sections)$(item).hidden=item!==id;
+ for(const link of document.querySelectorAll('.skill-sections a')){
+   if(link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+ }
+ if(id==='talents')window.HansTalents?.activate();
+}
 function leave(){
- if(location.hash.startsWith('#skill-'))history.replaceState(null,'',location.href.split('#')[0]);
+ if(location.hash.startsWith('#skill-'))history.replaceState(null,'',current==='talents'?window.HansTalents.link():'#'+current);
  if($('sheet').open)$('sheet').close();
 }
 for(const letter of ['A','B'])$('slot-'+letter.toLowerCase()).onclick=()=>{
  if(!active||!computed)return;
  const from=active.job!==context.id?'（'+jobs.get(active.job).name+'）':'';
  const payload={name:active.name+from,job:context.name,slot:letter,mult:active.value,gainPct:computed.gain,cost:computed.gain==null?null:1,cd:computed.gain==null?null:computed.before+computed.cast};
- leave();window.HansCalc.selectSkill(payload);
+ leave();showSection('calculator');history.replaceState(null,'','#calculator');window.HansCalc.selectSkill(payload);
 };
 $('close').onclick=leave;
 $('sheet').oncancel=event=>{event.preventDefault();leave()};
 function route(){
  const id=location.hash.startsWith('#skill-')?location.hash.slice(7):'';
- if(id&&byID.has(id))openSkill(byID.get(id));else if($('sheet').open)$('sheet').close();
+ if(id&&byID.has(id)){openSkill(byID.get(id));return}
+ if($('sheet').open)$('sheet').close();
+ const part=location.hash.slice(1).split('?')[0];
+ showSection(sections.includes(part)?part:'calculator');
+ if(part&&window.scrollY>document.querySelector('.skill-sections').offsetTop)$(current).scrollIntoView({block:'start'});
 }
 render();route();window.addEventListener('hashchange',route);
 })();

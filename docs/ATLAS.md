@@ -1,16 +1,16 @@
 # HANS 世界圖鑑資料說明
 
-[世界圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html) · [王卡圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/boss.html) · [技能試算](https://hsu098.github.io/Ro_Hans_Viewer/skills.html) · [圖鑑資料](../site/world.json) · [版本紀錄](GAME_UPDATES.md)
+[世界圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html) · [王卡圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/boss.html) · [職業技能](https://hsu098.github.io/Ro_Hans_Viewer/skills.html) · [版本記錄](https://hsu098.github.io/Ro_Hans_Viewer/updates.html)
 
 2026-12-22（台灣時間）核對 [HANS 遊戲](https://ro.hans-webgametw.com/) V0.28.42。本版以匿名 HTTPS 讀取首頁引用的同站公開檔案，依靜態定義、繁中卡冊、圖書館和公告整理。未執行遊戲程式、開啟 Edge、登入、操作角色或查詢玩家紀錄。版本檔案的 SHA-256 見[首批核對紀錄](VERIFICATION.md)及[檢查工具](../tools/check-source.mjs)。
 
 ## 從哪裡開始
 
-[首頁](https://hsu098.github.io/Ro_Hans_Viewer/)預設開啟世界圖鑑。從頁首可切換至王卡圖鑑，依章節、分類、部位和效果篩選 199 張王卡，或前往技能試算比較輸出占比與升級效益。舊版王卡連結如 [#card-4419](https://hsu098.github.io/Ro_Hans_Viewer/#card-4419) 仍會開啟王卡圖鑑。
+[首頁](https://hsu098.github.io/Ro_Hans_Viewer/)預設開啟世界圖鑑。從頁首可切換至王卡圖鑑，依章節、分類、部位和效果篩選 199 張王卡，或前往技能試算比較輸出占比與升級效益。版本記錄有獨立頁面。四頁共用書本圖示，方便辨認瀏覽器分頁和書籤。舊版王卡連結如 [#card-4419](https://hsu098.github.io/Ro_Hans_Viewer/#card-4419) 仍會開啟王卡圖鑑。
 
 - [深淵之湖](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#stages/c2_abyss)可查看首領、同時出現的雙王和 8 分鐘的闖入者。點[水晶龍](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#monsters/ktullanux)可回查出現關卡與[水晶龍卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards/4419)。
 - [獸人英雄卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards/4143)有第一章與副本兩個來源。選單可比較原卡、改造及難度專屬卡。遊戲當版可取得的途徑與實際強化上限須看活動和模式。
-- [版本紀錄](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#news)搜尋「英雄」「擲骰」或版號。公告摘要保留遊戲頁籤順序，同版預告另外列出。
+- 在[版本記錄](https://hsu098.github.io/Ro_Hans_Viewer/updates.html)搜尋「英雄」、「擲骰」或版號，亦可篩選更新或預告。[公告摘要表](GAME_UPDATES.md)保留遊戲頁籤順序，同版預告另外列出。原有 `atlas.html#news` 連結會轉到版本記錄頁面。
 - 可用空白分隔多個查詢詞。物品名稱可在怪物頁反查裝備或蛋，卡片頁可查部位、套裝、對應關卡與效果。頁籤顯示總筆數，BOSS 是怪物清單的子集。
 
 ## 收錄範圍
@@ -42,15 +42,34 @@
 4. 英雄卡依關卡卡池，39 張有對應怪物，2 張依章節的英雄精英條件判定。機率沿用 V0.26.0 公告並標示出處。4998 與 4463 只限節慶 NPC 抽獎。4988 的隱藏王來源依 V0.20.0 公告，現行個別機率待確認。
 5. 基礎 HP、速度和傷害均未套用難度或隊伍加成。93 種怪物有可核對的種族、屬性與體型。兩個副本機關 `raid_memory_crystal` 和 `raid_soul_lamp` 的繁中名稱待確認。Grimtooth、Asura、Thunder P 保留原有英文，繁中譯名待確認。
 
-## 單卡戰力（GS）
+## 周目、副本難度與單卡戰力（GS）
 
-世界圖鑑可切換卡片階級，王卡圖鑑列出原卡分數。選擇職業後，圖鑑會顯示該職業所屬組別的 GS。40 個職業依近戰、遠程、魔法分成三組。查看範圍時，兩端分別代表同一張卡、同一階級在三組中的最低分與最高分。
+世界圖鑑的卡片清單和王卡圖鑑都可分別設定周目與副本難度。瀏覽器會記住這兩項設定，兩頁共用。清單依對應階級顯示屬性、效果與 GS。世界圖鑑的卡片詳情仍可單獨比較改造後的強化階級及副本版本。
+
+| 周目 | 一 | 二 | 三 | 四 | 五 | 六 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 卡片階級 | 原卡 | 改 | 改² | 改³ | 改⁴ | 改⁵ |
+
+未指定「副本難度」時，393 張卡片中有 378 張可切換至六周目，其中 185 張為王卡。例如水晶龍原卡 GS 49，六周目為 153。14 張沒有一般周目階級的副本卡及 1 張補償卡保留原值並標明例外。
+
+指定惡夢或地獄 I～V 後，15 張副本卡一律優先顯示所選難度，其餘卡片繼續依周目顯示。這 15 張包含前述 14 張和同時有一般周目與副本階級的獸人英雄。獸人英雄六周目 GS 為 118，各副本難度的 GS 如下。
+
+| 副本難度 | 惡夢 | 地獄 I | 地獄 II | 地獄 III | 地獄 IV | 地獄 V |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 獸人英雄 GS | 378 | 504 | 630 | 756 | 840 | 1,008 |
+| 網址參數 `difficulty` | `nightmare` | `hell1` | `hell2` | `hell3` | `hell4` | `hell5` |
+
+將「分類」設為「副本」即可只看 15 張副本卡。可直接開啟[世界圖鑑的地獄 V 副本卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?type=副本&difficulty=hell5&sort=gs-desc)或[王卡圖鑑的地獄 V 副本卡](https://hsu098.github.io/Ro_Hans_Viewer/boss.html?rarity=副本&difficulty=hell5&sort=gs-desc)。
+
+40 個職業分為近戰、遠程、魔法三組。選擇職業後，清單內的卡片會依該職業及目前顯示階級的 GS 一起排序。選「全部職業」時，卡片列出三組分數的最低值與最高值，排序採最高值。無論高低順序，「待確認」都排最後，0 分仍參與排序。
+
+[六周目全部卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?lap=6&sort=gs-desc)和[六周目王卡](https://hsu098.github.io/Ro_Hans_Viewer/boss.html?lap=6&sort=gs-desc)都按 GS 由高到低排列。將 `sort=gs-desc` 改成 `sort=gs-asc` 便可由低到高排列。
 
 單卡 GS 依 HANS V0.28.42 公開公式推算。分數可用來比較同職業的卡片，不能直接換算成傷害增幅。角色換裝後的實際戰力變化待確認。
 
 計算時依職業加權卡片屬性，與章節的攻防評分比較，兩者各自計入對應特效權重後取高分，再套用適用的首領保底、低分修正與前階下限。俄塞里斯和補償卡另有規則。不同職業會影響 53 張原卡的分數。例如皮里恩原卡在劍士為 202、弓箭手為 263，改³ 分別為 317、414。升級差額都從同一職業的原卡扣起。狂暴小惡魔卡片的 0 分是公式結果，缺少資料才標「待確認」。
 
-兩個圖鑑共用 [gs.js](../site/gs.js)。下載資料時，三組分數一律依近戰、遠程、魔法排列。
+兩個圖鑑共用 [gs.js](../site/gs.js)。建置王卡網頁時，會從世界圖鑑資料取出各階數值並嵌入網頁。王卡 JSON 和 CSV 下載檔固定提供原卡數值，不隨頁面選單改變。下載資料的三組分數一律依近戰、遠程、魔法排列。
 
 | 檔案 | 欄位與讀法 |
 | --- | --- |
@@ -60,7 +79,7 @@
 
 ## 圖片載入與快取
 
-- 世界圖鑑在開啟詳情或勾選「載入本頁圖像」時才讀圖。王卡圖鑑可選「透明怪物」、「原卡圖」或「純文字」。怪物保留待機圖原有的透明區域，卡片插畫保留原背景。
+- 世界圖鑑預設勾選「載入本頁圖像」，取消勾選即可關閉清單圖片。王卡圖鑑可選「透明怪物」、「原卡圖」或「純文字」。怪物保留待機圖原有的透明區域，卡片插畫保留原背景。
 - [portraits.js](../site/portraits.js) 負責顯示圖片。使用線上版時，若瀏覽器支援 Service Worker 和快取，便會透過 [image-cache.js](../site/image-cache.js) 優先讀取本機快取。兩個圖鑑合計最多保存 48 份卡圖或怪物圖集，達上限時先移除最早存入的圖。快取隨圖檔版本更新，也可能被瀏覽器清除。
 - 快取中找不到圖片時，瀏覽器才向 HANS 讀取清單內的公開圖片，不傳送 Cookie、登入憑證或來源頁資訊。若無法啟用 Service Worker，支援無憑證嵌入的瀏覽器可改用禁止執行腳本的沙箱框架載入圖片。兩種方式皆不支援時仍可查閱文字。
 - 卡圖及怪物圖集均來自同站公開素材清單。逐檔檢查 PNG 前 33 位元組的格式與尺寸，以圖集待機第一方向的第一格取得裁切範圍。共 392 張卡圖、388 份怪物圖集。多個怪物可共用圖集。圖片像素內容及瀏覽器實際顯示未逐張人工檢視。Git 只收錄圖檔索引、尺寸與座標，未打包 HANS 圖檔。圖片權利屬各權利人。

@@ -27,7 +27,7 @@ const categories=[
 // Classify by the card album. Some MINI cards do not have a single boss as a source.
 export function bossCatalog(world){
   const {source,verified,version,monsters,sprites,stages}=world;
-  const {sources}=createAtlas({...world,news:[]});
+  const {sources}=createAtlas(world);
   const names=new Map(monsters.map(m=>[m.id,m]));
   const order=new Map(stages.map((s,i)=>[s.id,i]));
   const cards=world.cards.filter(c=>bossTypes.includes(c.rarity)).map(c=>{
@@ -84,7 +84,12 @@ export function compile(){
   const block=/(<script type="application\/json" id="catalog">)[\s\S]*?(<\/script>)/;
   if(!block.test(template))throw new Error('找不到內嵌資料區塊');
   const json=JSON.stringify(catalog).replaceAll('<','\\u003c');
-  const html=template.replace(block,(_,open,end)=>open+json+end);
+  const pick=rows=>Object.fromEntries(catalog.cards.map(c=>[c.id,rows[c.id]]));
+  const levels={levels:{tiers:world.levels.tiers,rows:pick(world.levels.rows)},gs:{rows:pick(world.gs.rows)}};
+  const levelBlock=/(<script type="application\/json" id="boss-levels">)[\s\S]*?(<\/script>)/;
+  if(!levelBlock.test(template))throw new Error('王卡頁缺少等級資料');
+  const html=template.replace(block,(_,open,end)=>open+json+end)
+    .replace(levelBlock,(_,open,end)=>open+JSON.stringify(levels).replaceAll('<','\\u003c')+end);
   const rows=[['卡片 ID','卡名','卡冊分類','章節與副本','部位','原卡屬性','特殊能力','特殊效果','關聯怪物','關卡與取得來源','實際個人掉率','補充','遊戲版本','核對日期','遊戲來源',...catalog.groups.map(g=>g.name+'原卡 GS（推算）')]];
   for(const c of catalog.cards){
     const special=c.skill!=='原卡屬性';
@@ -100,7 +105,11 @@ export function compile(){
   const sheet=readFileSync(site('skills.html'),'utf8').replaceAll('\r\n','\n');
   const slot=/(<script type="application\/json" id="skill-data">)[\s\S]*?(<\/script>)/;
   if(!slot.test(sheet))throw new Error('技能頁缺少內嵌資料區塊');
-  const skills=sheet.replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end);
+  const talents=JSON.parse(readFileSync(site('talents.json'),'utf8'));
+  const treeSlot=/(<script type="application\/json" id="talent-data">)[\s\S]*?(<\/script>)/;
+  if(!treeSlot.test(sheet))throw new Error('職業技能頁缺少天賦資料區塊');
+  const skills=sheet.replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
+    .replace(treeSlot,(_,open,end)=>open+JSON.stringify(talents).replaceAll('<','\\u003c')+end);
   const announcements=readFileSync(new URL('../docs/GAME_UPDATES.md',import.meta.url),'utf8');
   const news=announcements.split(/\r?\n/).filter(line=>line.startsWith('| V')).map(line=>{
     const [version,date,type,name,summary]=line.slice(1,-1).split('|').map(x=>x.trim());
@@ -110,14 +119,20 @@ export function compile(){
   const atlasSlot=/(<script type="application\/json" id="atlas-data">)[\s\S]*?(<\/script>)/;
   const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n');
   if(!atlasSlot.test(book)||!news.length)throw new Error('世界圖鑑缺少資料區塊或公告');
-  const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify({...world,news}).replaceAll('<','\\u003c')+end);
-  return {html:versionAssets(html),csv,skills:versionAssets(skills),atlas:versionAssets(atlas),catalog};
+  const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify(world).replaceAll('<','\\u003c')+end);
+  const updatesSlot=/(<script type="application\/json" id="updates-data">)[\s\S]*?(<\/script>)/;
+  const timeline=readFileSync(site('updates.html'),'utf8').replaceAll('\r\n','\n');
+  if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
+  const info={version:world.version,verified:world.verified,news};
+  const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
+  return {html:versionAssets(html),csv,skills:versionAssets(skills),atlas:versionAssets(atlas),updates:versionAssets(updates),catalog,news};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
-  const {html,csv,skills,atlas,catalog}=compile();
+  const {html,csv,skills,atlas,updates,catalog}=compile();
   writeFileSync(site('cards.json'),JSON.stringify(catalog,null,2)+'\n');
   writeFileSync(site('atlas.html'),atlas);
   writeFileSync(site('boss.html'),html);
   writeFileSync(site('cards.csv'),csv);
   writeFileSync(site('skills.html'),skills);
+  writeFileSync(site('updates.html'),updates);
 }

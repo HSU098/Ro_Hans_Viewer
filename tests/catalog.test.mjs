@@ -78,6 +78,7 @@ test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及�
     }};
  }
  elements.images.value='sprite';elements.sort.value='chapter';
+ elements['boss-levels'].textContent=html.match(/id="boss-levels">([\s\S]*?)<\/script>/)[1];
  elements.catalog.textContent=html.match(/id="catalog">([\s\S]*?)<\/script>/)[1];
  const stored=new Map();
  const ctx={URL,location:{href:'https://example.invalid/'},history:{replaceState(){}},
@@ -116,7 +117,7 @@ test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
 });
 test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資料',()=>{
  const files=readdirSync(url(''),{recursive:true,encoding:'utf8'}).map(s=>s.replaceAll('\\','/'));
- assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','boss.html','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','gs.js','image-cache.js','index.html','navigation.css','portraits.js','site.css','skills.css','skills.html','skills.js','skills.json','theme.css','theme.js','world.json']);
+ assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','boss.html','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','favicon.svg','gs.js','image-cache.js','index.html','navigation.css','portraits.js','site.css','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css','talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json']);
  for(const f of files){
    const stat=lstatSync(url(f));assert.ok(!stat.isSymbolicLink());
    if(f==='art')continue;

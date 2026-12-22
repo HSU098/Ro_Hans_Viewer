@@ -1,0 +1,46 @@
+/* A dated timeline. The search panel and detail dialog share the atlas controls. */
+.updates-page #search{
+  margin:0 0 15px;padding:12px;align-items:stretch;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--lift,0 8px 24px #0002)
+}
+.updates-page #tip{margin:2px 0 22px}
+.updates-page .summary small{white-space:nowrap}
+.updates-page #results{display:block}
+.updates-page .entry{display:grid;grid-template-columns:150px minmax(0,1fr);isolation:isolate}
+.updates-page .entry-meta{
+  position:relative;display:flex;align-items:flex-end;flex-direction:column;gap:4px;
+  padding:16px 31px 0 0;border-right:2px solid var(--line)
+}
+.updates-page .entry-meta::after{
+  content:"";position:absolute;width:12px;height:12px;background:var(--mint);
+  border-radius:50%;top:26px;right:-7px;box-shadow:0 0 0 5px var(--base)
+}
+.updates-page .preview .entry-meta::after{background:var(--gold)}
+.updates-page .entry-meta strong{color:var(--gold);font-size:19px;white-space:nowrap}
+.updates-page .entry-meta small{font-size:15px}
+.updates-page .entry .tile{margin:0 0 18px 30px;gap:9px}
+.updates-page .entry-title{display:flex;align-items:center;gap:12px}
+.updates-page .entry-title .tag{flex:none}
+.updates-page .entry-title svg{width:18px;flex:none;color:var(--violet);margin-left:auto}
+.updates-page .entry p{font-size:16px;line-height:1.78;color:var(--dim)}
+.updates-page .share{margin-top:20px;justify-content:flex-start;flex-wrap:wrap;color:var(--mint)}
+.updates-page #share-link{display:block;width:100%;margin-top:12px;color:inherit;background:var(--base);padding:8px;border:1px solid var(--line);border-radius:8px}
+@media(max-width:760px){
+  .updates-page #search{padding:9px}
+  .updates-page .entry{grid-template-columns:100px minmax(0,1fr)}
+  .updates-page .entry-meta{padding:14px 16px 0 0}
+  .updates-page .entry-meta strong{font-size:16px}
+  .updates-page .entry .tile{margin:0 0 14px 16px;padding:14px}
+}
+@media(max-width:600px){
+  .updates-page .entry{display:block;margin-left:5px;border-left:2px solid var(--line);padding-bottom:20px}
+  .updates-page .entry-meta{align-items:center;flex-direction:row;gap:12px;padding:0 0 9px 15px;border:0}
+  .updates-page .entry-meta::after{top:8px;left:-6px;width:10px;height:10px}
+  .updates-page .entry .tile{margin:0 0 0 14px;gap:8px}
+  .updates-page .entry-title{gap:8px}
+  .updates-page .entry h2{font-size:17px}
+  .updates-page .entry p{font-size:15px}
+  .updates-page .summary small{font-size:13px}
+  .updates-page #search .query{padding:0 10px;gap:6px}
+  .updates-page #search input{font-size:16px}
+}

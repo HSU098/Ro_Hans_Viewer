@@ -199,3 +199,39 @@ html[data-theme="light"] .gs-box{background:var(--field)}
  .boss-page .options .art-choice{font-size:0;gap:0}
  .options .gs-choice select{max-width:110px}
 }
+
+/* Keep the same selectors visible in both catalogues, even on small screens. */
+.card-tools:not([hidden]){
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;
+ gap:10px 14px;margin:14px 0 10px
+}
+.boss-page .card-tools{grid-template-columns:repeat(5,minmax(0,1fr))}
+.card-tools label,.card-tools label.art-choice{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ font-size:13px;line-height:1.4;gap:4px;margin:0;font-weight:600;min-width:0
+}
+.card-tools label.gs-choice select,.boss-page .card-tools .art-choice select{
+ width:100%;min-width:0;min-height:42px;padding:5px 9px;font-size:14px;
+ font-weight:500;border-radius:9px;line-height:1.4;appearance:auto
+}
+.boss-page .bar{margin-bottom:10px}
+.boss-page #status{margin:10px 0 15px;line-height:1.65}
+.boss-page article .ability p{display:block;overflow:visible}
+.boss-page article .ability .bonuses{font-size:14px;color:var(--muted);margin-top:8px}
+@media(max-width:800px){
+ .card-tools:not([hidden]){gap:9px 8px}
+ .boss-page .card-tools{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .boss-page .card-tools label{grid-column:span 2}
+ .boss-page .card-tools label:nth-child(-n+2){grid-column:span 3}
+}
+@media(max-width:615px){
+ .atlas-page .card-tools:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card-tools label.gs-choice select,.boss-page .card-tools .art-choice select{padding-inline:6px}
+}
+@media(max-width:425px){
+ .boss-page .card-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .boss-page .card-tools label,.boss-page .card-tools label:nth-child(-n+2){grid-column:span 1}
+ .boss-page .card-tools label.art-choice{grid-column:1/-1;flex-direction:row;align-items:center;gap:10px}
+ .boss-page .card-tools .art-choice select{flex:1}
+ .card-tools label.gs-choice select,.boss-page .card-tools .art-choice select{font-size:13px}
+}

@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {compile} from '../tools/build.mjs';
+import createUpdates from '../site/updates.js';
+
+const read=name=>readFileSync(new URL('../site/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n');
+const {updates,news}=compile();
+const app=createUpdates(news);
+
+test('版本記錄獨立成頁，保留全部公告及同版號的不同類型',()=>{
+  assert.equal(read('updates.html'),updates);
+  const data=JSON.parse(updates.match(/id="updates-data">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(data.news,news);
+  assert.equal(data.version,JSON.parse(read('world.json')).version);
+  assert.equal(news.length,109);
+  assert.equal(new Set(news.map(x=>x.id)).size,news.length);
+  assert.equal(new Set(news.map(x=>x.version)).size,108);
+  assert.equal(news[0].version,'V'+data.version);
+  assert.equal(news.at(-1).version,'V0.5.0');
+  assert.deepEqual(app.find({q:'０.２８.３６'}).map(x=>x.type),['預告','更新']);
+  assert.deepEqual(app.find({q:'第六章 四轉',type:'預告',series:'V0.28'}).map(x=>x.id),['0.28.36-preview']);
+  assert.deepEqual(app.find({q:'第六章',type:'預告',series:'V0.27'}),[]);
+});
+test('舊網址、公告連結與篩選值可還原，分享舊版時直接定位該頁',()=>{
+  const old=app.parse('#news/0.28.36-preview?q=第六章&type=預告');
+  assert.equal(old.item.type,'預告');
+  assert.deepEqual(app.list(old).rows,[old.item]);
+  for(const item of news){
+    const state=app.parse(app.link({},item.id));
+    assert.equal(state.item,item);
+    assert.ok(app.list(state).rows.includes(item));
+    assert.ok(app.entry(item,{}).includes('href="#news/'+item.id+'"'));
+  }
+  const search={q:'卡片 & 技能',type:'更新',series:'V0.28',page:2};
+  assert.deepEqual(app.parse(app.link(search)),{...search,item:undefined});
+  assert.equal(app.list(app.parse('#news?page=2')).rows[0],news[18]);
+  assert.equal(app.list(app.parse('#news?page=9999')).rows.at(-1),news.at(-1));
+});
+test('不合法的分類與版號不套用，網址參數及公告文字不插入網頁程式碼',()=>{
+  const state=app.parse('#news/unknown?type=unknown&series=404&page=-2');
+  assert.deepEqual(state,{q:'',type:'',series:'',page:1,item:undefined});
+  const markup=app.entry({...news[0],name:'<script>',summary:'<img>'},{q:'"><script>'});
+  assert.doesNotMatch(markup,/<script|<img|onerror=/i);
+});

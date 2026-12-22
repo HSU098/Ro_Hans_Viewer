@@ -5,6 +5,11 @@
 !/site/
 /site/*
 !/site/index.html
+!/site/favicon.svg
+!/site/touch-icon.png
+!/site/updates.html
+!/site/updates.css
+!/site/updates.js
 !/site/boss.html
 !/site/navigation.css
 !/site/site.css
@@ -15,6 +20,10 @@
 !/site/skills.css
 !/site/skills.js
 !/site/skills.json
+!/site/talents.json
+!/site/talents.css
+!/site/talents.js
+!/site/talent-rules.js
 !/site/atlas.html
 !/site/atlas.css
 !/site/atlas.js
@@ -51,10 +60,13 @@
 !/tests/catalog.test.mjs
 !/tests/calculator.test.mjs
 !/tests/skills.test.mjs
+!/tests/talent-rules.test.mjs
+!/tests/talents.test.mjs
 !/tests/atlas.test.mjs
 !/tests/theme.test.mjs
 !/tests/image-cache.test.mjs
 !/tests/navigation.test.mjs
+!/tests/updates.test.mjs
 !/tests/gs.test.mjs
 !/tools/
 /tools/*

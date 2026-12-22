@@ -45,13 +45,13 @@ test('儲存功能停用仍可切換主題，忽略無效值',()=>{
  assert.equal(t.saved(),undefined);
 });
 test('各頁載入切換功能，王卡圖鑑與世界圖鑑共用透明圖像及 GS 元件',()=>{
- for(const f of ['boss','atlas','skills']){
+ for(const f of ['boss','atlas','skills','updates']){
    const html=read(f+'.html');
    assert.match(html,/href="\.\/theme\.css\?v=[a-f0-9]{12}"/);
    assert.match(html,/src="\.\/theme\.js\?v=[a-f0-9]{12}"/);
    assert.equal((html.match(/id="theme-toggle"/g)||[]).length,1);
    assert.doesNotMatch(html,/精選王卡|精選卡片/);
-   if(f==='skills')continue;
+   if(f==='skills'||f==='updates')continue;
    assert.match(html,/src="\.\/portraits\.js\?v=[a-f0-9]{12}"/);
    assert.match(html,/src="\.\/gs\.js\?v=[a-f0-9]{12}"/);
    for(const key of ['chapter',f==='atlas'?'type':'rarity','slot'])assert.ok(html.includes('<select id="'+key+'"'));

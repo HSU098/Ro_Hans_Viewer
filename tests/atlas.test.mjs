@@ -5,8 +5,8 @@ import createAtlas from '../site/atlas.js';
 import {compile} from '../tools/build.mjs';
 
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n');
-const html=read('atlas.html'), {news,...world}=JSON.parse(html.match(/id="atlas-data">([\s\S]*?)<\/script>/)[1]);
-const a=createAtlas({...world,news});
+const html=read('atlas.html'), world=JSON.parse(html.match(/id="atlas-data">([\s\S]*?)<\/script>/)[1]);
+const a=createAtlas(world);
 const {cards,stages,monsters,sets,gear,sprites}=world;
 const ids=items=>items.map(x=>x.id);
 const chapterModes=['一般','劇情','特殊','英雄'];
@@ -22,13 +22,10 @@ test('世界圖鑑的資料、編譯產物與版本紀錄一致',()=>{
  assert.deepEqual(world,JSON.parse(read('world.json')));
  assert.equal(world.source,'https://ro.hans-webgametw.com/');
  assert.equal(world.version,JSON.parse(read('skills.json')).version);
- assert.equal(news[0].version,'V'+world.version);
- assert.equal(news.at(-1).version,'V0.5.0');
- assert.equal(news.length,109);
- assert.equal(new Set(news.map(x=>x.version)).size,108);
- assert.deepEqual(a.find('news',{q:'0.28.36'}).map(x=>x.type),['預告','更新']);
- assert.deepEqual(ids(a.find('news',{q:'第六章',type:'預告'})),['0.28.36-preview']);
- for(const f of ['boss.html','skills.html'])assert.ok(read(f).includes('./atlas.html'));
+ assert.ok(!('news' in world)&&!('news' in a.tabs));
+ assert.deepEqual(Object.keys(a.tabs),['stages','monsters','bosses','cards']);
+ assert.match(html,/id="images" checked/);
+ for(const f of ['boss.html','skills.html','updates.html'])assert.ok(read(f).includes('./atlas.html'));
  // The public monster ID "cookie" is 綠餅人. Reject credential fields and browser access.
  assert.equal(monsters.find(x=>x.id==='cookie').name,'綠餅人');
  const {cookie:portrait,...others}=sprites;
@@ -145,7 +142,7 @@ test('PNG 座標均有效。圖像僅指向同站素材，無未隔離的跨站�
  assert.match(read('portraits.js'),/background:transparent/);
  assert.doesNotMatch(html,/<img\b|<iframe\b|<script[^>]*src="https:/i);
 });
-test('所有頁籤、圖鑑項目、公告和明細的連結均能解析',()=>{
+test('所有頁籤、圖鑑項目和明細的連結均能解析',()=>{
  const targets=Object.fromEntries(Object.entries(a.roster).map(([key,rows])=>[key,new Set(ids(rows).map(String))]));
  for(const [kind,rows] of Object.entries(a.roster)){
    assert.equal(rows.length,targets[kind].size);
