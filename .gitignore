@@ -9,6 +9,12 @@
 !/site/catalog.js
 !/site/cards.json
 !/site/cards.csv
+!/site/skills.html
+!/site/skills.css
+!/site/skills.js
+!/site/skills.json
+!/site/calculator.css
+!/site/calculator.js
 !/site/art/
 /site/art/*
 !/site/art/valley.png
@@ -21,6 +27,8 @@
 !/docs/VIEWER_DESIGN.md
 !/docs/GAME_UPDATES.md
 !/docs/PREVIEW.html
+!/docs/COMBAT.md
+!/docs/SKILLS.md
 !/.github/
 /.github/*
 !/.github/workflows/
@@ -29,6 +37,8 @@
 !/tests/
 /tests/*
 !/tests/catalog.test.mjs
+!/tests/calculator.test.mjs
+!/tests/skills.test.mjs
 !/tools/
 /tools/*
 !/tools/build.mjs

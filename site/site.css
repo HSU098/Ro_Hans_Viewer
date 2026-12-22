@@ -23,6 +23,9 @@ nav{gap:26px;font-size:14px;font-weight:600;color:#c4cbe3}
 nav a,nav button{height:42px}
 nav a{padding:0 15px;background:#20263e;border:1px solid #39405b;border-radius:9px}
 nav .ic{width:17px}
+nav a.skill-link{width:auto;color:#ffda89;background:#332c2d;border-color:#67503a;padding:0 12px}
+@media(max-width:540px){.top .brand b{display:none}.top .brand{font-size:16px;gap:6px}.top .brand svg{width:27px}.top nav{gap:3px}.top nav a.skill-link{padding:0 7px}}
+@media(max-width:365px){.top .brand svg{display:none}.top .brand{font-size:15px}}
 .hero{isolation:isolate;position:relative;background:#0e1537;overflow:hidden}
 .hero:before,.hero:after{content:'';position:absolute;inset:0;z-index:-1}
 .hero:before{background:url('./art/valley.png') right 30% / max(83%,880px) auto no-repeat;mask-image:linear-gradient(to right,transparent 17%,black 35%)}

@@ -20,10 +20,16 @@ export function compile(){
     return '"'+s.replaceAll('"','""')+'"';
   };
   const csv='\ufeff'+rows.map(r=>r.map(field).join(',')).join('\r\n')+'\r\n';
-  return {html,csv};
+  const database=JSON.parse(readFileSync(site('skills.json'),'utf8'));
+  const sheet=readFileSync(site('skills.html'),'utf8').replaceAll('\r\n','\n');
+  const slot=/(<script type="application\/json" id="skill-data">)[\s\S]*?(<\/script>)/;
+  if(!slot.test(sheet))throw new Error('技能頁缺少內嵌資料區塊');
+  const skills=sheet.replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end);
+  return {html,csv,skills};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
-  const {html,csv}=compile();
+  const {html,csv,skills}=compile();
   writeFileSync(site('index.html'),html);
   writeFileSync(site('cards.csv'),csv);
+  writeFileSync(site('skills.html'),skills);
 }

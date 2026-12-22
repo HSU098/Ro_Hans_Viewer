@@ -63,7 +63,7 @@ test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
 });
 test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資料',()=>{
  const files=readdirSync(url(''),{recursive:true,encoding:'utf8'}).map(s=>s.replaceAll('\\','/'));
- assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','cards.csv','cards.json','catalog.js','index.html','site.css']);
+ assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','index.html','site.css','skills.css','skills.html','skills.js','skills.json']);
  for(const f of files){
    const stat=lstatSync(url(f));assert.ok(!stat.isSymbolicLink());
    if(f==='art')continue;
