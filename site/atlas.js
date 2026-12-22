@@ -212,7 +212,8 @@ function createAtlas(data,history){
  function levelText(c,i,scoresFor=gs){
    const v=level(c,i);
    const scores=data.gs.rows[c.id];
-   return scoresFor.detail(scores?.[i],i?scores?.[0]:null)+ui.stats({stats:ui.splitStats(v.stats)})+para(v.effect,'effect')+ui.cardHistory(history,c.id,v.labels[i]);
+   return scoresFor.detail(scores?.[i],i?scores?.[0]:null)+ui.stats({stats:ui.splitStats(v.stats)})+para(v.effect,'effect')+
+     ui.mythLink(c.id)+ui.cardHistory(history,c.id,v.labels[i]);
  }
  function cardDetail(c,scoresFor=gs){
    const x=monster.get(c.monsterId),v=scoresFor.preview(c),picture=media(c,true);

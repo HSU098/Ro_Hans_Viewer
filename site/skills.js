@@ -300,6 +300,11 @@ function openSkill(s,prior){
   const cell=e('div',name);cell.append(e('b',v));stats.append(cell);
  }
  box.append(stats);
+ if(s.id==='firebolt'){
+   const guide=e('a','火箭術每發傷害怎麼算？ →','myth-ref');
+   guide.href='./myths.html#myths/skill';
+   box.append(guide);
+ }
  const link={skillId:s.id,jobId:c.id};
  const snapshot=calculate(link),tal=snapshot.t;
  const talBox=e('div',null,'callout talent-detail');

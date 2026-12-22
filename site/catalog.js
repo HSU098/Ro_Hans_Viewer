@@ -135,7 +135,7 @@ function launch(){
    '<h3>'+escape(c.grade)+'屬性</h3>'+stats(c)+
    '<p class="note">尋寶率影響掉落品質，卡片間只取最高值。掉卡機率另列。</p>'+
    (!c.hasEffect?'':'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>')+
-   catalogUI.cardHistory(records,c.id,preview.labels[preview.i])+
+   catalogUI.mythLink(c.id)+catalogUI.cardHistory(records,c.id,preview.labels[preview.i])+
    '<dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
    (c.combos.length?'<h3>卡片套裝</h3>'+c.combos.map(s=>'<a class="btn" href="./sets.html#sets/'+escape(s.id)+'">'+escape(s.name)+' →</a>').join(''):'')+

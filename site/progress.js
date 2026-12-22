@@ -7,12 +7,13 @@ function createProgress(root,pages,header){
    atlas:'chapter type q region categories slot tag rarity sort job lap difficulty view saved page',
    boss:'chapter type q region categories slot tag rarity sort job lap difficulty view saved page',
    sets:'q slot scope kind',equipment:'q type sort set group chapter slot source region element page',
-   updates:'series type q page',skills:'v job branch lv p active stage1 stage2'
+   myths:'',updates:'series type q page',skills:'v job branch lv p active stage1 stage2'
  };
  const sections={
    atlas:/^(?:stages|monsters|bosses|cards)(?:\/[\w.-]+)?$/,
    boss:/^card-\d+$/,sets:/^sets(?:\/[\w.-]+)?$/,equipment:/^equipment(?:\/\d+)?$/,
-   skills:/^(?:calculator|talents|library|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/
+   skills:/^(?:calculator|talents|library|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/,
+   myths:/^myths(?:\/(?:burn|skill|mammoth))?$/
  };
  function route(name,url){
    const keys=allowed[name].split(' ');
@@ -29,7 +30,7 @@ function createProgress(root,pages,header){
    const [path,query]=url.hash.slice(1).split('?');
    const search=name==='boss'||name==='equipment'?clean(url.search):'';
    if(!sections[name].test(path))return search;
-   const params=name==='boss'||name==='skills'&&path!=='talents'?'':clean(query);
+   const params=name==='myths'||name==='boss'||name==='skills'&&path!=='talents'?'':clean(query);
    return search+'#'+path+params;
  }
  function validRoute(name,suffix){

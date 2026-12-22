@@ -8,7 +8,7 @@
 
 ## 從哪裡開始
 
-[首頁](https://hsu098.github.io/Ro_Hans_Viewer/)預設開啟世界圖鑑。從頁首可切換至王卡圖鑑，依章節、分類、部位和效果篩選 239 張王卡，或前往技能試算比較輸出占比與升級效益。版本記錄有獨立頁面。六頁共用書本圖示，方便辨認瀏覽器分頁和書籤。舊版王卡連結如 [#card-4419](https://hsu098.github.io/Ro_Hans_Viewer/#card-4419) 仍會開啟王卡圖鑑。
+[首頁](https://hsu098.github.io/Ro_Hans_Viewer/)預設開啟世界圖鑑。從頁首可切換至王卡圖鑑，依章節、分類、部位和效果篩選 239 張王卡，或前往技能試算比較輸出占比與升級效益。[迷思專區](MYTHS.md)和版本記錄各有獨立頁面。七頁共用書本圖示，方便辨認瀏覽器分頁和書籤。舊版王卡連結如 [#card-4419](https://hsu098.github.io/Ro_Hans_Viewer/#card-4419) 仍會開啟王卡圖鑑。
 
 - [深淵之湖](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#stages/c2_abyss)可查看首領、同時出現的雙王和 8 分鐘的闖入者。點[水晶龍](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#monsters/ktullanux)可回查出現關卡與[水晶龍卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards/4419)。
 - [獸人英雄卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards/4143)有第一章與副本兩個來源。選單可比較原卡、改造及難度專屬卡。遊戲當版可取得的途徑與實際強化上限須看活動和模式。
@@ -141,7 +141,7 @@
 
 ## 切換頁面與保留進度
 
-- [app.js](../site/app.js) 只接手同站同目錄六個頁面的導覽。一般瀏覽器仍可開新分頁。外部網站、下載及直接開啟的離線檔案由瀏覽器處理。
+- [app.js](../site/app.js) 只接手同站同目錄七個頁面的導覽。一般瀏覽器仍可開新分頁。外部網站、下載及直接開啟的離線檔案由瀏覽器處理。
 - 主畫面 App 使用共用的 [manifest](../site/manifest.webmanifest)，啟動入口為 `atlas.html?launch=home`。[home.js](../site/home.js) 會先攔截主選單，待頁面就緒後處理最後一次點選。切頁時沿用啟動文件，以 `?app=` 表示目前圖鑑，保留原本的查詢及詳情片段。王卡、天賦與版本的複製連結仍指向各自的公開頁面。
 - 主畫面 App 在切換圖鑑或技能分頁完成後即寫入進度。若目標載入失敗，可留在原頁重試。手機直向保留完整頁首，橫向在兩側留出安全區域。
 - 啟動或還原上次頁面後，瀏覽器會在閒置時逐頁預載。王卡圖鑑和職業技能優先，再依序準備世界圖鑑、卡片套裝、裝備圖鑑與版本記錄。已準備的頁面會略過。預載不會顯示該頁、改寫該頁進度或提前要求 HANS 圖片。

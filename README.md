@@ -1,14 +1,14 @@
 # RO 倖存者・HANS 玩家圖鑑
 
-**[世界圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/)** · **[王卡圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/boss.html)** · **[卡片套裝](https://hsu098.github.io/Ro_Hans_Viewer/sets.html)** · **[職業技能](https://hsu098.github.io/Ro_Hans_Viewer/skills.html)** · **[裝備圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/equipment.html)** · **[版本記錄](https://hsu098.github.io/Ro_Hans_Viewer/updates.html)**
+**[世界圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/)** · **[王卡圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/boss.html)** · **[卡片套裝](https://hsu098.github.io/Ro_Hans_Viewer/sets.html)** · **[職業技能](https://hsu098.github.io/Ro_Hans_Viewer/skills.html)** · **[裝備圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/equipment.html)** · **[迷思專區](https://hsu098.github.io/Ro_Hans_Viewer/myths.html)** · **[版本記錄](https://hsu098.github.io/Ro_Hans_Viewer/updates.html)**
 
-首次開啟首頁會進入世界圖鑑。下次從首頁進入時，會回到上次瀏覽的頁面。指定分頁、篩選或配點的連結仍會優先開啟連結內容。手機與電腦都可從頁首切換六個頁面，並選擇淺色或深色背景。首次依系統設定顯示，之後沿用本機偏好。六頁共用書本圖示，方便在瀏覽器分頁與書籤中辨認。舊版王卡搜尋、篩選與單卡連結仍會開啟王卡圖鑑。
+首次開啟首頁會進入世界圖鑑。下次從首頁進入時，會回到上次瀏覽的頁面。指定分頁、篩選或配點的連結仍會優先開啟連結內容。手機與電腦都可從頁首切換七個頁面，並選擇淺色或深色背景。首次依系統設定顯示，之後沿用本機偏好。七頁共用書本圖示，方便在瀏覽器分頁與書籤中辨認。舊版王卡搜尋、篩選與單卡連結仍會開啟王卡圖鑑。
 
 開啟網站時，先顯示你要看的頁面，再趁瀏覽器閒置時優先準備王卡圖鑑和職業技能，接著準備其他圖鑑。這會多用一些流量，但不會預先下載尚未開啟的圖鑑圖片。瀏覽器回報省流量或 2G 連線時，改為點選才載入。
 
 在同一個瀏覽器分頁內切換時，會保留篩選、頁碼、捲動位置，以及職業技能裡的配點和試算輸入。世界圖鑑的關卡、怪物、BOSS 和卡片也各自保留進度。點目前所在的主選單項目可回到頁首。
 
-從 iPhone 主畫面以網頁 App 開啟時，六個圖鑑共用同一個畫面。捲動清單時，站名、進度與背景按鈕會留在頂端。點職業技能裡的卡片或套裝連結也會在 App 內開啟，從主選單點「職業技能」即可回到試算。若連線中斷，可在原畫面按「重試」。
+從 iPhone 主畫面以網頁 App 開啟時，七個頁面共用同一個畫面。捲動清單時，站名、進度與背景按鈕會留在頂端。點職業技能裡的卡片或套裝連結也會在 App 內開啟，從主選單點「職業技能」即可回到試算。若連線中斷，可在原畫面按「重試」。
 
 透過 HTTP 或 HTTPS 瀏覽時，圖鑑會自動將進度保存在同一瀏覽器的網站資料中。重整或關閉再開後，可接續瀏覽，也能還原天賦、六維、裝備、插卡和套裝試配。點頁首的「進度」可查看儲存狀態，或選「清除進度」並確認，保留收藏、背景及 GS 偏好。
 
@@ -112,6 +112,10 @@
 
 [技能核對範圍](docs/SKILLS.md) · [公式與職業係數](docs/COMBAT.md) · [技能 JSON](site/skills.json)
 
+## 迷思專區
+
+[開啟迷思專區](https://hsu098.github.io/Ro_Hans_Viewer/myths.html)可分別查詢魔法師燃燒、一轉火箭術、硬石猛瑪卡片的傷害來源。每題提供可改數字的範例、逐步計算、常見誤解和相關圖鑑入口。輸入值只保存在本機，與職業技能的配點和輸出試算分開。詳細適用條件見[傷害公式與核對記錄](docs/MYTHS.md)。
+
 ## 版本記錄
 
 [版本記錄](https://hsu098.github.io/Ro_Hans_Viewer/updates.html)收錄 V0.5.0 至 V0.29.0 的 110 則繁中公告摘要，另列 1 筆同版修正。可搜尋版號或關鍵字，依類型篩選更新、預告與同版修正。舊版世界圖鑑的 `#news` 書籤會轉到這個獨立頁面。也可在 GitHub 閱讀[完整摘要表](docs/GAME_UPDATES.md)。
@@ -124,7 +128,7 @@
 
 點選頁首的「本機進度」可查看卡片、怪物、技能與天賦、裝備各自已存的圖檔數。不同頁面使用同一圖檔只計一次。按「清除圖片快取」並再次確認，只會清除圖片及其使用順序，保留配點、試算、收藏、搜尋和閱讀位置。清除後，已開啟的頁面仍可能顯示記憶體中的圖片。
 
-也可[下載專案](https://github.com/HSU098/Ro_Hans_Viewer/archive/refs/heads/main.zip)並解壓縮。直接開啟 `site/atlas.html`、`site/boss.html`、`site/sets.html`、`site/equipment.html`、`site/skills.html` 或 `site/updates.html` 即可離線查文字與試算。專案未附 HANS 圖檔，離線時圖片可能無法顯示。
+也可[下載專案](https://github.com/HSU098/Ro_Hans_Viewer/archive/refs/heads/main.zip)並解壓縮。直接開啟 `site/atlas.html`、`site/boss.html`、`site/sets.html`、`site/equipment.html`、`site/skills.html`、`site/myths.html` 或 `site/updates.html` 即可離線查文字與試算。專案未附 HANS 圖檔，離線時圖片可能無法顯示。
 
 ## 網站規劃
 

@@ -1,0 +1,102 @@
+.myths-page{
+  --case-surface:#111930;--case-tint:#212b49;--case-accent:var(--mint);
+  --case-border:#384768;--case-shade:0 8px 23px #0002
+}
+html[data-theme="light"] .myths-page{
+  --case-surface:#f2f6fc;--case-tint:#edf2fb;--case-border:var(--line);
+  --case-shade:0 6px 16px #2743770c
+}
+.myths-page [hidden]{display:none!important}
+#myth-topics{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  padding:5px;border:1px solid var(--case-border);border-radius:15px;
+  background:var(--panel);box-shadow:var(--case-shade)
+}
+#myth-topics a{
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
+  border-radius:10px;font-size:15px;font-weight:700;color:var(--dim);white-space:nowrap
+}
+#myth-topics a:hover{background:var(--case-tint)}
+#myth-topics a[aria-current]{background:var(--gold);color:#39251d;box-shadow:inset 0 -3px #d3a35f}
+html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);color:white;box-shadow:inset 0 -3px #183d79}
+#myth-topics svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.myth-intro{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:9px;margin:20px 0 16px}
+.myth-intro div{flex:1;min-width:0}
+.myth-intro small{color:var(--gold);font-size:13px;font-weight:650;letter-spacing:.03em}
+.myth-intro h2{font-size:clamp(19px,2.3vw,26px);line-height:1.35;margin:3px 0 0;text-wrap:balance}
+.myth-intro p{width:100%;font-size:15px;line-height:1.75}
+.myth-intro strong{color:var(--case-accent)}
+.myth-image{
+  position:relative;container-type:size;display:grid;place-items:center;width:50px;height:54px;
+  background:var(--case-tint);border:1px solid var(--case-border);border-radius:11px;
+  overflow:hidden;color:var(--dim);font-size:12px
+}
+[data-myth="mammoth"] .myth-image{width:46px;height:61px;border-radius:5px}
+.myth-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:22px}
+.myth-grid h3{margin:0;font-size:17px;line-height:1.45}
+.myth-sim{padding:14px 18px 17px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--case-shade)}
+.myth-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.myth-bar button{
+  min-height:36px;padding:0 10px;color:var(--gold);font-weight:650;font-size:13px;
+  border:1px solid var(--case-border);background:var(--case-surface)
+}
+.myth-bar button:hover{border-color:currentColor}
+.myth-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
+.myth-inputs label{display:grid;grid-template-rows:1fr auto;gap:4px;color:var(--dim);font-size:13px;font-weight:600;min-width:0}
+.myth-inputs :is(input,select){
+  display:block;width:100%;min-width:0;height:41px;cursor:text;color:var(--ink,#f0f4ff);
+  background:var(--case-surface);padding:0 10px;border-radius:9px;border:1px solid var(--case-border);
+  font:600 16px/1.4 "Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif
+}
+.myth-inputs select{cursor:pointer}
+.myth-inputs input:invalid{border-color:#d36b56}
+.myth-help{color:var(--dim);font-size:13px;margin-top:10px;line-height:1.6}
+.myth-output{background:var(--case-surface);border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-top:12px;font-size:13px;overflow-wrap:anywhere}
+.myth-output p{display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:var(--dim)}
+.myth-output p+p{margin-top:5px}
+.myth-output p span{flex:none}
+.myth-output b{text-align:right;color:var(--ink,#e3eaff);font-weight:550}
+.myth-output dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:11px 0 0;padding-top:11px;border-top:1px solid var(--line)}
+.myth-output dl.myth-pairs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.myth-output dt{font-size:13px;color:var(--dim);line-height:1.5}
+.myth-output dd{font-size:clamp(19px,2vw,25px);font-weight:750;line-height:1.4;color:var(--mint);margin:2px 0 0;letter-spacing:-.01em}
+.myth-output .myth-pairs div:nth-child(even) dd{color:var(--gold)}
+.myth-notes{padding:9px 4px;font-size:14px}
+.myth-notes ol{list-style:none;counter-reset:guide;padding:0;margin:12px 0 16px}
+.myth-notes li{position:relative;counter-increment:guide;padding-left:36px;color:var(--dim);line-height:1.7}
+.myth-notes li+li{margin-top:12px}
+.myth-notes li:before{content:counter(guide);position:absolute;left:0;top:0;border-radius:50%;background:var(--case-tint);color:var(--gold);font-weight:700;text-align:center;width:25px;line-height:25px}
+.myth-notes li b{display:block;color:var(--ink,#f1f4ff);font-size:15px}
+.myth-notes details{border-top:1px solid var(--line);margin:0;padding:0}
+.myth-notes summary{padding:11px 0;font-weight:650;color:var(--gold)}
+.myth-notes details p{margin:0 0 14px;color:var(--dim)}
+.myth-unknown{font-weight:700;color:var(--gold)}
+.myth-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.myth-links a{display:flex;align-items:center;min-height:40px;padding:0 10px;border-radius:8px;background:var(--case-tint);color:var(--mint);font-weight:600}
+.myth-links a:hover{text-decoration:underline}
+.myths-page footer{margin-top:18px;font-size:13px;flex-wrap:wrap}
+@media(max-width:820px){
+  .myth-grid{grid-template-columns:1fr;gap:10px}
+  .myth-bar button,.myth-links a,.myth-inputs :is(input,select){min-height:44px}
+  .myth-output dd{font-size:21px}
+}
+@media(max-width:520px){
+  #myth-topics{gap:3px;padding:4px}
+  #myth-topics a{font-size:14px;gap:5px}
+  #myth-topics svg{width:17px;height:17px}
+  .myth-intro{margin:14px 0 12px;gap:8px 10px}
+  .myth-intro p{font-size:14px}
+  .myth-sim{padding:10px 12px 13px}
+  .myth-inputs{gap:8px}
+  .myth-output{padding:10px}
+  .myth-output dl{gap:7px}
+  .myth-output dt{font-size:12px}
+  .myth-output dd{font-size:19px}
+  .myth-notes{padding:8px 2px}
+}
+@media(max-width:375px){
+  #myth-topics svg{display:none}
+  .myth-output dl:not(.myth-pairs){grid-template-columns:1fr 1fr}
+  .myth-output dl:not(.myth-pairs) div:first-child{grid-column:span 2}
+  .myth-inputs label{font-size:12px}
+}

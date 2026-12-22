@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
 const redirect=read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
-const pages={'atlas.html':'世界圖鑑','boss.html':'王卡圖鑑','sets.html':'卡片套裝','skills.html':'職業技能','equipment.html':'裝備圖鑑','updates.html':'版本記錄'};
+const pages={'atlas.html':'世界圖鑑','boss.html':'王卡圖鑑','sets.html':'卡片套裝','skills.html':'職業技能','equipment.html':'裝備圖鑑','myths.html':'迷思專區','updates.html':'版本記錄'};
 
 function checkDestination(suffix,file){
  const base=new URL('https://example.test/Ro_Hans_Viewer/');
@@ -45,7 +45,7 @@ test('舊版王卡連結及獨立篩選參數仍開啟王卡圖鑑',()=>{
  }
 });
 
-test('六頁主導覽順序與入口一致，僅標記當前頁，站名連回世界圖鑑',()=>{
+test('七頁主導覽順序與入口一致，僅標記當前頁，站名連回世界圖鑑',()=>{
  for(const file of ['index.html',...Object.keys(pages)]){
    const html=read(file);
    const nav=html.match(/<nav aria-label="主導覽">([\s\S]*?)<\/nav>/)?.[1];
@@ -64,7 +64,7 @@ test('六頁主導覽順序與入口一致，僅標記當前頁，站名連回�
  }
 });
 
-test('首頁和六個入口共用單一主畫面 App，首次啟動與普通圖鑑連結可區分',()=>{
+test('首頁和七個入口共用單一主畫面 App，首次啟動與普通圖鑑連結可區分',()=>{
  const app=JSON.parse(read('manifest.webmanifest'));
  const base=new URL('https://example.test/Ro_Hans_Viewer/');
  const manifest=new URL('manifest.webmanifest',base);
@@ -94,10 +94,10 @@ test('首頁和六個入口共用單一主畫面 App，首次啟動與普通圖�
  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[180,180]);
 });
 
-test('六頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
+test('七頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
  const firstTool={
    'atlas.html':'id="tabs"','boss.html':'id="filters"','sets.html':'id="search"',
-   'skills.html':'class="skill-sections"','equipment.html':'id="search"','updates.html':'id="search"'
+   'skills.html':'class="skill-sections"','equipment.html':'id="search"','myths.html':'id="myth-topics"','updates.html':'id="search"'
  };
  let header;
  for(const [file,title] of Object.entries(pages)){
@@ -116,12 +116,12 @@ test('六頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
  }
 });
 
-test('主導覽桌機六欄，窄螢幕改為每排三欄，320px 仍保留完整字級及觸控高度',()=>{
+test('主導覽桌機七欄，窄螢幕改為上四下三，320px 仍保留完整字級及觸控高度',()=>{
  const css=read('navigation.css').replace(/\s+/g,'');
  const cols=Object.keys(pages).length;
  const rules=[...css.matchAll(/#site-menunav\{[^}]*grid-template-columns:repeat\((\d+),([^;]+)\);gap:(\d+)px/g)];
- assert.deepEqual(rules.map(([,count])=>Number(count)),[cols,cols,cols,3]);
- assert.equal(cols/Number(rules.at(-1)[1]),2);
+ assert.deepEqual(rules.map(([,count])=>Number(count)),[cols,cols,cols,12]);
+ assert.ok(css.includes('#site-menunava{grid-column:span3}')&&css.includes('#site-menunava:nth-child(n+5){grid-column:span4}'));
  assert.ok(rules.slice(-2).every(([, ,track])=>track==='minmax(0,1fr)'));
  assert.match(css,/#site-menunav\{grid-area:2\/1\/3\/-1;/);
  assert.match(css,/#site-menunava\{[^}]*min-height:var\(--control-height\);padding:0;font-size:inherit;[^}]*white-space:nowrap/);
@@ -134,7 +134,7 @@ test('主導覽桌機六欄，窄螢幕改為每排三欄，320px 仍保留完�
  assert.ok(split>=430&&split<720);
  assert.ok(phoneFont>=15&&desktopFont>=14);
  for(const viewport of [320,360,390,430,split,split+1,720]){
-   const [,count,,gap]=rules.at(viewport<=split?-1:-2);
+   const [,,,gap]=rules.at(viewport<=split?-1:-2),count=viewport<=split?4:cols;
    const available=((viewport-15)*width-(count-1)*gap)/count;
    const font=viewport<=split?phoneFont:desktopFont;
    for(const label of Object.values(pages))assert.ok(available>=label.length*font+2,viewport+'px '+label);
@@ -170,7 +170,7 @@ test('世界圖鑑與技能分頁共用圓角、間距、陰影及深淺色選�
 test('空白首頁只接受本專案已知的進度頁，舊連結仍可指定目的地',()=>{
  const base=new URL('https://example.test/Ro_Hans_Viewer/');
  for(const [last,suffix,target] of [
-   ['skills','','skills.html'],['updates','','updates.html'],['atlas','','atlas.html'],
+   ['myths','','myths.html'],['skills','','skills.html'],['updates','','updates.html'],['atlas','','atlas.html'],
    ['../other','','atlas.html'],['https://example.org','','atlas.html'],
    ['skills','#cards','atlas.html#cards'],['skills','?q=BOSS','boss.html?q=BOSS']
  ]){

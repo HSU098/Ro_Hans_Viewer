@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101528">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HANS 圖鑑">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="拆解 HANS 燃燒、火箭術與硬石猛瑪卡片的傷害來源，輸入命中數值比較重新點燃、暴擊與冰原踐踏。">
+<title>迷思專區｜RO 倖存者・HANS</title>
+<link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
+<link rel="stylesheet" href="./atlas.css?v=b250def83647">
+<link rel="stylesheet" href="./theme.css?v=58f0038b590d">
+<link rel="stylesheet" href="./myths.css?v=4fb9518224a2">
+<link rel="stylesheet" href="./navigation.css?v=c419ac72999e">
+<script src="./home.js?v=b1fd60015262"></script>
+<script src="./theme.js?v=79c590690aff"></script>
+<script defer src="./progress.js?v=4dba81d13282"></script>
+<script defer src="./app.js?v=21845ddfdd90"></script>
+<script defer src="./portraits.js?v=50e24859dbeb"></script>
+<script defer src="./skill-model.js?v=b203a908ca26"></script>
+<script defer src="./myths.js?v=1324d0470e43"></script>
+<meta name="hans-assets-boss" content="./site.css?v=25c98750d1b4 ./card-ui.css?v=3ee9623a1d03 ./card-tools.css?v=1c3353c805eb ./gs.js?v=8411c138d89f ./card-ui.js?v=a8229a68bb7d ./catalog.js?v=43cbde8f83b7">
+<meta name="hans-assets-skills" content="./loadout.css?v=42de858439fb ./attributes.css?v=027e7f7a04af ./talents.css?v=c4c3489f0096 ./skills.css?v=d90f56553973 ./calculator.css?v=3c368c04409b ./attributes.js?v=66486ee47cb0 ./loadout.js?v=3fbaad48df7a ./gear-bonus.js?v=ddfccc1c2cf3 ./sets.js?v=28ba3af34392 ./set-bonus.js?v=58e3b963db7f ./outfit.js?v=ccdd3c678f31 ./raid.js?v=bb9422a559d3 ./projection.js?v=e2b7cd78ec19 ./calculator.js?v=14058bb09f91 ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=6a08826043a0 ./skills.js?v=bf8160dfa941">
+</head>
+<body class="atlas-page myths-page">
+<a class="skip" href="#myth-topics">跳到迷思主題</a>
+<header><div class="wrap" id="site-menu">
+ <a class="brand" href="./atlas.html" aria-label="RO 倖存者 HANS 首頁"><svg viewBox="0 0 38 32" aria-hidden="true"><path fill="#d99148" d="M1 6h36v23H23v2h-8v-2H1z"/><path fill="#ffe29a" d="M3 3h10v2h4v2h4V5h4V3h10v23H24v2H14v-2H3z"/><path fill="#483259" d="M6 6h6v2h4v2h2v15h-3v-2H6zm26 0h-6v2h-4v2h-2v15h3v-2h9z"/><path fill="#ffd985" d="M9 10h2v2h2v2h-2v2H9v-2H7v-2h2zm16 0h5v2h-5zm0 4h5v2h-5zM8 19h6v2H8zM17 0h4v4h-4z"/></svg>RO 倖存者 <b>HANS</b></a>
+ <nav aria-label="主導覽">
+   <a href="./atlas.html">世界圖鑑</a>
+   <a href="./boss.html">王卡圖鑑</a>
+   <a href="./sets.html">卡片套裝</a>
+   <a href="./skills.html">職業技能</a>
+   <a href="./equipment.html">裝備圖鑑</a>
+   <a href="./myths.html" aria-current="page">迷思專區</a>
+   <a href="./updates.html">版本記錄</a>
+ </nav>
+ <button type="button" id="theme-toggle" aria-label="切換背景"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span>背景</span></button>
+</div></header>
+<main>
+ <div class="hero site-banner"><div class="wrap">
+  <div class="section-label" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3c-1.1.9-2 1.2-2 2.7M12 17h.01"/></svg>DAMAGE GUIDE</div>
+  <h1>迷思<span>專區</span></h1>
+  <p class="section-meta">HANS V0.29.0　·　2026-12-22 核對</p>
+ </div></div>
+ <div class="wrap content">
+  <nav id="myth-topics" aria-label="傷害主題">
+   <a href="./myths.html#myths/burn" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 22c-7 0-10-8-5-14l1 5c3-4 4-7 3-11 6 3 10 11 7 16-1 2-3 4-6 4Z"/><path d="M12 22c-3-2-2-5 1-8 2 4 2 6-1 8Z"/></svg>燃燒傷害</a>
+   <a href="./myths.html#myths/skill"><svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg>技能傷害</a>
+   <a href="./myths.html#myths/mammoth"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="m4 7-2 12 11 2m.5-14 3 4-3 4-3-4z"/></svg>猛瑪卡片</a>
+  </nav>
+
+  <section data-myth="burn" aria-labelledby="burn-title">
+   <div class="myth-intro">
+    <span class="myth-image" aria-hidden="true"></span>
+    <div><small>魔法師 · 火系天賦「燃燒」</small>
+    <h2 id="burn-title">點滿燃燒，每一跳都有直擊的 30% 嗎？</h2></div>
+    <p>3 點的 30% 是<strong>整段 10 秒的基礎總傷害</strong>，每 0.5 秒結算一次。單次直擊 10,000 會新增 3,000 點燃燒。若持續傷害再加 20%，總計 3,600，平均每跳 180。</p>
+   </div>
+   <div class="myth-grid">
+    <div class="myth-sim">
+     <div class="myth-bar"><h3>算一次點燃</h3><button type="button" data-reset>重設範例</button></div>
+     <div class="myth-inputs">
+      <label>單次直擊傷害<input name="hit" type="number" min="1" max="1000000000000" value="10000" inputmode="numeric"></label>
+      <label>燃燒天賦<select name="points"><option value="0">0 點</option><option value="1">1 點</option><option value="2">2 點</option><option value="3" selected>3 點</option></select></label>
+      <label>持續傷害加成 (%)<input name="dot" type="number" min="0" max="10000" step="any" value="20" inputmode="decimal"></label>
+      <label>上次燃燒剩餘秒數<input name="left" type="number" min="0" max="10" step="any" value="0" inputmode="decimal"></label>
+     </div>
+     <p class="myth-help">首次點燃填 0。若上次也是同樣的直擊與加成，過了 4 秒再次點燃就填 6。</p>
+     <div class="myth-output" role="status"></div>
+     <p class="myth-help">假設目標存活 10 秒，沒有燃燒暴擊或石化。單跳為平均值，遊戲將未滿 1 點的餘數留到下一跳。</p>
+    </div>
+    <div class="myth-notes">
+     <h3>傷害從哪裡來？</h3>
+     <ol>
+      <li><b>取這一擊的實際傷害</b>符合條件的火屬性法術命中時，當下的增傷、浮動與直擊暴擊已算進去。</li>
+      <li><b>加入這次的燃燒</b>直擊傷害 × 每點 10% × 點數 ×（1 ＋ 持續傷害加成）。</li>
+      <li><b>重複點燃會保留餘額</b>上次每秒傷害 × 剩餘秒數，加上這次新增的傷害，再攤到接下來 10 秒。</li>
+     </ol>
+     <details><summary>直擊暴擊，燃燒也一定暴擊嗎？</summary><p>直擊暴擊會墊高點燃基數。點出「縱火魔」或裝上死靈騎士卡片後，燃燒每跳另判暴擊。兩者同時具備也只判定一次。一般增傷、雙重與詠唱溢出不會每跳重算。</p></details>
+     <details><summary>戰報的燃燒全都來自火箭術嗎？</summary><p>共用點燃機制的傷害會合併記錄。弓箭手的火矢、劍士的煉獄怒爆有各自的點燃倍率，不能一律套用魔法師的 30%。伊夫利特卡片寫 3 秒，與共用程式的 10 秒不同，實際時長<span class="myth-unknown">待確認</span>。</p></details>
+     <div class="myth-links"><a href="./atlas.html#cards/4276">死靈騎士卡片 ↗</a><a href="./skills.html#talents">技能天賦樹 ↗</a></div>
+    </div>
+   </div>
+  </section>
+
+  <section data-myth="skill" aria-labelledby="skill-title" hidden>
+   <div class="myth-intro">
+    <span class="myth-image" aria-hidden="true"></span>
+    <div><small>魔法師 · 火箭術直擊</small>
+    <h2 id="skill-title">火箭術的 59.265 是 MATK 的 59.265% 嗎？</h2></div>
+    <p>59.265 是<strong>每發的技能基值</strong>。先將魔法攻擊換成倍率，再乘上技能增傷和全域增傷。多發全中會增加總傷害，每發暴擊則分開判定。</p>
+   </div>
+   <div class="myth-grid">
+    <div class="myth-sim">
+     <div class="myth-bar"><h3>試算一轉火箭術</h3><button type="button" data-reset>重設範例</button></div>
+     <div class="myth-inputs">
+      <label>最終 MATK<input name="matk" type="number" min="0" max="1000000" step="any" value="150" inputmode="decimal"></label>
+      <label>同一目標命中發數<input name="shots" type="number" min="1" max="100" value="5" inputmode="numeric"></label>
+      <label>火箭術增傷 (%)<input name="bonus" type="number" min="0" max="10000" step="any" value="20" inputmode="decimal"></label>
+      <label>全域增傷 (%)<input name="global" type="number" min="0" max="10000" step="any" value="10" inputmode="decimal"></label>
+      <label>暴擊傷害 (%)<input name="crit" type="number" min="100" max="10000" step="any" value="160" inputmode="decimal"></label>
+      <label>屬性倍率<select name="element"><option value="1">無相剋 ×1</option><option value="1.75">地 Lv.2 ×1.75</option></select></label>
+     </div>
+     <div class="myth-output" role="status"></div>
+     <p class="myth-help">只算一轉魔法師的單次直擊。假設沒有浮動、溢出、額外職業加成或目標減傷，不含雙重與燃燒。各發取整前的試算值顯示至小數兩位。</p>
+    </div>
+    <div class="myth-notes">
+     <h3>傷害從哪裡來？</h3>
+     <ol>
+      <li><b>先取每發基值</b>21.95 × 1.8 × 1.5 ＝ 59.265。最後的 1.5 是冷卻補償，已經算入基值。</li>
+      <li><b>換算一轉魔法攻擊倍率</b>1 ＋ 0.045 ×（最終 MATK ÷ 15.46）²。若 MATK 已含有效 INT 的貢獻，不要再加一次。</li>
+      <li><b>同類相加，不同類相乘</b>例如「生命火焰」每點讓火箭術增傷 4%，5 點合計 20%。再搭配全域增傷 10%，合併倍率是 1.2 × 1.1 ＝ 1.32。</li>
+     </ol>
+     <details><summary>五發全中就能用全暴擊的數字嗎？</summary><p>只有五發都暴擊才符合右欄。若其中兩發暴擊，應將三發一般傷害與兩發暴擊傷害相加。火箭術一開始每目標 1 發，請依實際配點和階數填寫。</p></details>
+     <details><summary>為什麼遊戲跳字跟試算有差？</summary><p>一般直擊還有約 0.9 至 1.1 倍浮動、目標狀態及逐發取整。火打地 Lv.2 的倍率只在相剋啟用時使用。二轉以上的攻擊換算不同，可改用職業技能的輸出試算。</p></details>
+     <div class="myth-links"><a href="./skills.html#skill-firebolt">火箭術詳情 ↗</a><a href="./skills.html#calculator">輸出試算 ↗</a></div>
+    </div>
+   </div>
+  </section>
+
+  <section data-myth="mammoth" aria-labelledby="mammoth-title" hidden>
+   <div class="myth-intro">
+    <span class="myth-image" aria-hidden="true"></span>
+    <div><small>硬石猛瑪卡片（猛馬） · 盾 · 冰原踐踏</small>
+    <h2 id="mammoth-title">第 8 擊打得越痛，踩地就跟著翻倍嗎？</h2></div>
+    <p>第 8 擊負責觸發，傷害取<strong>持續更新的加權平均</strong>。假設前 7 擊各打 10,000，第 8 擊打 20,000，平均只會升到 10,300。踐踏還會吃最大 HP 的百分比加成。</p>
+   </div>
+   <div class="myth-grid">
+    <div class="myth-sim">
+     <div class="myth-bar"><h3>算一次冰原踐踏</h3><button type="button" data-reset>重設範例</button></div>
+     <div class="myth-inputs">
+      <label>第 7 擊後的平均<input name="avg" type="number" min="1" max="1000000000000" step="any" value="10000" inputmode="decimal"></label>
+      <label>第 8 擊實際傷害<input name="last" type="number" min="1" max="1000000000000" value="20000" inputmode="numeric"></label>
+      <label>卡片等級<select name="tier"></select></label>
+      <label>其他最大 HP 加成 (%)<input name="hp" type="number" min="0" max="10000" step="any" value="28" inputmode="decimal"></label>
+     </div>
+     <p class="myth-help">本卡的最大 HP 加成會自動計入。其他欄位填已結算的傷害，包含本卡增傷。切換卡等時固定這兩筆傷害以便比較。</p>
+     <div class="myth-output" role="status"></div>
+     <p class="myth-help">減半情境包括 PvP、公會戰、主戰場及世界王。試算不含無際篇章的特殊縮放與套裝餘震。</p>
+    </div>
+    <div class="myth-notes">
+     <h3>傷害從哪裡來？</h3>
+     <ol>
+      <li><b>先累計 8 次有效命中</b>造成正傷害的主攻擊都能計入，可跨目標。燃燒跳傷、卡片追加傷害不會幫忙湊次數。</li>
+      <li><b>每次命中都更新平均</b>第一擊直接取實際傷害。之後用舊平均 × 97% ＋ 本次傷害 × 3%。第 8 擊先更新再踐踏，次數歸零，平均沿用。</li>
+      <li><b>套入卡等與最大 HP 加成</b>平均 × 卡片倍率 ×（1 ＋ 最大 HP 加成比例 × HP 係數）。原卡使用 3.266 和 0.8165，卡面則簡寫成 3.27 和 0.82。</li>
+     </ol>
+     <details><summary>堆血量、暴擊或技能增傷，哪個有用？</summary><p>公式直接取最大 HP 的百分比加成，不取目前血量或最大 HP 點數。暴擊與技能增傷能先提高主攻擊傷害，間接影響平均。踩地本身不再擲一次暴擊，也不再乘一次角色增傷。</p></details>
+     <details><summary>長夜寒冬和巨獸之血加在哪裡？</summary><p>配不死的柯謝伊卡片後，「長夜寒冬」把踩地半徑從 3 公尺擴到 4.5 公尺。集滿「巨獸之血」四張並疊到 10 層，下次踩地可追加 50% 傷害的餘震，每 8 秒最多一次。</p></details>
+     <div class="myth-links"><a href="./boss.html#card-4462">硬石猛瑪卡片 ↗</a><a href="./sets.html#sets/S7">巨獸之血 ↗</a><a href="./sets.html#sets/pair-4996">長夜寒冬 ↗</a></div>
+    </div>
+   </div>
+  </section>
+  <footer class="bar"><span>依 <a href="https://ro.hans-webgametw.com/" rel="noreferrer" target="_blank">HANS 公開遊戲資料 ↗</a> 整理 · 範例獨立試算，不會改動職業配點。伺服器實戰結果待確認。</span><a href="./updates.html">版本記錄</a></footer>
+  <noscript>請啟用 JavaScript 切換主題與試算傷害。</noscript>
+ </div>
+</main>
+<script type="application/json" id="myth-data">{"tiers":["原卡","改","改²","改³","改⁴","改⁵","改⁵+1","改⁵+2","改⁵+3","改⁵+4","改⁵+5"],"cardHP":[12,18,24,30,36,42,84,142.8,214.2,278.46,334.32],"firebolt":59.265}</script>
+</body>
+</html>

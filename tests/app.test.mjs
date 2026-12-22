@@ -7,12 +7,12 @@ import app from '../site/app.js';
 const {pageOf,asset,destination}=app;
 
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8').replaceAll('\r\n','\n');
-const names=['atlas','boss','sets','skills','equipment','updates'];
+const names=['atlas','boss','sets','skills','equipment','myths','updates'];
 const pages=Object.fromEntries(names.map(name=>[name,read(name+'.html')]));
 const source=read('app.js');
 const base='https://example.invalid/Ro_Hans_Viewer/';
 
-test('六個入口載入同一版導覽程式，靜態連結仍可直接開啟',()=>{
+test('七個入口載入同一版導覽程式，靜態連結仍可直接開啟',()=>{
   const version=createHash('sha256').update(source).digest('hex').slice(0,12);
   const home='./home.js?v='+createHash('sha256').update(read('home.js')).digest('hex').slice(0,12);
   const progress='./progress.js?v='+createHash('sha256').update(read('progress.js')).digest('hex').slice(0,12);
@@ -26,7 +26,7 @@ test('六個入口載入同一版導覽程式，靜態連結仍可直接開啟',
   }
 });
 
-test('技能或套裝先載入時，共用程式只執行一次，六頁能在同一視窗註冊',()=>{
+test('技能或套裝先載入時，共用程式只執行一次，七頁能在同一視窗註冊',()=>{
   for(const first of ['skills','sets']){
     const loaded=new Set(['app.js','theme.js']),registered=new Set();
     const HansApp={register(name,fn){assert.equal(typeof fn,'function');registered.add(name)}};
@@ -45,7 +45,7 @@ test('技能或套裝先載入時，共用程式只執行一次，六頁能在�
 
 const root=new URL(base);
 const href=p=>new URL(p,root).href;
-test('僅攔截同站同目錄的六頁，外部網址、下載和其他專案交給瀏覽器',()=>{
+test('僅攔截同站同目錄的七頁，外部網址、下載和其他專案交給瀏覽器',()=>{
   for(const name of names){
     for(const tail of ['', '?q=卡片&page=2', '#cards/4419?lap=6']){
       assert.equal(pageOf(new URL(name+'.html'+tail,root),root),name);
@@ -80,7 +80,7 @@ test('主導覽回到使用者上次的清單或技能區，明確的分享連�
   for(const [page,last] of [
     ['atlas','atlas.html#cards?q=波利&lap=5&page=2'],['skills','skills.html#talents?job=archbishop'],
     ['boss','boss.html?job=魔法&lap=3'],['equipment','equipment.html#equipment?set=b1_marsh'],
-    ['sets','sets.html#sets?kind=雙卡組合'],['updates','updates.html#news?page=3']
+    ['myths','myths.html#myths/mammoth'],['sets','sets.html#sets?kind=雙卡組合'],['updates','updates.html#news?page=3']
   ]){
     const entry=new URL(page+'.html',root);
     const view={url:href(last)};
@@ -215,6 +215,24 @@ test('首次點按與預載共用請求，前進後退及重新切頁沿用輸�
   assert.equal(b.requests.length,1);
 });
 
+test('指定的迷思連結從解答開頭閱讀，主選單與上一頁可還原原本位置',async()=>{
+  for(const ios of [true,false]){
+    const b=browser({ios});
+    b.events.DOMContentLoaded();
+    const guide=()=>b.fire('myths.html#myths/skill',{link:{menu:false}});
+    guide();await settle();
+    b.window.scrollY=670;
+    b.fire('skills.html');await settle();
+    b.history.go(-1);
+    assert.equal(b.window.scrollY,670);
+    b.fire('skills.html');b.fire('myths.html');
+    assert.equal(b.window.scrollY,670);
+    b.fire('skills.html');guide();
+    assert.equal(b.window.scrollY,0);
+    assert.equal(b.field().name,'myths');
+    assert.equal(b.location.hash,'#myths/skill');
+  }
+});
 test('技能頁在脫離文件前儲存內部位置，重新接上後才恢復',async()=>{
   const b=browser({start:href('skills.html')});
   const calls=[];
@@ -486,7 +504,7 @@ test('iPhone 主畫面與標準獨立模式在同一文件內切換所有圖鑑�
       assert.equal(b.field().value,'已保存'+i);
       assert.equal(b.window.scrollY,i*101);
     }
-    assert.equal(b.requests.length,5);
+    assert.equal(b.requests.length,names.length-1);
     assert.deepEqual(b.starts,names);
   }
   const normal=browser();
@@ -615,7 +633,7 @@ test('首頁先顯示，閒置時依序準備王卡和技能，預載不掛載�
   savePanel(b);
   const before=[...storage.records],first=b.field();
   first.value='既有篩選';b.window.scrollY=270;
-  const order=['boss','skills','sets','equipment','updates'];
+  const order=['boss','skills','sets','equipment','myths','updates'];
   for(const name of order){
     const count=b.requests.length;
     assert.equal(b.timer(),true);
@@ -642,7 +660,7 @@ test('首頁先顯示，閒置時依序準備王卡和技能，預載不掛載�
   b.menu[0].click();
   assert.equal(b.field().value,'既有篩選');
   assert.equal(b.window.scrollY,270);
-  assert.equal(b.requests.length,5);
+  assert.equal(b.requests.length,names.length-1);
 });
 test('缺少 idle callback 時使用計時器，使用者先點選仍只下載一次，慢速預載不搶走畫面',async()=>{
   const held=Promise.withResolvers();

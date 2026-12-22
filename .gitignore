@@ -9,6 +9,9 @@
 !/site/home.js
 !/site/progress.js
 !/site/manifest.webmanifest
+!/site/myths.html
+!/site/myths.js
+!/site/myths.css
 !/site/favicon.svg
 !/site/touch-icon.png
 !/site/updates.html
@@ -74,6 +77,7 @@
 !/docs/GAME_UPDATES.md
 !/docs/PREVIEW.html
 !/docs/COMBAT.md
+!/docs/MYTHS.md
 !/docs/SKILLS.md
 !/docs/TALENT_EFFECTS.md
 !/docs/ATLAS.md
@@ -106,6 +110,7 @@
 !/tests/image-cache.test.mjs
 !/tests/navigation.test.mjs
 !/tests/app.test.mjs
+!/tests/myths.test.mjs
 !/tests/updates.test.mjs
 !/tests/gs.test.mjs
 !/tools/

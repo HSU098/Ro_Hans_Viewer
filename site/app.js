@@ -1,10 +1,10 @@
 'use strict';
-// Keep the six plain HTML entry points usable by bookmarks, new tabs and local file downloads.
+// Keep all HTML entry points usable by bookmarks, new tabs and local file downloads.
 (function(){
- const pages=['atlas','boss','sets','skills','equipment','updates'];
- const scripts=new Set(('home theme progress app portraits gs card-ui atlas catalog sets equipment-model equipment updates attributes '+
+ const pages=['atlas','boss','sets','skills','equipment','myths','updates'];
+ const scripts=new Set(('home theme progress app portraits gs card-ui atlas catalog sets equipment-model equipment myths updates attributes '+
    'loadout gear-bonus set-bonus outfit raid projection skill-model calculator talent-rules talents skills').split(' '));
- const styles='site atlas card-ui card-tools equipment sets loadout attributes talents skills calculator theme updates navigation'.split(' ');
+ const styles='site atlas card-ui card-tools equipment sets loadout attributes talents skills calculator theme myths updates navigation'.split(' ');
  function pageOf(url,root){
    if(!/^https?:$/.test(url.protocol)||url.origin!==root.origin||url.username||url.password)return '';
    return pages.find(name=>url.pathname===root.pathname+name+'.html')||'';
@@ -383,7 +383,10 @@
    // next destination of the main navigation or replace that list's scroll offset.
    const resumeList=!first&&changed&&detailHash(new URL(href).hash);
    if(resumeList)view.returnURL ||= view.url;
-   const position=first?(view.savedTop??0):(!changed||resumeList||href===view.returnURL)?view.scroll:0;
+   // An explicit question link from a card or skill starts at the explanation.
+   // The menu, browser history and Home Screen resume keep the reading position.
+   const question=view.name==='myths'&&!menu&&!pop&&href.includes('#myths/');
+   const position=question?0:first?(view.savedTop??0):(!changed||resumeList||href===view.returnURL)?view.scroll:0;
    park();
    finishOpening(true);
    const next=address(href);

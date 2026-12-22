@@ -200,15 +200,22 @@ export function compile(){
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
   const info={version:world.version,verified:world.verified,news};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
+  const mammoth=world.levels.rows[4462];
+  const guide={tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],
+    firebolt:database.skills.find(s=>s.id==='firebolt').value};
+  const myths=readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
+    .replace(/(<script type="application\/json" id="myth-data">)[\s\S]*?(<\/script>)/,
+      (_,open,end)=>open+JSON.stringify(guide).replaceAll('<','\\u003c')+end);
   const pages=priorityAssets({
     html:versionAssets(embedHistory(html,catalog.cards)),skills:versionAssets(skills),
     atlas:versionAssets(embedHistory(atlas,world.cards)),equipment:versionAssets(equipment),
-    sets:versionAssets(sets),updates:versionAssets(updates)
+    sets:versionAssets(sets),myths:versionAssets(myths),updates:versionAssets(updates)
   });
   return {...pages,csv,worker,catalog,news};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
-  const {html,csv,skills,worker,atlas,equipment,sets,updates,catalog}=compile();
+  const {html,csv,skills,worker,atlas,equipment,sets,myths,updates,catalog}=compile();
+  writeFileSync(site('myths.html'),myths);
   writeFileSync(site('sets.html'),sets);
   writeFileSync(site('image-cache.js'),worker);
   writeFileSync(site('cards.json'),JSON.stringify(catalog,null,2)+'\n');

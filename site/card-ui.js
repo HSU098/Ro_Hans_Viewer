@@ -149,6 +149,11 @@ const CardUI=(()=>{
      '<span class="ch-diff">'+label+(diff?' '+diff:'')+'</span></div>'+
      (c.note?'<div class="ch-note">'+escape(c.note)+'</div>':'')+'</div>';
  }
+ function mythLink(id){
+   if(id===4462)return '<a class="myth-ref" href="./myths.html#myths/mammoth">冰原踐踏怎麼算？試算第 8 擊 →</a>';
+   if(id===4276||id===4430)return '<a class="myth-ref" href="./myths.html#myths/burn">燃燒怎麼疊加與暴擊？ →</a>';
+   return '';
+ }
  function cardHistory(data,id,grade){
    if(!data)return '';
    const changes=[],rules=[];
@@ -217,6 +222,6 @@ const CardUI=(()=>{
    if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
    sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
  }
- return {defaultSort,atGrade,splitStats,stats,card,mount,favorites,historyData,cardHistory,detailState,restoreDetail};
+ return {defaultSort,atGrade,splitStats,stats,card,mount,favorites,historyData,cardHistory,mythLink,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;
