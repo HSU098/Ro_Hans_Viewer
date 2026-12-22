@@ -39,6 +39,10 @@ h1 strong{color:var(--gold);font-family:"Segoe UI",sans-serif;font-weight:900;le
 .hero p{color:#c6cfe8;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500;letter-spacing:.35px}
 #date:before{content:'';display:inline-block;height:12px;vertical-align:-1px;width:1px;background:#8188a8;margin-right:14px}
 .page{position:relative;margin-top:-41px}
+.page .explore{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:6px;border-radius:14px;border:1px solid #414967;background:#171e37;margin-bottom:14px;box-shadow:0 8px 30px #0003}
+.page .explore a{display:flex;align-items:center;justify-content:center;height:46px;width:100%;padding:0;border:0;color:#e1ddff;background:#242c4c;font-size:clamp(12px,3.38vw,16px)}
+.page .explore a:hover,.page .explore a:nth-child(4){background:#433657;color:#ffda89}
+@media(max-width:445px){.page .explore{grid-template-columns:1.23fr .7fr .76fr 1.23fr 1.23fr;padding:4px}}
 #filters{display:grid;grid-template-columns:minmax(240px,1fr) repeat(3,minmax(140px,15%)) auto;gap:12px;padding:16px;background:#191f36;border:1px solid #394362;box-shadow:0 8px 24px #05081b38;border-radius:16px}
 .query,.choice,.sort{display:flex;position:relative;align-items:center;color:var(--muted)}
 .query,.choice{height:48px;background:#101528;border:1px solid #363f60;border-radius:9px}

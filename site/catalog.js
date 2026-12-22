@@ -103,6 +103,7 @@ function launch(){
    '<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>'+
    '<dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
+   '<a class="btn" href="./atlas.html#cards/'+c.id+'">查看卡圖、怪物與關卡 →</a>'+
    '<div class="actions"><small>HANS V'+escape(version)+' · 一周目原卡</small><button id="copy" class="btn">'+icon('link')+(location.protocol==='file:'?'複製卡片資料':'複製連結')+'</button></div>');
    by('copy').onclick=async()=>{
      const share=new URL(location.href);share.search='';share.hash='card-'+c.id;

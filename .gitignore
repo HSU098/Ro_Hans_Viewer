@@ -13,6 +13,10 @@
 !/site/skills.css
 !/site/skills.js
 !/site/skills.json
+!/site/atlas.html
+!/site/atlas.css
+!/site/atlas.js
+!/site/world.json
 !/site/calculator.css
 !/site/calculator.js
 !/site/art/
@@ -29,6 +33,7 @@
 !/docs/PREVIEW.html
 !/docs/COMBAT.md
 !/docs/SKILLS.md
+!/docs/ATLAS.md
 !/.github/
 /.github/*
 !/.github/workflows/
@@ -39,6 +44,7 @@
 !/tests/catalog.test.mjs
 !/tests/calculator.test.mjs
 !/tests/skills.test.mjs
+!/tests/atlas.test.mjs
 !/tools/
 /tools/*
 !/tools/build.mjs

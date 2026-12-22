@@ -25,10 +25,22 @@ export function compile(){
   const slot=/(<script type="application\/json" id="skill-data">)[\s\S]*?(<\/script>)/;
   if(!slot.test(sheet))throw new Error('技能頁缺少內嵌資料區塊');
   const skills=sheet.replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end);
-  return {html,csv,skills};
+  const world=JSON.parse(readFileSync(site('world.json'),'utf8'));
+  const announcements=readFileSync(new URL('../docs/GAME_UPDATES.md',import.meta.url),'utf8');
+  const news=announcements.split(/\r?\n/).filter(line=>line.startsWith('| V')).map(line=>{
+    const [version,date,type,name,summary]=line.slice(1,-1).split('|').map(x=>x.trim());
+    if(!summary||!/^V\d+\.\d+\.\d+$/.test(version))throw new Error('版本紀錄格式有誤');
+    return {id:version.slice(1)+(type==='預告'?'-preview':''),version,date,type,name,summary};
+  });
+  const atlasSlot=/(<script type="application\/json" id="atlas-data">)[\s\S]*?(<\/script>)/;
+  const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n');
+  if(!atlasSlot.test(book)||!news.length)throw new Error('世界圖鑑缺少資料區塊或公告');
+  const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify({...world,news}).replaceAll('<','\\u003c')+end);
+  return {html,csv,skills,atlas};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
-  const {html,csv,skills}=compile();
+  const {html,csv,skills,atlas}=compile();
+  writeFileSync(site('atlas.html'),atlas);
   writeFileSync(site('index.html'),html);
   writeFileSync(site('cards.csv'),csv);
   writeFileSync(site('skills.html'),skills);

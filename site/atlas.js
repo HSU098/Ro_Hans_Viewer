@@ -1,0 +1,341 @@
+'use strict';
+// The same index powers offline navigation, full-text search and validation.
+function createAtlas(data){
+ const {stages,monsters,cards,sets,gear,sprites,levels,news}=data;
+ const byId=list=>new Map(list.map(x=>[x.id,x]));
+ const monster=byId(monsters),card=byId(cards);
+ const tabs={stages:'關卡',monsters:'怪物',bosses:'BOSS',cards:'卡片',news:'版本'};
+ const unique=arr=>[...new Set(arr)];
+ const esc=x=>String(x??'待確認').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·・●．\-]/gu,'');
+ const chapter=n=>n?'第'+'一二三四五'[n-1]+'章':'跨章／其他';
+ const time=t=>t==null?'待確認':Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+ const number=n=>n==null?'待確認':n.toLocaleString('zh-TW');
+ const isBoss=x=>['MINI','MVP','副本首領','副本小王'].includes(x.type);
+ const bossList=monsters.filter(isBoss);
+ const roster={stages,monsters,bosses:bossList,cards,news};
+ const name=x=>x?.name==='待確認'?'待確認 · '+x.id:x?.name??'待確認';
+ const residents=s=>unique([...s.monsters,...s.bosses,...s.intruders,...s.summons]);
+ const where=new Map(monsters.map(x=>[x.id,stages.filter(s=>residents(s).includes(x.id))]));
+ const mapped=new Map(monsters.map(x=>[x.id,cards.filter(c=>c.monsterId===x.id)]));
+ const npcOnly=c=>[4463,4998].includes(c.id);
+ const originals=s=>['一般','特殊'].includes(s.mode);
+ const available=new Map(stages.map(s=>{
+   const ids=new Set((s.cards||[]).map(n=>s.mode==='遠征副本'?n-6000000:n));
+   if(originals(s))for(const id of residents(s))for(const c of mapped.get(id)){
+     if(!npcOnly(c)&&!c.sources.includes('英雄')&&c.chapters.includes(s.chapter))ids.add(c.id);
+   }
+   return [s.id,[...ids].map(n=>card.get(n))];
+ }));
+ const sources=new Map(cards.map(c=>[c.id,stages.filter(s=>available.get(s.id).includes(c))]));
+ const role=(s,id)=>s.intruders.includes(id)?'闖入':s.duo.includes(id)?'雙王':s.bosses.includes(id)?'BOSS':s.summons.includes(id)?'召喚':monster.get(id).type;
+ const timing=(s,id)=>s.intruders.includes(id)?s.intruderAt:s.bossTimes[s.bosses.indexOf(id)];
+ const items=ids=>(ids||[]).map(n=>gear[n]??'待確認');
+ const stageTitle=s=>[s.name,s.place,s.mode,chapter(s.chapter),s.id];
+ const index={};
+ const catalog=(kind,x)=>{
+   let chapters=[],classes=[],fields=[];
+   if(kind==='stages'){
+     chapters=[x.chapter];classes=[x.mode];
+     fields=[...stageTitle(x),x.duoName,x.combat,x.note,...(x.zones||[]),...items(x.gear),...(x.ores||[]),
+       ...residents(x).flatMap(id=>[name(monster.get(id)),id,role(x,id)]),...available.get(x.id).flatMap(c=>[c.id,c.name])];
+   }else if(kind==='cards'){
+     chapters=x.chapters.length?[...x.chapters]:[0];
+     if(x.raidStage&&!chapters.includes(0))chapters.push(0);
+     classes=[x.rarity,...x.sources,...(x.sets.length?['套裝組合']:[]),...(x.effect?['特殊效果']:[])];
+     fields=[x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',...x.stats,x.effect,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
+   }else if(kind==='news'){
+     classes=[x.type];fields=[x.version,x.date,x.summary];
+   }else{
+     const routes=where.get(x.id);
+     chapters=unique(routes.map(s=>s.chapter));
+     classes=unique([x.type,...routes.flatMap(s=>[s.mode==='一般'?'一般關卡':s.mode,role(s,x.id)]),...(x.egg?['寵物蛋']:[]),...(x.achievement?['擊殺成就']:[])]);
+     fields=[x.level,x.race,x.size,x.element,x.achievement?.name,...items(x.gear),gear[x.egg],...routes.flatMap(stageTitle),...mapped.get(x.id).flatMap(c=>[c.id,c.name])];
+   }
+   const haystack=[x.name,x.id,...fields,...classes,...chapters.map(chapter)].filter(v=>v!=null&&v!=='').map(norm).join(' ');
+   return {x,classes,chapters,haystack};
+ };
+ for(const [k,list] of Object.entries(roster))index[k]=list.map(x=>catalog(k,x));
+ function find(kind,{chapter:ch='',type='',slot='',q=''}={}){
+   const words=String(q).trim().split(/\s+/).map(norm).filter(Boolean);
+   return index[kind].filter(row=>(ch===''||row.chapters.includes(Number(ch)))&&(!type||row.classes.includes(type))&&
+    (!slot||row.x.slot===slot)&&words.every(w=>row.haystack.includes(w))).map(row=>row.x);
+ }
+ function options(kind){
+   return {chapter:kind==='news'?[]:[1,2,3,4,5,0].map(n=>[String(n),chapter(n)]),
+     type:unique(index[kind].flatMap(row=>row.classes)).map(t=>[t,kind==='monsters'&&t==='一般'?'一般怪物':t]),
+     slot:kind==='cards'?unique(cards.map(c=>c.slot)).map(t=>[t,t]):[]};
+ }
+ function level(c,i=0){
+   const r=levels.rows[c.id];
+   if(!r)return {labels:['補償卡'],stats:c.stats.join('、'),effect:c.effect};
+   function read(v){
+     let j=1;
+     return typeof v==='string'?v:v[0].replaceAll('#',()=>v[j++][i]);
+   }
+   return {labels:levels.tiers[r.levels],stats:read(r.stats),effect:read(r.effect)};
+ }
+ function media(x,isCard=false){
+   if(!x)return;
+   if(isCard&&x.image)return {path:'cards/'+x.id+'.png',size:x.image,card:true,alt:name(x)};
+   if(!isCard&&sprites[x.sprite])return {path:'sprites/'+x.sprite+'.png',...sprites[x.sprite],alt:name(x)};
+ }
+ function mediaURL(info){
+   if(!/^(cards\/\d+|sprites\/[a-zA-Z0-9_-]+)\.png$/.test(info.path))throw Error('圖片路徑無效');
+   return 'https://ro.hans-webgametw.com/assets/'+info.path;
+ }
+ // No credentials, scripts or navigation in the isolated image document.
+ function frameHTML(info,width,height){
+   const [x,y,w,h]=info.rect||[0,0,...info.size];
+   const scale=Math.min(width/w,height/h,info.card?1:3);
+   const style='position:absolute;left:'+(-x*scale)+'px;top:'+(-y*scale)+'px;width:'+info.size[0]*scale+'px;height:'+info.size[1]*scale+'px;'+(info.card?'':'image-rendering:pixelated');
+   return '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'+
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src https://ro.hans-webgametw.com/assets/; style-src \'unsafe-inline\'">'+
+    '<body style="margin:0;overflow:hidden;display:grid;height:100vh;place-items:center;color:#adb9d9">'+
+    '<div style="position:relative;overflow:hidden;width:'+w*scale+'px;height:'+h*scale+'px">'+
+    '<img referrerpolicy="no-referrer" alt="圖片待確認" style="'+style+'" src="'+mediaURL(info)+'"></div></body>';
+ }
+ const tag=(v,t='')=>'<span class="tag '+t+'">'+esc(v)+'</span>';
+ const tags=arr=>'<div class="tags">'+arr.join('')+'</div>';
+ const pill=(kind,x,suffix='')=>'<a class="pill" href="#'+kind+'/'+esc(x.id)+'">'+esc(name(x))+(suffix?'<b>'+esc(suffix)+'</b>':'')+'</a>';
+ const route=(kind,x,left,right)=>'<a class="route" href="#'+kind+'/'+esc(x.id)+'"><b>'+esc(left)+'</b><span>'+esc(name(x))+'</span><small>'+esc(right)+' ›</small></a>';
+ const pending='<p class="sub">待確認</p>';
+ const group=(label,body)=>'<h3>'+esc(label)+'</h3>'+(body||pending);
+ const pills=rows=>rows.length?'<div class="pills">'+rows.join('')+'</div>':'';
+ const chips=rows=>rows.length?'<div class="chips">'+rows.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'';
+ const stats=rows=>'<dl class="stats">'+rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl>';
+ const para=(s,cl='sub')=>s?'<p class="'+cl+'">'+esc(s)+'</p>':'';
+ const img=(info,mini=false)=>{
+   if(!info)return '';
+   const mark='<div class="frame'+(info.card?' card':'')+'" data-image="'+esc(info.path)+'" data-mini="'+(mini?'1':'0')+'"></div>';
+   return mini?mark:'<figure>'+mark+'<figcaption>'+esc(info.alt)+(info.card?' · 卡圖':' · 待機')+'</figcaption>'+
+     '<details><summary>公開圖檔網址</summary><input type="text" readonly aria-label="複製圖檔網址" value="'+mediaURL(info)+'"></details></figure>';
+ };
+ const screen=infos=>infos.some(Boolean)?'<div class="media">'+infos.map(i=>img(i)).join('')+'</div>':'';
+ const focusCard=c=>[...c.sources,c.rarity,c.slot].join(' · ');
+ const cta=(label,t)=>'<div class="line"><em>'+esc(label)+'</em>'+esc(t||'待確認')+'</div>';
+ const rank=x=>tag(x,/MVP|王|首領/.test(x)?'rare':'');
+ const listNames=list=>list.length?list.slice(0,2).map(name).join('、')+(list.length>2?' 等 '+list.length+' 筆':''):'';
+ const preview=x=>x.bosses.length?monster.get(x.bosses.at(-1)):monster.get(x.monsters[0]);
+ const hints=(x,kind)=>kind==='cards'?x.chapters.map(chapter).join('、')||x.sources.join('、'):
+  kind==='stages'?chapter(x.chapter):x.level?'Lv. '+x.level:x.type;
+ function tile(kind,x,images=false,suffix=''){
+   if(kind==='news')return '<article><div class="tags"><a href="#news/'+x.id+'">'+esc(x.version)+'</a>'+tag(x.type,x.type==='預告'?'rare':'special')+'<time>'+esc(x.date)+'</time></div><h2>'+esc(x.name)+'</h2><p>'+esc(x.summary)+'</p></article>';
+   let picture,top='',sub='',bottom='';
+   if(kind==='stages'){
+     picture=media(preview(x));
+     top=tag(x.mode,x.hero?'rare':'')+' '+(x.levels?'Lv. '+esc(x.levels):'');
+     sub=[x.place,x.gsMin!=null?'戰力 '+number(x.gsMin):'',x.runLength?'基準 '+time(x.runLength):''].filter(Boolean).join(' · ');
+     bottom=cta(x.mode==='每日王'?'輪替候選':'關卡首領',name(preview(x))+(x.duo.length?' · 雙王':'')+(x.intruders.length?' · 闖入 '+name(monster.get(x.intruders[0])):''));
+   }else if(kind==='cards'){
+     picture=media(x,true);top=rank(x.rarity)+' #'+x.id;
+     sub=x.slot+' · '+x.stats.join('、');
+     bottom=cta(npcOnly(x)?'取得方式':'來源',npcOnly(x)?'節慶 NPC 抽獎':listNames(sources.get(x.id))||x.sources.join('、'));
+   }else{
+     picture=media(x);
+     top=rank(x.type)+(x.egg?' '+tag('蛋','special'):'');
+     sub=listNames(where.get(x.id));
+     const list=mapped.get(x.id);
+     bottom=list.length?cta('關聯卡片',listNames(list)):cta('裝備',items(x.gear).slice(0,2).join('、'));
+   }
+   return '<a class="tile" href="#'+kind+'/'+esc(x.id)+suffix+'"><div class="tiletop"><span>'+top+'</span><small>'+esc(hints(x,kind))+'</small></div>'+
+     '<div class="lead">'+(images?img(picture,true):'')+'<div><h2>'+esc(name(x))+'</h2><p>'+esc(sub)+'</p></div></div>'+bottom+'</a>';
+ }
+ const basicRule='一般卡於結算時統一擲卡。遊戲圖書館以六個難度滑桿的幾何平均舉例，5、10、20 倍時首領卡與蛋的機率分別為 2%、5%、7.5%。實際個別掉率待確認，尋寶率不增加這項機率。';
+ const raidRule='普通副本卡屬性為原卡 4.2 倍，有特殊能力時按 1.6 倍計算。圖書館列出王卡 20～35%、有專屬卡的精英每隻 8%。團隊掉落後另擲骰分配，個人取得率待確認。惡夢以上精英與中王的難度卡須通關後才擲骰。';
+ function stageDetail(s){
+   const props=[['建議等級',s.levels],['基礎戰力',s.gsMin===0?'0':number(s.gsMin)],['基準時間',time(s.runLength)],['怪物與機關',residents(s).length+' 種']];
+   if(s.tier)props.push(['基礎裝備','T'+s.tier]);
+   let body=tags([tag(chapter(s.chapter)),tag(s.mode,'rare'),tag(s.id)])+'<h2 id="title">'+esc(s.name)+'</h2>'+para(s.place)+stats(props)+para(s.note,'focus');
+   if(s.gates?.length)body+=group('周目 ・ 戰力與裝備',chips(s.gates.map((v,i)=>(i+1)+' 周目　'+number(v)+(s.tiers?.[i]?' / T'+s.tiers[i]:''))))+para('表列基礎值，實際入場門檻及高階裝備依遊戲調整。');
+   const times=[...s.bosses,...s.intruders].map(id=>({id,t:timing(s,id)})).sort((a,b)=>(a.t??Infinity)-(b.t??Infinity));
+   body+=group('BOSS 出現順序'+(s.duoName?' ・ '+s.duoName:''),times.map(({id,t})=>route('monsters',monster.get(id),time(t),role(s,id)+' · '+monster.get(id).type)).join(''));
+   if(s.zones)body+=group('區域目標',s.zones.map((v,i)=>para(i+1+'　'+v)).join(''))+para(s.combat,'focus');
+   for(const [title,ids] of [['一般波次與機關',s.monsters],['可能召喚',s.summons]])if(ids.length)body+=group(title,pills(ids.map(id=>pill('monsters',monster.get(id)))));
+   const pool=available.get(s.id);
+   if(['劇情','無限之塔'].includes(s.mode))body+=group('關卡掉落',para('依遊戲圖書館，本模式不掉裝備與卡片。'));
+   else{
+     const title=s.mode==='遠征副本'?'副本卡池':s.hero?'英雄卡池':'對應卡片';
+     body+=group(title,pills(pool.map(c=>pill('cards',c,s.mode==='遠征副本'?'副本':c.slot))));
+     if(originals(s))body+=para(basicRule)+para('一般怪裝備拾取上限為每人 150 件，組隊共用。首領裝備、卡與蛋另計。點選怪物可查裝備與寵物蛋。');
+     const npc=cards.filter(c=>npcOnly(c)&&residents(s).includes(c.monsterId));
+     if(npc.length)body+=group('僅限節慶 NPC 抽獎',pills(npc.map(c=>pill('cards',c))));
+   }
+   if(s.mode==='遠征副本')body+=para(raidRule,'focus')+group('首通獎勵',para(s.first))+group('通關素材（遊戲標示值）',chips(s.ores))+group('副本裝備池 · '+s.gear.length+' 件',chips(items(s.gear)))+para('副本一般怪拾取上限按隊伍人數乘 100 件。個別裝備與素材的實際機率待確認。');
+   return body;
+ }
+ function monsterDetail(x){
+   const props=[['基礎等級',x.level],['HP',number(x.hp)],['傷害',number(x.damage)],['移速',number(x.speed)],['經驗',number(x.exp)],['種族',x.race],['屬性',x.element?x.element+' '+(x.elementLv??''):null],['體型',x.size]];
+   if(x.ranged)props.push(['遠程距離',x.ranged.range],['遠程冷卻',x.ranged.cd+' 秒']);
+   let body=tags([rank(x.type),tag(x.id)])+'<h2 id="title">'+esc(name(x))+'</h2>'+screen([media(x)])+
+   stats(props)+para('表列基礎值。難度、周目、英雄強化與隊伍調整後的數值待確認。');
+   if(x.hatch)body+=group('孵化',pill('monsters',monster.get(x.hatch.id),x.hatch.secs+' 秒'));
+   body+=group('出現關卡',where.get(x.id).map(s=>{
+     const t=timing(s,x.id);
+     return route('stages',s,s.mode,[role(s,x.id),t==null?'':time(t)].filter(Boolean).join(' · '));
+   }).join(''));
+   const list=mapped.get(x.id);
+   body+=group('關聯卡片',list.map(c=>route('cards',c,'#'+c.id,npcOnly(c)?'僅限節慶 NPC':focusCard(c))).join(''));
+   if(list.length)body+=para('卡冊對應與實際掉落條件可能不同。點選卡片查核可取得的模式與例外。');
+   if(x.type.startsWith('副本'))body+=para('副本裝備及卡片依副本池與擲骰規則分配，請開啟上方關卡。','focus');
+   else body+=group('裝備掉落候選',chips(items(x.gear)))+group('寵物蛋',para(x.egg?gear[x.egg]+'  #'+x.egg:'待確認'))+para('僅列一般掉落對應。副本另有獨立裝備池，實際機率待確認。');
+   if(x.achievement)body+=group('擊殺成就',para('擊殺 '+x.achievement.need+' 次可解鎖「'+x.achievement.name+'」頭飾外觀。','focus'));
+   return body;
+ }
+ function levelText(c,i){
+   const v=level(c,i);
+   return para(v.stats,'focus')+para(v.effect,'effect');
+ }
+ function cardDetail(c){
+   const x=monster.get(c.monsterId),v=level(c);
+   let body=tags([rank(c.rarity),tag(c.slot),tag('#'+c.id),...c.chapters.map(n=>tag(chapter(n)))])+
+    '<h2 id="title">'+esc(c.name)+'</h2>'+screen([media(c,true),media(x)])+
+    (v.labels.length>1?'<label class="level">卡片等級<select id="grade">'+v.labels.map((s,i)=>'<option value="'+i+'">'+esc(s)+'</option>').join('')+'</select></label>':'')+
+    '<div id="power">'+levelText(c,0)+'</div>';
+   if(c.image)body+=para('依卡片等級列出公開參數，未計角色、裝備部位及套裝修正。各階取得條件依遊戲開放。');
+   else body+=para('補償卡的獨立圖檔待確認。');
+   if(x)body+=group('卡冊對應怪物',pill('monsters',x,x.type));
+   const routes=sources.get(c.id);
+   let method=c.id===94441?'V0.18.1 公告的信件補償，非擊殺掉落。':npcOnly(c)?'僅限節慶 NPC 抽獎':routes.map(s=>route('stages',s,s.mode,
+    s.mode==='遠征副本'?'副本卡 #'+(6000000+c.id):x?role(s,x.id)+(timing(s,x.id)==null?'':' · '+time(timing(s,x.id))):'英雄精英')).join('');
+   body+=group('取得來源',tags(c.sources.map(t=>tag(t,'special')))+(method||pending));
+   body+=para((c.dropRate.startsWith('V')?'歷史公告　':'個別掉率　')+c.dropRate+(c.dropRate.startsWith('V')?'。現行個人機率待確認。':''),'focus');
+   for(const t of c.notes)body+=para(t);
+   if(c.raidStage)body+=para(raidRule);
+   if(routes.some(originals))body+=para(basicRule);
+   for(const combo of sets.filter(s=>s.cards.includes(c.id))){
+     body+=group(combo.name+' ・ '+combo.cards.length+' 張',para(combo.effect,'effect')+
+      pills(combo.cards.map(id=>pill('cards',card.get(id),id===c.id?'本卡':'')))+para(combo.note));
+   }
+   return body;
+ }
+ function detail(kind,x){
+   if(kind==='stages')return stageDetail(x);
+   if(kind==='cards')return cardDetail(x);
+   if(kind==='news')return tags([tag(x.version),tag(x.type,x.type==='預告'?'rare':'special'),tag(x.date)])+
+    '<h2 id="title">'+esc(x.name)+'</h2>'+para(x.summary,'effect')+para('歷史公告摘要。日期沿用遊戲標題，後續版本可能再調整。');
+   return monsterDetail(x);
+ }
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available};
+}
+
+if(typeof module==='object'&&module.exports)module.exports=createAtlas;
+if(typeof document!=='undefined'){
+ const by=id=>document.getElementById(id);
+ const data=JSON.parse(by('atlas-data').textContent);
+ const app=createAtlas(data),{tabs,roster,esc}=app;
+ const photos=new Map();
+ for(const list of [data.cards,data.monsters])for(const item of list){
+   const info=app.media(item,list===data.cards);
+   if(info)photos.set(info.path,info);
+ }
+ const pageSize=18,dialog=by('panel'),fields=['q','chapter','type','slot'];
+ const imagesOK='credentialless' in document.createElement('iframe')&&window.isSecureContext;
+ let kind='stages',page=1,back='',origin=null;
+ const hints={
+   stages:['搜尋關卡、怪物、卡片或副本裝備','時間從開場算起。每日王為輪替候選，特殊關卡開放狀態待確認。'],
+   monsters:['搜尋怪物、地圖、卡片、裝備或蛋','含副本機關。點選怪物可查出現關卡、裝備候選、卡片與寵物蛋。'],
+   bosses:['搜尋 BOSS、關卡、卡片或裝備','包含 MVP、小王與副本首領。可用分類找雙王、闖入者或有擊殺成就的首領。'],
+   cards:['搜尋卡名、編號、效果、套裝或關卡','含 392 張原卡與 1 張補償卡。點選卡片可切換等級，查特效、套裝與來源。'],
+   news:['搜尋版號或更新內容','依公告順序排列。V0.28.36 同時有預告與更新，舊版數字僅代表當時規則。']
+ };
+ by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
+ by('tabs').innerHTML=Object.entries(tabs).map(([key,t])=>'<a href="#'+key+'">'+t+'<small>'+roster[key].length+'</small></a>').join('');
+ function renderImages(el){
+   for(const holder of el.querySelectorAll('[data-image]')){
+     const info=photos.get(holder.dataset.image);
+     if(!info||!imagesOK){holder.textContent='此瀏覽器不支援無憑證圖片，請展開圖檔網址。';continue}
+     const mini=holder.dataset.mini==='1',w=mini?64:info.card?180:Math.min(holder.clientWidth-16,240),h=mini?82:info.card?240:168;
+     const frame=document.createElement('iframe');
+     frame.credentialless=true;
+     frame.setAttribute('sandbox','');
+     frame.referrerPolicy='no-referrer';
+     frame.title=info.alt;
+     frame.width=w;frame.height=h;
+     frame.tabIndex=-1;
+     frame.loading=mini?'lazy':'eager';
+     frame.srcdoc=app.frameHTML(info,w,h);
+     holder.append(frame);
+   }
+ }
+ const state=()=>Object.fromEntries(fields.map(id=>[id,by(id).value]));
+ const suffix=()=>{
+   const params=new URLSearchParams();
+   for(const [k,v] of Object.entries(state()))if(v)params.set(k,v);
+   if(page>1)params.set('page',String(page));
+   return params.size?'?'+esc(params.toString()):'';
+ };
+ function render(sync){
+   const rows=app.find(kind,state()),pages=Math.max(1,Math.ceil(rows.length/pageSize));
+   page=Math.min(page,pages);
+   by('count').textContent=tabs[kind]+'　'+rows.length+' / '+roster[kind].length+' 筆';
+   const from=(page-1)*pageSize,suf=suffix();
+   by('results').className=kind==='news'?'news':'';
+   by('results').innerHTML=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,by('images').checked,suf)).join('')||
+     '<div class="empty">找不到符合的資料。試試較短的關鍵字。<button type="button" id="clear">清除篩選</button></div>';
+   if(by('clear'))by('clear').onclick=reset;
+   renderImages(by('results'));
+   by('pager').innerHTML=pages>1?'<button '+(page===1?'disabled':'')+' id="prev">上一頁</button><span>'+page+' / '+pages+'</span><button '+(page===pages?'disabled':'')+' id="next">下一頁</button>':'';
+   if(pages>1){
+     by('prev').onclick=()=>turn(-1);
+     by('next').onclick=()=>turn(1);
+   }
+   if(sync){
+     const hash='#'+kind+suf.replaceAll('&amp;','&');
+     try{history.replaceState(null,'',hash)}catch{ /* Offline file may have an opaque origin. */ }
+   }
+ }
+ function turn(delta){page+=delta;render(true);by('search').scrollIntoView()}
+ function reset(e){e?.preventDefault();for(const id of fields)by(id).value='';page=1;render(true);by('q').focus()}
+ function visit(){
+   const raw=location.hash.slice(1);
+   if(raw==='search'&&by('tabs').querySelector('a[aria-current]')){by('q').focus();return}
+   const i=raw.indexOf('?'),[section,id]=(i<0?raw:raw.slice(0,i)).split('/');
+   const params=new URLSearchParams(i<0?'':raw.slice(i+1));
+   const old=kind;
+   kind=Object.hasOwn(tabs,section)?section:'stages';
+   const row=roster[kind].find(x=>String(x.id)===id);
+   if(!dialog.open||!row){
+     for(const a of by('tabs').querySelectorAll('a')){
+       if(a.hash==='#'+kind)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+     }
+     const fields=app.options(kind);
+     for(const [key,list] of Object.entries(fields)){
+       const select=by(key);
+       select.hidden=!list.length;
+       select.innerHTML='<option value="">'+({chapter:'全部章節',type:kind==='stages'?'全部模式':'全部分類',slot:'全部部位'})[key]+'</option>'+
+         list.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
+       select.value=list.some(([v])=>params.get(key)===v)?params.get(key):'';
+     }
+     by('q').value=(params.get('q')||'').slice(0,100);
+     by('q').placeholder=hints[kind][0];by('tip').textContent=hints[kind][1];
+     by('toggle').hidden=kind==='news'||!imagesOK;
+     page=Math.max(1,parseInt(params.get('page'),10)||1);
+     back='#'+kind+suffix().replaceAll('&amp;','&');
+     if(!row&&dialog.open){dialog.close();by('detail').replaceChildren()}
+     render(false);
+     if(!row&&old!==kind)by('tabs').scrollIntoView({block:'nearest'});
+     if(!row&&origin){Array.from(by('results').querySelectorAll('a')).find(a=>a.hash===origin)?.focus({preventScroll:true});origin=null}
+   }
+   if(!row)return;
+   if(!dialog.open)origin=location.hash;
+   by('return').href=back;
+   by('detail').innerHTML=app.detail(kind,row);
+   if(!dialog.open)dialog.showModal();
+   dialog.scrollTop=0;
+   by('close').focus({preventScroll:true});
+   renderImages(by('detail'));
+   if(by('grade'))by('grade').onchange=()=>{by('power').innerHTML=app.levelText(row,Number(by('grade').value))};
+   for(const input of by('detail').querySelectorAll('input[readonly]'))input.onclick=()=>input.select();
+ }
+ const close=()=>{location.replace(back)};
+ by('return').onclick=e=>{e.preventDefault();close()};
+ dialog.oncancel=e=>{e.preventDefault();close()};
+ by('close').onclick=close;
+ by('search').onreset=reset;
+ by('search').onsubmit=e=>{e.preventDefault();by('q').blur()};
+ by('search').oninput=()=>{page=1;render(true)};
+ by('images').onchange=()=>render(false);
+ window.addEventListener('hashchange',visit);
+ visit();
+}
