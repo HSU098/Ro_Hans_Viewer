@@ -57,6 +57,16 @@ function mountSetList(){
   const grid=by('sets-grid'),panel=by('panel'),detail=by('detail');
   const kinds=['','卡片套裝','雙卡組合'],picks=new Map(),grades=new Map();
   const slots=[...new Set(data.cards.map(c=>c.slot))];
+  const prior=window.HansApp?.saved?.('sets'),help=document.querySelector?.('main details.help');
+  if(help)help.open=prior?.help===true;
+  // Keep the trial, but recompute its effects from the current catalogue.
+  for(const set of data.sets){
+    const trial=prior?.trials?.[set.id];
+    if(!Array.isArray(trial?.cards))continue;
+    picks.set(set.id,new Set(set.cards.filter(id=>trial.cards.includes(id))));
+    if(Number.isInteger(trial.grade)&&trial.grade>=0&&trial.grade<set.levels?.length)
+      grades.set(set.id,trial.grade);
+  }
   let kind='',current=null,previous=null;
   by('stamp').textContent='HANS V'+data.version+'　·　'+data.verified+' 核對';
   by('slot').innerHTML+=slots.map(slot=>'<option>'+esc(slot)+'</option>').join('');
@@ -170,6 +180,11 @@ function mountSetList(){
   panel.oncancel=e=>{e.preventDefault();location.hash=hash()};
   listen('hashchange',visit);
   visit();
+  window.HansApp?.persist?.('sets',()=>({
+    help:help?.open,
+    trials:Object.fromEntries([...picks].filter(([id,ids])=>ids.size||grades.get(id)).map(([id,ids])=>
+      [id,{cards:[...ids],grade:grades.get(id)}]))
+  }));
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('sets',mountSetList);
 else if(typeof document!=='undefined'&&document.getElementById('set-data'))mountSetList();

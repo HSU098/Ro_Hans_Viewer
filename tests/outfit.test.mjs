@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import Cards from '../site/loadout.js';
 import Gear from '../site/gear-bonus.js';
 import Outfit from '../site/outfit.js';
+import Sets from '../site/set-bonus.js';
 import Model from '../site/skill-model.js';
 import Projection from '../site/projection.js';
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8');
@@ -20,6 +22,97 @@ const calc=(cfg,{skill='bash',boss=false,extra={},t={learned:true}}={})=>{
   return {...Projection.singleCast(item,{boss}),p,result};
 };
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7, x+' != '+y);
+
+// Exercise mounting a fresh calculator with the actual catalogue and callbacks.
+function mountOutfit(job='swordsman'){
+  const document={createElement(tag){
+    return {
+      tag,ownerDocument:document,dataset:{},children:[],value:'',open:false,scrollTop:0,
+      get childElementCount(){return this.children.length},
+      setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},
+      append(...items){if(tag==='select'&&!this.children.length)this.value=items[0].value;this.children.push(...items)},
+      replaceChildren(...items){this.children=items},addEventListener(k,fn){this['on'+k]=fn},
+      querySelectorAll(name){return walk(this).filter(x=>x.tag===name)},focus(){}
+    };
+  }};
+  const walk=el=>[el,...(el.children||[]).flatMap(walk)];
+  const Option=class{constructor(text,value){this.value=value;this.textContent=text}};
+  const module=runInNewContext(read('outfit.js')+'\nHansOutfit',{
+    document,Option,HansCards:Cards,HansSetBonus:Sets,HansGear:Gear
+  });
+  const calls=[],root=document.createElement('div');
+  const editor=module.mount(root,data,()=>{
+    const value=editor.read(job);
+    calls.push(value);editor.show(value);
+  });
+  editor.sync(job);
+  const find=label=>walk(root).find(x=>x['aria-label']===label);
+  const choose=(label,value)=>{
+    const node=find(label);
+    assert.ok(node.children.some(x=>x.value===String(value)),label+' '+value);
+    node.value=String(value);node.onchange();
+  };
+  const snapshot=()=>JSON.parse(JSON.stringify(editor.snapshot()));
+  return {editor,snapshot,find,choose,calls,all:()=>walk(root)};
+}
+
+test('換分頁後重新掛載裝備、強化、插卡及套裝條件，重算倍率與傷害保持一致',()=>{
+  const a=mountOutfit();
+  a.choose('選擇裝備名稱',1104);
+  a.choose('武器 階級',9);a.choose('武器 品質',2);a.choose('武器 精煉',6);
+  a.choose('武器 升星',8);a.choose('武器 取得周目',4);a.choose('武器 總孔數',5);
+  a.choose('裝備部位','鞋子');a.choose('選擇裝備名稱',2491);a.choose('鞋子 總孔數',2);
+  const tick=node=>{node.checked=true;node.onchange()};
+  tick(a.find('勾選封印月夜貓卡片'));
+  a.choose('封印月夜貓卡片等級',5);
+  tick(a.find('勾選元靈武士卡片'));
+  a.choose('元靈武士卡片張數',2);
+  tick(a.all().find(x=>x.dataset?.condition==='pair-4490'));
+  tick(a.all().find(x=>x.className==='ho-check').children[0]);
+  a.choose('篩選卡片套裝','pair-4490');
+  a.choose('補償卡插入部位','武器');
+  a.find('搜尋裝備').value='戰靴';
+  for(const el of a.all().filter(x=>x.tag==='details'))el.open=true;
+  const saved=a.snapshot(),b=mountOutfit();
+  assert.equal(saved.gear[1].tier,12);
+  assert.equal(saved.strict,true);
+  assert.deepEqual(saved.conditions,['pair-4490']);
+  assert.equal(saved.cards.set,'pair-4490');
+  assert.equal(saved.gear[0].stats,undefined);
+  b.editor.restore(saved);
+  assert.equal(b.calls.length,1);
+  assert.deepEqual(b.snapshot(),saved);
+  const result=b.calls[0];
+  assert.equal(result.plan.extras.length,0);
+  near(result.multiplier,1.225);
+  near(calc(result).normalFull,calc(a.calls.at(-1)).normalFull);
+  assert.equal(b.find('武器 總孔數').value,'5');
+  assert.equal(b.find('武器 取得周目').value,'4');
+  assert.equal(b.find('元靈武士卡片張數').value,'2');
+  assert.equal(b.all().find(x=>x.dataset?.condition==='pair-4490').checked,true);
+});
+
+test('還原時移除失效的裝備、越界數值與無法觸發的開關，仍保留暫時無法使用的副手',()=>{
+  const {editor,calls,snapshot}=mountOutfit('mage');
+  const first={id:1104,slot:'武器',tier:10,lap:5,quality:2,star:1,refine:3};
+  editor.restore({gear:[
+    null,{}, {...first,id:992299}, {...first,quality:99}, {...first,refine:'3'}, {...first,slot:'鞋子'},
+    {...first,holes:500,stats:{atk:50000}}, {...first,id:1107}, {...first,slot:'盾牌'}
+  ],conditions:['bull','marshHunter','__proto__'],giftSlot:'未知',cards:{picks:[]}},false);
+  assert.equal(calls.length,0);
+  const value=editor.read('mage');
+  editor.show(value);
+  assert.equal(value.parts.entries.length,2);
+  assert.ok(value.parts.entries.every(e=>!!e.reason));
+  assert.equal(value.multiplier,1);
+  assert.equal(value.stats.atk,undefined);
+  const saved=snapshot();
+  assert.deepEqual(saved.gear,[first,{...first,slot:'盾牌'}]);
+  assert.equal(saved.giftSlot,'');
+  assert.deepEqual(saved.conditions,[]);
+  editor.sync('assassin');
+  assert.ok(editor.read('assassin').parts.entries.every(e=>!e.reason));
+});
 
 test('離線試算的 468 張卡、32 組套裝與 900 件裝備和原圖鑑一致',()=>{
   assert.deepEqual(data.gear,JSON.parse(read('equipment.json')));

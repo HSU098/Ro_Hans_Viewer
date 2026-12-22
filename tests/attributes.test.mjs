@@ -59,7 +59,7 @@ test('預設未套用，勾選後每次調整同步試算，超支、空白或�
     return node;
   }
   const root={ownerDocument:{createElement:make},replaceChildren(){}};
-  mount(root,values=>calls.push(values));
+  const editor=mount(root,values=>calls.push(values));
   const find=label=>elements.find(el=>el['aria-label']===label);
   const apply=elements.find(el=>el.type==='checkbox');
   const turns=elements.find(el=>el.tag==='select');
@@ -76,6 +76,7 @@ test('預設未套用，勾選後每次調整同步試算，超支、空白或�
   find('STR 力量 使用可分配的點數').events.click();
   assert.equal(calls.at(-1).str,205);
   assert.ok(find('STR 力量 加 1').disabled);
+  const saved=JSON.parse(JSON.stringify(editor.snapshot()));
   level.value='1';
   level.events.input();
   assert.equal(calls.at(-1),null);
@@ -91,4 +92,18 @@ test('預設未套用，勾選後每次調整同步試算，超支、空白或�
   apply.checked=false;
   apply.events.change();
   assert.equal(calls.at(-1),null);
+  editor.restore(saved);
+  assert.deepEqual(calls.at(-1),{...start,rebirth:15,level:99,str:205});
+  assert.equal(apply.checked,true);
+  const count=calls.length;
+  editor.restore({...saved,rebirth:16});
+  editor.restore({...saved,str:'99'});
+  assert.equal(calls.length,count);
+  editor.restore({...saved,level:1});
+  assert.equal(calls.at(-1),null);
+  assert.equal(str.value,205);
+  editor.restore({...saved,apply:false,open:true});
+  assert.equal(calls.at(-1),null);
+  assert.equal(editor.snapshot().open,true);
+  assert.equal(apply.checked,false);
 });

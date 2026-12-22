@@ -12,6 +12,14 @@
 <script>
 (()=>{
   const {search,hash}=location;
+  if(!search&&!hash){
+    try{
+      const last=localStorage.getItem('hans-progress-v1:'+new URL('./',location.href).pathname+':last');
+      if(['boss','sets','equipment','skills','updates'].includes(last)){
+        location.replace('./'+last+'.html');return;
+      }
+    }catch{ /* Storage may be disabled. */ }
+  }
   const query=new URLSearchParams(search);
   if(/^#news(?:[/?]|$)/.test(hash)){location.replace('./updates.html'+search+hash);return}
   if(/^#sets(?:[/?]|$)/.test(hash)){location.replace('./sets.html'+search+hash);return}

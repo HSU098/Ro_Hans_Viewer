@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import calc from '../site/calculator.js';
 const {plain,fmt,compute,estimate,boost}=calc;
 const demo={mode:'percent',amounts:[40,30,10,4,2],total:60000,seconds:60,gains:[25,20],costs:[2,1]};
@@ -91,4 +92,101 @@ test('半開時段的施放次數及初次冷卻，禁止缺失條件',()=>{
 test('試算不執行外部資料，也不把玩家輸入當成 HTML',()=>{
   const script=readFileSync(new URL('../site/calculator.js',import.meta.url),'utf8');
   assert.doesNotMatch(script,/innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage|fetch\s*\(|WebSocket|XMLHttpRequest|\.cookie/i);
+});
+
+test('戰報僅還原有效職業、技能和允許的強化欄位，超大傷害不經浮點轉換',()=>{
+  const link={jobId:'mage',skillId:'firebolt',params:{bonus:35.5,shots:3,rarity:9,aspect:1,atk:999999}};
+  const report=calc.readReport({
+    sets:[{total:'１６,０００,０００,０００,０００,００１',damage:['8,000,000,000,000,000',{},null,'文字']},{}],
+    labels:[{name:'火箭術',link},{name:'過期連結',link:{...link,skillId:'missing'}},{link:{...link,jobId:'other'}}],
+    changes:[{source:'plan',gain:'99.99'},{source:'card',plus:'500'}],
+    selected:9,scope:1,mode:'unknown',selectedPlan:true
+  },'mage',(id,skill)=>id==='mage'&&skill==='firebolt');
+  assert.deepEqual(report.labels[0].link.params,{bonus:35.5,shots:3,aspect:1});
+  assert.equal(report.labels[1].link,null);
+  assert.equal(report.labels[2].link,null);
+  assert.equal(report.changes[0].gain,'');
+  assert.equal(report.changes[1].plus,'20');
+  assert.deepEqual(report.sets[0].damage,['8,000,000,000,000,000','','','']);
+  assert.equal(report.sets[0].total,'１６,０００,０００,０００,０００,００１');
+  assert.deepEqual([report.selected,report.scope,report.mode,report.selectedPlan],[0,1,0,0]);
+  assert.equal(calc.readReport({sets:null}),null);
+});
+
+// Mount the actual report editor twice so a change in the lifecycle order
+// cannot silently replace a restored job with a transient default preview.
+function editor(){
+  const nodes=[],events=[],controls=new Map();
+  function node(tag){
+    const n={tag,children:[],dataset:{},style:{},value:'',open:false,checked:false,events:{},
+      setAttribute(k,v){if(k==='aria-label')controls.set(v,this)},
+      append(...items){for(const item of items){
+        if(tag==='label'&&item.tag==='select')controls.set(this.children[0]?.textContent,item);
+        if(!this.children.length&&tag==='select')this.value=item.value;
+        this.children.push(item);
+      }},
+      prepend(item){this.children.unshift(item)},before(){},after(){},closest(){},contains(){return false},
+      replaceChildren(...items){this.children=[];this.append(...items)},
+      querySelectorAll(tag){return this.children.filter(x=>x.tag===tag)},
+      addEventListener(event,fn){this.events[event]=fn}};
+    nodes.push(n);return n;
+  }
+  let job='swordsman',save,restore;
+  const root=node('section');
+  const window={
+    HansTalents:{job:()=>job,useJob:id=>{job=id}},
+    HansApp:{register(key,fn){fn()},persist(key,read,load){save=read;restore=load}}
+  };
+  const modes=[{id:'normal'},{id:'worldBoss'}];
+  const ctx={window,document:{createElement:node,getElementById:id=>id==='calculator'?root:{textContent:'{}'}},
+    Option:class{constructor(name,value){this.value=value}},
+    HansGear:{modes,battle:v=>({id:v.mode})},
+    HansProjection:{mount:()=>({snapshot:()=>({target:'boss'}),restore:data=>events.push(data.target),refresh:j=>events.push('draw '+j.id)})}};
+  runInNewContext(readFileSync(new URL('../site/calculator.js',import.meta.url),'utf8'),ctx);
+  const jobs=[{id:'swordsman',name:'劍士',stage:1},{id:'mage',name:'法師',stage:1}];
+  const skill=link=>({link,c:jobs.find(j=>j.id===link.jobId),s:{name:'火箭術',id:link.skillId},
+    t:{learned:true,specific:1},result:{gain:25,before:1,cast:0,pool:1,planGain:0}});
+  const api={jobs,calculate:skill,linksForJob:()=>[skill({jobId:job,skillId:'firebolt'})],
+    canLink:(id,s)=>id==='mage'&&s==='firebolt',summaryOf:()=>'',oddsText:()=>'',
+    mountAttributes(){},makeStats:()=>({}),mountLoadout:()=>({
+      sync:(id,mode)=>events.push('sync '+id+' '+mode),
+      snapshot:()=>({gear:[707]}),restore:(data,notify)=>events.push('gear '+data.gear[0]+' '+notify)
+    })};
+  window.HansCalc.connect(api);window.HansCalc.refresh();
+  const set=(title,value)=>{
+    const field=controls.get(title);
+    field.value=value;
+    if(field.tag==='select')field.onchange();
+    else root.events.input({target:field});
+  };
+  const click=label=>nodes.find(n=>n.tag==='button'&&n.textContent===label).onclick();
+  return {events,controls,set,click,restore,save:()=>JSON.parse(JSON.stringify(save()))};
+}
+test('重開後各職業的戰報和方案獨立，先還原目標與裝備，再依最新倍率重算',()=>{
+  const old=editor();
+  old.set('來源 1名稱','手動來源');
+  old.set('來源 1 占比百分比','38.9');
+  old.set('試算職業','mage');
+  old.set('戰鬥模式','worldBoss');
+  old.set('連動技能 A','firebolt');
+  old.click('只計對王');old.click('輸入傷害');old.click('已含天賦');
+  old.set('來源 1 傷害','9,999,999,999,999,999');
+  old.set('方案 B 該招增幅百分比','17');
+  old.set('方案 B 消耗點數','3');
+  const data=old.save();
+  data.reports.mage.changes[0].gain='123';
+  const reopened=editor();
+  reopened.restore(data);
+  assert.deepEqual(reopened.events.slice(-4),['sync mage worldBoss','gear 707 false','sync mage worldBoss','draw mage']);
+  const current=reopened.save().reports.mage;
+  assert.deepEqual([current.mode,current.scope,current.selected,current.selectedPlan],[1,1,1,1]);
+  const value=label=>reopened.controls.get(label).value;
+  assert.equal(value('來源 1 傷害'),'9,999,999,999,999,999');
+  assert.equal(value('連動技能 A'),'firebolt');
+  assert.equal(value('方案 A 該招增幅百分比'),'25');
+  assert.equal(value('方案 B 該招增幅百分比'),'17');
+  assert.equal(value('方案 B 消耗點數'),'3');
+  reopened.set('試算職業','swordsman');
+  assert.equal(value('來源 1名稱'),'手動來源');
+  assert.equal(value('來源 1 占比百分比'),'38.9');
 });

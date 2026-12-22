@@ -154,6 +154,19 @@ const HansAttributes=(()=>{
     }
     function refresh(){onChange(render())}
     render();
+    return {
+      snapshot:()=>({...read(),apply:apply.checked,open:details.open}),
+      restore(saved){
+        // Over-budget plans remain editable, but render() never applies them.
+        if(!allocation(saved))return;
+        level.value=saved.level;
+        rebirth.value=String(saved.rebirth);
+        for(const key of keys)rows[key].input.value=saved[key];
+        apply.checked=saved.apply===true;
+        details.open=saved.open===true;
+        refresh();
+      }
+    };
   }
   return {budget,cost,nextCost,maxValue,allocation,mount};
 })();

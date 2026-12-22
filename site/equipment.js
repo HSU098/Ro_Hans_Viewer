@@ -13,11 +13,19 @@ function mountEquipment(){
  const areas=[...sets.values()].map(s=>s.region);
  const types=[...new Set(data.items.map(x=>x.type))];
  const panel=by('panel'),results=by('results'),pictures=by('pictures');
+ const prior=window.HansApp?.saved?.('equipment');
+ const guideBox=document.querySelector?.('.gear-guide'),help=document.querySelector?.('main details.help');
+ if(guideBox)guideBox.open=prior?.guide===true;
+ if(help)help.open=prior?.help===true;
+ if(typeof prior?.pictures==='boolean')pictures.checked=prior.pictures;
+ let lastTier;
+ if(item.get(prior?.tier?.id)?.stars&&Number.isInteger(prior.tier.value)&&prior.tier.value>=1&&prior.tier.value<=12)
+   lastTier={id:prior.tier.id,value:prior.tier.value};
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
  by('type').innerHTML='<option value="">全部類型</option>'+types.map(t=>'<option>'+esc(t)+'</option>').join('');
  by('set').innerHTML='<option value="">不限套裝</option>'+[...sets.values()].map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
  const guide=data.frontier;
- let mode=guide&&equipmentMode(guide,'normal');
+ let mode=guide&&equipmentMode(guide,typeof prior?.mode==='string'?prior.mode:'normal');
  function modePicker(id){
    return '<label class="gear-mode">適用模式<select id="'+id+'">'+Object.entries(equipmentModes).map(([key,name])=>
      '<option value="'+key+'"'+(key===mode.key?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
@@ -143,7 +151,13 @@ function mountEquipment(){
      by('gear-perks').innerHTML=setPerks(sets.get(x.set));
    };
    const tier=by('star-tier');
-   if(tier)tier.onchange=()=>{by('star-values').textContent=equipmentStars(x,Number(tier.value)).join('、')};
+   if(tier){
+     tier.onchange=()=>{
+       lastTier={id:x.id,value:Number(tier.value)};
+       by('star-values').textContent=equipmentStars(x,lastTier.value).join('、');
+     };
+     if(lastTier?.id===x.id){tier.value=String(lastTier.value);tier.onchange()}
+   }
    by('return').href='#equipment'+query;
    if(!panel.open)panel.showModal();
    panel.scrollTop=0;
@@ -203,6 +217,9 @@ function mountEquipment(){
  panel.oncancel=e=>{e.preventDefault();close()};
  listen('hashchange',visit);
  visit();
+ window.HansApp?.persist?.('equipment',()=>({
+   pictures:pictures.checked,mode:mode?.key,tier:lastTier,guide:guideBox?.open,help:help?.open
+ }));
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('equipment',mountEquipment);
 else mountEquipment();

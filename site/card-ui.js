@@ -92,12 +92,15 @@ const CardUI=(()=>{
      return [showLap&&gs.lapTitle,showDifficulty&&gs.difficultyTitle].filter(Boolean).join(' · ');
    }
    const fold=by('fold-filters');
-   fold.onclick=()=>{
-     const collapsed=filters.classList.toggle('folded');
-     fold.setAttribute('aria-expanded',String(!collapsed));
-     fold.textContent=collapsed?'展開篩選':'收合篩選';
-   };
-   return {controls,sync,load,restore,job};
+   let folded=false;
+   function setFolded(value){
+     folded=value===true;
+     filters.classList.toggle('folded',folded);
+     fold.setAttribute('aria-expanded',String(!folded));
+     fold.textContent=folded?'展開篩選':'收合篩選';
+   }
+   fold.onclick=()=>setFolded(!folded);
+   return {controls,sync,load,restore,job,setFolded,get folded(){return folded}};
  }
  function favorites(){
    const key='hans-boss-cards-v1';
@@ -195,6 +198,25 @@ const CardUI=(()=>{
      '<div class="ch-foot">'+(added?'':'逐階比對從 '+escape(data.baseline)+' 起。')+
      '日期依遊戲公告或標示的核對日。升降表示同項數值變化，公式改動不直接比較強弱。</div></section>';
  }
- return {defaultSort,atGrade,splitStats,stats,card,mount,favorites,historyData,cardHistory};
+ // Restore the expanded sections before the app restores the dialog's scroll
+ // position. The grade changes the history markup, so apply it first.
+ function detailState(panel){
+   if(!panel.open)return;
+   const grade=panel.querySelector('#grade');
+   return {grade:grade?Number(grade.value):undefined,
+     expanded:Array.from(panel.querySelectorAll('.card-history details'),section=>section.open)};
+ }
+ function restoreDetail(panel,state){
+   if(!panel.open||!state)return;
+   const grade=panel.querySelector('#grade');
+   if(grade&&Number.isInteger(state.grade)&&state.grade>=0&&state.grade<grade.options.length){
+     grade.value=String(state.grade);
+     grade.onchange();
+   }
+   const sections=panel.querySelectorAll('.card-history details');
+   if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
+   sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
+ }
+ return {defaultSort,atGrade,splitStats,stats,card,mount,favorites,historyData,cardHistory,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;

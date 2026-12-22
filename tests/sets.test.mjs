@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import createSets from '../site/sets.js';
 import createAtlas from '../site/atlas.js';
 import {compile,setCatalog} from '../tools/build.mjs';
@@ -10,6 +11,38 @@ const world=JSON.parse(read('world.json')),html=read('sets.html');
 const catalog=JSON.parse(html.match(/id="set-data">([\s\S]*?)<\/script>/)[1]);
 const app=createSets(catalog);
 const verify=(id,ids)=>app.check(app.byId.get(id),new Set(ids));
+function launchSet(hash,prior={}){
+  const nodes={},events={};
+  for(const id of [...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>m[1]).concat(['members','grade','conditions','reset-set','set-hint','set-progress'])){
+    nodes[id]={value:'',innerHTML:'',focus(){},querySelectorAll:()=>[]};
+  }
+  nodes['set-data'].textContent=JSON.stringify(catalog);
+  nodes.panel.showModal=()=>{nodes.panel.open=true};
+  const app={
+    register(key,init){assert.equal(key,'sets');init()},
+    saved(key){assert.equal(key,'sets');return prior},
+    persist(key,snapshot){assert.equal(key,'sets');events.snapshot=()=>JSON.parse(JSON.stringify(snapshot()))}
+  };
+  runInNewContext(read('sets.js'),{URLSearchParams,location:{hash},document:{getElementById:id=>nodes[id]},
+    window:{HansApp:app,addEventListener(key,fn){events[key]=fn}}});
+  return {nodes,snapshot:events.snapshot};
+}
+test('試配卡片與主卡等級在重開後還原，失效卡號與越界等級不套用',()=>{
+  const hash='#sets/pair-4367',set=app.byId.get('pair-4367');
+  const first=launchSet(hash);
+  for(const id of set.cards)first.nodes.members.onchange({target:{value:String(id),checked:true}});
+  first.nodes.grade.onchange({target:{value:'5'}});
+  const saved=first.snapshot(),again=launchSet(hash,saved);
+  assert.match(again.nodes['set-progress'].textContent,/已選 2 張 · 達成 1 \/ 1/);
+  assert.match(again.nodes.conditions.innerHTML,/47\.25%/);
+  assert.match(again.nodes.detail.innerHTML,/value="5" selected/);
+  assert.equal(again.nodes.detail.innerHTML.match(/ checked/g).length,2);
+  again.nodes['reset-set'].onclick();
+  assert.deepEqual(again.snapshot().trials[set.id].cards,[]);
+  const bad=launchSet(hash,{trials:{missing:{cards:[1]},[set.id]:{cards:[4367,4367,999999],grade:99}}});
+  assert.deepEqual(bad.snapshot().trials,{[set.id]:{cards:[4367]}});
+  assert.match(bad.nodes.conditions.innerHTML,/38\.34%/);
+});
 test('獨立卡片套裝頁和兩個圖鑑的所有組合、圖片及成員連結一致',()=>{
   assert.equal(html,compile().sets);
   assert.deepEqual(catalog,JSON.parse(JSON.stringify(setCatalog(world))));

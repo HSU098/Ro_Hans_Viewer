@@ -86,7 +86,7 @@ test('王卡來源採用遊戲標記，分類列內取聯集，與章節、部�
  assert.deepEqual(find(options),selected);
  assert.deepEqual(find({categories:'英雄卡',chapter:'第一章'}),[]);
 });
-function launchCatalog(query=''){
+function launchCatalog(query='',prior){
  const html=read('boss.html'),elements={},frames=[],events={};
  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g)){
    const classList=new Set();
@@ -121,6 +121,11 @@ function launchCatalog(query=''){
    document:{getElementById:id=>elements[id],querySelectorAll:()=>[],createElement:()=>({credentialless:false,setAttribute(k,v){this[k]=v}})},
    window:{isSecureContext:true,addEventListener(type,fn){events[type]=fn}},clearTimeout(){},setTimeout(){}
  };
+ if(prior!==undefined)ctx.window.HansApp={
+   register(key,init){assert.equal(key,'boss');init()},remember(){},
+   saved(key){assert.equal(key,'boss');return prior},
+   persist(key,snapshot){assert.equal(key,'boss');events.snapshot=()=>JSON.parse(JSON.stringify(snapshot()))}
+ };
  runInNewContext(['gs.js','portraits.js','card-ui.js','catalog.js'].map(read).join('\n'),ctx);
  const check=(id,v,on=true)=>{
    if(elements[id].options){
@@ -134,6 +139,25 @@ function launchCatalog(query=''){
  const selected=id=>elements[id].value;
  return {elements,frames,location,stored,check,selected,events};
 }
+test('王卡重新開啟時回到原本的收藏清單和收合狀態，指定查詢仍優先',()=>{
+ const {elements:e,events,location}=launchCatalog('?q=水晶龍',{});
+ e.starred.onclick();e.list.onclick();e['fold-filters'].onclick();
+ assert.equal(location.searchParams.get('saved'),'1');
+ assert.equal(location.searchParams.get('view'),'list');
+ const prior=events.snapshot();
+ const next=launchCatalog(location.search,prior);
+ assert.equal(next.elements.q.value,'水晶龍');
+ assert.equal(next.elements.starred['aria-pressed'],'true');
+ assert.ok(next.elements.results.classList.has('compact'));
+ assert.equal(next.elements['fold-filters']['aria-expanded'],'false');
+ const shared=launchCatalog('?q=巴風特',prior);
+ assert.equal(shared.elements.q.value,'巴風特');
+ assert.equal(shared.elements.starred['aria-pressed'],'false');
+ assert.ok(!shared.elements.results.classList.has('compact'));
+ next.elements.all.onclick();next.elements.grid.onclick();
+ assert.equal(next.location.searchParams.has('saved'),false);
+ assert.equal(next.location.searchParams.has('view'),false);
+});
 test('王卡下方工具列依分類切換周目與難度選項，GS 與排序同步更新',()=>{
  const {elements:e,location,stored,check,selected}=launchCatalog('?job=all');
  const search=q=>{e.q.value=q;e.q.input()};
@@ -324,7 +348,7 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
    'app.js','art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js',
    'boss.html','calculator.css','calculator.js','card-tools.css','card-ui.css','card-ui.js','cards.csv','cards.json','catalog.js',
    'equipment-model.js','equipment.css','equipment.html','equipment.js','equipment.json','favicon.svg','gear-bonus.js','gs.js','image-cache.js',
-   'index.html','loadout.css','loadout.js','navigation.css','outfit.js','portraits.js','projection.js','raid.js','set-bonus.js','sets.css','sets.html','sets.js','site.css',
+   'index.html','loadout.css','loadout.js','navigation.css','outfit.js','portraits.js','progress.js','projection.js','raid.js','set-bonus.js','sets.css','sets.html','sets.js','site.css',
    'skill-icons.json','skill-model.js','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css',
    'talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json'
  ]);

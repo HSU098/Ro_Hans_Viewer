@@ -64,7 +64,7 @@ test('世界圖鑑的裝備候選連向裝備詳情，寵物蛋不混入裝備',
  for(const m of world.monsters)if(m.egg)assert.ok(!seen.has(Number(m.egg)));
 });
 
-function launch(hash){
+function launch(hash,prior){
  const nodes={},events={};
  for(const match of html.matchAll(/\bid="([\w-]+)"/g)){
    nodes[match[1]]={value:'',focus(){},scrollIntoView(){},querySelectorAll:()=>[]};
@@ -83,9 +83,32 @@ function launch(hash){
  const location={hash,replace(next){this.hash=next;events.hashchange()}};
  const ctx={URLSearchParams,location,history:{replaceState(_state,_title,next){location.hash=next}},
    document:{getElementById:id=>nodes[id]},window:{addEventListener(key,fn){events[key]=fn}}};
+ if(prior!==undefined)ctx.window.HansApp={
+   register(key,init){assert.equal(key,'equipment');init()},remember(){},
+   saved(key){assert.equal(key,'equipment');return prior},
+   persist(key,snapshot){assert.equal(key,'equipment');events.snapshot=()=>JSON.parse(JSON.stringify(snapshot()))}
+ };
  runInNewContext(['gs.js','equipment-model.js','equipment.js'].map(read).join('\n'),ctx);
- return {nodes,location};
+ return {nodes,location,events};
 }
+test('裝備圖鑑重開後保留圖片、模式及固有加成等級，捨棄超界資料',()=>{
+ const {nodes:e,location,events}=launch('#equipment/1729',{});
+ e['star-tier'].value='10';e['star-tier'].onchange();
+ e.close.onclick();
+ e.pictures.checked=false;e.pictures.onchange();
+ e['guide-mode'].onchange({target:{value:'worldBoss'}});
+ const restarted=launch(location.hash,events.snapshot());
+ assert.equal(restarted.nodes.pictures.checked,false);
+ assert.doesNotMatch(restarted.nodes.results.innerHTML,/data-gear/);
+ assert.match(restarted.nodes.guide.innerHTML,/value="worldBoss" selected/);
+ restarted.location.replace('#equipment/1729');
+ assert.equal(restarted.nodes['star-tier'].value,'10');
+ assert.match(restarted.nodes['star-values'].textContent,/30%.*INT \+10/);
+ const bad=launch('#equipment/1729',{mode:'bad',pictures:'false',tier:{id:1729,value:13}});
+ assert.equal(bad.nodes.pictures.checked,true);
+ assert.match(bad.nodes.guide.innerHTML,/value="normal" selected/);
+ assert.equal(bad.events.snapshot().tier,undefined);
+});
 test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設恢復全部裝備',()=>{
  const {nodes:e,location}=launch('#equipment?source=遠征副本');
  assert.match(e.count.textContent,/1–24 件，共 299 件/);

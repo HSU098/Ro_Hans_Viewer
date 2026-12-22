@@ -290,6 +290,27 @@ function mountAtlas(){
  const names={q:'card-q',chapter:'card-chapters',slot:'card-slots',tag:'card-effects'};
  const cardUI=CardUI.mount(id=>by(names[id]||id),data.cards,app.gs,app.options('cards').chapter,updateCardList);
  const saved=CardUI.favorites();
+ const frontier=document.querySelector?.('.frontier details'),help=document.querySelector?.('main details.help');
+ const prior=window.HansApp?.saved?.('atlas');
+ if(typeof prior?.images==='boolean')by('images').checked=prior.images;
+ if(frontier)frontier.open=prior?.frontier===true;
+ if(help)help.open=prior?.help===true;
+ cardUI.setFolded(prior?.folded);
+ // Save only list filters and offsets. Build fragment links from the known tab
+ // names; a stored value can never supply a target URL or an item to open.
+ for(const [key,link] of links){
+   const tab=prior?.tabs?.[key];
+   if(typeof tab?.query!=='string'||tab.query.length>4096)continue;
+   const allowed=key==='cards'?[...Object.keys(cardUI.controls),...Object.keys(app.gs.params),'type','view','saved','page']:[...fields,'page'];
+   const params=new URLSearchParams();
+   for(const [name,value] of new URLSearchParams(tab.query)){
+     if(allowed.includes(name)&&value&&value.length<=100)params.set(name,value);
+   }
+   const hash='#'+key+(params.size?'?'+params:'');
+   const top=Number.isFinite(tab.top)&&tab.top>=0&&tab.top<=1e7?tab.top:undefined;
+   views.set(key,{hash,top});
+   link.href=hash;
+ }
  let list=false,starred=false,legacyType='';
  const state=()=>kind==='cards'?{
    ...Object.fromEntries(Object.entries(cardUI.controls).map(([key,f])=>[key,f.value])),
@@ -317,7 +338,8 @@ function mountAtlas(){
      results.innerHTML=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,by('images').checked,suf,{list,stars:saved.stars})).join('')||
        '<div class="empty">找不到符合的資料。試試較短的關鍵字。<button type="button" id="clear">清除篩選</button></div>';
      if(by('clear'))by('clear').onclick=reset;
-     view={kind,page,pages,signature,hash,count:rows.length,total:all.length,liked:liked.length,nodes:Array.from(results.childNodes)};
+     const top=view?.hash===hash?view.top:undefined;
+     view={kind,page,pages,signature,hash,top,count:rows.length,total:all.length,liked:liked.length,nodes:Array.from(results.childNodes)};
      views.set(kind,view);
      if(links.has(kind))links.get(kind).href=hash;
    }else if(visible!==view)results.replaceChildren(...view.nodes);
@@ -353,7 +375,7 @@ function mountAtlas(){
    }
    updateCardList();by(kind==='cards'?'card-q':'q').focus();
  }
- function visit({resumeList=false}={}){
+ function visit({resumeList=false,restoring=false}={}){
    const raw=location.hash.slice(1);
    if(/^news(?:[/?]|$)/.test(raw)){location.replace('./updates.html#'+raw);return}
    if(raw==='search'&&by('tabs').querySelector('a[aria-current]')){by(kind==='cards'?'card-q':'q').focus();return}
@@ -438,6 +460,7 @@ function mountAtlas(){
        }
        try{history.replaceState(history.state,'',hash);window.HansApp?.remember()}catch{}
      });
+     if(restoring)CardUI.restoreDetail(dialog,prior?.detail);
    }
  }
  const close=()=>{location.replace(back)};
@@ -471,6 +494,13 @@ function mountAtlas(){
  });
  listen('hashchange',visit);
  visit();
+ window.HansApp?.persist?.('atlas',()=>({
+   images:by('images').checked,folded:cardUI.folded,frontier:frontier?.open,help:help?.open,
+   detail:kind==='cards'?CardUI.detailState(dialog):undefined,
+   tabs:Object.fromEntries([...views].map(([key,view])=>[key,{
+     query:view.hash.slice(key.length+1),top:view===visible?window.scrollY:view.top
+   }]))
+ }));
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('atlas',mountAtlas);
 else if(typeof document!=='undefined')mountAtlas();

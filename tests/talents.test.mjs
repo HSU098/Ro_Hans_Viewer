@@ -68,7 +68,7 @@ test('技能頁內嵌的圖示資料與同版 JSON 一致',()=>{
  assert.equal(embedded.version,version);
  assert.deepEqual(embedded,JSON.parse(read('skill-icons.json')));
 });
-function talentPage(hash='#talents',small=false){
+function talentPage(hash='#talents',small=false,local){
  const html=read('skills.html'),elements=new Map();
  function element(tag){
    const classes=new Set();
@@ -92,6 +92,10 @@ function talentPage(hash='#talents',small=false){
    navigator:{clipboard:{async writeText(url){ctx.copied=url}}},
    HansPortraits:{mount(holder,info){holder.image=info.path;return true}},
    document:{getElementById:id=>elements.get(id),createElement:element,createElementNS:(_,tag)=>element(tag)}};
+ ctx.window.HansApp={
+   register(name,mount){assert.equal(name,'skills');mount()},
+   persist(name,save,restore){assert.equal(name,'talents');ctx.snapshot=save;if(local)restore(local)}
+ };
  runInNewContext(read('talent-rules.js')+'\n'+read('talents.js'),ctx);
  const api=ctx.window.HansTalents;
  api.activate();
@@ -555,4 +559,33 @@ test('技能試算離線資料涵蓋全部關卡與首領，所有可估技能�
    const x=predict.predict({s,c,t:{learned:true},result});
    assert.ok(x.dps>0&&x.cycle>0,s.id);near(x.gain,result.gain);
  }
+});
+
+test('重開技能頁沿用跨轉職配點、目前分支和縮放，另開分享連結優先使用連結配點',()=>{
+ const a=talentPage();
+ a.choose(a.by('job'),'arch_bishop');
+ a.node(0,'神聖療癒').plus.onclick();
+ a.node(2,'讚頌').plus.onclick();
+ a.by('in').onclick();
+ const local=JSON.parse(JSON.stringify(a.ctx.snapshot()));
+ const b=talentPage('#talents',false,local);
+ assert.equal(b.api.link(),a.api.link());
+ assert.equal(b.by('scale').textContent,'115%');
+ assert.equal(b.by('total').textContent,'合計 2 / 170 點');
+ assert.equal(b.node(0,'神聖療癒').rank.textContent,'1 / 5');
+ const shared=talentPage();
+ shared.choose(shared.by('job'),'arch_bishop');
+ const c=talentPage(shared.api.link(),false,local);
+ assert.equal(c.by('total').textContent,'合計 0 / 170 點');
+});
+test('舊配點按職業驗證節點與上限，無效職業不影響其他配點',()=>{
+ const first=trees.acolyte[0].nodes[0];
+ const plan=p.change(p.empty('acolyte'),first,1).plan;
+ const saved={acolyte:{branch:0,points:plan.points,budget:9999},mage:{branch:0,points:{bogus:3}},
+   priest:{branch:99,points:{}},unknown:{branch:0,points:{}}};
+ const valid=p.readPlans(saved);
+ assert.deepEqual([...valid.keys()],['acolyte']);
+ assert.deepEqual(valid.get('acolyte'),plan);
+ saved.acolyte.points[p.key(0,first)]=999;
+ assert.equal(p.readPlans(saved).size,0);
 });

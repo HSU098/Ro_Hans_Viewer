@@ -111,7 +111,48 @@ function boost(existing,added){
   if(base==null||roll==null)throw Error('請填已有同池加成，沒有加成請填 0。');
   return round(roll*full,full+base);
 }
-if(typeof module!=='undefined')module.exports={compute,estimate,plain,fmt,boost};
+// Preserve the exact decimal strings from the report. Never deserialize a
+// calculated result or pass arbitrary saved parameters to the skill model.
+const formulaKeys=['before','after','oldCd','newCd'];
+function readReport(raw,jobId,canLink){
+  if(!Array.isArray(raw?.sets)||raw.sets.length!==2)return null;
+  const index=x=>x===1?1:0;
+  const decimal=value=>{
+    if(typeof value!=='string'||value.length>48)return '';
+    try{parse(value);return value}catch{return ''}
+  };
+  function linkTo(link){
+    if(link?.jobId!==jobId||typeof link.skillId!=='string'||!canLink(jobId,link.skillId))return null;
+    const params={};
+    for(const [key,min,max] of [['aspect',0,1],['rarity',0,3],['bonus',-99.999,1000000],['shots',1,1000000]]){
+      const value=link.params?.[key];
+      if(Number.isFinite(value)&&value>=min&&value<=max&&(key==='bonus'||Number.isInteger(value)))params[key]=value;
+    }
+    return {jobId,skillId:link.skillId,params};
+  }
+  const sets=raw.sets.map(set=>{
+    const values={total:decimal(set?.total),seconds:decimal(set?.seconds)};
+    for(const key of ['damage','percent'])if(Array.isArray(set?.[key]))values[key]=set[key].slice(0,5).map(decimal);
+    return values;
+  });
+  const labels=Array.from({length:5},(_,i)=>{
+    const label=raw.labels?.[i];
+    return {name:typeof label?.name==='string'?label.name.slice(0,50):'',link:linkTo(label?.link)};
+  });
+  const changes=letters.map((_,i)=>{
+    const o=raw.changes?.[i]||{};
+    const source=['plan','card','cycle','ratio'].includes(o.source)?o.source:'';
+    return {source,manual:o.manual===true,manualCost:o.manualCost===true,
+      gain:source?'':decimal(o.gain),cost:decimal(o.cost),existing:decimal(o.existing),
+      plus:['20','25','30','40'].includes(o.plus)?o.plus:'20',delay:o.delay===true,
+      fields:Object.fromEntries(formulaKeys.map(k=>[k,decimal(o.fields?.[k])])),
+      card:o.card===true,details:o.details===true};
+  });
+  return {sets,labels,changes,mode:index(raw.mode),scope:index(raw.scope),selectedPlan:index(raw.selectedPlan),
+    selected:index(raw.selected),nextSlot:index(raw.nextSlot),edited:raw.edited===true,
+    autoFilled:raw.autoFilled===true,demo:raw.demo===true};
+}
+if(typeof module!=='undefined')module.exports={compute,estimate,plain,fmt,boost,readReport};
 if(typeof document==='undefined')return;
 const root=document.getElementById('calculator');
 if(!root)return;
@@ -193,7 +234,7 @@ const picks=letters.map((letter,i)=>{
 const forecast=add(setup,'div','forecast');
 const manual=add(root,'div','talents');
 const modeLine=add(manual,'div','line');
-const showPlan=tabs(modeLine,['配點前數據','已含天賦'],i=>{selectedPlan=i;draw()});
+const showPlan=tabs(modeLine,['配點前數據','已含天賦'],i=>{selectedPlan=i;markEdit();draw()});
 const talentSummary=add(modeLine,'strong');
 const talentHint=note(manual,'');
 const talentNote=note(manual,'');
@@ -214,32 +255,70 @@ function connect(source){
   api.outfit.sync(window.HansTalents.job(),battle().id);
   forecast.before(cardPanel);
   projection=HansProjection.mount(forecast,api);
+  window.HansApp?.persist?.('calculator',snapshot,restore);
 }
 function focusSlot(letter){
   report.open=true;
   pickers.scrollIntoView({block:'center'});
   picks[letters.indexOf(letter)].focus({preventScroll:true});
 }
+function captureReport(){
+  const current={...sets[scope],total:totalField.input.value,seconds:secondsField.input.value,
+    [mode?'damage':'percent']:points.map(p=>p.amount.value)};
+  const labels=points.map(p=>({name:p.label.value,link:p.link}));
+  const changes=offers.map(o=>({
+    gain:o.gain.dataset.source?'':o.gain.value,source:o.gain.dataset.source||'',cost:o.cost.value,
+    manual:o.manual,manualCost:o.manualCost,existing:o.existing.value,plus:o.plus.value,delay:o.delay.checked,
+    fields:Object.fromEntries(formulaKeys.map(k=>[k,o.fields[k].value])),card:o.card.open,details:o.details.open
+  }));
+  return {sets:sets.map((s,i)=>i===scope?current:s),mode,scope,selectedPlan,selected,nextSlot,
+    labels,changes,edited,autoFilled,demo};
+}
+function snapshot(){
+  const reports=Object.fromEntries(saved);
+  if(lastJob)reports[lastJob]=captureReport();
+  return {job:window.HansTalents.job(),battle:battleSelect.value,report:report.open,caveat:caveat.open,
+    reports,projection:projection.snapshot(),outfit:api.outfit.snapshot()};
+}
+function restore(state){
+  if(!state||typeof state!=='object')return;
+  if(api.jobs.some(j=>j.id===state.job))window.HansTalents.useJob(state.job);
+  if(HansGear.modes.some(m=>m.id===state.battle))battleSelect.value=state.battle;
+  // The shared stat editor may have requested a preview during setup. Do not
+  // save that temporary report over a real report for the same job.
+  saved.clear();lastJob=undefined;
+  for(const {id} of api.jobs){
+    const previous=readReport(state.reports?.[id],id,api.canLink);
+    if(previous)saved.set(id,previous);
+  }
+  report.open=state.report===true;caveat.open=state.caveat===true;
+  projection.restore(state.projection);
+  api.outfit.sync(window.HansTalents.job(),battle().id);
+  api.outfit.restore(state.outfit,false);
+  refresh();
+}
 function switchJob(id){
   if(lastJob===id)return;
-  if(lastJob){
-    const current=sets[scope];
-    current.total=totalField.input.value;current.seconds=secondsField.input.value;
-    current[mode?'damage':'percent']=points.map(p=>p.amount.value);
-    const labels=points.map(p=>({name:p.label.value,link:p.link}));
-    const changes=offers.map(o=>({gain:o.gain.value,cost:o.cost.value,manual:o.manual||o.gain.dataset.source!=='plan',manualCost:o.manualCost}));
-    saved.set(lastJob,{sets,mode,scope,selectedPlan,labels,changes,edited,autoFilled,demo});
-  }
+  if(lastJob)saved.set(lastJob,captureReport());
   lastJob=id;
   const previous=saved.get(id);
   if(!previous){reset(false);autoFilled=true;return}
-  ({sets,mode,scope,selectedPlan,edited,autoFilled,demo}=previous);
+  ({sets,mode,scope,selectedPlan,selected,nextSlot,edited,autoFilled,demo}=previous);
   points.forEach((p,i)=>{p.label.value=previous.labels[i].name;p.link=previous.labels[i].link});
   offers.forEach((o,i)=>{
     resetFormula(o);
     const item=previous.changes[i];
     o.manual=item.manual;o.manualCost=item.manualCost;o.gain.value=item.gain;o.cost.value=item.cost;
-    if(!o.manual)o.gain.dataset.source='plan';
+    o.existing.value=item.existing;o.plus.value=item.plus;o.delay.checked=item.delay;
+    o.card.open=item.card;o.details.open=item.details;
+    for(const key of formulaKeys)o.fields[key].value=item.fields[key];
+    if(item.source)o.gain.dataset.source=item.source;
+    try{
+      if(item.source==='card')o.gain.value=plain(boost(item.existing,item.plus));
+      if(item.source==='cycle'||item.source==='ratio'){
+        o.gain.value=plain(estimate({...item.fields,seconds:sets[scope].seconds,delayed:item.delay}).gain);
+      }
+    }catch{invalidate(o)}
   });
   loadView();
 }
@@ -369,7 +448,7 @@ add(rightTitle,'h3','','升級方案');
 add(rightTitle,'small','','兩項都從原配置起算');
 const offers=letters.map((letter,i)=>{
   const box=add(right,'div','option');
-  const select=button(box,'',()=>{selected=i;draw()});
+  const select=button(box,'',()=>{selected=i;markEdit();draw()});
   const top=add(select,'div','line');
   const name=add(top,'strong');
   const overall=add(top,'b');
@@ -446,7 +525,7 @@ for(const msg of [
  '整體增幅 ＝ 原占比 × 該招最終相對增幅。平均 DPS ＝ 總傷害 ÷ 經過秒數。每點效益 ＝ 整體增加的 DPS 或整體增幅 ÷ 額外點數。成本為零或未知時，每點效益待確認。',
  '只有前五名時保留其他來源，不會把它們重新分配。每項傷害只列一次。占比可輸入小數，結果四捨五入至小數點後兩位。',
  '換算時以新舊倍率及施放次數的乘積相比。手動輸入增幅時可填負數，最低 −100%。若多段、暴擊、觸發連動、敵人血量或傷害上限改變，請改用同條件的實際傷害增幅。',
- '這是固定條件下的敏感度試算，不含遊戲內個人統計、觸發模擬或生存效益。只在本頁計算，離開後不儲存。'
+ '這是固定條件下的敏感度試算，不含遊戲內個人統計、觸發模擬或生存效益。試算在本機完成，瀏覽器可保留輸入，重新開啟時會用目前資料重算。'
 ])note(caveat,msg);
 
 let mode=0,scope=0,selected=0,nextSlot=0,demo=true,edited=false,sets;
@@ -515,6 +594,7 @@ function invalidate(o){
 }
 function switchView(newMode,newScope){
   if(newMode===mode&&newScope===scope)return;
+  markEdit();
   const set=sets[scope];
   const type=mode?'damage':'percent';
   const current=points.map(row=>row.amount.value);
@@ -530,7 +610,7 @@ function switchView(newMode,newScope){
 }
 function nameOf(i){return rows[i].label.value.trim()||'技能 '+letters[i]}
 function draw(){
-  status.textContent=demo?(edited?'含示範數值 · 非實測':'教學示範 · 非實測'):'手動試算 · 僅限本頁';
+  status.textContent=demo?(edited?'含示範數值 · 非實測':'教學示範 · 非實測'):'手動試算';
   legend.textContent='白線為原占比 · 選定 '+letters[selected];
   const tracked=syncRows();
   const linked=tracked.some(x=>x);

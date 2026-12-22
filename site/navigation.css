@@ -176,3 +176,37 @@ html.app-ready{scroll-padding-top:var(--app-height,56px)}
 @media(prefers-reduced-motion:reduce){
  .app-ready body>header[data-loading]::after{animation:none;opacity:1;background-size:100% 100%}
 }
+
+/* Local progress lives beside the theme control, outside the six navigation links. */
+#site-menu .app-tools{display:flex;gap:6px;align-items:center}
+#site-menu .progress-entry{
+ display:inline-flex;align-items:center;justify-content:center;min-height:var(--control-height);min-width:42px;
+ padding:0 10px;gap:6px;white-space:nowrap;color:var(--nav-ink);background:transparent;
+ border:1px solid transparent;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:600;font-size:14px;line-height:1.4
+}
+#site-menu .progress-entry:hover{background:var(--nav-hover)}
+#site-menu .progress-entry svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#site-menu .progress-entry.unsaved{color:var(--gold);border-color:currentColor}
+@media(min-width:821px) and (max-width:1070px),(max-width:440px){
+ #site-menu .progress-entry{padding:0}
+ #site-menu .progress-entry span{display:none}
+}
+@media(max-width:820px){#site-menu .app-tools{grid-area:1/2}}
+@media(max-width:375px){
+ #site-menu .app-tools #theme-toggle{padding:0;width:44px}
+ #site-menu .app-tools #theme-toggle span{display:none}
+}
+header .progress-dialog{
+ width:min(400px,92vw);margin:auto;padding:22px;max-height:88dvh;overflow:auto;
+ color:#f0f3ff;background:#171f36;border:1px solid #455477;border-radius:16px;box-shadow:0 18px 60px #0006;
+ text-align:left;font-size:15px;line-height:1.7
+}
+header .progress-dialog::backdrop{background:#05091cb5}
+header .progress-dialog h2{font-size:20px;line-height:1.4;margin:0 0 12px;color:inherit}
+header .progress-dialog p{margin:10px 0;color:var(--dim,#bbc5dd);font-size:14px}
+header .progress-dialog .progress-state{color:var(--gold,#ffda89);font-weight:600}
+.progress-actions{display:flex;justify-content:space-between;gap:8px;margin-top:18px}
+.progress-actions button{font-size:14px;font-weight:600;cursor:pointer;min-height:42px;padding:0 16px;border:1px solid var(--line,#455477);border-radius:9px}
+.progress-actions .progress-clear{background:transparent;color:inherit}
+.progress-actions .progress-close{background:#ffda89;color:#36250d}
+html[data-theme="light"] .progress-actions .progress-close{background:var(--blue);color:white}

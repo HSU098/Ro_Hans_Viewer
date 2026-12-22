@@ -26,6 +26,20 @@ function eligibleJobs(jobs,job,includePrevious){
 function canUse(skill,job,chain){
  return chain.has(skill.job)||job==='super_novice'&&chain.has(job)&&['swordsman','mage','archer','acolyte','merchant','thief'].includes(skill.job);
 }
+function restoreStats(data,defaults){
+ const values={...defaults};
+ for(const [key,base] of Object.entries(defaults)){
+   const val=data?.[key];
+   if(typeof base==='boolean'){
+     if(typeof val==='boolean')values[key]=val;
+   }else{
+     const min=['haste','castHaste'].includes(key)?-1000:0;
+     const max=['kd','kp','kc'].includes(key)?10:1000000;
+     if(Number.isFinite(val)&&val>=min&&val<=max)values[key]=val;
+   }
+ }
+ return values;
+}
 function rowNames(j){return [j.name,...j.aliases].join('／')}
 const normalize=v=>v.normalize('NFKC').toLowerCase().replace(/[\s・·●]/gu,'');
 function find(data,{q='',job='',type='',model=false,casting=false,lineage=false,sort='job'}={}){
@@ -40,7 +54,7 @@ function find(data,{q='',job='',type='',model=false,casting=false,lineage=false,
  });
  return list.sort((a,b)=>sort==='cd'||sort==='cast'?a[sort]-b[sort]:sort==='name'?a.name.localeCompare(b.name,'zh-Hant'):order.get(a.job)-order.get(b.job));
 }
-if(typeof module!=='undefined')module.exports={find,simulate,eligibleJobs};
+if(typeof module!=='undefined')module.exports={find,simulate,eligibleJobs,restoreStats};
 if(typeof document==='undefined')return;
 const $=id=>document.getElementById(id);
 const data=JSON.parse($('skill-data').textContent);
@@ -72,6 +86,7 @@ function render(reset=true){
  $('lineage').disabled=!j?.parent;
  const list=find(data,{q:$('query').value,job,type:$('type').value,model:$('model').checked,casting:$('casting').checked,lineage:j?.parent&&$('lineage').checked,sort:$('sort').value});
  const pages=Math.ceil(list.length/size);
+ page=Math.min(page,Math.max(0,pages-1));
  $('scope').hidden=!j;
  if(j){
   $('scope').textContent=rowNames(j)+'　·　職業基礎倍率　一般 ×'+num(j.normal)+'　遠征副本 ×'+num(j.raid)+(j.parent?'　·　前置職業 '+jobs.get(j.parent).name:'')+(j.id==='super_novice'?'　·　含六個基礎職業共用的 48 招與 2 招專屬技能。特殊強化另計。':'')+'　·　天賦技能需要解鎖。';
@@ -112,7 +127,7 @@ function input(parent,label,start,minimum,step='any'){
 const values={...model.defaults,bow:false};
 let attributes=null;
 let otherAttack={atk:0,matk:0};
-let outfit;
+let outfit,attrs,advancedStats;
 function mountLoadout(panel,catalog){
  outfit=HansOutfit.mount(panel,catalog,()=>{window.HansCalc.refresh();refreshSheet?.()});
  return outfit;
@@ -125,7 +140,7 @@ function activeStats(){
 function mountAttributes(root){
  const panel=e('div');panel.id='attribute-panel';root.before(panel);
  const text=e('p',null,'attr-output');panel.after(text);
- HansAttributes.mount(panel,value=>{
+ attrs=HansAttributes.mount(panel,value=>{
    if(!!value!==!!attributes){
      const previous={atk:values.atk,matk:values.matk};
      Object.assign(values,otherAttack);otherAttack=previous;
@@ -146,6 +161,7 @@ const statsForms=[];
 const signed=(value,n=2)=>(value>0?'+':'')+num(value,n)+'%';
 function makeStats(quick=false){
  const box=e('details',null,'battle-stats');
+ if(quick)advancedStats=box;
  box.append(e('summary',quick?'雙重、增傷、溢出與進階設定':'能力值、爆擊與溢出設定'));
  const wrap=e('div',null,'hp-stats'),panel=e('div',null,'hp-primary');
  const hint=e('small',null,'hc-note');
@@ -266,8 +282,9 @@ function preview(plan,n){
 }
 let refreshSheet=null,lastParams={};
 window.HansSkills={preview,bonuses};
-window.HansCalc.connect({jobs:data.jobs,elements:data.elements,linksForJob,calculate,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
-function openSkill(s){
+const canLink=(jobId,skillId)=>jobs.has(jobId)&&byID.has(skillId)&&canUse(byID.get(skillId),jobId,eligibleJobs(data.jobs,jobId,true));
+window.HansCalc.connect({jobs:data.jobs,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
+function openSkill(s,prior){
  const box=$('details');box.replaceChildren();active=s;computed=null;
  const j=jobs.get(s.job),chosen=jobs.get(current==='library'&&$('job').value||window.HansTalents.job());
  context=chosen&&canUse(s,chosen.id,eligibleJobs(data.jobs,chosen.id,true))?chosen:j;
@@ -329,6 +346,15 @@ function openSkill(s){
   rarity=choice(fields,'強化牌品質',quality);
   bonus=input(fields,'配點前同池傷害 %',0,-99.999);
   if(s.rankStep)shots=input(fields,'配點前每目標發數',s.id==='soul_strike'?3:1,1,'1');
+  if(prior?.id===s.id){
+   for(const [key,control] of Object.entries({aspect,rarity,bonus,shots})){
+    const value=prior.params?.[key];
+    if(!control||!Number.isFinite(value))continue;
+    const initial=control.value;
+    control.value=String(value);
+    if(!control.value||!control.validity.valid)control.value=initial;
+   }
+  }
  }
  const result=e('div',null,'result');result.setAttribute('aria-live','polite');box.append(result);
  const explain=enabled?'以初始條件示範，可依面板修改。假設招式持續施放、同一目標存活且全段命中，只比較本招直接傷害。未計入額外觸發、變身、毒傷、溢傷與擊殺。選牌一次以 1 次投入計，實際花費可改。':'這招涉及特殊條件或非一般直接輸出。升級效益待確認，可另行填入已知的相對增幅。';
@@ -395,8 +421,8 @@ function showSection(id){
    if(link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
  if(id==='talents')window.HansTalents?.activate();
- if(id==='calculator')window.HansCalc.refresh(true);
- if(id==='library'&&!$('list').childElementCount)render();
+ if(id==='calculator'){window.HansCalc.refresh(true);outfit?.restorePanels?.()}
+ if(id==='library'&&!$('list').childElementCount)render(false);
  restorePanels();
 }
 function leave(){
@@ -415,15 +441,48 @@ for(const letter of ['A','B'])$('slot-'+letter.toLowerCase()).onclick=()=>{
 };
 $('close').onclick=leave;
 $('sheet').oncancel=event=>{event.preventDefault();leave()};
-function route(){
+function route({restoring=false}={}){
  const id=location.hash.startsWith('#skill-')?location.hash.slice(7):'';
- if(id&&byID.has(id)){openSkill(byID.get(id));return}
+ if(id&&byID.has(id)){openSkill(byID.get(id),restoring?window.HansApp?.saved?.('skills')?.sheet:null);return}
  if($('sheet').open)leave();
  const part=location.hash.slice(1).split('?')[0];
  showSection(sections.includes(part)?part:'calculator');
  if(part&&window.scrollY>document.querySelector('.skill-sections').offsetTop)$(current).scrollIntoView({block:'start'});
 }
-route();listen('hashchange',route);
+function snapshot(){
+ const tal=document.querySelector('.tal-box');
+ return {section:current,stats:{...values},otherAttack:{...otherAttack},attrs:attrs?.snapshot(),
+   advanced:advancedStats.open,help:document.querySelector('.tal-help').open,
+   talentTop:panelOffsets.get(tal)??tal.scrollTop,
+   library:{query:$('query').value.slice(0,100),page,job:$('job').value,type:$('type').value,sort:$('sort').value,
+     model:$('model').checked,casting:$('casting').checked,lineage:$('lineage').checked},
+   sheet:$('sheet').open&&active?{id:active.id,params:{...lastParams}}:null};
+}
+function resume(data){
+ // Applying six-stat mode swaps the two attack baselines. Restore both
+ // baselines afterwards so output never includes those contributions twice.
+ if(data.attrs)attrs?.restore(data.attrs);
+ Object.assign(values,restoreStats(data.stats,{...model.defaults,bow:false}));
+ otherAttack=restoreStats(data.otherAttack,{atk:0,matk:0});
+ advancedStats.open=data.advanced===true;
+ document.querySelector('.tal-help').open=data.help===true;
+ if(Number.isFinite(data.talentTop)&&data.talentTop>0)panelOffsets.set(document.querySelector('.tal-box'),data.talentTop);
+ for(const update of statsForms)update();
+ const library=data.library;
+ if(!library)return;
+ for(const id of ['job','type','sort']){
+   const select=$(id);
+   if(Array.from(select.options).some(o=>o.value===library[id]))select.value=library[id];
+ }
+ for(const id of ['model','casting','lineage'])$(id).checked=library[id]===true;
+ if(typeof library.query==='string')$('query').value=library.query.slice(0,100);
+ if(Number.isSafeInteger(library.page)&&library.page>=0)page=library.page;
+}
+if(window.HansApp?.persist){
+ window.HansApp.persist('skills',snapshot,resume);
+ listen('ready',route);
+}else route();
+listen('hashchange',route);
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('skills',mountSkills);
 else mountSkills();

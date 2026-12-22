@@ -298,7 +298,62 @@ const HansProjection=(()=>{
      bySkill.set(current+'/'+pick.value,{bonus:bonus.value,shots:shots.value});
      render();
    };
-   return {refresh,request};
+   const targetFields={targetMode,mode,stage,enemy,phase,active,defense,level,forge,converter,scope,cap,floor,correction};
+   function snapshot(){
+     const target=Object.fromEntries(Object.entries(targetFields).map(([key,input])=>[key,input.value]));
+     return {target,manualWeapon,byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
+       expanded:result.querySelector('details')?.open??expanded,limits:limits.open};
+   }
+   function restore(saved){
+     if(!saved||typeof saved!=='object')return;
+     function numeric(input,value,fallback){
+       if(typeof value!=='string'||!value.trim()||value.length>48)return fallback;
+       const n=Number(value);
+       return Number.isFinite(n)&&n>=Number(input.min)&&n<=Number(input.max)&&
+         (Number(input.step)!==1||Number.isInteger(n))?String(n):fallback;
+     }
+     function select(input,value){
+       if(typeof value!=='string'||!Array.from(input.children).some(o=>o.value===value))return false;
+       input.value=value;return true;
+     }
+     byJob.clear();bySkill.clear();
+     for(const {id} of api.jobs){
+       const skill=saved.byJob?.[id];
+       if(typeof skill==='string'&&api.canLink(id,skill))byJob.set(id,skill);
+     }
+     for(const [key,values] of Object.entries(saved.bySkill||{})){
+       const [job,skill,extra]=key.split('/');
+       if(extra!==undefined||!values||!api.canLink(job,skill))continue;
+       const base=defaults(skill);
+       bySkill.set(key,{bonus:numeric(bonus,values.bonus,base.bonus),shots:numeric(shots,values.shots,base.shots)});
+     }
+     // Force refresh() to select from the restored job's current options, even
+     // when the shared stat form has already rendered the same default job.
+     current=undefined;pending=null;
+     const target=saved.target||{};
+     select(targetMode,target.targetMode);
+     const sameMode=select(mode,target.mode);
+     updateMode();
+     const sameStage=sameMode&&select(stage,target.stage);
+     updateStage();
+     const sameTarget=sameStage&&select(enemy,target.enemy);
+     updateDefense();
+     if(sameTarget)select(phase,target.phase);
+     if(sameTarget||targetMode.value==='custom'){
+       if(targetMode.value!=='custom')select(active,target.active);
+       select(defense,target.defense);select(level,target.level);
+     }
+     if(select(weapon,saved.manualWeapon))manualWeapon=weapon.value;
+     for(const key of ['forge','converter','scope'])select(targetFields[key],target[key]);
+     for(const key of ['cap','floor','correction']){
+       const input=targetFields[key];
+       input.value=numeric(input,target[key],input.value);
+     }
+     limits.open=saved.limits===true;
+     expanded=saved.expanded===true;
+     result.replaceChildren();
+   }
+   return {refresh,request,snapshot,restore};
  }
  return {singleCast,predict,mount};
 })();

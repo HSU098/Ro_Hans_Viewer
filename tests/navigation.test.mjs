@@ -136,3 +136,18 @@ test('世界圖鑑與技能分頁共用圓角、間距、陰影及深淺色選�
  assert.match(rule(light+'a[aria-current]'),/background:var\(--blue\);color:white;box-shadow:inset/);
  assert.match(css,/scroll-margin-top:calc\(var\(--section-tabs-height\)/);
 });
+
+test('空白首頁只接受本專案已知的進度頁，舊連結仍可指定目的地',()=>{
+ const base=new URL('https://example.test/Ro_Hans_Viewer/');
+ for(const [last,suffix,target] of [
+   ['skills','','skills.html'],['updates','','updates.html'],['atlas','','atlas.html'],
+   ['../other','','atlas.html'],['https://example.org','','atlas.html'],
+   ['skills','#cards','atlas.html#cards'],['skills','?q=BOSS','boss.html?q=BOSS']
+ ]){
+   const start=new URL(suffix,base),dest=[],reads=[];
+   const location={href:start.href,search:start.search,hash:start.hash,replace:url=>dest.push(new URL(url,base).href)};
+   runInNewContext(redirect,{location,URL,URLSearchParams,localStorage:{getItem(key){reads.push(key);return last}}});
+   assert.deepEqual(dest,[new URL(target,base).href]);
+   assert.deepEqual(reads,suffix?[]:['hans-progress-v1:/Ro_Hans_Viewer/:last']);
+ }
+});

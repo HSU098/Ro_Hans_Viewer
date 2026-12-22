@@ -84,7 +84,7 @@ test('增傷卡依取得來源分成十類，同一張卡只出現一次',()=>{
 function controls(create=mount){
   const calls=[];
   const make=tag=>({
-    tag,children:[],events:{},value:'',focus(){},
+    tag,children:[],events:{},value:'',scrollTop:0,focus(){},
     get lastElementChild(){return this.children.at(-1)},
     contains(node){return this===node||this.children.some(el=>el.contains(node))},
     setAttribute(k,v){this[k]=v},
@@ -96,13 +96,13 @@ function controls(create=mount){
   root.ownerDocument={createElement:make};
   const walk=node=>[node,...node.children.flatMap(walk)];
   const find=name=>walk(root).find(el=>el.textContent===name||el['aria-label']===name);
-  create(root,data,entries=>calls.push(total(entries)));
+  const ui=create(root,data,entries=>calls.push(total(entries)));
   const choose=(el,value)=>{el.value=String(value);el.events.change()};
   const check=(label,value=true)=>{const box=find(label);box.checked=value;box.events.change()};
   const list=walk(root).find(el=>el.className==='hl-list');
   const shown=()=>list.children.filter(li=>!li.hidden).length;
   const search=text=>{const box=find('搜尋卡名、卡號或套裝');box.value=text;box.events.input()};
-  return {find,calls,choose,check,search,shown,list};
+  return {find,calls,choose,check,search,shown,list,ui,sheet:root.children[0]};
 }
 
 test('卡片分批顯示，搜尋涵蓋尚未捲到的項目並保留勾選、張數和等級',()=>{
@@ -186,4 +186,56 @@ test('分類複選、搜尋與清除篩選不影響已選卡與副本難度',()=
   assert.equal(level.value,'12');
   assert.equal(find('勾選闇答萊屍卡片').checked,true);
   assert.deepEqual(calls,[{general:8,elite:0,undead:12},{general:134.4,elite:0,undead:201.6}]);
+});
+
+test('重新開啟時依原先順序套用卡片，保留篩選、地獄等級、張數和未勾選卡片的預覽',()=>{
+  const a=controls();
+  a.sheet.open=true;
+  a.check('勾選闇答萊屍卡片');
+  a.choose(a.find('闇答萊屍卡片等級'),12);
+  a.choose(a.find('闇答萊屍卡片張數'),3);
+  a.check('勾選波利之王卡片');
+  a.choose(a.find('波利之王卡片等級'),5);
+  a.choose(a.find(card(4441).name+'等級'),3);
+  a.check('副本卡');a.choose(a.find('篩選卡片部位'),'頭飾');a.search('闇答萊');
+  const saved=JSON.parse(JSON.stringify(a.ui.snapshot()));
+  assert.deepEqual(saved.picks.slice(0,2),[{id:4601,grade:'地獄Ⅴ',copies:3},{id:4197,grade:'改⁵',copies:1}]);
+  const b=controls();
+  b.ui.restore(saved);
+  assert.equal(b.sheet.open,true);
+  assert.deepEqual(b.calls,[a.calls.at(-1)]);
+  assert.deepEqual(b.ui.snapshot(),saved);
+  assert.equal(b.shown(),1);
+  assert.equal(b.find('闇答萊屍卡片等級').value,'12');
+  assert.equal(b.find('闇答萊屍卡片張數').value,'3');
+  b.find('清除篩選').events.click();
+  assert.equal(b.find('勾選波利之王卡片').checked,true);
+  assert.equal(b.find(card(4441).name+'等級').value,'3');
+  b.find('移除全部卡片').events.click();
+  assert.equal(b.find('勾選波利之王卡片').checked,false);
+  assert.ok(b.ui.snapshot().picks.every(p=>!p.copies));
+});
+
+test('還原清單不會載入全部卡片，處於隱藏分頁時等可見才復位，忽略失效資料',()=>{
+  class Observer{observe(){} disconnect(){}}
+  const source=readFileSync(new URL('../site/loadout.js',import.meta.url),'utf8');
+  const c=controls(runInNewContext(source+'\nHansCards.mount',{IntersectionObserver:Observer}));
+  let visible=false;
+  c.list.getClientRects=()=>visible?[{}]:[];
+  c.ui.restore(null);
+  c.ui.restore({open:true,top:1217,shown:72,picks:[
+    null,{id:4601,grade:'地獄Ⅵ',copies:2},{id:94441,grade:'補償卡',copies:2},
+    {id:999999,grade:'原卡',copies:1},{id:4197,grade:'改⁵',copies:1.2},
+    {id:4601,grade:'地獄Ⅴ',copies:2},{id:4601,grade:'原卡',copies:1}
+  ],slot:'失效部位',set:'失效套裝',categories:[null,'無效']});
+  assert.equal(c.shown(),72);
+  assert.equal(c.list.scrollTop,0);
+  assert.equal(c.ui.snapshot().top,1217);
+  visible=true;
+  c.ui.restorePanels();
+  assert.equal(c.list.scrollTop,1217);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.ui.snapshot())).picks,[{id:4601,grade:'地獄Ⅴ',copies:2}]);
+  c.search('闇答萊');
+  assert.equal(c.ui.snapshot().top,0);
+  assert.equal(c.find('勾選闇答萊屍卡片').checked,true);
 });

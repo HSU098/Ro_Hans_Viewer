@@ -270,8 +270,30 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
  assert.deepEqual(numbers(),[0,0,0,0]);
  choose('有效轉換器','holy');
  assert.deepEqual(numbers(),[324,648,324,648]);
+ ctx.api.canLink=(id,skill)=>id===c.id&&skill===s.id;
+ const bonus=el('同技增傷 %（不含天賦）');
+ bonus.value='13.25';bonus.oninput();
+ const saved=JSON.parse(JSON.stringify(ui.snapshot()));
  choose('輸出目標','normal');
  assert.deepEqual(numbers(),initial);
+ choose('關卡模式','一般');
+ bonus.value='0';bonus.oninput();
+ ui.restore(saved);ui.refresh(c,[item]);
+ assert.equal(el('輸出目標').value,'boss');
+ assert.equal(el('關卡或副本').value,'raid_r4');
+ assert.equal(el('目標頭目').value,'nidhoggrs_shadow');
+ assert.equal(el('有效轉換器').value,'holy');
+ assert.equal(bonus.value,'13.25');
+ assert.deepEqual(numbers(),[324,648,324,648]);
+ saved.target.converter='unknown';
+ saved.target.correction='-1';
+ saved.bySkill[c.id+'/'+s.id].bonus='1000001';
+ saved.byJob[c.id]='missing';
+ ui.restore(saved);ui.refresh(c,[item]);
+ assert.equal(bonus.value,'0');
+ assert.equal(el('要試算的技能').value,s.id);
+ assert.equal(Number(el('額外傷害倍率').value),1);
+ assert.deepEqual(numbers(),[324,648,324,648]);
 });
 test('本機版查表與 JSON 一致，所有必要資源都能離線使用',()=>{
  const html=read('skills.html').replaceAll('\r\n','\n');
@@ -280,4 +302,12 @@ test('本機版查表與 JSON 一致，所有必要資源都能離線使用',()=
  assert.match(read('boss.html'),/href="\.\/skills\.html"/);
  for(const file of ['skills.js','skills.css','calculator.js','calculator.css'])assert(html.includes('./'+file)&&read(file).length>0);
  assert.doesNotMatch(read('skills.js'),/\.innerHTML|\beval\(|localStorage|window\.open/);
+});
+
+test('還原試算只採用面板允許的欄位、數值範圍與布林設定',()=>{
+ const base={atk:1234,matk:500,kd:0,haste:0,kp:0,bow:false,castHaste:3};
+ const input={atk:7723,matk:-10,kd:11,haste:-25,kp:'3',bow:true,extra:0};
+ assert.deepEqual(book.restoreStats(input,base),{...base,atk:7723,haste:-25,bow:true});
+ assert.deepEqual(book.restoreStats({atk:Infinity,bow:'false'},base),base);
+ assert.deepEqual(book.restoreStats(null,base),base);
 });

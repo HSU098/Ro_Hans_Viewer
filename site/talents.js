@@ -23,6 +23,18 @@ function createPlanner(trees,jobs,version){
    }));
    return '#talents?'+new URLSearchParams({v:version,job,branch,lv:rules.cap(job),p:items.join('-')});
  }
+ // Local records use stable node IDs. Always get point caps and prerequisites
+ // from the installed game data, even when reading a record from an older build.
+ function readPlans(records){
+   const restored=new Map();
+   for(const {id} of jobs){
+     const data=records?.[id];
+     if(!data||!Number.isInteger(data.branch)||!trees[id]?.[data.branch]||
+        rules.validate(id,data.points))continue;
+     restored.set(id,{...empty(id),branch:data.branch,points:{...data.points}});
+   }
+   return restored;
+ }
  function parse(hash){
    const query=new URLSearchParams(hash.split('?')[1]);
    const job=query.get('job');
@@ -141,7 +153,7 @@ function createPlanner(trees,jobs,version){
    }
    return result;
  }
- return {rules,empty,key,change,link,parse,effects,finals,family,endpoint,share,restore,connections};
+ return {rules,empty,key,change,link,parse,effects,finals,family,endpoint,share,restore,readPlans,connections};
 }
 if(typeof module==='object'&&module.exports)module.exports=createPlanner;
 function mountPlanner(){
@@ -151,7 +163,7 @@ function mountPlanner(){
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
  const icons=JSON.parse(by('skill-icons').textContent);
- const {rules,empty,key,change,effects,finals,family,endpoint,share,restore,connections}=createPlanner(trees,jobs,version);
+ const {rules,empty,key,change,effects,finals,family,endpoint,share,restore,readPlans,connections}=createPlanner(trees,jobs,version);
  const labels=new Map(skills.map(s=>[s.id,s.name]));
  const defaultCalcText=el('calc').textContent;
  // A path identifies a branch of the tree. Its passive may affect other skills.
@@ -207,7 +219,7 @@ function mountPlanner(){
  const stages=['','一轉','二轉','三轉'];
  const scales=[75,90,100,115,130];
  const small=()=>window.matchMedia?.('(max-width: 1020px)').matches;
- let scale=2,overview=!small(),job=finals[0].id,active=job,calculator=jobs[0].id,selected;
+ let scale=2,overview=!small(),job=finals[0].id,active=job,calculator=jobs[0].id,selected,restoredNode;
  const get=id=>plans.get(id)||empty(id);
  const historyOf=id=>undo.get(id);
  const current=()=>get(active);
@@ -291,7 +303,10 @@ function mountPlanner(){
      panels.set(id,part);buildBoard(id);
      boardObserver?.observe(board);
    }
-   selectStage(active);render();
+   const focus=restoredNode?.id===active&&restoredNode.branch===current().branch?
+     branchOf(current()).nodes.find(n=>n.id===restoredNode.node):null;
+   restoredNode=null;
+   selectStage(active,focus);render();
  }
  function assign(next){
    const history=historyOf(next.job);
@@ -456,6 +471,7 @@ function mountPlanner(){
      const samePlan=location.hash===link();
      const loaded=restore(location.hash);
      if(loaded.error){loadLine();msg(loaded.error);return}
+     if(!samePlan)restoredNode=null;
      job=loaded.job;active=loaded.active;
      if(!samePlan)calculator=job;
      for(const [id,plan] of loaded.plans){
@@ -486,8 +502,28 @@ function mountPlanner(){
  }
  function useJob(id){
    if(!Object.hasOwn(trees,id))return;
+   if(calculator===id&&family(job).some(j=>j.id===id))return;
    calculator=id;job=endpoint(id,job);active=id;
  }
+ function snapshot(){
+   const entries={};
+   for(const [id,plan] of plans)entries[id]={branch:plan.branch,points:plan.points};
+   const node=branchOf(current()).nodes.includes(selected)?{id:active,branch:current().branch,node:selected.id}:restoredNode;
+   return {entries,job,active,calculator,scale:scales[scale],overview,node};
+ }
+ function resume(state){
+   for(const [id,plan] of readPlans(state.entries))plans.set(id,plan);
+   if(finals.some(j=>j.id===state.job)||state.job==='super_novice'&&trees.super_novice){
+     job=state.job;
+     const line=family(job);
+     active=line.some(j=>j.id===state.active)?state.active:job;
+     calculator=line.some(j=>j.id===state.calculator)?state.calculator:job;
+     restoredNode=state.node;
+   }
+   if(typeof state.overview==='boolean')overview=state.overview;
+   if(scales.includes(state.scale))zoom(scales.indexOf(state.scale));
+ }
+ window.HansApp?.persist?.('talents',snapshot,resume);
  return {activate,useJob,job:()=>calculator,link,profile,focus,skillIcon};
 })();
 }

@@ -60,7 +60,7 @@ test('漢斯先生的禮物只與墮落大神官共用插畫，保留補償卡�
  assert.match(body.replace(/<[^>]+>/g,''),/單卡 GS 38.*傷害 \+8\.8%.*信件補償/s);
  assert.doesNotMatch(a.tile('cards',gift,false),/data-image=/);
 });
-function launchAtlas(hash,stored=new Map()){
+function launchAtlas(hash,stored=new Map(),prior){
  const elements={},events={};
  for(const id of [...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>m[1]).concat(['detail-job','power','prev','next'])){
    elements[id]={value:'',focus(){},scrollIntoView(){},setAttribute(k,v){this[k]=v},classList:{toggle(){}},
@@ -96,9 +96,84 @@ function launchAtlas(hash,stored=new Map()){
    localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},
    document:{getElementById:id=>elements[id]},window:{scrollY:0,scrollTo({top}){this.scrollY=top},addEventListener(key,fn){events[key]=fn}},
    HansPortraits:{supported:()=>false}};
+ if(prior!==undefined)ctx.window.HansApp={
+   register(key,init){assert.equal(key,'atlas');init()},remember(){},
+   saved(key){assert.equal(key,'atlas');return prior},
+   persist(key,snapshot){assert.equal(key,'atlas');events.snapshot=()=>JSON.parse(JSON.stringify(snapshot()))}
+ };
  runInNewContext(['gs.js','card-ui.js','atlas.js'].map(read).join('\n'),ctx);
  return {elements,location,stored,events,window:ctx.window,links};
 }
+test('重開世界圖鑑保留四區搜尋、頁碼、檢視和位置，未再次瀏覽的分頁也能繼續保存',()=>{
+ const first=launchAtlas('#stages?chapter=4',new Map(),{});
+ first.elements.next.onclick();
+ first.window.scrollY=418;
+ first.location.replace('#monsters?q=波利');
+ first.window.scrollY=736;
+ first.location.replace('#cards?chapter=1&view=list&sort=gs-asc&page=2');
+ first.elements['fold-filters'].onclick();
+ first.elements.images.checked=false;first.elements.images.onchange();
+ first.window.scrollY=825;
+ first.location.replace('#bosses?chapter=2');
+ const second=launchAtlas('#bosses?chapter=2',new Map(),first.events.snapshot());
+ const {elements:e,links,location,window}=launchAtlas('#bosses?chapter=3',new Map(),second.events.snapshot());
+ assert.equal(e.chapter.value,'3');
+ location.replace(links[3].hash);
+ assert.equal(window.scrollY,825);
+ assert.equal(e.images.checked,false);
+ assert.equal(e['fold-filters']['aria-expanded'],'false');
+ assert.equal(e.sort.value,'gs-asc');
+ assert.equal(e.list['aria-pressed'],'true');
+ assert.match(e.pager.innerHTML,/2 \/ 8/);
+ location.replace(links[0].hash);
+ assert.equal(e.chapter.value,'4');
+ assert.match(e.pager.innerHTML,/2 \/ /);
+ assert.equal(window.scrollY,418);
+ location.replace(links[1].hash);
+ assert.equal(e.q.value,'波利');
+ assert.equal(window.scrollY,736);
+});
+test('世界圖鑑不把損毀的暫存或外部連結當成分頁目標',()=>{
+ const prior={folded:'false',tabs:{
+   stages:{query:'?chapter=5'},monsters:{query:'?redirect=other&q=%3Cscript%3E#abc',top:-999},
+   bosses:{query:'javascript:bad'},cards:{query:{},top:100}
+ }};
+ const {elements:e,location,links,window}=launchAtlas('#stages?chapter=2',new Map(),prior);
+ assert.equal(e.chapter.value,'2');
+ assert.equal(e['fold-filters']['aria-expanded'],'true');
+ assert.equal(links[1].hash,'#monsters?q=%3Cscript%3E%23abc');
+ assert.equal(links[2].hash,'#bosses');
+ assert.equal(links[3].hash,'#cards');
+ location.replace(links[1].hash);
+ assert.equal(e.q.value,'<script>#abc');
+ assert.doesNotMatch(e.results.innerHTML,/<script>/);
+ assert.equal(window.scrollY,0);
+});
+test('重整同一筆卡片詳情時先還原等級與改版紀錄展開，其他卡片維持預設',()=>{
+ const open=(prior,restoring)=>{
+   const {elements:e,location,events}=launchAtlas('#cards?chapter=1',new Map(),prior);
+   const sections=[{open:true},{open:false}];
+   e.grade={value:'0',options:Array(6)};
+   e.panel.querySelector=selector=>selector==='#grade'?e.grade:null;
+   e.panel.querySelectorAll=()=>sections;
+   location.hash='#cards/4640';
+   events.hashchange({resumeList:true,restoring});
+   return {e,sections,snapshot:events.snapshot};
+ };
+ const first=open({},false);
+ first.e.grade.value='5';first.e.grade.onchange();
+ first.sections[0].open=false;first.sections[1].open=true;
+ const saved=first.snapshot();
+ const restored=open(saved,true);
+ assert.equal(restored.e.grade.value,'5');
+ assert.equal(restored.e.power.innerHTML,first.e.power.innerHTML);
+ assert.deepEqual(restored.sections,[{open:false},{open:true}]);
+ assert.equal(restored.e['return'].href.startsWith('#cards?chapter=1'),true);
+ const fresh=open(saved,false);
+ assert.equal(fresh.e.grade.value,'0');
+ assert.deepEqual(fresh.sections,[{open:true},{open:false}]);
+ assert.equal(open({detail:{grade:80,expanded:'bad'}},true).e.grade.value,'0');
+});
 test('世界圖鑑各分頁保留篩選、頁數與捲動位置，重用節點且外部查詢優先',()=>{
  const {elements:e,location,links,window}=launchAtlas('#stages?chapter=4');
  e.next.onclick();

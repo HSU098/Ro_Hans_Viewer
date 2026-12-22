@@ -14,7 +14,9 @@ const base='https://example.invalid/Ro_Hans_Viewer/';
 
 test('六個入口載入同一版導覽程式，靜態連結仍可直接開啟',()=>{
   const version=createHash('sha256').update(source).digest('hex').slice(0,12);
+  const progress='./progress.js?v='+createHash('sha256').update(read('progress.js')).digest('hex').slice(0,12);
   for(const [name,html] of Object.entries(pages)){
+    assert.ok(html.includes(progress)&&html.indexOf(progress)<html.indexOf('./app.js?v='),name);
     const scripts=[...html.matchAll(/<script\b[^>]*\bsrc="(\.\/app\.js[^"]*)"/g)];
     assert.deepEqual(scripts.map(m=>m[1]),['./app.js?v='+version],name);
     const nav=html.match(/<nav aria-label="主導覽">([\s\S]*?)<\/nav>/)[1];
@@ -94,12 +96,13 @@ test('主導覽回到使用者上次的清單或技能區，明確的分享連�
 });
 
 // The real router controls two mock pages. A form field stands in for each page's main subtree.
-function browser({start=href('atlas.html'),offline=false,saveData=false}={}){
+function browser({start=href('atlas.html'),offline=false,saveData=false,storage}={}){
   const location=new URL(start),requests=[],events={},starts=[];
   const on=(key,fn)=>events[key]=fn;
   const stack=[start];let index=0;
   const history={
     pushState(_,title,next){stack.splice(++index,Infinity,next);location.href=next},
+    replaceState(_,title,next){location.href=next;stack[index]=location.href},
     go(n){index+=n;location.href=stack[index];events.popstate()}
   };
   const header={tagName:'HEADER',dataset:{},addEventListener:on,append(){},
@@ -124,7 +127,9 @@ function browser({start=href('atlas.html'),offline=false,saveData=false}={}){
   };
   const DOMParser=class{parseFromString(name){return page(name)}};
   const window={location,history,fetch,DOMParser,addEventListener:on,scrollY:0,scrollTo({top}){this.scrollY=top}};
-  runInNewContext(source,{window,document,history,location,URL,fetch,DOMParser,Event,navigator:{connection:{saveData}},clearTimeout});
+  window.localStorage=storage;
+  runInNewContext((storage?read('progress.js')+'\n':'')+source,{window,document,history,location,URL,URLSearchParams,
+    fetch,DOMParser,Event,navigator:{connection:{saveData}},clearTimeout,setTimeout:()=>1});
   for(const name of names)window.HansApp?.register(name,()=>starts.push(name));
   function fire(path,opts={},type='click'){
     const link={href:href(path),menu:true,dataset:{},hasAttribute:()=>false,...opts.link};
@@ -142,7 +147,7 @@ function browser({start=href('atlas.html'),offline=false,saveData=false}={}){
     document.querySelector=s=>s==='body > dialog[open]'&&modal.open?modal:query(s);
     return modal;
   }
-  return {fire,window,history,location,requests,starts,showCard,
+  return {fire,window,history,location,requests,starts,showCard,events,
     field:()=>document.body.children.find(el=>el.tagName==='MAIN')};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
@@ -264,4 +269,124 @@ test('節省流量時不預載，失敗保留原頁、輸入與網址，重試�
     assert.equal(options.redirect,'error');
     assert.equal(options.referrerPolicy,'no-referrer');
   }
+});
+
+function memory(){
+  const records=new Map();
+  return {
+    records,getItem:k=>records.get(k)??null,
+    setItem:(k,v)=>records.set(k,v),removeItem:k=>records.delete(k)
+  };
+}
+const key=name=>'hans-progress-v1:'+root.pathname+':'+name;
+function savePanel(b,name='atlas'){
+  b.window.HansApp.persist(name,()=>({text:b.field().value}),s=>{b.field().value=s.text});
+  b.events.DOMContentLoaded();
+}
+test('頁面隱藏時立即保存，重新整理、重開首頁和指定連結的還原優先權',()=>{
+  const storage=memory(),url=href('atlas.html#cards?chapter=1&page=3');
+  const a=browser({storage,start:url});
+  savePanel(a);
+  a.field().value='第一章';a.window.scrollY=349;a.events.pagehide();
+  assert.equal(storage.getItem(key('last')),'atlas');
+  for(const start of [url,href('atlas.html')]){
+    const b=browser({storage,start});
+    savePanel(b);
+    assert.equal(b.location.href,url);
+    assert.equal(b.field().value,'第一章');
+    assert.equal(b.window.scrollY,349);
+  }
+  const link=href('atlas.html#monsters?q=波利');
+  const shared=browser({storage,start:link});
+  savePanel(shared);
+  assert.equal(shared.location.href,link);
+  assert.equal(shared.window.scrollY,0);
+});
+test('從其他圖鑑第一次進入單卡也沿用已保存的篩選，返回後仍停在原處',async()=>{
+  const storage=memory(),url=href('atlas.html#cards?chapter=1&page=3');
+  const a=browser({storage,start:url});
+  savePanel(a);a.window.scrollY=623;a.events.pagehide();
+  const b=browser({storage,start:href('updates.html')});
+  const visited=[];
+  b.window.HansApp.register('atlas',()=>{
+    visited.push(b.location.href);
+    b.window.HansApp.listen('hashchange',e=>{
+      if(e.resumeList){visited.push(e.restoring);b.showCard()}
+    });
+  });
+  b.events.DOMContentLoaded();
+  b.fire('atlas.html#cards/300251',{link:{menu:false}});
+  await settle();
+  assert.deepEqual(visited,[url,false]);
+  assert.equal(b.location.href,href('atlas.html#cards/300251'));
+  b.history.go(-1);
+  b.fire('atlas.html');
+  assert.equal(b.location.href,url);
+  assert.equal(b.window.scrollY,623);
+});
+test('舊分頁關閉時不會蓋掉其他分頁已更新或已清除的進度',()=>{
+  const storage=memory();
+  const old=browser({storage}),fresh=browser({storage});
+  savePanel(old);savePanel(fresh);
+  fresh.field().value='新版';fresh.events.pagehide();
+  old.field().value='舊版';old.events.pagehide();
+  assert.equal(JSON.parse(storage.getItem(key('atlas'))).parts.atlas.text,'新版');
+  storage.removeItem(key('atlas'));
+  fresh.events.scroll();fresh.events.pagehide();
+  assert.equal(storage.getItem(key('atlas')),null);
+});
+test('技能頁依序還原配點、面板、試算；模組未載入時不破壞先前資料',()=>{
+  const storage=memory();
+  const url=href('skills.html#talents?v=0.29.0&job=arch_bishop&p=&active=acolyte');
+  const a=browser({storage,start:url});
+  for(const name of ['calculator','skills','talents'])a.window.HansApp.persist(name,()=>({name}));
+  a.events.DOMContentLoaded();a.events.pagehide();
+  const backup=storage.getItem(key('skills'));
+  const b=browser({storage,start:href('skills.html')});
+  assert.equal(b.location.href,url);
+  savePanel(b,'talents');b.events.pagehide();
+  assert.equal(storage.getItem(key('skills')),backup);
+  const c=browser({storage,start:href('skills.html')});
+  const order=[];
+  for(const name of ['calculator','skills','talents'])c.window.HansApp.persist(name,()=>({name}),data=>order.push(data.name));
+  c.window.HansApp.listen('ready',()=>order.push('ready'));
+  c.events.DOMContentLoaded();
+  assert.deepEqual(order,['talents','skills','calculator','ready']);
+});
+test('只儲存允許的圖鑑欄位，阻擋任意導向與壞資料，無儲存權限仍可切頁',async()=>{
+  const storage=memory();
+  const b=browser({storage,start:href('atlas.html?unrelated=ignored#cards?q=波利&other=hidden')});
+  savePanel(b);b.events.pagehide();
+  const raw=storage.getItem(key('atlas'));
+  assert.doesNotMatch(raw,/unrelated|ignored|other|hidden/);
+  for(const broken of ['{',JSON.stringify({...JSON.parse(raw),list:'//example.org/atlas.html'})]){
+    storage.setItem(key('atlas'),broken);
+    const c=browser({storage});savePanel(c);
+    assert.equal(c.location.href,href('atlas.html'));
+  }
+  const denied=()=>{throw Error('blocked')};
+  const fallback=browser({storage:{getItem:denied,setItem:denied}});
+  savePanel(fallback);fallback.events.pagehide();
+  fallback.fire('boss.html');await settle();
+  assert.equal(fallback.field().name,'boss');
+});
+test('清除範圍限本專案的進度，保留收藏與背景，離開頁面不會把進度寫回',()=>{
+  const storage=memory(),window={localStorage:storage};
+  const create=runInNewContext(read('progress.js')+'\ncreateProgress',{window,URL,URLSearchParams});
+  const store=create(root,names);
+  for(const n of [...names,'last'])storage.setItem(key(n),'old');
+  for(const k of ['theme','hans-boss-cards-v1','hans-progress-v1:/else/:atlas'])storage.setItem(k,'keep');
+  assert.equal(store.clear(),true);
+  store.write('atlas',{route:'#stages'});
+  assert.deepEqual([...storage.records.values()],['keep','keep','keep']);
+});
+
+test('圖鑑資源載入不全不會將空畫面存回本機',()=>{
+  const storage=memory(),a=browser({storage});
+  savePanel(a);
+  a.field().value='保留的條件';a.events.pagehide();
+  const before=storage.getItem(key('atlas'));
+  const b=browser({storage});
+  b.events.DOMContentLoaded();b.events.pagehide();
+  assert.equal(storage.getItem(key('atlas')),before);
 });

@@ -36,7 +36,7 @@ function launch(){
  const limit=18;
  let page=Math.max(1,parseInt(url.searchParams.get('page'),10)||1);
  const canDisplay=HansPortraits.supported();
- let starred=false,list=false,toastTimer;
+ let starred=url.searchParams.get('saved')==='1',list=url.searchParams.get('view')==='list',toastTimer;
  function notify(text){
    const notice=by('notice');notice.textContent=text;
    clearTimeout(toastTimer);
@@ -46,6 +46,8 @@ function launch(){
  by('version').textContent='HANS V'+version;
  by('date').textContent=verified+' 核對';
  const ui=catalogUI.mount(by,base,gs,['第一章','第二章','第三章','第四章','第五章','無際篇章','遠征副本'],()=>refresh());
+ const prior=window.HansApp?.saved?.('boss');
+ ui.setFolded(prior?.folded);
  const {controls,job}=ui,active=Object.keys(controls);
  const params=url.searchParams;
  if(params.get('rarity')==='副本'){
@@ -57,6 +59,8 @@ function launch(){
    const clean=new URL(location.href);
    clean.search=gradeQuery();
    if(page>1)clean.searchParams.set('page',String(page));
+   if(starred)clean.searchParams.set('saved','1');
+   if(list)clean.searchParams.set('view','list');
    for(const key of active){
      const v=controls[key].value.trim();
      if(v && !(key==='sort' && v===defaultBossSort))clean.searchParams.set(key,v);
@@ -166,7 +170,7 @@ function launch(){
    '<h3>掉落與限制</h3><p>依卡片登錄的頭目與關卡名單交叉核對。闖入王可能不會出現，雙頭目需注意同組擊破條件。實際掉率待確認，未進行擊殺測試。</p>'+
    '<h3>一般周目與副本難度</h3><p>分類可複選。「一般周目」適用於有周目等級的卡片，六周目對應改⁵。勾選「副本卡」後可選惡夢或地獄 I～V，未指定時從惡夢開始。混選時兩個分支分別套用，屬性、效果與 GS 同步更新。獸人英雄同時有兩種版本，指定副本難度時優先顯示副本數值。</p>'+
    '<h3>單卡 GS</h3><p>依遊戲公開公式推算。選「近戰」「魔法」或「遠程」可按對應分數排序。選「全部」時顯示三類的最低至最高分，依最高分排序。下載的 CSV 和 JSON 列出原卡資料。實際裝備後的角色戰力待確認。</p>'+
-   '<h3>圖像與隱私</h3><p>清單與詳情均使用 HANS 原卡圖。首次顯示時匿名讀取，支援的瀏覽器可依可用空間快取最多 128 張。本機儲存收藏卡號、GS 類型及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>');
+   '<h3>圖像與隱私</h3><p>清單與詳情均使用 HANS 原卡圖。首次顯示時匿名讀取，支援的瀏覽器可依可用空間快取最多 128 張。瀏覽器可在本機保留收藏、顯示偏好、搜尋篩選、閱讀位置與試算設定，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>');
  }
  results.addEventListener('click',e=>{
    const el=e.target.closest('button');
@@ -188,8 +192,8 @@ function launch(){
    by('filters').scrollIntoView({block:'start'});
    results.querySelector('[data-card]')?.focus({preventScroll:true});
  };
- by('grid').onclick=()=>{list=false;render()};
- by('list').onclick=()=>{list=true;render()};
+ by('grid').onclick=()=>{list=false;render();setURL()};
+ by('list').onclick=()=>{list=true;render();setURL()};
  const refresh=()=>{page=1;render();setURL()};
  filters.addEventListener('submit',e=>{e.preventDefault();refresh();by('q').blur()});
  by('q').addEventListener('input',refresh);
@@ -210,10 +214,12 @@ function launch(){
  listen('hashchange',e=>{
    if(e?.oldURL&&new URL(e.oldURL).search!==location.search){
      const query=new URL(location.href).searchParams;
+     starred=query.get('saved')==='1';list=query.get('view')==='list';
      ui.load(query);page=Math.max(1,parseInt(query.get('page'),10)||1);
      render();
    }
    fromLink();
+   if(e?.restoring)catalogUI.restoreDetail(panel,prior?.detail);
  });
  listen('activate',()=>{
    const stars=[...saved.stars].join(',');
@@ -221,6 +227,7 @@ function launch(){
    if(stars!==[...saved.stars].join(','))render();
  });
  render();fromLink();
+ window.HansApp?.persist?.('boss',()=>({folded:ui.folded,detail:catalogUI.detailState(panel)}));
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('boss',launch);
 else if(typeof document!=='undefined')launch();

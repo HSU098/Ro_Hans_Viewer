@@ -108,6 +108,28 @@ const HansOutfit=(()=>{
     return p;
   }
 
+  // Validate against today's equipment and slot rules. An item currently
+  // disabled by the chosen job can still be used when switching jobs back.
+  function restoreEntries(gear,saved){
+    const worn=new Map();
+    for(const row of saved.slice(0,gear.slots.length)){
+      if(!gear.slots.includes(row?.slot)||worn.has(row.slot)||!Number.isInteger(row.id))continue;
+      const {slot,id,tier,quality,star,refine,lap=0,holes}=row;
+      if(![tier,quality,star,refine,lap].every(Number.isInteger))continue;
+      const piece={slot,id,tier,quality,star,refine,lap};
+      let [entry]=gear.compute([piece],'').entries;
+      if(entry.reason&&slot==='盾牌'&&entry.item?.slot==='武器'){
+        // A dagger or sword in the off hand requires the assassin lineage.
+        [entry]=gear.compute([piece],'assassin').entries;
+      }
+      if(entry.reason||refine&&!gear.canRefine(entry.item))continue;
+      if(entry.item.starter&&(tier!==1||quality||star||lap))continue;
+      if(Number.isInteger(holes)&&holes>=entry.sockets&&holes<=maxHoles(entry,gear))piece.holes=holes;
+      worn.set(slot,piece);
+    }
+    return [...worn.values()];
+  }
+
   function mount(root,data,refresh){
     const gear=Gear.create(data.gear);
     const el=(parent,tag,cls,text)=>{
@@ -134,13 +156,13 @@ const HansOutfit=(()=>{
     };
     let job='',mode='normal',entries=[],selected=[],parts,cache=new Map(),lastKey='',toggles={};
     const settings={strict:false,enhance:true,giftSlot:''};
-    const request=()=>{cache.clear();lastKey='';refresh()};
+    const request=()=>{cache.clear();lastKey='';if(!syncing)refresh()};
     const sheet=el(root,'details','hl-sheet ho-gear');
     const count=el(el(sheet,'summary',null,'選擇裝備'),'span');
     const searchRow=el(sheet,'div','ho-search');
     const slot=select(searchRow,'裝備部位');
     for(const k of gear.slots)opt(slot,k,k==='盾牌'?'盾牌／副手':k);
-    const query=el(searchRow,'input');query.type='search';query.placeholder='裝備名稱、類型或編號';
+    const query=el(searchRow,'input');query.type='search';query.maxLength=100;query.placeholder='裝備名稱、類型或編號';
     query.setAttribute('aria-label','搜尋裝備');
     const choose=select(searchRow,'選擇裝備名稱');
     const message=el(sheet,'p','hl-matches');
@@ -153,11 +175,12 @@ const HansOutfit=(()=>{
       request();
     });
     const rules=el(root,'div','ho-rules');
-    check(rules,'限已穿裝備的孔位',false,v=>{settings.strict=v;request()});
-    check(rules,'單手武器與盾牌卡 ×1.3',true,v=>{settings.enhance=v;request()});
+    const strict=check(rules,'限已穿裝備的孔位',false,v=>{settings.strict=v;request()});
+    const enhance=check(rules,'單手武器與盾牌卡 ×1.3',true,v=>{settings.enhance=v;request()});
     const gift=select(rules,'補償卡插入部位');
     opt(gift,'','補償卡自動選位');
-    for(const k of new Set(gear.slots.map(asSlot)))opt(gift,k,'補償卡 · '+k);
+    const giftSlots=new Set(gear.slots.map(asSlot));
+    for(const k of giftSlots)opt(gift,k,'補償卡 · '+k);
     gift.onchange=()=>{settings.giftSlot=gift.value;request()};
     const panel=el(root,'section','ho-preview');
     panel.setAttribute('aria-label','已套用的裝備、卡片與套裝');
@@ -218,7 +241,7 @@ const HansOutfit=(()=>{
       if(!choose.value)return;
       const item=data.gear.items.find(i=>i.id===Number(choose.value));
       entries=entries.filter(e=>e.slot!==slot.value);
-      entries.push({slot:slot.value,id:item.id,tier:item.region?12:1,quality:0,refine:0,star:0});
+      entries.push({slot:slot.value,id:item.id,tier:item.region?12:1,quality:0,refine:0,star:0,lap:0});
       query.value='';redraw();
     };
     let syncing=false;
@@ -235,6 +258,9 @@ const HansOutfit=(()=>{
       }
       return cache.get(key);
     }
+    const details=new Map();
+    let reopen=null;
+    const expanded=()=>reopen??[...details].filter(([,d])=>d.open).map(([key])=>key);
     function show(o){
       if(!o||lastKey===o)return;
       lastKey=o;
@@ -242,6 +268,15 @@ const HansOutfit=(()=>{
       rules.hidden=!selected.length;
       gift.hidden=!selected.some(x=>x.card.id===94441);
       const focus=document.activeElement?.dataset?.condition;
+      const open=expanded();
+      reopen=null;
+      details.clear();
+      function disclosure(parent,key,cls){
+        const detail=el(parent,'details',cls);
+        detail.open=open.includes(key);
+        details.set(key,detail);
+        return detail;
+      }
       panel.replaceChildren();
       if(!o.enabled){toggles={};return}
       const {parts:out,plan,set,mechanisms}=o;
@@ -264,7 +299,7 @@ const HansOutfit=(()=>{
       if(out.entries.some(e=>e.reason))el(panel,'p','ho-warning','部分裝備不適用，請展開「選擇裝備」查看。');
       if(out.notes?.length)el(panel,'p','hl-note',out.notes.join(' '));
       if(plan.applied.length){
-        const detail=el(panel,'details','ho-detail');
+        const detail=disclosure(panel,'cards','ho-detail');
         el(detail,'summary',null,'查看每張卡的部位、等級及加成');
         for(const {card,index,copies,slot,bonus,factor} of plan.applied){
           const row=el(detail,'div','ho-source');
@@ -298,7 +333,7 @@ const HansOutfit=(()=>{
       }
       for(const r of [...set.rows].sort((a,b)=>Number(b.active)-Number(a.active))){
         const card=box(r.name,r.count+' '+r.unit+' · '+(r.active?'已湊齊':r.tiers[0].status),r.active);
-        const desc=el(card,'details');
+        const desc=disclosure(card,r.id);
         el(desc,'summary',null,'門檻與效果'+(r.hint?' · '+r.hint:''));
         for(const t of r.tiers)el(desc,'p',t.active?'ho-stat':'hl-note',t.count+' '+r.unit+'（'+t.status+'）'+t.effect);
         const links=el(desc,'div','ho-actions');
@@ -323,7 +358,33 @@ const HansOutfit=(()=>{
       }
       rows.hidden=!rows.childElementCount;
     }
-    return {sync,read,show,element:()=>parts?.element||''};
+    function snapshot(){
+      return {
+        gear:entries.map(piece=>({...piece})),slot:slot.value,q:query.value,open:sheet.open,
+        ...settings,conditions:Object.keys(toggles).filter(k=>toggles[k]),expanded:expanded(),cards:cardUI.snapshot()
+      };
+    }
+    function restore(state,notify=true){
+      if(!Array.isArray(state?.gear))return;
+      syncing=true;
+      try{
+        entries=restoreEntries(gear,state.gear);
+        slot.value=gear.slots.includes(state.slot)?state.slot:gear.slots[0];
+        query.value=typeof state.q==='string'?state.q.slice(0,100):'';
+        sheet.open=state.open===true;
+        settings.strict=strict.checked=state.strict===true;
+        settings.enhance=enhance.checked=state.enhance!==false;
+        settings.giftSlot=gift.value=giftSlots.has(state.giftSlot)?state.giftSlot:'';
+        const keys=list=>Array.isArray(list)?list.slice(0,64).filter(k=>typeof k==='string'&&/^[a-zA-Z0-9-]{1,48}$/.test(k)):[];
+        // The current target and set evaluator decide which switches still apply.
+        toggles=Object.fromEntries(keys(state.conditions).map(k=>[k,true]));
+        reopen=keys(state.expanded);
+        cardUI.restore(state.cards);
+        redraw();
+      }finally{syncing=false}
+      if(notify)refresh();
+    }
+    return {sync,read,show,snapshot,restore,restorePanels:cardUI.restorePanels,element:()=>parts?.element||''};
   }
   return {apply,evaluate,mount,describe,socketPlan};
 })();

@@ -6,6 +6,7 @@
 /site/*
 !/site/index.html
 !/site/app.js
+!/site/progress.js
 !/site/favicon.svg
 !/site/touch-icon.png
 !/site/updates.html

@@ -104,6 +104,7 @@ const HansCards=(()=>{
     const filter=make('div','hl-filter');
     const search=make('input');
     search.type='search';
+    search.maxLength=100;
     search.placeholder='搜尋卡名、卡號或套裝';
     search.setAttribute('aria-label','搜尋卡名、卡號或套裝');
     const setPick=make('select'),slotPick=make('select');
@@ -112,7 +113,8 @@ const HansCards=(()=>{
     option(setPick,'','全部套裝');
     for(const set of data.sets||[])option(setPick,set.id,set.name);
     option(slotPick,'','全部部位');
-    for(const slot of new Set(data.cards.map(c=>c.slot)))option(slotPick,slot,slot);
+    const slots=new Set(data.cards.map(c=>c.slot));
+    for(const slot of slots)option(slotPick,slot,slot);
     for(const pick of [slotPick,setPick])pick.addEventListener('change',updateFilter);
     const reset=button('清除篩選',()=>{
       slotPick.value=setPick.value='';
@@ -125,6 +127,7 @@ const HansCards=(()=>{
     groups.setAttribute('role','group');
     groups.setAttribute('aria-label','卡片分類，可複選，未勾選時顯示全部');
     const filters=new Map(),rows=[],selected=new Map();
+    const maxCopies=slot=>({頭飾:12,武器:12,飾品:8,盾:5,任何部位:1})[slot]||4;
     const tierNames=data.tiers.map(labels=>labels.map(label=>
       label==='原卡'&&!labels.includes('改')?'原卡':grade(label)
     ));
@@ -136,7 +139,7 @@ const HansCards=(()=>{
     choices.setAttribute('role','group');
     choices.setAttribute('aria-label','已選卡片，按一下即可移除');
     const clear=button('移除全部卡片',()=>{
-      for(const {check,quantity} of selected.values()){check.checked=false;quantity.value='1';quantity.hidden=true}
+      for(const row of selected.values()){row.copies=0;row.sync?.()}
       selected.clear();refresh();
     });
     const note=make('p','hl-note','勾選後可調整等級與張數。同卡按張數累計面板屬性，套裝只計一次。未列出的卡片觸發技不加入單次傷害。');
@@ -154,7 +157,15 @@ const HansCards=(()=>{
     // Search all cards, but build the thousands of grade and quantity options
     // only as they approach the visible area. Reuse controls across searches.
     const batch=24;
-    let filtered=[],shown=0;
+    let filtered=[],shown=0,top=0,chosenTop=0;
+    const visible=box=>sheet.open&&box.getClientRects?.().length!==0;
+    list.addEventListener('scroll',()=>{if(visible(list))top=list.scrollTop});
+    choices.addEventListener('scroll',()=>{if(visible(choices))chosenTop=choices.scrollTop});
+    function restorePanels(){
+      if(visible(list))list.scrollTop=top;
+      if(visible(choices))choices.scrollTop=chosenTop;
+    }
+    sheet.addEventListener('toggle',restorePanels);
     const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
       if(entries.some(e=>e.isIntersecting&&e.target===list.lastElementChild))appendBatch();
     },{root:list,rootMargin:'320px 0px'}):null;
@@ -163,7 +174,7 @@ const HansCards=(()=>{
       const end=observer?Math.min(shown+batch,filtered.length):filtered.length;
       for(;shown<end;shown++){
         const row=filtered[shown];
-        list.append(row.item??=makeRow(row.card));
+        list.append(row.item??=makeRow(row));
       }
       if(shown<filtered.length)observer.observe(list.lastElementChild);
     }
@@ -180,12 +191,13 @@ const HansCards=(()=>{
       shown=0;
       list.replaceChildren();
       appendBatch();
-      list.scrollTop=0;
+      top=list.scrollTop=0;
       list.hidden=!filtered.length;
       reset.disabled=!query&&!active.length&&!slotPick.value&&!set;
       matches.textContent=filtered.length?'顯示 '+filtered.length+' 張 · 分類可複選，勾選卡片即套用':'沒有符合的卡片，請調整分類或關鍵字。';
     }
-    function makeRow(card){
+    function makeRow(row){
+      const {card}=row;
       const item=make('li');
       const label=make('label');
       const check=checkbox('勾選'+card.name,apply);
@@ -197,31 +209,30 @@ const HansCards=(()=>{
       const controls=make('div','hl-levels');
       const quantity=make('select');
       quantity.setAttribute('aria-label',card.name+'張數');
-      const max=card.slot==='頭飾'?12:card.slot==='武器'?12:card.slot==='飾品'?8:card.slot==='盾'?5:card.slot==='任何部位'?1:4;
+      const max=maxCopies(card.slot);
       for(let i=1;i<=max;i++)option(quantity,i,i+' 張');
-      quantity.value='1';
       const level=make('select');
       level.setAttribute('aria-label',card.name+'等級');
       tierNames[card.tier].forEach((title,i)=>option(level,i,title));
-      level.value='0';
       level.disabled=tierNames[card.tier].length===1;
-      function apply(){
-        const index=Number(level.value);
-        preview.textContent=format(bonuses(card,index))||(card.sets?.length?'套裝成員':'無常駐輸出加成');
+      row.sync=()=>{
+        check.checked=!!row.copies;
+        level.value=String(row.index);
+        quantity.value=String(row.copies||1);
+        preview.textContent=format(bonuses(card,row.index))||(card.sets?.length?'套裝成員':'無常駐輸出加成');
         quantity.hidden=!check.checked||max===1;
-        const copies=Number(quantity.value);
-        if(check.checked){
-          if(selected.get(card.id)?.index===index&&selected.get(card.id).copies===copies)return;
-          selected.set(card.id,{card,index,check,quantity,copies});
-        }else{
-          quantity.value='1';
-          if(!selected.delete(card.id))return;
-        }
+      };
+      function apply(){
+        const index=Number(level.value),copies=check.checked?Number(quantity.value):0;
+        if(row.index===index&&row.copies===copies)return;
+        row.index=index;row.copies=copies;row.sync();
+        if(copies)selected.set(card.id,row);
+        else if(!selected.delete(card.id))return;
         refresh();
       }
       quantity.addEventListener('change',apply);
       level.addEventListener('change',apply);
-      apply();
+      row.sync();
       controls.append(level,quantity);
       item.append(label,controls);
       return item;
@@ -234,16 +245,17 @@ const HansCards=(()=>{
       label.append(check,make('span',null,category),make('small',null,cards.length));
       groups.append(label);
       for(const card of cards){
-        rows.push({card,keywords:normalize([card.name,card.slot,'#'+card.id,...(card.sets||[])].join(' '))});
+        rows.push({card,index:0,copies:0,keywords:normalize([card.name,card.slot,'#'+card.id,...(card.sets||[])].join(' '))});
       }
     }
     function refresh(notify=true){
       choices.replaceChildren();
       let n=0;
-      for(const {card,index,check,quantity,copies} of selected.values()){
+      for(const row of selected.values()){
+        const {card,index,copies}=row;
         n+=copies;
         const remove=button(card.name+' · '+tierNames[card.tier][index]+(copies>1?' ×'+copies:'')+' ✕',()=>{
-          check.checked=false;quantity.hidden=true;quantity.value='1';
+          row.copies=0;row.sync?.();
           selected.delete(card.id);
           refresh();
           search.focus({preventScroll:true});
@@ -255,10 +267,49 @@ const HansCards=(()=>{
       count.textContent=n?'已選 '+n+' 張':data.cards.length+' 張可選';
       if(notify)onChange([...selected.values()].map(({card,index,copies})=>({card,index,copies})));
     }
+    function snapshot(){
+      // Socket limits are applied in selection order. Store grade names so a
+      // newly inserted grade cannot silently shift a saved raid difficulty.
+      const picks=[...selected.values(),...rows.filter(r=>r.index&&!r.copies)].map(({card,index,copies})=>
+        ({id:card.id,grade:data.tiers[card.tier][index],copies}));
+      const categories=[...filters].filter(([,box])=>box.checked).map(([key])=>key);
+      if(visible(list))top=list.scrollTop;
+      if(visible(choices))chosenTop=choices.scrollTop;
+      return {picks,categories,q:search.value,slot:slotPick.value,set:setPick.value,open:!!sheet.open,top,chosenTop,shown};
+    }
+    function restore(state){
+      if(!Array.isArray(state?.picks))return;
+      selected.clear();
+      const byId=new Map(rows.map(r=>[r.card.id,r]));
+      for(const row of rows)row.index=row.copies=0;
+      for(const pick of state.picks.slice(0,rows.length)){
+        const row=byId.get(pick?.id);
+        if(!row)continue;
+        const {copies}=pick,index=data.tiers[row.card.tier].indexOf(pick.grade);
+        if(index<0||!Number.isInteger(copies)||copies<0||copies>maxCopies(row.card.slot))continue;
+        byId.delete(pick.id);
+        row.index=index;row.copies=copies;
+        if(copies)selected.set(pick.id,row);
+      }
+      for(const row of rows)row.sync?.();
+      sheet.open=state.open===true;
+      search.value=typeof state.q==='string'?state.q.slice(0,100):'';
+      slotPick.value=slots.has(state.slot)?state.slot:'';
+      setPick.value=data.sets?.some(s=>s.id===state.set)?state.set:'';
+      for(const [key,box] of filters)box.checked=Array.isArray(state.categories)&&state.categories.includes(key);
+      updateFilter();
+      const offset=n=>Number.isFinite(n)&&n>0&&n<1000000?n:0;
+      top=offset(state.top);chosenTop=offset(state.chosenTop);
+      if(top&&Number.isInteger(state.shown)){
+        while(shown<Math.min(filtered.length,state.shown))appendBatch();
+      }
+      refresh();
+      restorePanels();
+    }
     search.addEventListener('input',updateFilter);
     updateFilter();
     refresh(false);
-    return {filterSet(id){
+    return {snapshot,restore,restorePanels,filterSet(id){
       reset.click();setPick.value=id;sheet.open=true;updateFilter();
       setPick.focus({preventScroll:true});sheet.scrollIntoView({block:'start'});
     }};
