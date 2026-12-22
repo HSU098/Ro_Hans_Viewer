@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import createAtlas from '../site/atlas.js';
 import {compile} from '../tools/build.mjs';
 
@@ -16,6 +17,36 @@ const card=id=>cards.find(x=>x.id===id);
 const byId=list=>new Set(ids(list));
 const monsterIds=byId(monsters);
 const appearances=s=>new Set([...s.monsters,...s.bosses,...s.intruders,...s.summons]);
+
+test('世界圖鑑以舊職業連結開啟卡片，切換 GS 類型後返回保留查詢及分數',()=>{
+ const elements={},events={};
+ for(const id of [...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>m[1]).concat(['detail-job','power'])){
+   elements[id]={value:'',focus(){},querySelector:()=>null,querySelectorAll:()=>[],replaceChildren(){}};
+ }
+ elements['atlas-data'].textContent=JSON.stringify(world);
+ elements.panel.showModal=()=>{elements.panel.open=true};
+ elements.panel.close=()=>{elements.panel.open=false};
+ const location={hash:'#cards/4640?q=4640&sort=gs-desc&job=魔法師',replace(hash){this.hash=hash;events.hashchange()}};
+ const ctx={URLSearchParams,location,history:{replaceState(_state,_title,hash){location.hash=hash}},
+   document:{getElementById:id=>elements[id]},window:{addEventListener(key,fn){events[key]=fn}},
+   HansPortraits:{supported:()=>false}};
+ runInNewContext(read('gs.js')+'\n'+read('atlas.js'),ctx);
+ assert.equal(elements['gs-job'].value,'魔法');
+ assert.equal(elements['detail-job'].value,'魔法');
+ assert.match(elements.detail.innerHTML,/單卡 GS 107/);
+ elements['detail-job'].value='遠程';elements['detail-job'].onchange();
+ assert.match(elements.power.innerHTML,/單卡 GS 115/);
+ assert.equal(new URLSearchParams(location.hash.split('?')[1]).get('job'),'遠程');
+ elements.close.onclick();
+ assert.equal(elements.panel.open,false);
+ assert.equal(elements['gs-job'].value,'遠程');
+ assert.match(elements.results.innerHTML,/GS 115/);
+ assert.equal(elements.q.value,'4640');
+ assert.equal(elements.sort.value,'gs-desc');
+ elements['gs-job'].value='';elements['gs-job'].onchange();
+ assert.match(elements.results.innerHTML,/GS 92–115/);
+ assert.equal(new URLSearchParams(location.hash.split('?')[1]).get('job'),'all');
+});
 
 test('世界圖鑑的資料、編譯產物與版本紀錄一致',()=>{
  assert.equal(html,compile().atlas);

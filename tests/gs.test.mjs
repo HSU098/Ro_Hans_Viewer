@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import createAtlas from '../site/atlas.js';
 import createCardGS from '../site/gs.js';
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
@@ -25,7 +26,50 @@ test('單卡分數對齊 40 職業、393 張卡及 3,725 種等級組合',()=>{
     assert.ok(atlas.tile('cards',c).includes(atlas.gs.label(levels[0])));
   }
 });
-test('選擇職業可看單一分數，空缺與 0 分不混用',()=>{
+test('GS 選單和明細依近戰、魔法、遠程顯示，原卡與增減值使用原始分數欄位',()=>{
+  const gs=createCardGS(groups),select={};
+  let updates=0;
+  gs.bind(select,()=>updates++);
+  assert.deepEqual([...select.innerHTML.matchAll(/<option value="([^"]*)">([^<]+)<\/option>/g)].map(m=>m.slice(1)),
+    [['','全部'],['近戰','近戰'],['魔法','魔法'],['遠程','遠程']]);
+  assert.equal(select.value,'');
+  assert.equal(gs.params.job,'all');
+  assert.match(gs.hint('gs-desc'),/最高 GS/);
+  select.value='魔法';select.onchange();
+  assert.equal(updates,1);
+  assert.equal(gs.job,'魔法');
+  assert.equal(gs.hint('gs-desc'),'');
+  const [original,upgrade]=rows[4640];
+  assert.match(gs.detail(upgrade,original),/單卡 GS 122.*近戰<b>105<\/b><small>\+13.*class="chosen">魔法<b>122<\/b><small>\+15.*遠程<b>130<\/b><small>\+15/s);
+  assert.match(gs.detail([30,20,10],[40,18,7]),/近戰<b>30<\/b><small>-10.*魔法<b>10<\/b><small>\+3.*遠程<b>20<\/b><small>\+2/s);
+});
+test('40 個舊職業名的偏好和連結沿用對應類型，開連結不改寫偏好',()=>{
+  const key='hans-card-job-v1',stored=new Map();
+  const gs=runInNewContext(read('gs.js')+'\ncreateCardGS(groups)',{
+    groups,localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)}
+  });
+  for(const [i,{name,jobs}] of groups.entries())for(const job of jobs){
+    stored.set(key,job);
+    gs.restore();
+    assert.equal(gs.job,name);
+    assert.equal(gs.score(rows[4640][0]),rows[4640][0][i]);
+    gs.setJob('all');
+    assert.equal(gs.job,'');
+    gs.setJob(job);
+    assert.equal(gs.params.job,name);
+    assert.equal(stored.get(key),job);
+  }
+  gs.choose('弓箭手');
+  assert.equal(stored.get(key),'遠程');
+  gs.setJob('魔法');
+  gs.setJob(null);gs.setJob('未知職業');
+  assert.equal(gs.job,'魔法');
+  gs.restore();
+  assert.equal(gs.job,'遠程');
+  gs.choose('');
+  assert.equal(stored.get(key),'');
+});
+test('選擇 GS 類型可看單一分數，空缺與 0 分不混用',()=>{
   const gs=createCardGS(groups);
   assert.equal(gs.label(rows[4640][0]),'GS 92–115');
   for(const [name,value] of [['劍士','92'],['弓箭手','115'],['魔法師','107']]){
@@ -128,12 +172,12 @@ test('惡夢和地獄 I～V 各有 15 張副本卡，獸人英雄可切回六周
   assert.equal(graded(gs).find(b=>b.id===4143).grade,'改⁵');
 });
 
-test('兩圖鑑依個別職業或全部職業最高分升降排序，不更動資料或原本順序',()=>{
+test('兩圖鑑依 GS 類型或全部最高分升降排序，不更動資料或原本順序',()=>{
   const app=createAtlas(world),gs=bossGS();
   const before=JSON.stringify([world,bossData,bossLevels]);
   app.gs.setLap(6);gs.setLap(6);
   const candidates=graded(gs),initialOrder=ids(candidates),bossIds=new Set(initialOrder);
-  for(const [job,col] of [['',null],['劍士',0],['弓箭手',1],['魔法師',2]]){
+  for(const [job,col] of [['',null],['近戰',0],['魔法',2],['遠程',1],['劍士',0],['弓箭手',1],['魔法師',2]]){
     app.gs.choose(job);gs.choose(job);
     const score=new Map(world.cards.map(c=>{
       const scores=rows[c.id][hasLaps(c)?5:0];

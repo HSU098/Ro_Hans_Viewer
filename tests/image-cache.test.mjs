@@ -6,6 +6,12 @@ import {runInNewContext} from 'node:vm';
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
 const source=read('image-cache.js');
 const world=JSON.parse(read('world.json'));
+const icons=JSON.parse(read('skill-icons.json'));
+const iconKeys=new Set([
+  ...Object.values(icons.skills),
+  ...Object.values(icons.trees).flat().flatMap(branch=>[branch.icon,...Object.values(branch.nodes)])
+]);
+const iconPaths=[...iconKeys].map(key=>'icons/'+key+'.png');
 const paths=[
   ...world.cards.filter(c=>c.image).map(c=>'cards/'+c.id+'.png'),
   ...Object.keys(world.sprites).map(id=>'sprites/'+id+'.png')
@@ -58,15 +64,45 @@ function worker({scope=base,blocked=false,quota=false,reject=false}={}){
   }
   return {allowlist,removed,prefix,stored,calls,root,dispatch,image,readImage,state:()=>({claimed,waiting})};
 }
-test('圖檔白名單精確涵蓋同版卡圖和待機圖集，啟用只移除本站舊快取',async()=>{
+test('白名單精確涵蓋同版 780 張卡圖與待機圖集、1459 張技能與天賦圖示，啟用只移除本站舊快取',async()=>{
   const w=worker();
+  assert.equal(icons.version,world.version);
   assert.equal(paths.length,780);
-  assert.deepEqual([...w.allowlist].sort(),paths.sort());
+  assert.equal(iconPaths.length,1459);
+  assert.deepEqual([...w.allowlist].sort(),[...paths,...iconPaths].sort());
   await w.dispatch('install').done;
   await w.dispatch('activate').done;
   assert.deepEqual(w.state(),{waiting:false,claimed:true});
   assert.deepEqual(w.removed,[w.prefix+'old']);
   assert.equal(w.calls.length,0);
+});
+test('技能、分支、被動圖示僅用匿名 GET，並行與再次讀取皆共用快取',async()=>{
+  const w=worker();
+  const samples=['icons/sm_bash.png','icons/sl_supernovice.png','icons/sm_sword.png'];
+  for(const path of samples){
+    const [first,second]=await Promise.all([w.readImage(path),w.readImage(path)]);
+    assert.notEqual(first,second);
+    assert.equal(first.url,remote+path);
+    assert.equal(second.url,remote+path);
+    assert.equal((await w.readImage(path)).url,remote+path);
+    assert.ok(w.stored.has(w.root+path));
+  }
+  assert.deepEqual(w.calls.map(call=>call.url),samples.map(path=>remote+path));
+  for(const {opts} of w.calls){
+    assert.deepEqual({...opts},{method:'GET',credentials:'omit',mode:'no-cors',redirect:'follow',referrerPolicy:'no-referrer'});
+  }
+});
+test('未列名圖示、額外參數、非 GET 與非圖片請求不觸發下載或快取',async()=>{
+  const w=worker();
+  const path='icons/sm_bash.png';
+  for(const invalid of ['icons/unknown_icon.png','icons/sm_bash.svg','icons/SM_BASH.png',path+'?v=1','icons/sub/sm_bash.png']){
+    assert.equal(await w.readImage(invalid),undefined);
+  }
+  for(const extra of [{method:'HEAD'},{method:'POST'},{mode:'cors'},{destination:'script'},{url:remote+path},{url:base+path}]){
+    assert.equal(await w.readImage(path,extra),undefined);
+  }
+  assert.equal(w.calls.length,0);
+  assert.equal(w.stored.size,0);
 });
 test('只攔截指定位置的圖像 GET，不處理其他頁面、網址、參數或任意檔名',()=>{
   const w=worker();

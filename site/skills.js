@@ -78,7 +78,9 @@ function render(reset=true){
  const cell=(v,caption,cl='')=>{const span=e('span');span.append(e('b',v,cl),e('small',caption));return span};
  for(const s of list.slice(page*size,(page+1)*size)){
   const b=e('button',null,'skill');
-  const main=e('span'); main.append(e('strong',s.name),e('small',jobs.get(s.job).name+(job==='super_novice'?' · 特殊規則':s.rankStep?' · 升階加發':s.model?' · 可試算':'')));
+  const main=e('span',null,'skill-caption'),copy=e('span');
+  main.append(window.HansTalents.skillIcon(s.id),copy);
+  copy.append(e('strong',s.name),e('small',jobs.get(s.job).name+(job==='super_novice'?' · 特殊規則':s.rankStep?' · 升階加發':s.model?' · 可試算':'')));
   const kind=e('span');kind.append(e('span',kinds[s.type],'kind'),e('small',[(s.stat||''),(s.element?element[s.element]+'屬性':'')].filter(Boolean).join(' · ')));
   b.append(main,kind,cell(message(s),s.support?'效果見詳情':(s.unit||'基值')+(s.unit?'基值':''),'num'),cell(sec(s.cd),'基礎冷卻'),cell(sec(s.cast),'基礎詠唱'),e('span','›','gold'));
   b.onclick=()=>{location.hash='skill-'+s.id};
@@ -250,7 +252,8 @@ function openSkill(s){
  context=chosen&&canUse(s,chosen.id,eligibleJobs(data.jobs,chosen.id,true))?chosen:j;
  const c=context,enabled=s.model&&c.id!=='super_novice';
  $('owner').textContent=j.name+'　·　'+kinds[s.type];
- const title=e('h2',s.name);title.id='skill-title';
+ const title=e('h2',s.name,'skill-caption');title.id='skill-title';
+ title.prepend(window.HansTalents.skillIcon(s.id,40));
  box.append(title,e('div',[s.id,s.stat,s.element?element[s.element]+'屬性':'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
  const stats=e('div',null,'stats');
  for(const [name,v] of [[s.support?'技能性質':(s.unit||'傷害')+'基值',message(s)],['基礎冷卻',sec(s.cd)],['基礎詠唱',sec(s.cast)]]){

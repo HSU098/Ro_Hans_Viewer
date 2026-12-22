@@ -90,6 +90,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
  const by=id=>document.getElementById(id),el=name=>by('tal-'+name);
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
+ const icons=JSON.parse(by('skill-icons').textContent);
  const {rules,empty,key,change,link,parse,effects}=createPlanner(trees,jobs,version);
  const labels=new Map(skills.map(s=>[s.id,s.name]));
  const plans=new Map(),undo=new Map(),buttons=new Map();
@@ -104,6 +105,16 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    if(cls)element.className=cls;
    return element;
  };
+ function icon(id,size=32){
+   const holder=make('span',null,'tal-icon');
+   holder.setAttribute('aria-hidden','true');
+   holder.style.setProperty('--icon-size',size+'px');
+   if(!id||!HansPortraits.mount(holder,{path:'icons/'+id+'.png',size:[24,24],alt:'',icon:true},size,size,true)){
+     holder.textContent='?';holder.title='圖示待確認';
+   }
+   return holder;
+ }
+ const skillIcon=(id,size)=>icon(icons.skills[id],size);
  for(const stage of [1,2,3]){
    const group=make('optgroup');group.label=['','基礎與擴充','二轉','三轉'][stage];
    for(const j of jobs.filter(j=>j.stage===stage))group.append(new Option([j.name,...j.aliases].join('／'),j.id));
@@ -121,7 +132,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    el('job').value=plan.job;
    el('budget').replaceChildren(...Array.from({length:rules.cap(plan.job)},(_,i)=>new Option(String(i+1),String(i+1))));
    selected=branchOf().nodes.find(n=>amount(n))||branchOf().nodes.find(n=>n.row===0)||branchOf().nodes[0];
-   el('guide').textContent=(currentJob().stage>=2?'本轉只能專精一棵樹。':trees[plan.job].length>1?'此職業可跨樹配點。':'')+'選節點後按 ＋1 或點滿。左側數字為前排點數門檻，連線代表前置條件。';
+   el('guide').textContent=(currentJob().stage>=2?'本轉只能專精一棵樹。':trees[plan.job].length>1?'此職業可跨樹配點。':'')+'按技能下方的 −／＋ 配點，點圖示或名稱查看效果。左側數字是前排點數門檻，連線代表前置條件。';
    buildBoard();render();
  }
  function assign(next){
@@ -132,25 +143,30 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
  function render(){
    const spent=rules.total(plan.points),left=plan.budget-spent;
    el('left').textContent='剩餘 '+left+' 點 · 已用 '+spent+' / '+plan.budget;
+   el('balance').textContent='剩餘 '+left+' 點';
    el('spent').max=plan.budget;el('spent').value=spent;
    el('budget').value=String(plan.budget);
    el('undo').disabled=!historyOf().length;
    el('clear').disabled=spent===0;
    msg('');
    const branch=branchOf();
-   el('branches').replaceChildren(...trees[plan.job].map((b,i)=>{
+   trees[plan.job].forEach((b,i)=>{
      const value=b.nodes.reduce((sum,n)=>sum+amount(n,i),0);
-     const button=make('button',b.name);button.append(make('span',value+' 點'));
+     const button=el('branches').children[i];
+     button.lastChild.textContent=value+' 點';
      button.setAttribute('aria-pressed',String(i===plan.branch));
-     button.onclick=()=>{switchTo({...plan,branch:i});sync()};
-     return button;
-   }));
+   });
    for(const n of branch.nodes){
-     const button=buttons.get(n.id),v=amount(n);
-     button.dataset.state=v===n.max?'full':v?'spent':problem(n)?'locked':'available';
-     button.setAttribute('aria-pressed',String(selected===n));
-     button.lastChild.textContent=v+' / '+n.max;
-     button.title=n.name+' · '+(v===n.max?'已滿':problem(n)||'可配點');
+     const {node,select,minus,rank,plus}=buttons.get(n.id),v=amount(n);
+     const stop=problem(n),remove=v?change(plan,n,-1).error:'尚未配點';
+     node.dataset.state=v===n.max?'full':v?'spent':stop?'locked':'available';
+     node.dataset.selected=String(selected===n);
+     select.setAttribute('aria-pressed',String(selected===n));
+     rank.textContent=v+' / '+n.max;
+     select.setAttribute('aria-label',n.name+' '+rank.textContent);
+     select.title=n.name+' · '+(v===n.max?'已滿':stop||'可配點');
+     minus.disabled=!!remove;minus.title=remove||'退 1 點';
+     plus.disabled=!!stop;plus.title=stop||'加 1 點';
    }
    const n=selected,count=amount(n),info=el('info');
    const head=make('div',null,'tal-heading');
@@ -166,15 +182,21 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    el('skill').hidden=!labels.has(n.skill);
    if(!el('skill').hidden){el('skill').href='#skill-'+n.skill;el('skill').textContent='查看'+labels.get(n.skill)+'與試算 →'}
    const stop=problem(n),remove=count?change(plan,n,-1).error:'';
-   el('minus').disabled=!count||!!remove;
-   el('add').disabled=!!stop;
    el('max').disabled=!!stop||n.max-count>left;
    el('reason').textContent=remove?'無法退點 · '+remove:count===n.max?'已點滿':stop||'可再投入 '+Math.min(left,n.max-count)+' 點';
    window.HansSkills?.preview(plan,n);
+   info.parentElement.scrollTop=0;
    draw();
  }
  function buildBoard(){
    const board=el('board'),nodes=branchOf().nodes;
+   const art=icons.trees[plan.job];
+   el('branches').replaceChildren(...trees[plan.job].map((b,i)=>{
+     const button=make('button');
+     button.append(icon(art[i].icon,24),b.name,make('span'));
+     button.onclick=()=>{switchTo({...plan,branch:i});sync()};
+     return button;
+   }));
    board.replaceChildren();buttons.clear();
    const cols=Math.max(...nodes.map(n=>n.col))+1;
    board.style.setProperty('--tal-cols',String(cols));
@@ -186,12 +208,21 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
      rowLabel.style.gridArea=(row+1)+' / 1';board.append(rowLabel);
    }
    for(const n of nodes){
-     const button=make('button',null,'tal-node');
-     button.append(make('span',n.name),make('b'));
-     button.style.gridArea=(n.row+1)+' / '+(n.col+2);
-     button.dataset.learn=n.learn?'1':'0';
-     button.onclick=()=>{selected=n;render()};
-     buttons.set(n.id,button);board.append(button);
+     const node=make('div',null,'tal-node'),select=make('button',null,'tal-select');
+     node.style.gridArea=(n.row+1)+' / '+(n.col+2);
+     node.dataset.learn=n.learn?'1':'0';
+     node.setAttribute('role','group');node.setAttribute('aria-label',n.name+' 配點');
+     select.append(icon(art[plan.branch].nodes[n.id]),make('span',n.name));
+     select.onclick=()=>{selected=n;render()};
+     const controls=make('div',null,'tal-step'),rank=make('b');
+     const minus=make('button','−'),plus=make('button','＋');
+     minus.setAttribute('aria-label',n.name+' 退 1 點');
+     plus.setAttribute('aria-label',n.name+' 加 1 點');
+     minus.onclick=()=>{selected=n;spend(-1)};
+     plus.onclick=()=>{selected=n;spend(1)};
+     controls.append(minus,rank,plus);
+     node.append(select,controls);
+     buttons.set(n.id,{node,select,minus,rank,plus});board.append(node);
    }
    boardBuilt=true;
  }
@@ -200,7 +231,7 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    const svg=board.firstChild;svg.replaceChildren();
    const mid=n=>n.offsetLeft+n.offsetWidth/2;
    for(const n of branchOf().nodes)for(const id of n.req){
-     const a=buttons.get(id),b=buttons.get(n.id);
+     const a=buttons.get(id)?.node,b=buttons.get(n.id)?.node;
      if(!a||!b)continue;
      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
      const y1=a.offsetTop+a.offsetHeight,y2=b.offsetTop;
@@ -225,8 +256,6 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    if(result.error){el('reason').textContent=result.error;return}
    assign(result.plan);
  }
- el('add').onclick=()=>spend(1);
- el('minus').onclick=()=>spend(-1);
  el('max').onclick=()=>spend(selected.max-amount(selected));
  el('clear').onclick=()=>assign({...plan,points:{}});
  el('undo').onclick=()=>{
@@ -261,12 +290,12 @@ if(typeof document!=='undefined')window.HansTalents=(()=>{
    requestAnimationFrame(()=>{
      if(plan.job!==job)return;
      const n=branchOf().nodes.find(x=>x.skill===skill);
-     if(n){selected=n;render();buttons.get(n.id).focus({preventScroll:true})}
+     if(n){selected=n;render();buttons.get(n.id).select.focus({preventScroll:true})}
      by('talents').scrollIntoView({block:'start'});
    });
  }
  function useJob(id){
    if(Object.hasOwn(trees,id))plan=plans.get(id)||empty(id);
  }
- return {activate,useJob,job:()=>plan.job,link:()=>link(plan),profile,focus};
+ return {activate,useJob,job:()=>plan.job,link:()=>link(plan),profile,focus,skillIcon};
 })();

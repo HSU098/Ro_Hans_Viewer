@@ -80,14 +80,17 @@ test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及�
  elements.images.value='sprite';elements.sort.value='chapter';
  elements['boss-levels'].textContent=html.match(/id="boss-levels">([\s\S]*?)<\/script>/)[1];
  elements.catalog.textContent=html.match(/id="catalog">([\s\S]*?)<\/script>/)[1];
- const stored=new Map();
- const ctx={URL,location:{href:'https://example.invalid/'},history:{replaceState(){}},
+ const stored=new Map([['hans-card-job-v1','劍士']]);
+ const location=new URL('https://example.invalid/boss.html?job=弓箭手');
+ const ctx={URL,URLSearchParams,location,history:{replaceState(_state,_title,url){location.href=url}},
    localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},
-   document:{getElementById:id=>elements[id],createElement:()=>({credentialless:false,setAttribute(k,v){this[k]=v}})},
+   document:{getElementById:id=>elements[id],querySelectorAll:()=>[],createElement:()=>({credentialless:false,setAttribute(k,v){this[k]=v}})},
    window:{isSecureContext:true,addEventListener(){}},Option:class{constructor(label,value){this.value=value}}
  };
  runInNewContext(read('gs.js')+'\n'+read('portraits.js')+'\n'+read('catalog.js'),ctx);
  assert.equal(elements.total.textContent,199);
+ assert.equal(elements['gs-job'].value,'遠程');
+ assert.equal(stored.get('hans-card-job-v1'),'劍士');
  assert.equal(frames.length,18);
  assert.ok(frames.every(f=>f.credentialless&&f.sandbox===''&&f.referrerPolicy==='no-referrer'));
  elements.pager.onclick({target:{closest:()=>({dataset:{step:'1'}})}});
@@ -105,6 +108,18 @@ test('王卡圖鑑以三個下拉選單篩選，支援重設、圖像模式及�
  assert.doesNotMatch(elements.results.innerHTML,/data-photo/);
  elements.filters.onreset({preventDefault(){}});
  assert.equal(elements.total.textContent,199);
+ for(const id of ['detail-job','gs-power','copy','atlas-card'])elements[id]={};
+ elements.panel.showModal=()=>{elements.panel.open=true};
+ elements.results.click({target:{closest:()=>({dataset:{card:'4640'}})}});
+ assert.equal(elements['detail-job'].value,'遠程');
+ assert.match(elements.body.innerHTML,/單卡 GS 115/);
+ elements['detail-job'].value='魔法';elements['detail-job'].onchange();
+ assert.match(elements['gs-power'].innerHTML,/單卡 GS 107/);
+ assert.equal(elements['gs-job'].value,'魔法');
+ assert.equal(location.searchParams.get('job'),'魔法');
+ assert.equal(location.hash,'#card-4640');
+ assert.equal(new URLSearchParams(elements['atlas-card'].href.split('?')[1]).get('job'),'魔法');
+ assert.equal(stored.get('hans-card-job-v1'),'魔法');
 });
 test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
  const {html,csv,catalog}=compile();
@@ -117,7 +132,7 @@ test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
 });
 test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資料',()=>{
  const files=readdirSync(url(''),{recursive:true,encoding:'utf8'}).map(s=>s.replaceAll('\\','/'));
- assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js','boss.html','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','favicon.svg','gs.js','image-cache.js','index.html','loadout.css','loadout.js','navigation.css','portraits.js','projection.js','raid.js','site.css','skill-model.js','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css','talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json']);
+ assert.deepEqual(files.sort(),['art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js','boss.html','calculator.css','calculator.js','cards.csv','cards.json','catalog.js','favicon.svg','gs.js','image-cache.js','index.html','loadout.css','loadout.js','navigation.css','portraits.js','projection.js','raid.js','site.css','skill-icons.json','skill-model.js','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css','talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json']);
  for(const f of files){
    const stat=lstatSync(url(f));assert.ok(!stat.isSymbolicLink());
    if(f==='art')continue;

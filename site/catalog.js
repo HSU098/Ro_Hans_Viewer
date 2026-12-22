@@ -27,6 +27,7 @@ function launch(){
  const {cards:base,version,verified,source,groups}=JSON.parse(by('catalog').textContent);
  const gs=createCardGS(groups,JSON.parse(by('boss-levels').textContent));
  const url=new URL(location.href);
+ gs.setJob(url.searchParams.get('job'));
  gs.setLap(url.searchParams.get('lap'));
  gs.setDifficulty(url.searchParams.get('difficulty')==='none'?'':url.searchParams.get('difficulty'));
  let cards=base.map(c=>bossAtGrade(c,gs));
@@ -68,14 +69,10 @@ function launch(){
    const v=url.searchParams.get(k);
    if(v && (k==='q'||Array.from(by(k).options).some(o=>o.value===v))) by(k).value=v.slice(0,100);
  }
- function addGrades(link){
-   link.searchParams.set('lap',String(gs.lap));
-   link.searchParams.set('difficulty',gs.difficulty||'none');
- }
+ const gradeQuery=()=>new URLSearchParams(gs.params).toString();
  function setURL(hash=''){
    const clean=new URL(location.href);
-   clean.search='';
-   addGrades(clean);
+   clean.search=gradeQuery();
    if(page>1)clean.searchParams.set('page',String(page));
    for(const key of active){
      const v=by(key).value.trim();
@@ -149,6 +146,7 @@ function launch(){
  function showCard(c){
    if(!c)return;
    setURL('card-'+c.id);
+   const atlasCard=()=>'./atlas.html#cards/'+c.id+'?'+gradeQuery();
    const rows=[['關聯怪物',c.boss],['取得來源',c.stage],['個人掉率',c.dropRate]];
    show('<div class="identity">'+art(c)+'<div class="heading"><small>卡片 #'+c.id+'</small><h2 id="title">'+escape(c.name)+'</h2>'+labels(c)+'</div></div>'+
    gs.picker+'<div id="gs-power" aria-live="polite">'+gs.detail(c.gs,c.original)+'</div>'+
@@ -157,18 +155,20 @@ function launch(){
    (!c.hasEffect?'':'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>')+
    '<dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
-   '<a class="btn" href="./atlas.html#cards/'+c.id+'?lap='+gs.lap+'&amp;difficulty='+(gs.difficulty||'none')+'">比較卡片等級、查看原圖與關卡 →</a>'+
+   '<a class="btn" id="atlas-card" href="'+escape(atlasCard())+'">比較卡片等級、查看原圖與關卡 →</a>'+
    '<div class="actions"><small>HANS V'+escape(version)+' · '+escape(c.grade)+'</small><button id="copy" class="btn">'+icon('link')+(location.protocol==='file:'?'複製卡片資料':'複製連結')+'</button></div>');
    images(by('body'),true);
    gs.bind(by('detail-job'),()=>{
      by('gs-job').value=gs.job;
      by('gs-power').innerHTML=gs.detail(c.gs,c.original);
+     by('atlas-card').href=atlasCard();
      if(by('sort').value.startsWith('gs-')){page=1;render()}
      updateScores();
+     setURL('card-'+c.id);
    });
    by('copy').onclick=async()=>{
-     const share=new URL(location.href);share.search='';addGrades(share);share.hash='card-'+c.id;
-     const value=location.protocol==='file:'?[c.name,c.grade,c.chapter,c.slot,gs.job||'全部職業',gs.label(c.gs)+'（推算）',c.boss,c.stage,...c.stats,c.skill,c.effect].join(' · '):share.href;
+     const share=new URL(location.href);share.search=gradeQuery();share.hash='card-'+c.id;
+     const value=location.protocol==='file:'?[c.name,c.grade,c.chapter,c.slot,gs.job||'全部',gs.label(c.gs)+'（推算）',c.boss,c.stage,...c.stats,c.skill,c.effect].join(' · '):share.href;
      try{await navigator.clipboard.writeText(value);by('copy').textContent='已複製'}
      catch{
        let box=by('copyFallback');
@@ -182,8 +182,8 @@ function launch(){
    '<h3>如何看效果</h3><p>點卡片查看原卡屬性和特效，再從詳情連到世界圖鑑比較改造與副本等級。效果分類方便查詢，並非官方評級。</p>'+
    '<h3>掉落與限制</h3><p>依卡片登錄的頭目與關卡名單交叉核對。闖入王可能不會出現，雙頭目需注意同組擊破條件。實際掉率待確認，未進行擊殺測試。</p>'+
    '<h3>卡片周目與副本難度</h3><p>六周目對應改⁵。可在分類選「副本」只看 15 張副本卡。指定難度後，副本卡優先顯示惡夢或地獄 I～V 的數值，包含獸人英雄。沒有一般周目階級的卡在未指定難度時顯示原卡。</p>'+
-   '<h3>單卡 GS</h3><p>依遊戲公開公式推算。可按職業分數排序，全部職業按最高值排序。下載的 CSV 和 JSON 列出原卡資料。實際裝備後的角色戰力待確認。</p>'+
-   '<h3>圖像與隱私</h3><p>圖像首次顯示時匿名向 HANS 讀取，支援的瀏覽器可在裝置上快取最多 48 張。選「純文字」可停用王卡頁圖像。兩張英雄精英卡沒有單一對應怪物。本機儲存收藏卡號、GS 職業、圖像及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>'+
+   '<h3>單卡 GS</h3><p>依遊戲公開公式推算。選「近戰」「魔法」或「遠程」可按對應分數排序。選「全部」時顯示三類的最低至最高分，依最高分排序。下載的 CSV 和 JSON 列出原卡資料。實際裝備後的角色戰力待確認。</p>'+
+   '<h3>圖像與隱私</h3><p>圖像首次顯示時匿名向 HANS 讀取，支援的瀏覽器可在裝置上快取最多 48 張。選「純文字」可停用王卡頁圖像。兩張英雄精英卡沒有單一對應怪物。本機儲存收藏卡號、GS 類型、圖像及背景偏好，不連接遊戲帳號。遊戲名稱與圖片權利歸各權利人。</p>'+
    '<div class="actions"><a href="./cards.json" download>下載 JSON</a><a class="btn" href="./cards.csv" download>下載全部 CSV</a></div>');
  results.addEventListener('click',e=>{
    const el=e.target.closest('button');

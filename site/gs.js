@@ -1,5 +1,5 @@
 'use strict';
-// Scores are per card and grade. Compare each job to its own original card.
+// Each score belongs to a card, grade and job group.
 function createCardGS(groups,data){
   const key='hans-card-job-v1';
   const lapKey='hans-card-lap-v1';
@@ -8,14 +8,18 @@ function createCardGS(groups,data){
   const gradeName=label=>label==='地獄'?'地獄 I':label.startsWith('地獄')?'地獄 '+label.slice(2).normalize('NFKC'):label;
   const grades=['原卡','改','改²','改³','改⁴','改⁵'];
   const lapName=n=>'一二三四五六'[n-1]+'周目';
-  const index=new Map(groups.flatMap(({jobs},i)=>jobs.map(name=>[name,i])));
+  // Display order differs from the score columns in JSON and CSV.
+  const display=['近戰','魔法','遠程'];
+  const index=new Map(groups.map(({name},i)=>[name,i]));
+  const aliases=new Map(groups.flatMap(({name,jobs})=>[name,...jobs].map(job=>[job,name])));
+  for(const all of ['','all','全部','全部職業'])aliases.set(all,'');
   const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   let job='',lap=1,difficulty='';
   const validLap=n=>/^[1-6]$/.test(String(n));
   function restore(){
     try{
       const previous=localStorage.getItem(key);
-      job=index.has(previous)?previous:'';
+      job=aliases.get(previous)??'';
       const saved=localStorage.getItem(lapKey);
       lap=validLap(saved)?Number(saved):1;
       const selected=localStorage.getItem(difficultyKey);
@@ -23,14 +27,14 @@ function createCardGS(groups,data){
     }catch{ /* Use only this page if preference storage is unavailable. */ }
   }
   restore();
+  function setJob(name){job=aliases.get(name)??job}
   function choose(name){
-    job=index.has(name)?name:'';
+    job=aliases.get(name)??'';
     try{localStorage.setItem(key,job)}catch{}
   }
   function bind(select,update){
-    select.innerHTML='<option value="">全部職業</option>'+groups.map(g=>
-      '<optgroup label="'+escape(g.name)+'">'+g.jobs.map(j=>'<option>'+escape(j)+'</option>').join('')+'</optgroup>'
-    ).join('');
+    select.innerHTML='<option value="">全部</option>'+display.map(name=>
+      '<option value="'+name+'">'+name+'</option>').join('');
     select.value=job;
     select.onchange=()=>{choose(select.value);update()};
   }
@@ -90,7 +94,7 @@ function createCardGS(groups,data){
       return (sort==='gs-desc'?y-x:x-y)||a.id-b.id;
     });
   }
-  const hint=sort=>!job&&['gs-asc','gs-desc'].includes(sort)?'全部職業依最高 GS 排序。':'';
+  const hint=sort=>!job&&['gs-asc','gs-desc'].includes(sort)?'選「全部」時依三類中的最高 GS 排序。':'';
   function format(scores){
     const values=job?[scores?.[index.get(job)]]:scores;
     if(!values||values.length!==(job?1:groups.length)||!values.every(Number.isInteger))return '待確認';
@@ -98,18 +102,20 @@ function createCardGS(groups,data){
     return lo===hi?String(lo):lo+'–'+hi;
   }
   const label=scores=>'GS '+format(scores);
-  const picker='<label class="gs-choice">GS 職業<select id="detail-job" aria-label="卡片 GS 職業"></select></label>';
+  const picker='<label class="gs-choice">GS 類型<select id="detail-job" aria-label="卡片 GS 類型"></select></label>';
   function detail(scores,original){
-    const row=groups.map(({name},i)=>{
+    const row=display.map(name=>{
+      const i=index.get(name);
       const value=scores?.[i],base=original?.[i];
       const delta=Number.isInteger(value)&&Number.isInteger(base)?value-base:null;
-      return '<div'+(index.get(job)===i?' class="chosen"':'')+'>'+escape(name)+'<b>'+(value??'待確認')+'</b>'+
+      return '<div'+(job===name?' class="chosen"':'')+'>'+escape(name)+'<b>'+(value??'待確認')+'</b>'+
        (original?'<small>'+(delta===null?'待確認':(delta>=0?'+':'')+delta)+'</small>':'')+'</div>';
     }).join('');
-    return '<div class="gs-box"><div class="gs-total"><strong>單卡 '+label(scores)+'</strong><span>'+escape(job||'全部職業')+'</span></div>'+
-      '<div class="gs-breakdown">'+row+'</div><small>'+(original?'增減值與同職業原卡比較。':'')+'依 HANS 公開公式推算，未計整件裝備加成。</small></div>';
+    return '<div class="gs-box"><div class="gs-total"><strong>單卡 '+label(scores)+'</strong><span>'+escape(job||'全部')+'</span></div>'+
+      '<div class="gs-breakdown">'+row+'</div><small>'+(original?'增減值與同類型原卡比較。':'')+'依 HANS 公開公式推算，未計整件裝備加成。</small></div>';
   }
-  return {label,format,picker,detail,bind,choose,restore,bindLap,setLap,level,preview,score,order,hint,
+  return {label,format,picker,detail,bind,choose,setJob,restore,bindLap,setLap,level,preview,score,order,hint,
+    get params(){return {lap:String(lap),difficulty:difficulty||'none',job:job||'all'}},
     gradeName,bindDifficulty,setDifficulty,get difficulty(){return difficulty},
     get summary(){return this.lapTitle+(difficulty?' · 副本 '+gradeName(difficulties[difficulty]):'')},
     get lap(){return lap},get lapTitle(){return lapName(lap)+'（'+grades[lap-1]+'）'},get job(){return job}};

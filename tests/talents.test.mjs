@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import createPlanner from '../site/talents.js';
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8');
 const {jobs,skills,version}=JSON.parse(read('skills.json'));
@@ -22,6 +23,85 @@ test('技能頁內嵌 40 職業的 118 棵樹及 3013 個節點，技能、座�
      for(const id of n.req)assert.ok(nodes.some(x=>x.id===id));
    }
  }
+});
+test('技能圖示對齊 246 個技能、118 個分支及 3013 個節點，學習節點沿用主動技能圖示',()=>{
+ const icons=JSON.parse(read('skill-icons.json'));
+ assert.equal(icons.version,version);
+ assert.equal(Object.keys(icons.skills).length,246);
+ assert.deepEqual(Object.keys(icons.skills).sort(),skills.map(s=>s.id).sort());
+ assert.deepEqual(Object.keys(icons.trees).sort(),Object.keys(trees).sort());
+ const key=/^[a-z0-9_]+$/;
+ for(const icon of Object.values(icons.skills))assert.match(icon,key);
+ let branches=0,nodes=0,learned=0;
+ const nodeIcons=new Set();
+ for(const [job,list] of Object.entries(trees)){
+   assert.equal(icons.trees[job].length,list.length,job);
+   for(const [index,branch] of list.entries()){
+     const image=icons.trees[job][index];
+     assert.match(image.icon,key);
+     assert.deepEqual(Object.keys(image.nodes).sort(),branch.nodes.map(n=>n.id).sort(),job+'/'+index);
+     branches++;
+     for(const node of branch.nodes){
+       const icon=image.nodes[node.id];
+       assert.match(icon,key);
+       nodeIcons.add(icon);
+       nodes++;
+       if(node.learn){
+         assert.equal(icon,icons.skills[node.skill],job+'/'+index+'/'+node.id);
+         learned++;
+       }
+     }
+   }
+ }
+ assert.equal(branches,118);
+ assert.equal(nodes,3013);
+ assert.equal(learned,182);
+ assert.equal(nodeIcons.size,1441);
+ assert.equal(icons.skills.bash,'sm_bash');
+ assert.equal(icons.trees.swordsman[0].nodes.sword_mastery,'sm_sword');
+ assert.equal(icons.trees.super_novice[0].icon,'sl_supernovice');
+});
+test('技能頁內嵌的圖示資料與同版 JSON 一致',()=>{
+ const scripts=[...read('skills.html').matchAll(/<script\b[^>]*\bid="skill-icons"[^>]*>([\s\S]*?)<\/script>/g)];
+ assert.equal(scripts.length,1);
+ const embedded=JSON.parse(scripts[0][1]);
+ assert.equal(embedded.version,version);
+ assert.deepEqual(embedded,JSON.parse(read('skill-icons.json')));
+});
+test('技能下方直接加減點、切換目標及復原，圖示與按鈕不因更新點數而重建',()=>{
+ const html=read('skills.html'),elements=new Map();
+ function element(tag){
+   return {tag,children:[],style:{setProperty(){}},dataset:{},parentElement:{},
+     setAttribute(k,v){this[k]=v},get lastChild(){return this.children.at(-1)},
+     append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items}};
+ }
+ for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g))elements.set(id,element('div'));
+ for(const [,id,json] of html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g))elements.get(id).textContent=json;
+ const by=id=>elements.get('tal-'+id);
+ const ctx={window:{addEventListener(){}},location:{hash:'#talents'},URLSearchParams,Option:class{},
+   HansPortraits:{mount(holder,info){holder.image=info.path;return true}},
+   document:{getElementById:id=>elements.get(id),createElement:element,createElementNS:(_,tag)=>element(tag)}};
+ runInNewContext(read('talent-rules.js')+'\n'+read('talents.js'),ctx);
+ ctx.window.HansTalents.activate();
+ assert.equal(by('job').children.flatMap(group=>group.children).length,40);
+ const nodes=by('board').children.filter(e=>e.className==='tal-node');
+ assert.equal(nodes.length,trees.swordsman[0].nodes.length);
+ const target=nodes.find(node=>node['aria-label']==='進階狂擊 配點');
+ const [select,controls]=target.children,[minus,rank,plus]=controls.children;
+ assert.equal(select.tag,'button');
+ assert.match(select.children[0].image,/^icons\/[a-z0-9_-]+\.png$/);
+ assert.equal(plus.disabled,false);assert.equal(minus.disabled,true);
+ assert.equal(select['aria-pressed'],'false');
+ plus.onclick();plus.onclick();minus.onclick();
+ assert.equal(rank.textContent,'1 / 5');assert.equal(select['aria-pressed'],'true');
+ assert.equal(by('balance').textContent,'剩餘 49 點');
+ by('max').onclick();assert.equal(plus.disabled,true);
+ const next=nodes.find(node=>node['aria-label']==='淬火之刃 配點').children[1].lastChild;
+ assert.equal(next.disabled,false);next.onclick();
+ assert.equal(minus.disabled,true);
+ by('undo').onclick();assert.equal(minus.disabled,false);
+ assert.ok(by('board').children.includes(target));assert.equal(controls.lastChild,plus);
+ assert.equal(rank.textContent,'5 / 5');
 });
 test('配點可退點、點滿及還原含多棵樹的分享連結，不改動原方案',()=>{
  const empty=p.empty('swordsman');

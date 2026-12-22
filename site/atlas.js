@@ -239,7 +239,7 @@ if(typeof document!=='undefined'){
    }
  }
  const state=()=>({...Object.fromEntries(fields.map(id=>[id,by(id).value])),
-   ...(kind==='cards'?{sort:by('sort').value,lap:String(app.gs.lap),difficulty:app.gs.difficulty||'none'}:{})});
+   ...(kind==='cards'?{sort:by('sort').value,...app.gs.params}:{})});
  const suffix=()=>{
    const params=new URLSearchParams();
    for(const [k,v] of Object.entries(state()))if(v)params.set(k,v);
@@ -277,6 +277,10 @@ if(typeof document!=='undefined'){
    const old=kind;
    kind=Object.hasOwn(tabs,section)?section:'stages';
    const row=roster[kind].find(x=>String(x.id)===id);
+   if(kind==='cards'){
+     app.gs.setJob(params.get('job'));
+     by('gs-job').value=app.gs.job;
+   }
    if(!dialog.open||!row){
      for(const a of by('tabs').querySelectorAll('a')){
        if(a.hash==='#'+kind)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
@@ -318,7 +322,18 @@ if(typeof document!=='undefined'){
    if(kind==='cards'){
      const update=()=>{by('power').innerHTML=app.levelText(row,Number(by('grade')?.value??0))};
      if(by('grade'))by('grade').onchange=update;
-     app.gs.bind(by('detail-job'),()=>{by('gs-job').value=app.gs.job;update()});
+     app.gs.bind(by('detail-job'),()=>{
+       by('gs-job').value=app.gs.job;
+       update();
+       params.set('job',app.gs.params.job);
+       const hash='#cards/'+row.id+'?'+params;
+       if(back.startsWith('#cards')){
+         back='#cards'+suffix().replaceAll('&amp;','&');
+         by('return').href=back;
+         origin=hash;
+       }
+       try{history.replaceState(null,'',hash)}catch{}
+     });
    }
  }
  const close=()=>{location.replace(back)};

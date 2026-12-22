@@ -114,13 +114,22 @@ export function compile(){
   const slot=/(<script type="application\/json" id="skill-data">)[\s\S]*?(<\/script>)/;
   if(!slot.test(sheet))throw new Error('技能頁缺少內嵌資料區塊');
   const talents=JSON.parse(readFileSync(site('talents.json'),'utf8'));
+  const icons=JSON.parse(readFileSync(site('skill-icons.json'),'utf8'));
+  const iconSlot=/(<script type="application\/json" id="skill-icons">)[\s\S]*?(<\/script>)/;
+  const keys=[...new Set([...Object.values(icons.skills),...Object.values(icons.trees).flat().flatMap(b=>[b.icon,...Object.values(b.nodes)])])].sort();
+  if(!iconSlot.test(sheet)||icons.version!==database.version||keys.some(k=>typeof k!=='string'||!/^[a-z0-9_-]+$/.test(k)))throw Error('技能圖示版本或代碼有誤');
+  const source=readFileSync(site('image-cache.js'),'utf8').replaceAll('\r\n','\n');
+  const iconIds=/(const iconIds=`)[\s\S]*?(`\.trim\(\))/;
+  if(!iconIds.test(source))throw Error('缺少技能圖示快取清單');
+  const worker=source.replace(iconIds,(_,open,end)=>open+'\n'+keys.map((key,i)=>(i%8===0?'\n':' ')+key).join('').trim()+'\n'+end);
   const treeSlot=/(<script type="application\/json" id="talent-data">)[\s\S]*?(<\/script>)/;
   if(!treeSlot.test(sheet))throw new Error('職業技能頁缺少天賦資料區塊');
   const encounters=encounterData(world);
   const targets=/<script type="application\/json" id="encounter-data">[\s\S]*?<\/script>/;
   if(!targets.test(sheet))throw Error('缺少副本試算資料');
   const skills=sheet.replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
-    .replace(treeSlot,(_,open,end)=>open+JSON.stringify(talents).replaceAll('<','\\u003c')+end);
+    .replace(treeSlot,(_,open,end)=>open+JSON.stringify(talents).replaceAll('<','\\u003c')+end)
+    .replace(iconSlot,(_,open,end)=>open+JSON.stringify(icons).replaceAll('<','\\u003c')+end);
   const announcements=readFileSync(new URL('../docs/GAME_UPDATES.md',import.meta.url),'utf8');
   const news=announcements.split(/\r?\n/).filter(line=>line.startsWith('| V')).map(line=>{
     const [version,date,type,name,summary]=line.slice(1,-1).split('|').map(x=>x.trim());
@@ -136,10 +145,11 @@ export function compile(){
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
   const info={version:world.version,verified:world.verified,news};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
-  return {html:versionAssets(html),csv,skills:versionAssets(skills),atlas:versionAssets(atlas),updates:versionAssets(updates),catalog,news};
+  return {html:versionAssets(html),csv,skills:versionAssets(skills),worker,atlas:versionAssets(atlas),updates:versionAssets(updates),catalog,news};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
-  const {html,csv,skills,atlas,updates,catalog}=compile();
+  const {html,csv,skills,worker,atlas,updates,catalog}=compile();
+  writeFileSync(site('image-cache.js'),worker);
   writeFileSync(site('cards.json'),JSON.stringify(catalog,null,2)+'\n');
   writeFileSync(site('atlas.html'),atlas);
   writeFileSync(site('boss.html'),html);

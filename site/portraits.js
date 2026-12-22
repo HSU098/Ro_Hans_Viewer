@@ -1,7 +1,7 @@
 'use strict';
 const HansPortraits=(()=>{
  function mediaURL(info){
-   if(!/^(cards\/\d+|sprites\/[a-zA-Z0-9_-]+)\.png$/.test(info.path))throw Error('圖片路徑無效');
+   if(!/^(cards\/\d+|sprites\/[a-zA-Z0-9_-]+|icons\/[a-z0-9_-]+)\.png$/.test(info.path))throw Error('圖片路徑無效');
    return 'https://ro.hans-webgametw.com/assets/'+info.path;
  }
  // No credentials, scripts or navigation in the isolated image document.
@@ -20,7 +20,8 @@ const HansPortraits=(()=>{
  const service=typeof navigator!=='undefined'&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&window.isSecureContext?navigator.serviceWorker:null;
  const supported=()=>!!service||fallbackAvailable();
  const root=service?new URL('./',location.href):null;
- const workerURL=service?new URL('image-cache.js',root).href:'';
+ // Require the icon-aware worker even when a previous visit cached the card-only version.
+ const workerURL=service?new URL('image-cache.js?v=2',root).href:'';
  const ownController=()=>!!service?.controller&&service.controller.scriptURL===workerURL;
  let pending;
  async function connect(){
@@ -42,7 +43,7 @@ const HansPortraits=(()=>{
  }
  function fallback(holder,info,w,h,mini){
    holder.classList?.remove('portrait-loading');
-   if(!fallbackAvailable()){holder.textContent='無法顯示圖片';return}
+   if(!fallbackAvailable()){holder.textContent=info.icon?'?':'無法顯示圖片';return}
    const frame=document.createElement('iframe');
    frame.credentialless=true;
    frame.setAttribute('sandbox','');
@@ -70,7 +71,8 @@ const HansPortraits=(()=>{
    image.onerror=()=>{
      if(ownController())service.controller.postMessage({type:'forget-image',path:info.path});
      holder.classList.remove('portrait-loading');
-     holder.textContent='圖片暫無法顯示';
+     holder.textContent=info.icon?'?':'圖片暫無法顯示';
+     if(info.icon)holder.title='圖示待確認';
    };
    box.append(image);
    holder.append(box);
@@ -86,7 +88,7 @@ const HansPortraits=(()=>{
      if(ownController())cached(holder,info,mini);
      else fallback(holder,info,w,h,mini);
    }
-   if(ownController())draw();
+   if(ownController())queueMicrotask(draw);
    else (pending??=connect()).then(draw);
    return true;
  }
