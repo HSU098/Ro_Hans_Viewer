@@ -363,7 +363,7 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
    if(['atlas.html','boss.html'].includes(f))assert.ok(historyBytes>0&&historyBytes<80000);
    assert.ok(stat.size-historyBytes<(f==='skills.html'?1100000:['atlas.html','world.json'].includes(f)?665000:512000),f);
    const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({'):
-     f==='app.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer'})","readPublicView()"):text;
+     f==='app.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',priority:background?'low':'auto'})","readPublicView()"):text;
    assert.doesNotMatch(checked,/document\.cookie|sessionStorage|XMLHttpRequest|WebSocket|fetch\s*\(|\/api\/|authorization:|bearer\s|https?:\/\/(?!ro\.hans-webgametw\.com\/|www\.w3\.org\/)/i);
  }
 });

@@ -34,6 +34,11 @@
  const nav=header.querySelector('nav'),links=[...nav.querySelectorAll('a')];
  const meta=document.querySelector('meta[name="description"]');
  const resources=new Map(),loaders=new Map(),views=new Map(),initializers=new Map();
+ // A dormant view only holds markup and registered modules. Its progress,
+ // controls and images belong to the first real visit, never to this queue.
+ const warmQueue=new Set(['boss','skills',...pages]);
+ warmQueue.delete(start);
+ let warmTimer=null,idleJob=null,suspended=false;
  const main=document.documentElement;
  const targets=new Map();
  if(home){
@@ -225,19 +230,17 @@
      tap.click();
    }else if(opening)switchPage(entry,true,true);
    else saveNavigation();
+   scheduleWarmup();
  }
  document.addEventListener('DOMContentLoaded',startPage,{once:true});
  if(progress){
    progress.install(save);
    for(const event of ['input','change','click','toggle','scroll'])document.addEventListener(event,schedule,{capture:true,passive:true});
    for(const event of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(event,()=>{initialScroll=null},{passive:true});
-   const flush=()=>{if(active.dirty)save()};
-   window.addEventListener('pagehide',flush);
-   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
  }
 
 
- function resource(src,kind){
+ function resource(src,kind,background){
    const file=asset(src,kind),style=kind==='css';
    const prior=resources.get(file);
    if(prior){
@@ -245,6 +248,7 @@
      return prior.loaded;
    }
    const node=document.createElement(style?'link':'script');
+   if(background)node.fetchPriority='low';
    const loaded=new Promise((resolve,reject)=>{
      node.onload=()=>resolve();
      node.onerror=()=>{resources.delete(file);node.remove();reject(Error('無法讀取頁面資源'))};
@@ -262,11 +266,33 @@
    }
    return loaded;
  }
- async function prepare(name){
+ function hintAssets(name,background){
+   // Overlap the HTML round trip with downloads only. The validated response
+   // still determines which styles and ordered scripts will actually be used.
+   if(name!=='boss'&&name!=='skills')return;
+   const list=document.querySelector('meta[name="hans-assets-'+name+'"]')?.content;
+   if(!list)return;
+   for(const src of list.split(' ')){
+     const kind=src.includes('.js?')?'js':'css';
+     let file;
+     try{file=asset(src,kind)}catch{continue}
+     if(resources.has(file))continue;
+     const node=document.createElement('link');
+     node.rel='preload';
+     node.as=kind==='js'?'script':'style';
+     if(background)node.fetchPriority='low';
+     node.href=src;
+     node.onload=node.onerror=()=>node.remove();
+     document.head.append(node);
+   }
+ }
+ async function prepare(name,background){
    // The request path comes only from the fixed page list. Never forward query, hash or credentials.
    if(!pages.includes(name))throw Error('未知頁面');
    const url=new URL(name+'.html',root);
-   const response=await fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer'});
+   const request=fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',priority:background?'low':'auto'});
+   hintAssets(name,background);
+   const response=await request;
    if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))throw Error('無法讀取頁面');
    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
    if(!doc.querySelector('body > main')||!doc.querySelector('head script[src^="./app.js?"]')||
@@ -275,19 +301,60 @@
    for(const link of doc.head.querySelectorAll('link[rel="stylesheet"]')){
      const src=link.getAttribute('href');
      view.css.add(asset(src,'css'));
-     wait.push(resource(src,'css'));
+     wait.push(resource(src,'css',background));
    }
-   for(const script of doc.head.querySelectorAll('script[src]'))wait.push(resource(script.getAttribute('src'),'js'));
+   for(const script of doc.head.querySelectorAll('script[src]'))wait.push(resource(script.getAttribute('src'),'js',background));
    await Promise.all(wait);
    if(!initializers.has(name))throw Error('沒有可用的頁面程式');
    for(const el of [...doc.body.children])if(el.tagName!=='HEADER')view.fragment.append(el);
    views.set(name,view);
    return view;
  }
- function load(name){
+ function load(name,background=false){
+   warmQueue.delete(name);
    if(views.has(name))return Promise.resolve(views.get(name));
-   if(!loaders.has(name))loaders.set(name,prepare(name).finally(()=>loaders.delete(name)));
+   if(!loaders.has(name))loaders.set(name,prepare(name,background).finally(()=>{
+     loaders.delete(name);
+     scheduleWarmup();
+   }));
    return loaders.get(name);
+ }
+ function canLoadAhead(){
+   const connection=navigator.connection;
+   return !suspended&&document.visibilityState!=='hidden'&&navigator.onLine!==false&&
+     !connection?.saveData&&!/2g/.test(connection?.effectiveType||'');
+ }
+ function canWarm(){
+   return warmQueue.size&&canLoadAhead()&&active.ready&&!opening&&!header.dataset.loading&&!loaders.size;
+ }
+ function cancelWarmup(){
+   if(warmTimer!==null)clearTimeout(warmTimer);
+   if(idleJob!==null)window.cancelIdleCallback?.(idleJob);
+   warmTimer=idleJob=null;
+ }
+ function warmNext(){
+   idleJob=null;
+   if(!canWarm())return;
+   // One attempt per page. A failed prefetch stays invisible and can be
+   // retried normally when the user actually chooses that page.
+   const name=warmQueue.values().next().value;
+   load(name,true).catch(()=>{});
+ }
+ function scheduleWarmup(){
+   if(!canWarm()||warmTimer!==null||idleJob!==null)return;
+   // Yield to first paint and to explicit navigation. Older WebKit versions
+   // can use the timer even without an idle callback implementation.
+   const priority=warmQueue.has('boss')||warmQueue.has('skills');
+   warmTimer=setTimeout(()=>{
+     warmTimer=null;
+     if(!canWarm())return;
+     if(window.requestIdleCallback)idleJob=window.requestIdleCallback(warmNext,{timeout:1000});
+     else warmNext();
+   },priority?100:450);
+ }
+ function updateWarmup(){
+   if(canLoadAhead())scheduleWarmup();
+   else cancelWarmup();
  }
  function park(){
    initialScroll=null;
@@ -410,7 +477,10 @@
      if(!home&&(pop||active.name===name)){location.replace(href);return}
      if(home&&pop)history.replaceState(history.state,'',address(active.url));
      failed(href);
-   }finally{if(mine===ticket)pending('')}
+   }finally{
+     if(mine===ticket)pending('');
+     scheduleWarmup();
+   }
  }
  function localLink(event){
    const a=event.target.closest?.('a[href]');
@@ -439,15 +509,15 @@
    event.preventDefault();
    switchPage(url,menu);
  },!!home);
- // Predict only explicit navigation intent. A slow or metered connection waits for a click.
+ // A direct navigation hint can jump the background queue.
  let hoverTimer;
  function hint(event){
    clearTimeout(hoverTimer);
    const info=localLink(event);
-   if(!info?.menu||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
+   if(!info?.menu||!canLoadAhead())return;
    const name=pageOf(info.url,root);
    if(views.has(name))return;
-   const start=()=>load(name).catch(()=>{});
+   const start=()=>{if(canLoadAhead())load(name).catch(()=>{})};
    if(event.type==='pointerover')hoverTimer=setTimeout(start,85);
    else start();
  }
@@ -462,9 +532,23 @@
    cancel();emit('hashchange',event);remember();saveNavigation();
  });
  window.addEventListener('resize',e=>emit('resize',e));
+ document.addEventListener('visibilitychange',()=>{
+   if(document.visibilityState==='hidden'&&active.dirty)save();
+   updateWarmup();
+ });
+ navigator.connection?.addEventListener?.('change',updateWarmup);
+ window.addEventListener('online',updateWarmup);
+ window.addEventListener('offline',updateWarmup);
+ window.addEventListener('pagehide',()=>{
+   suspended=true;
+   cancelWarmup();
+   if(active.dirty)save();
+ });
  window.addEventListener('pageshow',e=>{
+   suspended=false;
    emit('pageshow',e);
    if(initialScroll!=null&&!e.persisted)window.scrollTo({top:initialScroll,behavior:'instant'});
    initialScroll=null;
+   scheduleWarmup();
  });
 })();

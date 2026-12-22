@@ -16,6 +16,24 @@ function versionAssets(html){
     return start+file+'?v='+createHash('sha256').update(text).digest('hex').slice(0,12)+'"';
   });
 }
+// Publish just the versioned dependency names. No download starts until the
+// router chooses a page, so Save-Data and the idle scheduler stay in control.
+function priorityAssets(pages){
+  const sources=html=>Array.from(html.slice(0,html.indexOf('</head>'))
+    .matchAll(/(?:src|href)="(\.\/[a-z-]+\.(?:css|js)\?v=[a-f0-9]{12})"/g),m=>m[1]);
+  const targets={boss:sources(pages.html),skills:sources(pages.skills)};
+  for(const [page,html] of Object.entries(pages)){
+    const local=new Set(sources(html));
+    const hints=[];
+    for(const [name,urls] of Object.entries(targets)){
+      const missing=urls.filter(url=>!local.has(url));
+      if(missing.length)hints.push('<meta name="hans-assets-'+name+'" content="'+missing.join(' ')+'">');
+    }
+    pages[page]=html.replace(/<meta name="hans-assets-(?:boss|skills)" content="[^"]*">\n/g,'')
+      .replace('</head>',hints.join('\n')+'\n</head>');
+  }
+  return pages;
+}
 const bossTypes=['MVP','隱藏王','小王'];
 const chapterName=n=>n===6?'無際篇章':'第'+('一二三四五六七八九十'[n-1]??n)+'章';
 const unique=list=>[...new Set(list)];
@@ -182,7 +200,12 @@ export function compile(){
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
   const info={version:world.version,verified:world.verified,news};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
-  return {html:versionAssets(embedHistory(html,catalog.cards)),csv,skills:versionAssets(skills),worker,atlas:versionAssets(embedHistory(atlas,world.cards)),equipment:versionAssets(equipment),sets:versionAssets(sets),updates:versionAssets(updates),catalog,news};
+  const pages=priorityAssets({
+    html:versionAssets(embedHistory(html,catalog.cards)),skills:versionAssets(skills),
+    atlas:versionAssets(embedHistory(atlas,world.cards)),equipment:versionAssets(equipment),
+    sets:versionAssets(sets),updates:versionAssets(updates)
+  });
+  return {...pages,csv,worker,catalog,news};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   const {html,csv,skills,worker,atlas,equipment,sets,updates,catalog}=compile();

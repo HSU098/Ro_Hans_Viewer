@@ -98,7 +98,8 @@ test('主導覽回到使用者上次的清單或技能區，明確的分享連�
 });
 
 // The real router controls two mock pages. A form field stands in for each page's main subtree.
-function browser({start=href('atlas.html'),offline=false,saveData=false,storage,ios=false,installed=false}={}){
+function browser({start=href('atlas.html'),offline=false,saveData=false,storage,ios=false,installed=false,
+  idle=false,gate}={}){
   const location=new URL(start),requests=[],events={},starts=[];
   const on=(key,fn)=>events[key]=fn;
   const stack=[start];let index=0;
@@ -131,16 +132,29 @@ function browser({start=href('atlas.html'),offline=false,saveData=false,storage,
     }})};
   const fetch=async(url,options)=>{
     requests.push({url:url.href,options});
+    if(gate)await gate(url);
     if(offline)throw Error('offline');
     return new Response(pageOf(url,root),{headers:{'Content-Type':'text/html'}});
   };
   const DOMParser=class{parseFromString(name){return page(name)}};
   const window={location,history,fetch,DOMParser,addEventListener:on,scrollY:0,scrollTo({top}){this.scrollY=top}};
   window.localStorage=storage;
-  window.navigator={standalone:ios};
+  window.navigator={standalone:ios,connection:{saveData,addEventListener:(k,fn)=>on('connection'+k,fn)}};
   window.matchMedia=query=>({matches:installed&&query==='(display-mode: standalone)'});
+  const timers=new Map(),jobs=new Map();
+  let sequence=0;
+  const enqueue=list=>(fn,delay)=>{list.set(++sequence,{fn,delay});return sequence};
+  function run(list=timers){
+    const next=[...list.entries()].sort((a,b)=>a[1].delay-b[1].delay)[0];
+    if(!next)return false;
+    list.delete(next[0]);next[1].fn();return true;
+  }
+  if(idle){
+    window.requestIdleCallback=enqueue(jobs);
+    window.cancelIdleCallback=id=>jobs.delete(id);
+  }
   runInNewContext(read('home.js')+'\n'+(storage?read('progress.js')+'\n':'')+source,{window,document,history,location,URL,URLSearchParams,
-    fetch,DOMParser,Event,navigator:{connection:{saveData}},clearTimeout,setTimeout:()=>1});
+    fetch,DOMParser,Event,navigator:window.navigator,clearTimeout:id=>timers.delete(id),setTimeout:enqueue(timers)});
   for(const name of names)window.HansApp?.register(name,()=>starts.push(name));
   function fire(path,opts={},type='click'){
     const link=opts.node||{href:href(path),menu:true,dataset:{},hasAttribute:()=>false,...opts.link};
@@ -159,6 +173,7 @@ function browser({start=href('atlas.html'),offline=false,saveData=false,storage,
     return modal;
   }
   return {fire,menu,document,window,history,location,requests,starts,showCard,events,
+    timer:()=>run(),idle:()=>run(jobs),
     field:()=>document.body.children.find(el=>el.tagName==='MAIN')};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
@@ -545,4 +560,156 @@ test('主畫面舊公告書籤與不可信的 app 參數不觸發外部導向',a
     assert.equal(b.location.href,href('atlas.html?app=atlas'));
     assert.equal(b.requests.length,0);
   }
+});
+
+test('首頁先顯示，閒置時依序準備王卡和技能，預載不掛載畫面或覆寫本機進度',async()=>{
+  const storage=memory(),b=browser({ios:true,storage,idle:true});
+  assert.equal(b.timer(),false);
+  savePanel(b);
+  const before=[...storage.records],first=b.field();
+  first.value='既有篩選';b.window.scrollY=270;
+  const order=['boss','skills','sets','equipment','updates'];
+  for(const name of order){
+    const count=b.requests.length;
+    assert.equal(b.timer(),true);
+    assert.equal(b.requests.length,count);
+    assert.equal(b.idle(),true);
+    const {url,options}=b.requests.at(-1);
+    assert.equal(url,href(name+'.html'));
+    assert.equal(options.priority,'low');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.mode,'same-origin');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.equal(options.redirect,'error');
+    assert.equal(b.timer(),false);
+    await settle();
+  }
+  assert.equal(b.timer(),false);
+  assert.deepEqual(b.starts,['atlas']);
+  assert.deepEqual([...storage.records],before);
+  assert.equal(b.field(),first);
+  assert.equal(b.location.href,href('atlas.html?app=atlas'));
+  assert.equal(b.window.scrollY,270);
+  b.menu[1].click();
+  assert.equal(b.field().name,'boss');
+  b.menu[0].click();
+  assert.equal(b.field().value,'既有篩選');
+  assert.equal(b.window.scrollY,270);
+  assert.equal(b.requests.length,5);
+});
+test('缺少 idle callback 時使用計時器，使用者先點選仍只下載一次，慢速預載不搶走畫面',async()=>{
+  const held=Promise.withResolvers();
+  const b=browser({ios:true,gate:url=>url.pathname.endsWith('/boss.html')?held.promise:null});
+  b.events.DOMContentLoaded();b.timer();
+  assert.equal(b.requests[0].url,href('boss.html'));
+  assert.equal(b.timer(),false);
+  b.menu[1].click();
+  b.menu[3].click();
+  await settle();
+  assert.equal(b.field().name,'skills');
+  assert.equal(b.requests.length,2);
+  assert.equal(b.requests[1].options.priority,'auto');
+  assert.equal(b.timer(),false);
+  held.resolve();await settle();
+  assert.equal(b.field().name,'skills');
+  b.menu[1].click();
+  assert.equal(b.field().name,'boss');
+  assert.equal(b.requests.length,2);
+  b.timer();
+  assert.equal(b.requests[2].url,href('sets.html'));
+});
+test('省流量、2G、背景、離線和頁面凍結期間暫停，恢復後延續原佇列',async()=>{
+  const b=browser({idle:true,saveData:true});
+  const network=b.window.navigator;
+  b.events.DOMContentLoaded();
+  assert.equal(b.timer(),false);
+  network.connection.saveData=false;
+  network.connection.effectiveType='slow-2g';
+  b.events.connectionchange();
+  assert.equal(b.timer(),false);
+  network.connection.effectiveType='4g';
+  b.events.connectionchange();
+  assert.equal(b.timer(),true);
+  b.document.visibilityState='hidden';b.events.visibilitychange();
+  assert.equal(b.idle(),false);
+  b.document.visibilityState='visible';b.events.visibilitychange();
+  network.onLine=false;b.events.offline();
+  assert.equal(b.timer(),false);
+  network.onLine=true;b.events.online();
+  b.timer();b.idle();await settle();
+  b.events.pagehide();
+  assert.equal(b.timer(),false);
+  b.events.pageshow({persisted:true});
+  b.timer();b.idle();await settle();
+  assert.deepEqual(b.requests.map(r=>r.url),[href('boss.html'),href('skills.html')]);
+});
+test('預載失敗不自動重試，其他圖鑑仍能預載，手動點選會重新讀取',async()=>{
+  let fail=true;
+  const b=browser({gate:()=>{if(fail)throw Error('temporary')}});
+  b.events.DOMContentLoaded();
+  b.timer();await settle();
+  assert.equal(b.field().name,'atlas');
+  fail=false;
+  b.timer();await settle();
+  assert.equal(b.field().name,'atlas');
+  b.menu[1].click();await settle();
+  assert.equal(b.field().name,'boss');
+  assert.deepEqual(b.requests.map(r=>r.url),['boss','skills','boss'].map(name=>href(name+'.html')));
+});
+test('主畫面先還原上次所在的裝備頁，之後才預載王卡，清單與捲動不受影響',async()=>{
+  const storage=memory();
+  const setup=browser({storage,start:href('equipment.html#equipment?page=3')});
+  savePanel(setup,'equipment');
+  setup.field().value='長劍';setup.window.scrollY=380;setup.events.pagehide();
+  const b=browser({storage,ios:true});
+  b.window.HansApp.register('equipment',()=>{
+    b.window.HansApp.persist('equipment',()=>({text:b.field().value}),data=>{b.field().value=data.text});
+  });
+  savePanel(b);
+  assert.equal(b.timer(),false);
+  assert.equal(b.requests[0].url,href('equipment.html'));
+  assert.equal(b.requests[0].options.priority,'auto');
+  await settle();
+  assert.equal(b.field().name,'equipment');
+  b.timer();await settle();
+  assert.equal(b.requests[1].url,href('boss.html'));
+  assert.equal(storage.getItem(key('last')),'equipment');
+  assert.equal(b.field().value,'長劍');
+  assert.equal(b.window.scrollY,380);
+  assert.equal(b.location.hash,'#equipment?page=3');
+});
+
+test('每個入口只列出王卡與技能缺少的帶版本資源，清單本身不觸發下載',()=>{
+  const files=html=>[...html.matchAll(/(?:src|href)="(\.\/[a-z-]+\.(?:js|css)\?v=[a-f0-9]{12})"/g)].map(m=>m[1]);
+  for(const [name,html] of Object.entries(pages)){
+    const local=new Set(files(html));
+    const metas=new Map([...html.matchAll(/<meta name="hans-assets-([a-z]+)" content="([^"]+)">/g)].map(m=>[m[1],m[2].split(' ')]));
+    for(const dest of ['boss','skills']){
+      const expected=files(pages[dest]).filter(src=>!local.has(src));
+      assert.deepEqual(metas.get(dest)??[],expected,name+' → '+dest);
+      metas.delete(dest);
+    }
+    assert.equal(metas.size,0);
+    assert.doesNotMatch(html,/<link rel="preload"/);
+  }
+});
+test('優先頁面的程式和樣式在 HTML 回應前開始預載，外部網址和未知檔案一律忽略',async()=>{
+  const held=Promise.withResolvers(),b=browser({ios:true,gate:()=>held.promise});
+  const hints=[],query=b.document.querySelector;
+  const css='./site.css?v=0123456789ab',script='./catalog.js?v=0123456789ab';
+  b.document.querySelector=s=>s==='meta[name="hans-assets-boss"]'?{
+    content:[css,script,'./unknown.js?v=0123456789ab','https://other.test/site.css?v=0123456789ab','./cards.csv'].join(' ')
+  }:query(s);
+  b.document.head.append=node=>hints.push(node);
+  b.events.DOMContentLoaded();
+  assert.equal(hints.length,0);
+  b.timer();
+  assert.deepEqual(hints.map(h=>[h.rel,h.as,h.href,h.fetchPriority]),[
+    ['preload','style',css,'low'],['preload','script',script,'low']
+  ]);
+  b.menu[1].click();
+  assert.equal(hints.length,2);
+  assert.deepEqual(b.starts,['atlas']);
+  held.resolve();await settle();
+  assert.deepEqual(b.starts,['atlas','boss']);
 });
