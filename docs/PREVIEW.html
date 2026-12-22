@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0e1425">
+<title>技能輸出與效益｜HANS 資料站設計預覽</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0c1020;--panel:#161d32;--edge:#303955;--soft:#abb9d5;--gold:#ffda88;--green:#62e2c2;--lilac:#bba4ff;font:16px/1.6 "Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif;font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p,form,fieldset{margin:0}body{color:#f5f7ff;background:var(--bg)}
+button,select,input{font:inherit;color:inherit;border:0;background:transparent;max-width:100%;min-width:0}
+button,select,summary{cursor:pointer;touch-action:manipulation}
+button,select,input{min-height:44px;border-radius:9px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:hover,summary:hover,a:hover{color:var(--gold)}
+[hidden]{display:none!important}a{color:var(--gold);text-underline-offset:4px}
+.wrap{width:min(1128px,92%);margin:auto}.row,nav,.pick,.top,header strong,.options,.entry,.choice,footer{display:flex;align-items:center;gap:12px}
+.top,.row,footer{justify-content:space-between}.row,.options,footer{flex-wrap:wrap}
+header{background:#101528;border-bottom:1px solid #2a3351}
+.top{min-height:68px}header strong{font-size:20px;letter-spacing:.04em}header svg{width:34px}
+nav{gap:3px}nav button{font-weight:600;color:#c3cce2;padding:0 16px;font-size:15px}
+nav button[aria-pressed=true]{color:var(--gold);background:#29283b}
+.pill{display:inline-block;border-radius:6px;border:1px solid #574d7e;color:#d5c7ff;background:#29264a;padding:2px 9px;font-size:12px;line-height:1.7;letter-spacing:.05em}
+.gold{color:var(--gold)}.muted,small,footer{color:var(--soft)}small,.small,footer{font-size:14px}.good{color:var(--green)}
+.banner{background:linear-gradient(90deg,#10162e 10%,#10162ee3 28%,#10162e36 70%),linear-gradient(transparent 50%,var(--bg)),url('../site/art/valley.png') right 36% / max(81%,950px) auto no-repeat}
+.banner .wrap{padding:27px 0 34px}.kicker{font-weight:700;font-size:13px;letter-spacing:.12em;color:var(--gold)}
+h1{font-size:clamp(28px,3.3vw,42px);letter-spacing:.04em;margin:4px 0;line-height:1.35}
+.banner p{font-size:15px;color:#dce5fb;max-width:58ch;text-shadow:0 1px 3px #050812}
+h2{font-size:20px}h3{font-size:17px}.options{gap:8px}.options button,.secondary{position:relative;border:1px solid var(--edge);background:#171e33;color:#c4d1e7;padding:0 16px;font-size:15px;font-weight:600}
+.options button:hover,.secondary:hover{border-color:#667396;color:white}
+.options button[aria-pressed=true]{background:#ffda89;color:#312218;border-color:var(--gold)}
+.box,dialog{border:1px solid var(--edge);border-radius:16px;background:var(--panel);padding:22px}
+.tools{margin-bottom:16px;gap:10px}.badge{display:inline-flex;align-items:center;gap:8px;color:var(--gold);font-size:14px;font-weight:600}
+.badge:before{content:'';height:7px;width:7px;border-radius:50%;background:var(--gold)}
+.kpis{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:1px;background:var(--edge);border-radius:15px;overflow:hidden;border:1px solid var(--edge)}
+.kpis>div{padding:17px 23px;background:linear-gradient(120deg,#1b2440,#151c32);min-width:0;overflow-wrap:anywhere}
+.pick span,.barline>div{min-width:0;overflow-wrap:anywhere}
+.kpis b{font-size:clamp(26px,3vw,37px);line-height:1.35;letter-spacing:.01em;display:block}
+.kpis .arrow{color:#7d89aa;font-size:.68em;font-weight:400;vertical-align:.12em;margin:0 11px}
+.kpis small{display:block}
+.columns{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin:16px 0}
+#bars{display:grid;gap:18px;margin:24px 0}.barline{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.barline strong{font-size:18px}.barline b{margin-right:6px}.symbol{display:inline-block;width:10px;height:10px;background:var(--ink);border-radius:3px;margin-right:8px}
+.track{height:11px;background:#2b3552;position:relative;border-radius:6px;margin-top:7px}
+.track div{height:100%;background:var(--ink);border-radius:6px}
+.track i{position:absolute;display:block;top:-3px;height:17px;width:2px;background:white;border-radius:1px;box-shadow:0 0 0 1px #080c1c66}
+.note{padding:14px 16px;background:#101729;border-radius:10px;font-size:14px;color:#cfd9ef;line-height:1.75}
+.pick{justify-content:space-between;width:100%;border:1px solid #384260;background:#101629;margin:12px 0;text-align:left;padding:12px 14px;display:grid;grid-template-columns:1fr auto}
+.pick[aria-pressed=true]{background:#232b42;border-color:#ecc776;box-shadow:inset 3px 0 0 var(--gold)}
+.pick b{font-size:17px;display:block}.pick small{display:block}.pick span:last-child{text-align:right}
+.choice{gap:8px;flex-wrap:wrap}.choice label{flex:1;min-width:100px}
+label{display:block;font-size:14px;color:var(--soft)}
+input,select{background:#0e1528;border:1px solid #3a4565;padding:7px 12px;color:#f3f6ff}
+input{width:100%}input[type=number]{font-size:16px;font-weight:600;margin-top:4px}
+input[type=search]{flex:1;min-width:min(100%,230px);font-size:16px}
+summary{min-height:44px;padding:10px 0;font-weight:600}details.box{padding:7px 22px}
+details p{margin:6px 0 14px}details .choice{margin:10px 0 14px}.guide{margin:12px 0 0}
+#problem{color:#ffb5a5;font-size:15px;margin:10px 0}
+footer{margin-top:30px!important;padding:20px 0 38px;border-top:1px solid var(--edge);gap:6px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}.grid .box{padding:18px}
+.entry{text-align:left;justify-content:flex-start;align-items:flex-start;gap:15px}
+.entry:hover{border-color:#b5a37f;background:#1d2740}.entry b,.entry small{display:block}.entry b{font-size:17px;margin-bottom:3px}
+.art{background:#22243e url('../site/art/relics.png') var(--x) var(--y) / 500% 200% no-repeat;width:62px;height:62px;border-radius:12px;flex:none;border:1px solid #485272}
+.tabular{margin:4px 0 14px}#feed{display:grid;gap:0}
+.post{display:grid;grid-template-columns:160px 1fr;gap:10px;border-top:1px solid var(--edge);padding:21px 4px}
+.post h2{font-size:18px;margin-bottom:6px}.post p,.skill p,dialog p{color:#c4d0e8;line-height:1.8}.post .pill{margin-left:8px}
+.skill{display:flex;flex-direction:column;gap:12px}.skill h2{font-size:24px}.skill .note{margin-top:auto}
+dialog{width:min(500px,92%);max-height:87dvh;color:white}dialog::backdrop{background:#060917c9}
+dialog .box{margin:12px 0}dialog p,dialog .entry{margin-bottom:14px}#swap{width:100%;margin-top:14px}
+@media(max-width:940px){.wrap{width:94%}.top{min-height:60px}nav button{padding:0 9px;font-size:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1.18fr 1fr;gap:12px}.box,.kpis>div{padding:16px}header strong{font-size:17px;gap:8px}.banner .wrap{padding:22px 0 28px}}
+@media(max-width:760px){
+ body{padding-bottom:calc(59px + env(safe-area-inset-bottom))}.wrap{width:min(93%,600px)}
+ .columns,.grid{grid-template-columns:1fr}nav{position:fixed;bottom:0;left:0;right:0;background:#11182dfa;justify-content:center;gap:0;border-top:1px solid var(--edge);z-index:3;padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+ nav button{flex:1;font-size:clamp(12px,3.4vw,15px);padding:0}.top{min-height:52px;justify-content:center}
+ .kpis{grid-template-columns:1fr 1fr}.kpis>div{padding:12px 14px}.kpis>div:first-child{grid-column:span 2;display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}.kpis>div:first-child small:last-child{display:none}
+ .kpis small,.barline small{font-size:13px}.kpis b{font-size:25px}
+ .banner{background-size:cover,cover,auto 120%;background-position:center,center,77% 50%;background-color:#0a102f66;background-blend-mode:normal,normal,overlay}.banner .wrap{padding:21px 0}
+ .banner p{font-size:14px}.options{gap:6px}.options button{padding:0 12px}.tools{gap:8px}.badge{font-size:13px}
+ .post{grid-template-columns:1fr;gap:4px}.post .stamp{display:flex;gap:10px;align-items:center}
+ #bars{gap:16px;margin:17px 0}.barline strong{font-size:16px}.pick{gap:6px;padding:11px}
+ .choice{gap:10px}footer{margin-top:20px!important;font-size:13px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <strong><svg viewBox="0 0 38 32" aria-hidden="true"><path fill="#d99148" d="M1 6h36v23H23v2h-8v-2H1z"/><path fill="#ffe29a" d="M3 3h10v2h4v2h4V5h4V3h10v23H24v2H14v-2H3z"/><path fill="#483259" d="M6 6h6v2h4v2h2v15h-3v-2H6zm26 0h-6v2h-4v2h-2v15h3v-2h9z"/><path fill="#ffd985" d="M9 10h2v2h2v2h-2v2H9v-2H7v-2h2zm16 0h5v2h-5zm0 4h5v2h-5zM8 19h6v2H8zM17 0h4v4h-4z"/></svg>
+    HANS 資料站 <span class="pill">設計預覽</span></strong>
+  <nav aria-label="主要導覽">
+    <button data-page="calc">輸出試算</button><button data-page="skills">職業技能</button>
+    <button data-page="stages">關卡圖鑑</button><button data-page="cards">BOSS 卡</button><button data-page="history">版本紀錄</button>
+  </nav>
+</div></header>
+<main>
+ <div class="banner"><div class="wrap">
+  <div class="kicker">RO 倖存者　/　HANS V0.28.42</div>
+  <h1 id="title">技能輸出與效益</h1><p id="intro"></p>
+ </div></div>
+ <div class="wrap">
+  <section id="view-calc">
+   <div class="row tools">
+    <div class="options" aria-label="範例場景"><button data-scene="solo">單王</button><button data-scene="mixed">王＋小怪</button><button data-scene="mobs">群怪</button><button id="bossOnly" hidden>只計對王</button></div>
+    <div class="badge" id="scenario">60 秒示範數字，非遊戲實測</div>
+   </div>
+   <div id="problem" role="alert" hidden></div>
+   <div class="kpis" id="totals" aria-live="polite" aria-atomic="true"></div>
+   <div class="columns">
+    <div class="box">
+     <div class="row"><h2>輸出占比</h2><small>白線為升級前</small></div>
+     <div id="bars"></div><div class="note" id="insight"></div>
+    </div>
+    <div class="box">
+     <div class="row"><h2>下一點投在哪裡？</h2><small>選一項比較</small></div>
+     <button class="pick" id="first" data-choice="0"></button>
+     <button class="pick" id="second" data-choice="1"></button>
+     <div class="choice">
+      <label><span id="rateName">技能甲增傷</span>（%）<input id="rate" type="number" min="0" max="1000" step="any" inputmode="decimal" value="25"></label>
+      <label>消耗點數<input id="cost" type="number" min="1" max="1000" step="1" inputmode="numeric" value="2"></label>
+     </div>
+     <p id="advice" class="guide small good"></p>
+    </div>
+   </div>
+   <details class="box" id="quick">
+    <summary>只有技能占比？用前五名快算</summary>
+    <p class="muted small">把要升級的招式填在第一格，其餘四格可留空。這裡只計算相對變化，與上方試算互相獨立。示範值可自行修改。</p>
+    <div class="choice">
+     <label>欲升技能 %<input type="number" id="mainShare" step="any" min="0" max="100" inputmode="decimal" value="40" required></label>
+     <label>其他招式 1 %<input type="number" id="share1" step="any" min="0" max="100" inputmode="decimal" value="20"></label>
+     <label>其他招式 2 %<input type="number" id="share2" step="any" min="0" max="100" inputmode="decimal" value="12"></label>
+     <label>其他招式 3 %<input type="number" id="share3" step="any" min="0" max="100" inputmode="decimal" value="8"></label>
+     <label>其他招式 4 %<input type="number" id="share4" step="any" min="0" max="100" inputmode="decimal" value="6"></label>
+     <label>該招增傷 %<input type="number" id="extra" step="any" min="0" max="1000" inputmode="decimal" value="25" required></label>
+    </div>
+    <p id="quickResult" class="note" aria-live="polite"></p>
+    <p class="muted small">只改這一招的最終傷害，其他來源與觸發條件不變。若遊戲有將百分比取整，結果為近似值。</p>
+   </details>
+   <details class="box guide" id="adjust">
+    <summary>修改基準傷害與時間</summary>
+    <p class="muted small">填入同一段時間內各來源造成的傷害。畫面只計入這四項，若有其他來源請加到「其餘傷害」。切換場景會重設傷害和秒數，保留兩個方案的增幅與成本。</p>
+    <div class="choice" id="baseInputs"></div>
+    <div class="row tabular"><small>只在當前頁面計算，不會儲存或上傳。</small><button id="reset" class="secondary">還原示範</button></div>
+   </details>
+   <details class="guide box">
+    <summary>占比與升級效益怎麼算？</summary>
+    <p>把每項傷害除以同一批目標的總傷害，就得到來源占比。這裡假設只改一招的最終傷害，其他來源、觸發次數與戰鬥時間都維持原樣。</p>
+    <p>整體提升 ＝ 原占比 × 該招的相對增幅。每點效益 ＝ 平均 DPS 增加量 ÷ 消耗點數。比較兩項方案時都從原始配置起算。沒有納入額外連動、傷害上限及敵人提前死亡。</p>
+    <p>「王＋小怪」可切換「只計對王」。這是同一個範例中的對王部分，未計小怪受到的傷害。手動改值只影響目前顯示的條件。</p>
+   </details>
+  </section>
+  <section id="view-skills" hidden>
+   <div class="grid" id="jobs"></div>
+   <p class="note guide">強化方向來自 HANS 同版公開技能說明。每項強化均有適用條件，詳細等級、取得方式與成本待確認。試算內的甲、乙為教學示例，未套用到這些職業。</p>
+  </section>
+  <section id="view-catalog" hidden>
+   <div class="row tools"><input type="search" id="query" aria-label="搜尋圖鑑" placeholder="輸入關卡、BOSS、卡名或效果"><select id="chapter" aria-label="章節"><option value="">全部章節</option><option>第一章</option><option>第二章</option><option>第三章</option><option>第四章</option></select><small id="count"></small></div>
+   <div class="grid" id="entries"></div>
+   <p class="muted small guide">來源範圍為首批 10 張一般遠征 MVP 原卡。點選查看關卡與卡片的關聯。插圖為自製示意圖。</p>
+  </section>
+  <section id="view-history" hidden>
+   <div class="row tools"><input id="filter" type="search" aria-label="搜尋版本" placeholder="搜尋版號、卡片、傷害上限或副本"><div class="options"><button data-kind="" aria-pressed="true">全部</button><button data-kind="更新">更新</button><button data-kind="預告">預告</button></div><small id="amount"></small></div>
+   <p class="note tabular">公告日期依遊戲「最新消息」所列月日呈現，年份待確認。V0.28.36 包含兩則公告。預告項目不會納入現行試算。</p>
+   <div id="feed"></div>
+  </section>
+ </div>
+</main>
+<footer class="wrap"><span>核對日 2026-12-22　·　非官方設計稿</span><a href="https://ro.hans-webgametw.com/" rel="noreferrer" target="_blank">HANS 遊戲首頁 ↗</a></footer>
+<dialog id="info" aria-labelledby="heading"><div class="row tools"><span id="type" class="pill"></span><form method="dialog"><button class="secondary">關閉</button></form></div><div id="detail"></div><button id="swap" class="secondary"></button></dialog>
+<script id="data" type="application/json">
+{"cards":[
+{"id":4197,"name":"波利之王卡片","chapter":"第一章","slot":"飾品","skill":"果凍彈跳","effect":"致命傷害時保留 1 HP，並無敵 1.5 秒。冷卻 90 秒。","stats":["閃避 +6%","暴擊率 +3%","傷害 +5%","尋寶率 +3%"],"boss":"波利之王","stage":"普隆德拉原野","dropRate":"待確認","note":"","tags":["生存","暴擊","傷害"],"monsterId":"mastering","stageId":"prontera","art":0},
+{"id":4128,"name":"黃金蟲卡片","chapter":"第一章","slot":"盾","skill":"金甲","effect":"每 8 秒可完全擋下 1 次傷害，並向攻擊者反彈該次傷害的 3 倍。","stats":["減傷 +15%","尋寶率 +3%"],"boss":"黃金蟲","stage":"普隆德拉地下水道","dropRate":"待確認","note":"","tags":["生存","反擊"],"monsterId":"golden_thief_bug","stageId":"sewer","art":1},
+{"id":4143,"name":"獸人英雄卡片","chapter":"第一章","slot":"頭飾","skill":"英雄的意志","effect":"HP 低於 40% 時，6 秒內受到的傷害降低 25%，每秒回復最大 HP 的 3%。冷卻 40 秒。","stats":["護甲 +3","最大 HP +40","最大 HP +5%","尋寶率 +3%"],"boss":"獸人英雄","stage":"獸人村","dropRate":"待確認","note":"另有副本來源標籤，本頁列一般遠征關卡。","tags":["生存","回復"],"monsterId":"orc_hero","stageId":"orcs","art":2},
+{"id":4147,"name":"巴風特卡片","chapter":"第一章","slot":"武器","skill":"惡魔之鐮","effect":"暴擊時，對 1.2 公尺內的其他敵人造成該次傷害 30% 的濺射傷害。","stats":["技能範圍 +20%","傷害 +10%","尋寶率 +3%"],"boss":"巴風特","stage":"迷宮森林","dropRate":"待確認","note":"另有世界王來源標籤，本頁列一般遠征關卡。","tags":["暴擊","範圍","傷害"],"monsterId":"baphomet","stageId":"maze","art":3},
+{"id":4134,"name":"德古拉男爵卡片","chapter":"第二章","slot":"武器","skill":"蝙蝠群","effect":"吸血 +2%，每秒最多回復最大 HP 的 3%。普攻命中時有 8% 機率放出蝙蝠，彈跳攻擊 4 隻敵人，各造成該次傷害的 60%，每咬中一隻回復最大 HP 的 0.3%。","stats":["每秒回復 2 HP","傷害 +6%","尋寶率 +3%"],"boss":"德古拉男爵","stage":"吉芬地下迷宮","dropRate":"待確認","note":"","tags":["回復","傷害"],"monsterId":"dracula","stageId":"c2_gef","art":4},
+{"id":4419,"name":"水晶龍卡片","chapter":"第二章","slot":"盔甲","skill":"冰晶護甲","effect":"每 12 秒獲得最大 HP 8% 的護盾。護盾破裂時，對 2 公尺內的敵人造成平均單次傷害的 2 倍。","stats":["傷害 +8%","減傷 +5%","命中暈眩機率 +6%","尋寶率 +3%"],"boss":"水晶龍","stage":"深淵之湖","dropRate":"待確認","note":"水晶龍是可能出現的闖入王，關卡固定 MVP 是迪塔勒泰晤勒斯。","tags":["生存","反擊","範圍","控制","傷害"],"monsterId":"ktullanux","stageId":"c2_abyss","art":5},
+{"id":4168,"name":"黑暗之王卡片","chapter":"第二章","slot":"鞋","skill":"隕石","effect":"每 15 秒在附近敵人最密集處落下隕石，對 2.5 公尺內的敵人造成平均單次傷害的 5 倍。","stats":["減傷 +8%","技能範圍 +12%","攻速／冷卻 +2%","尋寶率 +3%"],"boss":"黑暗之王","stage":"克雷斯特漢姆修道院","dropRate":"待確認","note":"","tags":["生存","範圍","傷害"],"monsterId":"dark_lord","stageId":"c2_glast","art":6},
+{"id":4430,"name":"伊夫利特卡片","chapter":"第三章","slot":"飾品","skill":"烈焰之魂","effect":"暴擊時點燃敵人，在 3 秒內累計造成該次傷害 12% 的燃燒傷害。","stats":["傷害 +10%","暴擊率 +8%","技能範圍 +6%","尋寶率 +3%"],"boss":"伊夫利特","stage":"托爾火山・跨年煙火祭","dropRate":"待確認","note":"","tags":["暴擊","範圍","傷害"],"monsterId":"ifrit","stageId":"c3_thor","art":7},
+{"id":4374,"name":"貝思波卡片","chapter":"第四章","slot":"頭飾","skill":"能量線","effect":"每 6 秒連結 5 公尺內最多 3 隻敵人，優先選頭目與菁英，持續 4 秒。命中其中一隻時，其餘連結目標各受該次傷害的 49.7%，每 0.2 秒最多觸發一次。","stats":["對頭目與菁英傷害 +58.5%","傷害 +32.5%","暴擊率 +13%","尋寶率 +3%"],"boss":"貝思波","stage":"朱諾遺跡・過載核心","dropRate":"待確認","note":"第四章 MVP 原卡的三項屬性依登錄值 18%、10%、4% 各乘 3.25。能量線採原卡專用數值。","tags":["暴擊","範圍","傷害"],"monsterId":"vesper","stageId":"c4_juperos","art":8},
+{"id":4359,"name":"闇●十字刺客 艾勒梅斯卡片","chapter":"第四章","slot":"披風","skill":"幻影分身","effect":"每 12 秒召喚分身，基礎持續 4 秒，閃避加成可延長時間。期間每次命中，分身都會對同一目標追加該次傷害的 49.7%。","stats":["閃避 +32.5%","暴擊率 +16.25%","傷害 +19.5%","尋寶率 +3%"],"boss":"闇●十字刺客 艾勒梅斯","stage":"生體工學研究所","dropRate":"待確認","note":"與闇●騎士領主 賽依連組成雙頭目。三項屬性依第四章 MVP 原卡登錄值 10%、5%、6% 各乘 3.25。幻影分身採原卡專用數值。","tags":["生存","暴擊","傷害"],"monsterId":"assassin_cross_eremes","stageId":"c4_biolab","art":9}
+],"updates":[
+["V0.28.42","12/21","更新","卡片套裝與鐵匠","裝備頁可查套裝件數、已啟動效果與下一段門檻。卡片提示按當前角色計算。鐵匠可切換精煉、升星和洗鍊，成功率未滿 100% 的升星及傳說詞綴洗鍊會先顯示費用與可能結果。"],
+["V0.28.41","12/21","更新","副本結算與傭兵護甲","遠征副本結算及排名改按目標實際損失的 HP 計算個人傷害。傭兵可取得部分角色護甲，影響相關卡片。修正第四、五章部分副本與難度卡弱於原卡的問題，並細分公會管理權限。"],
+["V0.28.40","12/21","更新","傷害上限與溢出加成","PVP、公會戰、主戰場與世界王恢復傷害上限，遠征副本維持放寬。能力面板可見穿透與詠唱速度溢出的單次增傷。補全卡片、套裝與傭兵插卡說明，效果不變。"],
+["V0.28.39","12/21","更新","傭兵頁籤更名","傭兵視窗原有的「加值」頁籤改稱「升級」，並更正部分更新說明的文字。這則公告未列出傭兵能力或技能數值變動。"],
+["V0.28.38","12/20","更新","傭兵行動與插卡","單人遠征與個人副本可強化傭兵尋敵、巡邏及運送物品的能力。傭兵插卡可觸發效果，防禦卡保護主人，瘋●卡的代價由主人承擔。另增髮型設定、積分賽雕像及稱號。"],
+["V0.28.37","12/20","更新","遠征副本地獄Ⅴ","通過同副本地獄Ⅳ後可挑戰地獄Ⅴ。專屬卡效果為原卡的 16.8 倍，特殊能力與地獄Ⅳ同級。新增合成途徑及裝備掉落規則，並放寬副本、世界王、PVP、公會戰及主戰場傷害上限。"],
+["V0.28.36","12/20","預告","第六章與四轉","預告第六章「南海秘境・月蝕之夜」將加入馬來亞與烏龜島的冒險、新頭目、卡片及武器。四轉仍在籌備，兩項開放日期皆待確認。"],
+["V0.28.36","12/20","更新","卡片屬性與特效連動","11 張卡的最大 HP 加成換成其他屬性。監視者及英雄版的改³、改⁵增加砲台。部分卡片特效受閃避、攻速、移速或暴擊加成影響，相關加成在 PVP、公會戰及主戰場減半。"],
+["V0.28.35","12/20","更新","卡冊說明分段","卡冊與提示框分開呈現效果、套裝和對戰規則，可展開查看細節。套裝列表以綠色標出已裝上的成員與達成的件數。"],
+["V0.28.34","12/20","更新","改造卡與護盾反擊","修正阿修羅機械戰士、RSX-0806、雙子星-S58 等卡片改造後部分效果未增強的問題。愛麗俄守衛卡片在護盾擋住攻擊時也能反擊並回補護盾。"],
+["V0.28.33","12/20","更新","監視者砲台與受擊判定","監視者卡片改³、改⁵各增一座砲台，同卡可增加數量，每人上限 15 座，每秒射擊一次。護盾完全吸收傷害時也算受擊，可觸發相應反應或累計次數。"],
+["V0.28.32","12/20","更新","卡片提示與手機閱讀","卡片提示改列特效及套裝摘要，完整件數效果可在卡冊展開，手機可在框內捲動。卡片與套裝數值維持原樣。修正重新整理後主城位置錯誤。"],
+["V0.28.31","12/20","更新","兩張卡片更名","闇●劍士賽尼亞卡片改名為變異的闇●劍士卡片，黃色等離子體卡片改名為電漿卡片。已持有的卡片同步更名，兩者效果均不變。"],
+["V0.28.30","12/20","更新","第四、五章卡片與裝備","第四、五章新增小王卡、一般卡及各 21 件裝備。新增 8 組套裝，相同卡只計一件。瘋●卡附帶代價。主戰場、世界王及 PVP 的套裝傷害減半，凍結、減速與魅惑無效。"],
+["V0.28.29","12/20","更新","傭兵成長與英雄關卡","傭兵等級上限 99，可分配六圍，每種傭兵有 5 招技能。第四、五章英雄關卡增加頭目，英雄 MVP 有預警大招。單人可選壓力 0 至 5。另增裝備詞綴篩選與回購功能。"],
+["V0.28.28","12/19","更新","公會戰與副本結算","公會戰改以擊殺數除以對方人數計分。遠征副本可查擲骰明細，地獄Ⅰ至Ⅳ分開計算每日次數。中文傷害統計單位擴充至京。另調整樂透、套裝拾取及公會王邀請。"]
+]}
+</script>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {cards,updates}=JSON.parse($('data').textContent);
+const all=key=>Array.from(document.querySelectorAll('['+key+']'));
+const press=(key,value)=>all(key).forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute(key)===String(value))));
+const labels=['技能甲','技能乙','普通攻擊','其餘傷害'];
+const colors=['#ffda89','#b79aff','#70c7ff','#70d9bd'];
+const num=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+const gain=n=>n===0?'0':n<0.005?'<0.01':'+'+num(n);
+const percent=(part,whole)=>whole?num(100*part/whole)+'%':'—';
+const presets={solo:[24000,18000,12000,6000],mixed:[30000,54000,12000,12000],mobs:[18000,72000,12000,18000]};
+const names={solo:'單王',mixed:'王＋小怪',mobs:'群怪'};
+let scene='solo',target=false,edited=false,choice=0,prices=[2,1],rates=[25,20];
+const inputs=labels.concat('經過秒數').map((label,i)=>{
+ const field=document.createElement('label');
+ field.textContent=label;
+ const input=document.createElement('input');
+ Object.assign(input,{type:'number',inputMode:'numeric',min:i===4?'1':'0',max:i===4?'86400':'1000000000',step:'1',required:true});
+ field.append(input);$('baseInputs').append(field);
+ input.oninput=()=>{edited=true;calculate()};
+ return input;
+});
+function outcome(base,time,index,rate,cost){
+ const total=base.reduce((a,b)=>a+b,0);
+ const delta=base[index]*(rate/100);
+ const after=base.map((v,i)=>i===index?v+delta:v);
+ return {total,after,final:total+delta,change:delta/time,relative:total?100*delta/total:null,unit:delta/time/cost};
+}
+function calculate(){
+ const base=inputs.slice(0,4).map(el=>el.valueAsNumber),time=inputs[4].valueAsNumber;
+ const bad=inputs.some(el=>!el.validity.valid)||rates.some(x=>!Number.isFinite(x)||x<0||x>1000)||prices.some(x=>!Number.isInteger(x)||x<1||x>1000);
+ $('scenario').textContent=(target?'只計對王':names[scene])+' · '+(bad?'請檢查輸入':num(time)+' 秒')+' · '+(edited?'自訂試算':'示範數字')+'，非遊戲實測';
+ $('problem').hidden=!bad;
+ $('problem').textContent=bad?'請輸入完整數值。各項傷害限 0 至 10 億整數，秒數 1 至 86,400，增幅 0 至 1,000%，成本 1 至 1,000 整數。':'';
+ for(const id of ['totals','bars','insight','advice'])$(id).hidden=bad;
+ if(bad){for(const b of all('data-choice')){b.textContent=labels[+b.dataset.choice]+'　等待有效數值';b.disabled=true}return}
+ const offers=rates.map((r,i)=>outcome(base,time,i,r,prices[i]));
+ const {total,after,final,change,relative,unit}=offers[choice];
+ const kpi=(title,main,extra,style='')=>'<div><small>'+title+'</small><b class="'+style+'">'+main+'</b><small>'+extra+'</small></div>';
+ $('totals').innerHTML=kpi('平均 DPS',num(total/time)+'<span class="arrow">→</span>'+num(final/time),'總傷害 '+num(total)+' → '+num(final))
+  +kpi('整體輸出提升',relative===null?'—':gain(relative)+'%',gain(change)+' DPS','good')
+  +kpi('每點增加 DPS',gain(unit),'升級'+labels[choice]+' · '+prices[choice]+' 點','gold');
+ $('bars').innerHTML=after.map((v,i)=>'<div style="--ink:'+colors[i]+'"><div class="barline"><div><i class="symbol"></i><b>'+labels[i]+'</b><small>'+num(v)+'</small></div><div><small>'+percent(base[i],total)+' → </small><strong>'+percent(v,final)+'</strong></div></div><div class="track" aria-hidden="true"><div style="width:'+(final?100*v/final:0)+'%"></div>'+(total?'<i style="left:calc('+100*base[i]/total+'% - 1px)"></i>':'')+'</div></div>').join('');
+ $('insight').textContent=total?labels[choice]+'原占 '+percent(base[choice],total)+'，這一招提高 '+num(rates[choice])+'% 後，整體輸出提高 '+num(relative)+'%。這招的占比增加 '+num(100*(after[choice]/final-base[choice]/total))+' 個百分點。':'總傷害為 0，無法計算占比與相對增幅。';
+ all('data-choice').forEach((b,i)=>{
+   b.disabled=false;
+   const o=offers[i];
+   b.innerHTML='<span><b>升級'+labels[i]+'</b><small>增傷 '+num(rates[i])+'% · '+prices[i]+' 點</small></span><span><b class="good">'+gain(o.change)+' DPS</b><small>每點 '+gain(o.unit)+' DPS</small></span>';
+ });
+ function lead(field){const gap=offers[0][field]-offers[1][field];return Math.abs(gap)<1e-9?'兩者相同':labels[gap>0?0:1]+'較高'}
+ $('advice').textContent='比較單次提升，'+lead('change')+'。比較每點效益，'+lead('unit')+'。';
+}
+function setChoice(newIndex){
+ choice=newIndex;
+ press('data-choice',choice);
+ $('rateName').textContent=labels[choice]+'增傷';
+ $('rate').value=rates[choice];$('cost').value=prices[choice];
+ calculate();
+}
+function setScene(n,focusBoss=false,reset=false){
+ if(reset){rates=[25,20];prices=[2,1];choice=0}
+ scene=n;target=focusBoss;edited=rates[0]!==25||rates[1]!==20||prices[0]!==2||prices[1]!==1;
+ press('data-scene',scene);
+ $('bossOnly').hidden=scene!=='mixed';
+ $('bossOnly').setAttribute('aria-pressed',String(target));
+ const data=presets[target?'solo':scene].concat(60);
+ inputs.forEach((el,i)=>el.value=data[i]);
+ setChoice(choice);
+}
+all('data-scene').forEach(b=>b.onclick=()=>setScene(b.dataset.scene));
+all('data-choice').forEach(b=>b.onclick=()=>setChoice(Number(b.dataset.choice)));
+$('bossOnly').onclick=()=>setScene('mixed',!target);
+$('reset').onclick=()=>setScene('solo',false,true);
+$('rate').oninput=$('cost').oninput=()=>{
+ edited=true;rates[choice]=$('rate').valueAsNumber;prices[choice]=$('cost').valueAsNumber;calculate();
+};
+setScene('solo');
+const quick=['mainShare','share1','share2','share3','share4','extra'].map($);
+function quickCalc(){
+ const [main,a,b,c,d,boost]=quick.map((el,i)=>i>0&&i<5&&el.value===''?0:el.valueAsNumber);
+ const sum=main+a+b+c+d;
+ const result=$('quickResult');
+ if(quick.some(el=>!el.validity.valid)||!Number.isFinite(sum+boost)){
+   result.textContent='請填入欲升技能占比與增傷。每項占比限 0 至 100%，增傷限 0 至 1,000%。';
+ }else if(sum>100+1e-9){
+   result.textContent='占比合計 '+num(sum)+'%，超過 100%。請檢查取整誤差或重複的傷害來源。';
+ }else{
+   const change=main*boost/100;
+   result.textContent='原本未列出的傷害占 '+num(Math.max(0,100-sum))+'%。整體輸出提高 '+num(change)+'%，該技能占比從 '+num(main)+'% 變成 '+num(main*(100+boost)/(100+change))+'%。';
+ }
+}
+quick.forEach(el=>el.oninput=quickCalc);
+quickCalc();
+
+const topics=[
+ ['劍士','狂擊','直擊與範圍','比較主目標與周圍敵人的傷害，暈眩時間獨立呈現。','強化後的範圍追加能否再次命中主目標？'],
+ ['魔法師','火箭術','多段與持續傷害','分開看每個目標的發數、直接命中和燃燒，避免將整段傷害乘上發數。','重複點燃時會刷新時間或增加層數？'],
+ ['弓箭手','二連矢','暴擊與觸發','分開看基礎施放、暴擊觸發的追加射擊及標記帶來的普攻增益。','觸發的射擊受到哪些強化及冷卻限制？']
+];
+$('jobs').innerHTML=topics.map(([job,skill,tag,body,q])=>'<article class="box skill"><div class="row"><b class="gold">'+job+'</b><span class="pill">'+tag+'</span></div><h2>'+skill+'</h2><p>'+body+'</p><div class="note"><b class="gold">待確認</b><br>'+q+'</div></article>').join('');
+const pages={
+ calc:['技能輸出與效益','比較兩種升級方案，看看哪一招提升最多、哪一招每點最划算。'],
+ skills:['職業與技能','先看三個職業的強化方向，找出可能改變輸出比例的條件。'],
+ stages:['關卡與 BOSS','從關卡找頭目，分辨固定出現、闖入王與雙頭目。'],
+ cards:['BOSS 卡片','查部位、效果與取得地點，從卡片反查頭目。'],
+ history:['遊戲版本紀錄','V0.28.28 至 V0.28.42　·　15 個版本，16 則公告摘要']
+};
+let page='calc',kind='';
+const clean=v=>String(v).normalize('NFKC').toLowerCase().replace(/[\s・·●]/gu,'');
+const hit=(value,term)=>term.trim().split(/\s+/gu).every(t=>clean(value).includes(clean(t)));
+const art=c=>'<span class="art" aria-hidden="true" style="--x:'+([1.3,25.8,50,74.3,98.9][c.art%5])+'%;--y:'+(c.art>=5?96:0)+'%"></span>';
+const boss=c=>c.id===4419?'迪塔勒泰晤勒斯（固定）與水晶龍（闖入）':c.id===4359?c.boss+'、闇●騎士領主 賽依連':c.boss;
+function catalog(){
+ const stage=page==='stages';
+ const list=cards.filter(c=>(!$('chapter').value||c.chapter===$('chapter').value)&&hit([c.id,c.stage,c.chapter,boss(c),c.boss,c.name,c.slot,c.skill,c.effect,...c.stats,...c.tags].join(' '),$('query').value));
+ $('count').textContent=list.length+' / '+cards.length+' 筆';
+ $('entries').innerHTML='';
+ for(const c of list){
+  const b=document.createElement('button');b.className='box entry';
+  b.innerHTML=art(c)+'<span><small class="gold">'+c.chapter+' · '+(stage?'一般遠征':c.slot+'　#'+c.id)+'</small><b>'+(stage?c.stage:c.name)+'</b><small>'+(stage?boss(c):c.skill+' · '+c.stage)+'</small></span>';
+  b.onclick=()=>openEntry(c,stage);
+  $('entries').append(b);
+ }
+ if(!list.length)$('entries').textContent='找不到符合條件的項目，請調整關鍵字或章節。';
+}
+function openEntry(c,stage){
+ $('type').textContent=c.chapter+' · '+(stage?'一般遠征':'原卡 #'+c.id+' · '+c.slot);
+ $('detail').innerHTML='<div class="entry">'+art(c)+'<h2 id="heading">'+(stage?c.stage:c.name)+'</h2></div>'+
+ (stage?'<h3 class="gold">已核對的頭目</h3><p>'+boss(c)+'</p><h3 class="gold">本批收錄掉落</h3><p>'+c.name+' · '+c.slot+'</p>':
+ '<h3 class="gold">'+c.skill+'</h3><p>'+c.effect+'</p><p>'+c.stats.join('、')+'</p><p>'+c.stage+' · '+c.boss+'</p>')+
+ '<div class="note">掉率'+c.dropRate+'。'+c.note+'</div>';
+ $('swap').textContent=stage?'查看卡片效果 →':'查看關卡與頭目 →';
+ $('swap').onclick=()=>openEntry(c,!stage);
+ if(!$('info').open)$('info').showModal();
+}
+$('query').oninput=$('chapter').onchange=catalog;
+function historyList(){
+ const list=updates.filter(row=>(!kind||kind===row[2])&&hit(row.join(' '),$('filter').value));
+ $('amount').textContent=list.length+' / '+updates.length+' 則';
+ $('feed').innerHTML=list.map(([v,md,type,title,content])=>'<article class="post"><div class="stamp"><b class="gold">'+v+'</b><div><small>'+md+'</small><span class="pill">'+type+'</span></div></div><div><h2>'+title+'</h2><p>'+content+'</p></div></article>').join('')||'<p>找不到相關紀錄，請改用版號或縮短關鍵字。</p>';
+}
+$('filter').oninput=historyList;
+all('data-kind').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;press('data-kind',kind);historyList()});
+function showPage(){
+ const now=location.hash.slice(1);page=Object.hasOwn(pages,now)?now:'calc';
+ press('data-page',page);
+ const isBook=['stages','cards'].includes(page);
+ for(const p of ['calc','skills','catalog','history'])$('view-'+p).hidden=p!==(isBook?'catalog':page);
+ $('title').textContent=pages[page][0];$('intro').textContent=pages[page][1];
+ document.title=pages[page][0]+'｜HANS 資料站設計預覽';
+ if(isBook)catalog();if(page==='history')historyList();
+ window.scrollTo(0,0);
+}
+all('data-page').forEach(b=>b.onclick=()=>{if(page===b.dataset.page)showPage();else location.hash=b.dataset.page});
+window.addEventListener('hashchange',showPage);
+showPage();
+</script>
+</body>
+</html>

@@ -8,6 +8,12 @@
 
 首批依 [HANS 遊戲](https://ro.hans-webgametw.com/) V0.28.42 整理 10 張一般遠征 MVP 原卡，涵蓋四章、七個裝備部位。2026-12-22 核對。資料來自同站公開用戶端與遊戲公告，實際掉率待確認。
 
+## 下一版設計
+
+[全站規劃與技能效益算法](docs/VIEWER_DESIGN.md) · [遊戲版本紀錄｜V0.28.28 至 V0.28.42](docs/GAME_UPDATES.md)
+
+想試試不同技能的升級效益，可[下載專案 ZIP](https://github.com/HSU098/Ro_Hans_Viewer/archive/refs/heads/main.zip)，解壓縮後用 Edge 開啟 `docs/PREVIEW.html`。這份設計預覽使用示範傷害，可切換場景和修改數字。公開網站仍是 BOSS 卡片圖鑑。
+
 ## 查卡
 
 1. 使用手機或電腦開啟線上圖鑑。也可[下載專案](https://github.com/HSU098/Ro_Hans_Viewer/archive/refs/heads/main.zip)並解壓縮，直接開啟 `site/index.html`。

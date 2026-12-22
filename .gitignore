@@ -18,6 +18,9 @@
 !/docs/GITHUB_PAGES.md
 !/docs/VERIFICATION.md
 !/docs/PLAN.md
+!/docs/VIEWER_DESIGN.md
+!/docs/GAME_UPDATES.md
+!/docs/PREVIEW.html
 !/.github/
 /.github/*
 !/.github/workflows/
