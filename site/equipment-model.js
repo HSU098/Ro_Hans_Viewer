@@ -66,8 +66,8 @@ function createEquipmentIndex(data){
  const monster=index(data.monsters),stage=index(data.stages),item=index(data.items);
  const sets=index(data.frontier?.sets||[]);
  const bosses=new Set(['MINI','MVP','副本首領','副本小王','區域王','副王','野外王','小王','隱藏王','世界王']);
- const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·・●．._-]/gu,'');
- const terms=s=>String(s).split(/[\s,，、]+/u).map(norm).filter(Boolean);
+ const search=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
+ const {normalize:norm,terms}=search;
  const rows=data.items.map(x=>{
    const mobs=x.monsters.map(id=>monster.get(id)),routes=x.stages.map(id=>stage.get(id));
    const set=sets.get(x.set);
@@ -81,7 +81,7 @@ function createEquipmentIndex(data){
    if(x.worldBoss)sources.add('世界王限定');
    if(!sources.size)sources.add('來源待確認');
    const fields=[x.id,x.name,x.slot,x.type,x.rarity,x.effect,x.desc,x.note,x.stats,...sources,
-     ...regions,regions.has('馬來亞')?'馬來亞區':null,x.element&&x.element+'屬性',x.worldBoss,set?.name,set?.drop,
+     x.appearance?.name,x.appearance?.id,...regions,regions.has('馬來亞')?'馬來亞區':null,x.element&&x.element+'屬性',x.worldBoss,set?.name,set?.drop,
      ...((set?.bonus||[]).flatMap(b=>[b.effect,b.mechanism,b.cooldownNote])),...(x.stars||[]).map(s=>s.name),
      ...((set?.stages||[]).map(id=>stage.get(id)?.name)),
      Number.isInteger(x.slots)?x.slots+'洞':null,
@@ -102,7 +102,7 @@ function createEquipmentIndex(data){
      (!chapters.size||x.chapters.some(n=>chapters.has(String(n))))&&
      (!slots.size||slots.has(x.slot))&&(!types.size||types.has(x.type))&&
      (!sources.size||[...origin].some(v=>sources.has(v)))&&
-     words.every(t=>/^#\d+$/.test(t)?t==='#'+x.id:text.includes(t)));
+     search.matches(words,text,x.id));
    result.sort((a,b)=>{
      if(sort==='sources'&&a.count!==b.count)return b.count-a.count;
      if(sort==='name'&&a.x.name!==b.x.name)return a.x.name.localeCompare(b.x.name,'zh-Hant-TW');
@@ -115,7 +115,7 @@ function createEquipmentIndex(data){
    const words=terms(q);
    return (data.frontier?.forge?.materials||[]).filter(m=>{
      const text=norm([m.id,m.name,m.region,m.type].join(' '));
-     return words.every(t=>/^#\d+$/.test(t)?t==='#'+m.id:text.includes(t));
+     return search.matches(words,text,m.id);
    });
  }
  return {find,findMaterials,monster,stage,item,sets};

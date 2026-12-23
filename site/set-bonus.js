@@ -94,6 +94,7 @@ const HansSetBonus=(()=>{
       }else if(id==='S8'){
         // Mad card costs scale separately from the permanent stat lines.
         const cost=count>=5?0:count>=3?0.5:1;
+        if(count>=5)row.hpPct=-15;
         if(selected.has(4686)&&cost){
           cooldownMultiplier=1+0.08*cost;
           notes.push('瘋●邪惡箱使技能最終冷卻 +'+8*cost+'%，不改變單段傷害。');
@@ -116,7 +117,10 @@ const HansSetBonus=(()=>{
         if(regions[id]){
           const allowed=!limited&&stage===regions[id];
           if(!allowed)notes.push('僅限'+regions[id]+'，目前未套用。');
-          else if(id==='S15'){
+          else if(id==='S14'){
+            row.hpPct=count>=6?10:6;
+            notes.push('最大 HP +'+row.hpPct+'%，影響實戰模擬中的猛瑪踐踏。');
+          }else if(id==='S15'){
             // HANS converts this reduction to an additive haste contribution.
             stats.haste=4/0.96;
             notes.push('幽冥幻境內急速 +'+fmt(stats.haste)+'%，只影響冷卻。時間停滯期間的動態變化未計入。');

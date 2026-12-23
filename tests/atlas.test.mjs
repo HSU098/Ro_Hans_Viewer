@@ -110,7 +110,7 @@ test('漢斯先生的禮物只與墮落大神官共用插畫，保留補償卡�
  assert.match(body.replace(/<[^>]+>/g,''),/單卡 GS 38.*傷害 \+8\.8%.*信件補償/s);
  assert.doesNotMatch(a.tile('cards',gift,false),/data-image=/);
 });
-function launchAtlas(hash,stored=new Map(),prior){
+function launchAtlas(hash,stored=new Map(),prior,mobile=false){
  const elements={},events={};
  for(const id of [...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>m[1]).concat(['detail-job','power','prev','next'])){
    elements[id]={value:'',focus(){},scrollIntoView(){},setAttribute(k,v){this[k]=v},classList:{toggle(){}},
@@ -146,14 +146,25 @@ function launchAtlas(hash,stored=new Map(),prior){
    localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},
    document:{getElementById:id=>elements[id]},window:{scrollY:0,scrollTo({top}){this.scrollY=top},addEventListener(key,fn){events[key]=fn}},
    HansPortraits:{supported:()=>false}};
+ ctx.window.matchMedia=()=>({matches:mobile});
  if(prior!==undefined)ctx.window.HansApp={
    register(key,init){assert.equal(key,'atlas');init()},remember(){},
    saved(key){assert.equal(key,'atlas');return prior},
    persist(key,snapshot){assert.equal(key,'atlas');events.snapshot=()=>JSON.parse(JSON.stringify(snapshot()))}
  };
- runInNewContext(['gs.js','card-ui.js','atlas.js'].map(read).join('\n'),ctx);
+ runInNewContext(['search.js','gs.js','card-ui.js','atlas.js'].map(read).join('\n'),ctx);
  return {elements,location,stored,events,window:ctx.window,links};
 }
+test('世界卡片手機預設收合、保留章節名稱，進入結果與上下頁不跳回篩選',()=>{
+ const {elements:e}=launchAtlas('#cards?chapter=1',new Map(),{},true);
+ assert.equal(e['fold-filters']['aria-expanded'],'false');
+ assert.match(e['filter-chips'].innerHTML,/移除第一章/);
+ let calls=0;
+ e.results.scrollIntoView=()=>calls++;
+ e.filters.scrollIntoView=()=>assert.fail('不應回到篩選');
+ e['view-matches'].onclick();e.next.onclick();e.prev.onclick();
+ assert.equal(calls,3);
+});
 test('重開世界圖鑑保留四區搜尋、頁碼、檢視和位置，未再次瀏覽的分頁也能繼續保存',()=>{
  const first=launchAtlas('#stages?chapter=4',new Map(),{});
  first.elements.next.onclick();

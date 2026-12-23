@@ -10,7 +10,8 @@ function createAtlas(data,history){
  const tabs={stages:'關卡',monsters:'怪物',bosses:'BOSS',cards:'卡片'};
  const unique=arr=>[...new Set(arr)];
  const esc=x=>String(x??'待確認').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
- const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·・●．\-]/gu,'');
+ const search=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
+ const norm=search.normalize;
  const chapter=n=>n===6?'無際篇章':n==='raid'?'遠征副本':n?'第'+'一二三四五'[n-1]+'章':'跨章／其他';
  const time=t=>t==null?'待確認':Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
  const number=n=>n==null?'待確認':n.toLocaleString('zh-TW');
@@ -66,6 +67,7 @@ function createAtlas(data,history){
      classes=unique([x.type,...routes.flatMap(s=>[s.region,s.mode==='一般'?'一般關卡':s.mode,role(s,x.id)]),...(x.egg?['寵物蛋']:[]),...(x.achievement?['擊殺成就']:[])].filter(Boolean));
      fields=[x.level,x.race,x.size,elementText(x),x.achievement?.name,...items(x.gear),gear[x.egg],...routes.flatMap(stageTitle),...mapped.get(x.id).flatMap(c=>[c.id,c.name])];
    }
+   if(x.id==='wb_lost_dragon')fields.push(gear[19295],'黃龍天翼','19104','19295');
    const haystack=[x.name,x.id,x.region,x.note,...fields,...classes,...chapters.map(chapter)].filter(v=>v!=null&&v!=='').map(norm).join(' ');
    return {x,classes,chapters,haystack,effects:kind==='cards'?gs.effectTags(x):[]};
  };
@@ -75,14 +77,14 @@ function createAtlas(data,history){
    if(kind==='cards'&&indexedGrade!==gs.summary){
      index.cards=cards.map(x=>catalog('cards',x));indexedGrade=gs.summary;
    }
-   const words=String(q).trim().split(/\s+/).map(norm).filter(Boolean);
+   const words=search.terms(q);
    const chapters=ch===''?null:new Set(String(ch).split(',').map(v=>v==='raid'?v:Number(v)));
    const [groups,slots,effects,ranks]=[categories,slot,tag,rarity].map(v=>kind==='cards'&&v?new Set(v.split(',')):null);
    const regions=region?new Set(region.split(',')):null;
    const matches=index[kind].filter(row=>(!regions||regions.has(row.x.region))&&(!groups||groups.has(gs.category(row.x)))&&(!ranks||ranks.has(row.x.rarity))&&
     (!chapters||row.chapters.some(n=>chapters.has(n)))&&(!type||row.classes.includes(type))&&
     (!slots||slots.has(row.x.slot))&&(!effects||row.effects.some(t=>effects.has(t)))&&
-    words.every(w=>row.haystack.includes(w))).map(row=>row.x);
+    search.matches(words,row.haystack,kind==='cards'?row.x.id:null)).map(row=>row.x);
    if(kind!=='cards')return matches;
    if(!sort||sort==='id')return matches.sort((a,b)=>a.id-b.id);
    if(sort==='chapter')return matches.sort((a,b)=>(a.chapters[0]||99)-(b.chapters[0]||99)||a.id-b.id);
@@ -142,7 +144,7 @@ function createAtlas(data,history){
      c.boss=monster.get(x.monsterId)?.name??(x.sources.includes('英雄')?'帶英雄詞綴的精英':'無對應怪物');
      c.stage=x.id===94441?'信件補償':npcOnly(x)?'節慶 NPC 抽獎':listNames(sources.get(x.id))||x.sources.join('、')||'待確認';
      const art=images&&media(x,true)?'<span class="picture card" data-image="c-'+x.id+'" data-mini="1"></span>':images?'<span class="picture card">原卡圖待確認</span>':'';
-     return ui.card(c,{...view,art,gs,href:'#cards/'+x.id+suffix});
+     return ui.card(c,{...view,art,gs,history,href:'#cards/'+x.id+suffix});
    }else{
      picture=media(x);
      top=rank(x.type)+(x.element?' '+tag(elementText(x),'special'):'')+(x.egg?' '+tag('蛋','special'):'');
@@ -216,7 +218,7 @@ function createAtlas(data,history){
    const list=mapped.get(x.id);
    body+=group('關聯卡片',list.map(c=>route('cards',c,'#'+c.id,npcOnly(c)?'僅限節慶 NPC':focusCard(c))).join(''));
    if(list.length)body+=para('卡冊對應與實際掉落條件可能不同。點選卡片查核可取得的模式與例外。');
-   if(x.id==='wb_lost_dragon')body+=group('世界王限定裝備',equipmentLinks([19295]))+para('實際取得條件與機率待確認。');
+   if(x.id==='wb_lost_dragon')body+=group('世界王限定裝備',equipmentLinks([19295]))+para('另有外觀「黃龍天翼」 #19104。實際取得條件與機率待確認。');
    else if(x.type.startsWith('副本'))body+=para('副本裝備及卡片依副本池與擲骰規則分配，請開啟上方關卡。','focus');
    else body+=group('裝備掉落候選',equipmentLinks(x.gear))+group('寵物蛋',para(x.egg?gear[x.egg]+'  #'+x.egg:'待確認'))+para('僅列一般掉落對應。副本另有獨立裝備池，實際機率待確認。');
    if(x.achievement)body+=group('擊殺成就',para('擊殺 '+x.achievement.need+' 次可解鎖「'+x.achievement.name+'」頭飾外觀。','focus'));
@@ -241,7 +243,7 @@ function createAtlas(data,history){
    let method=c.id===300251?'世界王 · 週四、週日':c.id===94441?'V0.18.1 公告的信件補償，非擊殺掉落。':npcOnly(c)?'僅限節慶 NPC 抽獎':routes.map(s=>route('stages',s,s.mode,
     s.mode==='遠征副本'?'副本卡 #'+(6000000+c.id):x?role(s,x.id)+(timing(s,x.id)==null?'':' · '+time(timing(s,x.id))):'英雄精英')).join('');
    body+=group('取得來源',tags(c.sources.map(t=>tag(t,'special')))+(method||pending));
-   if(c.region)body+=para('卡片回收員的一至六周目卡池也有這張卡。單張機率低於第一至五章卡片，MVP 總機率不變，單張機率待確認。');
+   if(c.region)body+=para('能查看無際篇章時，卡片回收員的一至六周目卡池也有這張卡。MVP 總機率不變。單張機率與保底待確認，請以遊戲內機率表為準。');
    body+=para((c.dropRate.startsWith('V')?'歷史公告　':'個別掉率　')+c.dropRate+(c.dropRate.startsWith('V')?'。現行個人機率待確認。':''),'focus');
    for(const t of c.notes)body+=para(t);
    if(c.raidStage)body+=para(raidRule);
@@ -357,8 +359,10 @@ function mountAtlas(){
      page=Math.min(page,pages);
      const from=(page-1)*pageSize,suf=suffix();
      const hash='#'+kind+suf.replaceAll('&amp;','&');
-     results.innerHTML=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,by('images').checked,suf,{list,stars:saved.stars})).join('')||
+     const markup=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,by('images').checked,suf,{list,stars:saved.stars})).join('')||
        '<div class="empty">找不到符合的資料。試試較短的關鍵字。<button type="button" id="clear">清除篩選</button></div>';
+     if(visible?.kind===kind)CardUI.replaceRows(results,markup);
+     else results.innerHTML=markup;
      if(by('clear'))by('clear').onclick=reset;
      const top=view?.hash===hash?view.top:undefined;
      view={kind,page,pages,signature,hash,top,count:rows.length,total:all.length,liked:liked.length,nodes:Array.from(results.childNodes)};
@@ -367,6 +371,7 @@ function mountAtlas(){
    }else if(visible!==view)results.replaceChildren(...view.nodes);
    if(isCard){
      by('total').textContent=view.total;by('saved').textContent=view.liked;
+     cardUI.updateCount(view.count);
      for(const [key,on] of Object.entries({all:!starred,starred,grid:!list,list}))by(key).setAttribute('aria-pressed',String(on));
      by('tip').textContent=[legacyType,summary,'單卡 GS 推算值。'+app.gs.hint(by('sort').value)].filter(Boolean).join(' · ');
    }
@@ -387,7 +392,7 @@ function mountAtlas(){
    }
    return view;
  }
- function turn(delta){page+=delta;render(true);by(kind==='cards'?'filters':'search').scrollIntoView()}
+ function turn(delta){page+=delta;render(true);CardUI.showResults(by('results'))}
  function reset(e){
    e?.preventDefault();
    for(const id of fields)by(id).value='';
@@ -463,6 +468,11 @@ function mountAtlas(){
      gs.setDifficulty(params.get('difficulty')==='none'?'':params.get('difficulty'));
    }
    by('detail').innerHTML=app.detail(kind,row,gs);
+   if(kind==='cards')window.HansGuide?.item(by('detail'),'card',row,()=>{
+     const i=Number(by('grade')?.value??0),v=gs.level(row,i);
+     return {...v,grade:v.labels[i],score:gs.label(data.gs.rows[row.id]?.[i])};
+   });
+   else window.HansGuide?.recent(kind==='stages'?'stage':'monster',row);
    if(!dialog.open)dialog.showModal();
    dialog.scrollTop=0;
    by('close').focus({preventScroll:true});
@@ -491,11 +501,16 @@ function mountAtlas(){
  by('close').onclick=close;
  by('search').onreset=reset;
  by('search').onsubmit=e=>{e.preventDefault();by('q').blur()};
- by('search').oninput=()=>{page=1;render(true)};
+ by('search').oninput=event=>{if(!event?.isComposing)updateCardList()};
+ by('q').oncompositionend=updateCardList;
  by('images').onchange=()=>render(false);
  by('filters').onreset=reset;
- by('filters').onsubmit=e=>{e.preventDefault();updateCardList();by('card-q').blur()};
- by('card-q').oninput=updateCardList;
+ by('filters').onsubmit=e=>{
+   e.preventDefault();updateCardList();by('card-q').blur();
+   if(window.matchMedia?.('(max-width: 720px)').matches)CardUI.showResults(by('results'));
+ };
+ by('card-q').oninput=event=>{if(!event?.isComposing)updateCardList()};
+ by('card-q').oncompositionend=updateCardList;
  by('all').onclick=()=>{starred=false;updateCardList()};
  by('starred').onclick=()=>{starred=true;updateCardList()};
  by('grid').onclick=()=>{list=false;render(true)};

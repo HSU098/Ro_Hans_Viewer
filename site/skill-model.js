@@ -12,7 +12,7 @@ const HansModel=(()=>{
    if(!Object.hasOwn(elements.names,skill.element))return null;
    return skill.element==='neutral'?'weapon':skill.element;
  }
- function elementHit(elements,skill,{weapon='neutral',forge='',forgeSlot='main',forgeLevel=0,forgeBonus=null,
+ function elementHit(elements,skill,{weapon='neutral',forge='',forgeSlot='main',forgeLevel=0,
    converter='',defense,level,boss=false,region=false,floor=0,floorScope='neutral',cap=elements.cap}={}){
    const rule=elementType(elements,skill);
    if(!rule||!Object.hasOwn(elements.names,defense)||!Number.isInteger(level)||level<1||level>4||
@@ -40,10 +40,10 @@ const HansModel=(()=>{
    const attack=converted||main||weapon;
    let bonus=0;
    if(region&&main&&attack===main){
-     if(main==='neutral'||!Number.isInteger(forgeLevel)||forgeLevel<0||forgeLevel>10)return null;
-     // +0 is a comparison baseline. The public table omits +1 through +9.
-     bonus=forgeLevel===0?0:forgeLevel===10?60:forgeBonus;
-     if(!Number.isFinite(bonus)||bonus<0||bonus>60)return null;
+     if(!Object.hasOwn(elements.forge.recipes,main)||!Number.isInteger(forgeLevel))return null;
+     // Only the library's bonus for the selected grade applies. Ignore legacy manual inputs.
+     bonus=forgeLevel===0?0:elements.forge.levels[forgeLevel]?.dmg;
+     if(!Number.isFinite(bonus)||bonus<0)return null;
    }
    return hit(attack,converted?'轉換器':main?'鍛造':'武器',bonus);
  }

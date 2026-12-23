@@ -10,24 +10,28 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="HANS 圖鑑">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="試算 HANS 伊夫利特與封印伊夫的焰王燃燒、技能傷害、猛瑪踩地、爆擊、雙重、穿透與詠唱溢出，釐清齊爾卡片和套裝的冷卻差異。">
+<meta name="description" content="用範例看懂 HANS 伊夫利特與封印伊夫的焰王燃燒、技能傷害、猛瑪踩地、爆擊、雙重、穿透與詠唱溢出，釐清齊爾卡片和套裝的冷卻差異。">
 <title>迷思專區｜RO 倖存者・HANS</title>
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./atlas.css?v=b250def83647">
 <link rel="stylesheet" href="./theme.css?v=58f0038b590d">
-<link rel="stylesheet" href="./myths.css?v=c1fb8c5f1052">
-<link rel="stylesheet" href="./navigation.css?v=e177bb873652">
+<link rel="stylesheet" href="./myths.css?v=3083e24b8242">
+<link rel="stylesheet" href="./guide.css?v=9b114424b39f">
+<link rel="stylesheet" href="./navigation.css?v=f21547ca5400">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
-<script defer src="./progress.js?v=1aba3b470d50"></script>
-<script defer src="./app.js?v=a54c2e9405fd"></script>
-<script defer src="./portraits.js?v=50e24859dbeb"></script>
-<script defer src="./skill-model.js?v=1cb3242c1206"></script>
-<script defer src="./myths.js?v=8fc8fee68fe0"></script>
-<meta name="hans-assets-boss" content="./site.css?v=25c98750d1b4 ./card-ui.css?v=3ee9623a1d03 ./card-tools.css?v=1c3353c805eb ./gs.js?v=8411c138d89f ./card-ui.js?v=e13e1c913e20 ./catalog.js?v=43cbde8f83b7">
-<meta name="hans-assets-skills" content="./loadout.css?v=42de858439fb ./attributes.css?v=027e7f7a04af ./talents.css?v=c4c3489f0096 ./skills.css?v=d90f56553973 ./calculator.css?v=3c368c04409b ./attributes.js?v=66486ee47cb0 ./loadout.js?v=17bbbe1b5ccc ./gear-bonus.js?v=ddfccc1c2cf3 ./sets.js?v=d061d28227e3 ./set-bonus.js?v=3b6ea0973086 ./outfit.js?v=aa90e9b14b9f ./raid.js?v=bb9422a559d3 ./projection.js?v=5db64180ba5b ./calculator.js?v=14058bb09f91 ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=ae5c1d7842cc ./skills.js?v=62033b8b7bb1">
+<script defer src="./search.js?v=04489e957ead"></script>
+<script defer src="./guide.js?v=8f4b15802ed3"></script>
+<script defer src="./progress.js?v=5ee4a8df4c4d"></script>
+<script defer src="./app.js?v=724a2845ab97"></script>
+<script defer src="./portraits.js?v=bf16ca6fb9c4"></script>
+
+<script defer src="./myths.js?v=10b2ec26ad31"></script>
+<meta name="hans-assets-boss" content="./site.css?v=25c98750d1b4 ./card-ui.css?v=3ee9623a1d03 ./card-tools.css?v=247b17315449 ./gs.js?v=8411c138d89f ./card-ui.js?v=c29038afbbe6 ./catalog.js?v=d7cf68cf8296">
+<meta name="hans-assets-skills" content="./loadout.css?v=42de858439fb ./attributes.css?v=027e7f7a04af ./talents.css?v=c4c3489f0096 ./skills.css?v=d90f56553973 ./calculator.css?v=f2e422a3f134 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4d8df8c57691 ./gear-bonus.js?v=a2e395cff02a ./forge-defense.js?v=e46b75e700fa ./sets.js?v=3f6916b1594a ./set-bonus.js?v=b933b1a0cc0a ./outfit.js?v=e40af7937694 ./raid.js?v=bb9422a559d3 ./projection.js?v=dcec2c723053 ./skill-model.js?v=280ea74f7fa7 ./combat.js?v=d121caaa3b01 ./strategy.js?v=7c22d4533b5d ./lab.js?v=c414c957d020 ./calculator.js?v=f1aa4974a034 ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=f6079c29c654 ./skills.js?v=b395d19ba907">
+<meta name="hans-release" content="1c7a054f8a8f72a4">
 </head>
 <body class="atlas-page myths-page">
 <a class="skip" href="#myth-topics">跳到迷思主題</a>
@@ -48,7 +52,7 @@
  <div class="hero site-banner"><div class="wrap">
   <div class="section-label" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3c-1.1.9-2 1.2-2 2.7M12 17h.01"/></svg>DAMAGE GUIDE</div>
   <h1>迷思<span>專區</span></h1>
-  <p class="section-meta">HANS V0.31.1　·　2026-12-23 核對</p>
+  <p class="section-meta">HANS V0.31.3　·　2026-12-23 核對</p>
  </div></div>
  <div class="wrap content">
   <nav id="myth-topics" aria-label="迷思主題">
@@ -57,300 +61,242 @@
    <a href="./myths.html#myths/mammoth"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="m4 7-2 12 11 2m.5-14 3 4-3 4-3-4z"/></svg>猛瑪卡片</a>
    <a href="./myths.html#myths/overflow"><svg viewBox="0 0 24 24"><path d="M3 19 10 12 14 16 22 5M14 5H22V13"/></svg>溢出增傷</a>
    <a href="./myths.html#myths/kiel"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5"/><path d="M9 2h6m-3 3V2m7 5 2-2m-9 3v5l3 2"/></svg>齊爾冷卻</a>
+   <a href="./myths.html#myths/forge">鍛造屬性</a>
+   <a href="./myths.html#myths/gear">裝備配卡</a>
+   <a href="./myths.html#myths/build">六維取捨</a>
+   <a href="./myths.html#myths/world">模式差異</a>
   </nav>
 
   <section data-myth="burn" aria-labelledby="burn-title">
    <div class="myth-intro">
     <span class="myth-duo" aria-hidden="true"><span class="myth-image"></span><span class="myth-image myth-sealed"></span></span>
-    <div><small>伊夫利特 × 封印伊夫利特 · 焰王</small>
-    <h2 id="burn-title">雙伊夫爆擊 10,000，能燒多少？</h2></div>
-    <p>一般模式下，兩張原卡組成「焰王」。角色爆率 100%、範圍技能爆擊 10,000，火柱就緒且沒有累積時，原目標會承受<strong>烈焰之魂 4,877.5 ＋ 火柱燃燒 2,318 ＝ 7,195.5 點燃燒</strong>，另有火柱直傷 9,272。世界王沿用原倍率，分別為 4,500 點燃燒與 8,000 點直傷。</p>
+    <div><small>伊夫利特與封印伊夫利特 · 焰王</small><h2 id="burn-title">同樣爆擊 10,000，雙伊夫能燒多少？</h2></div>
    </div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 條件式推估</small>
+    <strong>範圍爆擊穩定就湊焰王。單卡看燃燒選伊夫，看火柱爆發選封印伊夫。</strong>
+    <p>先看同一目標一次新增的燃燒總量。原卡火柱就緒時，雙伊夫比單伊夫多 <b data-example="setGain">207.34</b>% 燃燒，另有火柱直傷。冷卻中別把火柱算進去，世界王另看下方範例。</p>
+    <p><b>同價提升總傷，先強化主擊。</b> 這次爆擊由 10,000 提高到 11,000，焰王會多 <b data-example="fullBoost">719.55</b> 燃燒、<b data-example="pillarBoost">927</b> 火柱直傷。連同主擊，合計多 <b data-example="mainGain">2,646.55</b> 傷害。單加 10% 持續傷害只多 <b data-example="dotBoost">719.55</b> 燃燒。</p>
+    <p>如果主擊方案的花費超過持續傷害方案約 <b data-example="priceLimit">3.68</b> 倍，這次觸發改選持續傷害比較划算。只看燃燒，兩種方案增幅相同，選便宜的。</p>
+    <p>爆擊不穩先改善爆率。實際卡價、替換掉的卡片收益和火柱觸發頻率會改變 CP 值，跨配裝排名待確認。</p>
+   </aside>
    <div class="myth-grid">
-    <div class="myth-sim">
-     <div class="myth-bar"><h3>伊夫燃燒試算</h3><button type="button" data-reset>重設範例</button></div>
-     <div class="myth-inputs">
-      <label>伊夫利特 · 飾品<select name="ifrit" data-tier><option value="-1">未裝備</option></select></label>
-      <label>封印伊夫 · 武器<select name="sealed" data-tier><option value="-1">未裝備</option></select></label>
-      <label>本次直擊傷害<input name="damage" type="number" min="1" max="1000000000000" value="10000" inputmode="numeric"></label>
-      <label>觸發情境<select name="event">
-       <option value="1">範圍爆擊・就緒</option><option value="0">單體爆擊</option>
-       <option value="2">範圍爆擊・冷卻</option><option value="3">未爆擊</option>
-      </select></label>
-      <label>戰鬥模式<select name="mode"><option value="0">一般</option><option value="1">對人／公會戰／主戰場</option><option value="2">世界王</option></select></label>
-      <label>角色爆擊率 (%)<input name="rate" type="number" min="0" max="10000" step="any" value="100" inputmode="decimal"></label>
-      <label>持續傷害加成 (%)<input name="dot" type="number" min="0" max="10000" step="any" value="0" inputmode="decimal"></label>
-      <label>上次未結算的燃燒<input name="remaining" type="number" min="0" max="10000000000000" step="any" value="0" inputmode="decimal"></label>
-     </div>
-     <p class="myth-help">填爆擊後的實際直擊傷害。角色爆率含臨時加成與溢出，請扣除技能專屬爆率。舊燃燒餘額為每秒燃燒 × 剩餘秒數，首次點燃填 0。</p>
-     <details class="myth-advanced" data-bank>
-      <summary>火柱冷卻期間有其他範圍爆擊？</summary>
-      <div class="myth-inputs">
-       <label>先前範圍爆擊總傷害<input name="bank" type="number" min="0" max="100000000000000" step="any" value="0" inputmode="decimal"></label>
-       <label>距首筆累積 (秒)<input name="age" type="number" min="0" max="10000" step="any" value="0" inputmode="decimal"></label>
-      </div>
-      <p class="myth-help">只加總尚未併入火柱的範圍爆擊，不含本擊。遇到就緒的下一次範圍爆擊就會消耗，超過 2 秒失效。</p>
-     </details>
-     <div class="myth-inputs myth-optional">
-      <label class="myth-wide">燃燒逐跳爆擊<select name="burnCrit"><option value="0">未開啟</option><option value="1">已開啟</option></select></label>
-     </div>
-     <div class="myth-inputs myth-optional" data-gate="burnCrit" hidden>
-      <label>溢出前爆傷 (%)<input name="mult" type="number" min="100" max="10000" step="any" value="160" inputmode="decimal"></label>
-     </div>
-     <div class="myth-output" role="status"></div>
-     <p class="myth-help">試算同一名存活的原目標，未計石化、提早死亡及逐跳取整。燃燒總量和平均每跳先列未爆擊值。伊夫卡面寫 3 秒，公開點燃流程為 10 秒，這裡按 10 秒試算，伺服器實際時長<span class="myth-unknown">待確認</span>。</p>
-    </div>
-    <div class="myth-notes">
-     <h3>兩筆燃燒怎麼來？</h3>
-     <ol>
-      <li><b>伊夫利特 · 烈焰之魂</b>主攻擊爆擊就能點燃。伊夫原卡單裝取 12%，焰王改用封印伊夫的套裝比例，原卡為 25%。再乘（1 ＋ 連動爆率 × 伊夫係數），原卡係數為 95.1%。</li>
-      <li><b>封印伊夫 · 地獄火柱</b>範圍技能爆擊每 0.3 秒最多觸發一次。原卡先把冷卻累積的 53.4% 加到本擊，再乘（1 ＋ 連動爆率 × 15.9%）。從這個基數取 60% 直傷（焰王 80%）與 20% 燃燒。2 公尺內只被火柱打到的敵人不會多吃烈焰之魂。</li>
-      <li><b>兩筆合併，再接續舊燃燒</b>持續傷害加成只乘本次新增燃燒。加上舊餘額後重新攤成 10 秒，每 0.5 秒結算一次。火柱冷卻或單體技能爆擊時仍可觸發烈焰之魂。</li>
-     </ol>
-     <details><summary>兩張卡等不同，該看哪一張？</summary><p>烈焰之魂的爆率係數看伊夫利特。焰王兩項基礎倍率、火柱燃燒、火柱爆率係數和冷卻併入比例看封印伊夫。換卡改變面板時，請同步修正直擊傷害與爆率。卡片追加傷害不會再觸發焰王。</p></details>
-     <details><summary>一般、對人和世界王差在哪裡？</summary><p>一般取角色爆率，對人、公會戰和主戰場先將爆率折半，連動爆率最高 2,000%。對人強化後再折半，各自保留原本的傷害下限。世界王沿用舊倍率，不計爆率強化或冷卻累積。本頁試算玩家角色，傭兵不適用。</p></details>
-     <details><summary>原本那一擊爆擊，燃燒也會爆擊嗎？</summary><p>要有死靈騎士卡片或「縱火魔」才會逐跳判定，兩者並用仍只判定一次。使用當下角色爆率（含臨時加成）與角色爆傷，另計爆率溢出。技能專屬爆率、爆傷與雙重、穿透、詠唱溢出不會在每跳重算。期望總量假設這些數值維持不變。</p></details>
-     <details><summary>戰報上的燃燒都是伊夫造成的嗎？</summary><p>魔法師的燃燒天賦和其他點燃效果也能加入同一筆燃燒。本頁只算兩張伊夫這次新增的部分，以及你填入的舊餘額。</p></details>
-     <div class="myth-links"><a href="./boss.html#card-4430">伊夫利特 ↗</a><a href="./boss.html#card-4487">封印伊夫 ↗</a><a href="./sets.html#sets/pair-4487">焰王套裝 ↗</a><a href="./atlas.html#cards/4276">死靈騎士 ↗</a></div>
-    </div>
+    <article class="myth-case">
+     <h3>單卡或焰王套裝</h3>
+     <h4>範例</h4>
+     <p>一般模式，使用原卡。角色爆率 100%，範圍技能爆擊命中同一隻怪。火柱已就緒，沒有先前累積、持續傷害加成或燃燒爆擊。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>只裝伊夫利特</dt><dd>燃燒 <b data-example="alone">2,341.2</b></dd></div>
+      <div><dt>只裝封印伊夫</dt><dd>燃燒 <b data-example="sealed">2,318</b></dd></div>
+      <div><dt>封印伊夫單卡的火柱直傷</dt><dd><b data-example="sealedPillar">6,954</b></dd></div>
+      <div><dt>封印伊夫單卡追加總傷害</dt><dd><b data-example="sealedTotal">9,272</b></dd></div>
+      <div><dt>焰王套裝</dt><dd>燃燒 <b data-example="burn">7,195.5</b></dd></div>
+      <div><dt>焰王額外火柱直傷</dt><dd><b data-example="pillar">9,272</b></dd></div>
+      <div><dt>焰王追加總傷害</dt><dd><b data-example="pairTotal">16,467.5</b></dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>常用範圍技能、能穩定爆擊時，優先湊焰王。只剩一個飾品卡槽、主打單體時，先選伊夫利特。</p></div>
+     <div class="myth-links"><a href="./boss.html#card-4430">伊夫利特 →</a><a href="./boss.html#card-4487">封印伊夫 →</a><a href="./sets.html#sets/pair-4487">焰王套裝 →</a></div>
+    </article>
+    <article class="myth-case">
+     <h3>火柱冷卻中或挑戰世界王</h3>
+     <h4>範例</h4>
+     <p>兩張原卡組成焰王。沿用爆率 100%、本次爆擊 10,000 的條件，只看這一擊在原目標新增的傷害。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>一般模式，火柱冷卻中</dt><dd>燃燒 <b data-example="cool">4,877.5</b></dd></div>
+      <div><dt>世界王，火柱已就緒</dt><dd>燃燒 <b data-example="world">4,500</b></dd></div>
+      <div><dt>世界王額外火柱直傷</dt><dd><b data-example="worldPillar">8,000</b></dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>打世界王請看世界王這組結果。想讓燃燒本身也能爆擊，可搭配死靈騎士或「縱火魔」。伊夫卡面寫 3 秒，公開程式為 10 秒，實際時長待確認。</p></div>
+     <div class="myth-links"><a href="./atlas.html#cards/4276">死靈騎士 →</a></div>
+    </article>
    </div>
   </section>
 
   <section data-myth="skill" aria-labelledby="skill-title" hidden>
-   <nav class="myth-jumps" aria-label="技能傷害段落">
-    <button type="button" data-myth-jump aria-controls="myth-adoramus">讚頌左右線比較 ↓</button>
-    <button type="button" data-myth-jump aria-controls="myth-firebolt">火箭術直擊 ↓</button>
-   </nav>
-   <div class="myth-intro" id="myth-adoramus" tabindex="-1">
-    <span class="myth-image" aria-hidden="true"></span>
-    <div><small>大主教 · 讚頌</small>
-    <h2 id="skill-title">有雙重施放，讚頌要點左邊還是右邊？</h2></div>
-    <p><strong>左線保證再放一次，右線靠面板雙重追加。</strong>左線天賦與面板雙重共用一次判定，最多兩輪。兩條路線各投入 12 點，假設同一目標吃滿所有段數，比較一般戰鬥中的長期輸出。</p>
+   <div class="myth-intro">
+    <span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>
+    <div><small>大主教 · 魔法師</small><h2 id="skill-title">讚頌怎麼選分支？火箭術全中有多痛？</h2></div>
    </div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 條件式推估</small><strong>讚頌低雙重點左，高雙重點右。這組範例的分界約 <b data-example="cross">17.67</b>%。</strong><p>低於分界選左線「讚頌之雨」，保證追加一輪。高於分界選右線「輝煌讚頌」，長期平均傷害較高。接近分界、想穩定觸發猛瑪時選左。</p><p>首段已有烙印時，右線約從 <b data-example="marked">14.4</b>% 開始領先。整場都吃不到烙印時，要到約 <b data-example="noMark">31.56</b>%。只適用下方配點和面板，雙重超過 100% 或爆傷、段數不同，請用職業技能比較自己的方案。</p></aside>
    <div class="myth-grid">
-    <div class="myth-sim" data-case="adoramus">
-     <div class="myth-bar"><h3>讚頌分支試算</h3><button type="button" data-reset>重設範例</button></div>
-     <div class="myth-inputs">
-      <label>面板雙重 (%)<input name="adRepeat" type="number" min="0" max="10000" step="any" value="7.5" inputmode="decimal"></label>
-      <label>全域急速 (%)<input name="adHaste" type="number" min="0" max="4000" step="any" value="10" inputmode="decimal"></label>
-      <label>爆擊率 (%)<input name="adCrit" type="number" min="0" max="10000" step="any" value="8" inputmode="decimal"></label>
-      <label>溢出前爆傷 (%)<input name="adCritical" type="number" min="100" max="10000" step="any" value="190" inputmode="decimal"></label>
-      <label>額外讚頌增傷 (%)<input name="adBonus" type="number" min="0" max="10000" step="any" value="0" inputmode="decimal"></label>
-      <label>每輪額外段數<input name="adHits" type="number" min="0" max="100" step="1" value="0" inputmode="numeric"></label>
-      <label>共同單段基準<input name="adBase" type="number" min="1" max="1000000000000" step="any" value="1000" inputmode="decimal"></label>
-      <label>雙重溢出<select name="adOv"><option value="0">不計入</option><option value="1">自訂試算</option></select></label>
-      <label class="myth-wide">右線的罪人烙印<select name="adMark"><option value="1">每次首段無印，後續段數 +15%</option><option value="2">右線自身標記延續，全程 +15%</option><option value="0">不計烙印</option></select></label>
-     </div>
-     <div class="myth-inputs myth-optional" data-gate="adOv" hidden>
-      <label>雙重溢出係數<input name="adK" type="number" min="0" max="10" step="any" value="1" inputmode="decimal"></label>
-      <label>折算上限 (%)<input name="adCap" type="number" min="0" max="10000" step="any" value="0" inputmode="decimal"></label>
-      <p class="myth-wide myth-help">上限填 0 表示不限。只有面板雙重超過 100% 的部分參與換算，左線保證追加不計入。伺服器開關、係數及上限待確認。</p>
-     </div>
-     <div class="myth-output" role="status"></div>
-     <p class="myth-help">共同單段基準是兩線都還沒加上讚頌增傷、爆擊和溢出前的一般傷害。預設以 1,000 點比較，更改只會等比例調整傷害與 DPS。爆率超過 100% 的部分會自動換算，請勿在爆傷欄重複填入。</p>
-    </div>
-    <div class="myth-notes">
-     <h3>雙重什麼時候讓右線追上？</h3>
-     <ol>
-      <li><b>左線 · 讚頌之雨（12 點）</b>
-       <span class="ad-path">第二篇詩篇 2 點 → 迅速讚頌 3 點 → 眩目讚頌 3 點 → 廣闊讚頌 3 點 → 雙重讚頌 1 點</span>
-       基礎 4 道，加上第二篇詩篇的 2 道，雙重讚頌保證再放一輪。未加其他段數時，全中共 12 下。冷卻速度 +18%、範圍 +30%，另加致盲。</li>
-      <li><b>右線 · 輝煌讚頌（12 點）</b>
-       <span class="ad-path">讚頌精通 3 點 → 穿透聖光 3 點 → 罪人烙印 3 點 → 沉穩詩篇 2 點 → 大讚頌 1 點</span>
-       每輪 4 道，讚頌精通 +24% 與大讚頌 +110% 合計增傷 +134%。另有爆傷 +30 個百分點、冷卻速度 +12%、範圍 +40%。面板雙重達 100% 時共 8 下。</li>
-      <li><b>第一道命中才掛上烙印</b>罪人烙印讓目標承傷 +15%，持續 4 秒。命中後刷新，與同類效果取較高值。下一次施放時若仍有自己的烙印，可改選「全程 +15%」。</li>
-      <li><b>施放後立即進入冷卻</b>兩線的基礎冷卻都是 9 秒，除以 1 加全域急速與分支冷卻速度的總和。雙重約 0.2 秒後追加，不延長冷卻。每次期望傷害為首輪全中傷害加上追加輪傷害乘雙重機率，再除以冷卻秒數可得持續 DPS。</li>
-      <li><b>實戰未必全中</b>首道約在 0.35 秒後落下，之後每隔 0.25 秒一道。追加輪沿用瞄準中心，各道落點仍會分散。範圍會同時放大落點區域與每道命中半徑。未計卡片追擊、傷害浮動、逐段取整與其他技能的標記收益。</li>
-     </ol>
-     <p class="myth-help">兩條路線只能選一條。分支以外還需學習「讚頌」並滿足同一棵天賦樹的前排點數門檻。預設已含共用天賦的爆率、爆傷、急速與迴響詩篇提供的 7.5% 雙重，未啟用讚美詩。請填兩條分支以外的共同數值，分支效果由試算自動加入。</p>
-     <div class="myth-links"><a href="./skills.html#skill-adoramus">讚頌詳情 ↗</a><a href="./skills.html#talents">技能天賦樹 ↗</a><a href="./myths.html#myths/mammoth">猛瑪命中計數 →</a></div>
-    </div>
-   </div>
-   <div class="myth-intro" id="myth-firebolt" tabindex="-1">
-    <span class="myth-image myth-firebolt" aria-hidden="true"></span>
-    <div><small>魔法師 · 火箭術直擊</small>
-    <h2>火箭術的 59.265 是 MATK 的 59.265% 嗎？</h2></div>
-    <p>59.265 是<strong>每發的技能基值</strong>。先將魔法攻擊換成倍率，再乘上技能增傷和全域增傷。多發全中會增加總傷害，每發暴擊則分開判定。</p>
-   </div>
-   <div class="myth-grid">
-    <div class="myth-sim">
-     <div class="myth-bar"><h3>試算一轉火箭術</h3><button type="button" data-reset>重設範例</button></div>
-     <div class="myth-inputs">
-      <label>最終 MATK<input name="matk" type="number" min="0" max="1000000" step="any" value="150" inputmode="decimal"></label>
-      <label>同一目標命中發數<input name="shots" type="number" min="1" max="100" value="5" inputmode="numeric"></label>
-      <label>火箭術增傷 (%)<input name="bonus" type="number" min="0" max="10000" step="any" value="20" inputmode="decimal"></label>
-      <label>全域增傷 (%)<input name="global" type="number" min="0" max="10000" step="any" value="10" inputmode="decimal"></label>
-      <label>暴擊傷害 (%)<input name="crit" type="number" min="100" max="10000" step="any" value="160" inputmode="decimal"></label>
-      <label>屬性倍率<select name="element"><option value="1">無相剋 ×1</option><option value="1.75">地 Lv.2 ×1.75</option></select></label>
-     </div>
-     <div class="myth-output" role="status"></div>
-     <p class="myth-help">只算一轉魔法師的單次直擊。假設沒有浮動、溢出、額外職業加成或目標減傷，不含雙重與燃燒。各發取整前的試算值顯示至小數兩位。</p>
-    </div>
-    <div class="myth-notes">
-     <h3>傷害從哪裡來？</h3>
-     <ol>
-      <li><b>先取每發基值</b>21.95 × 1.8 × 1.5 ＝ 59.265。最後的 1.5 是冷卻補償，已經算入基值。</li>
-      <li><b>換算一轉魔法攻擊倍率</b>1 ＋ 0.045 ×（最終 MATK ÷ 15.46）²。若 MATK 已含有效 INT 的貢獻，不要再加一次。</li>
-      <li><b>同類相加，不同類相乘</b>例如「生命火焰」每點讓火箭術增傷 4%，5 點合計 20%。再搭配全域增傷 10%，合併倍率是 1.2 × 1.1 ＝ 1.32。</li>
-     </ol>
-     <details><summary>五發全中就能用全暴擊的數字嗎？</summary><p>只有五發都暴擊才符合右欄。若其中兩發暴擊，應將三發一般傷害與兩發暴擊傷害相加。火箭術一開始每目標 1 發，請依實際配點和階數填寫。</p></details>
-     <details><summary>為什麼遊戲跳字跟試算有差？</summary><p>一般直擊還有約 0.9 至 1.1 倍浮動、目標狀態及逐發取整。火打地 Lv.2 的倍率只在相剋啟用時使用。二轉以上的攻擊換算不同，可改用職業技能的輸出試算。</p></details>
-     <div class="myth-links"><a href="./skills.html#skill-firebolt">火箭術詳情 ↗</a><a href="./skills.html#calculator">輸出試算 ↗</a></div>
-    </div>
+    <article class="myth-case" id="myth-adoramus">
+     <h3>讚頌 · 雙重施放與左右分支</h3>
+     <h4>範例</h4>
+     <p>左右分支各投入 12 點。一般模式對單體全中，爆率 8%、爆傷 190%、急速 10%。每次首段前沒有烙印，無額外段數或同技增傷。比較平均每秒傷害。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>面板雙重 7.5%</dt><dd><b data-example="low">左線領先 9.75%</b></dd></div>
+      <div><dt>面板雙重 50%</dt><dd><b data-example="mid">右線領先 28.26%</b></dd></div>
+      <div><dt>面板雙重 100%</dt><dd><b data-example="high">右線領先 71.97%</b></dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>雙重低時，左線「讚頌之雨」能穩定打兩輪。雙重高、烙印能持續命中時，優先右線「輝煌讚頌」。左線保證追加不會再多出第三輪。</p></div>
+     <div class="myth-links"><a href="./skills.html#skill-adoramus">讚頌 →</a><a href="./skills.html#talents">技能天賦樹 →</a><a href="./myths.html#myths/mammoth">搭配猛瑪 →</a></div>
+    </article>
+    <article class="myth-case" id="myth-firebolt">
+     <h3><span class="myth-image myth-firebolt" aria-hidden="true"></span>火箭術 · 一發與五發全中</h3>
+     <h4>範例</h4>
+     <p>魔法攻擊 150，「生命火焰」點滿 5 點，全域增傷 10%、爆傷 160%。五發打中同一目標，雙方屬性互不相剋，未加職業與目標修正。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>一般單發</dt><dd><b data-example="hit">409.63</b></dd></div>
+      <div><dt>爆擊單發</dt><dd><b data-example="crit">655.4</b></dd></div>
+      <div><dt>五發全中，全部一般</dt><dd><b data-example="all">2,048.13</b></dd></div>
+      <div><dt>五發全中，全部爆擊</dt><dd><b data-example="allCrit">3,277.01</b></dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>清小怪先看單發傷害。打王能讓五發都命中時，再看全中總傷害。爆率未滿時，別把全爆擊當作每次都能打出的傷害。</p></div>
+     <div class="myth-links"><a href="./skills.html#skill-firebolt">火箭術 →</a><a href="./skills.html#calculator">職業技能 →</a></div>
+    </article>
    </div>
   </section>
 
   <section data-myth="mammoth" aria-labelledby="mammoth-title" hidden>
    <div class="myth-intro">
-    <span class="myth-image" aria-hidden="true"></span>
-    <div><small>硬石猛瑪卡片（猛馬） · 盾 · 冰原踐踏</small>
-    <h2 id="mammoth-title">一次讚頌打中 8&nbsp;下，會觸發猛瑪嗎？</h2></div>
-    <p><strong>會。每累積 8 次有效命中就踩 1 次。</strong> 大主教的讚頌基礎有 4 道聖光。從 0 次開始，4 道各命中 1 隻只累積 4 次，各命中 2 隻就觸發 1 次。若同一隻敵人實際吃滿 8 下，也能觸發 1 次。</p>
+    <span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>
+    <div><small>硬石猛瑪卡片（猛馬） · 冰原踐踏</small><h2 id="mammoth-title">一次讚頌命中 8 下，猛瑪會踩嗎？</h2></div>
    </div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 條件式推估</small><strong>一次讚頌可以觸發猛瑪，前提是實際命中 8 下。</strong><p>想穩定踩出來，選左線並讓目標留在範圍內。只中 7 下就等下次直擊補足，燃燒跳傷不算。</p></aside>
    <div class="myth-grid">
-    <div class="myth-stack">
-    <div class="myth-sim" data-case="stomp">
-     <div class="myth-bar"><h3>讚頌命中計數</h3><button type="button" data-reset>重設範例</button></div>
-     <div class="myth-inputs">
-      <label>計算方式<select name="casts"><option value="1">一般・1 輪</option><option value="2" selected>雙重・2 輪</option><option value="0">自填命中</option></select></label>
-      <label>先前累積命中<input name="prior" type="number" min="0" max="7" value="0" inputmode="numeric"></label>
-     </div>
-     <div class="myth-inputs myth-optional" data-gate="casts">
-      <label>每輪聖光道數<input name="bursts" type="number" min="1" max="1000" value="4" inputmode="numeric"></label>
-      <label>每道命中目標數<input name="targets" type="number" min="0" max="10000" value="1" inputmode="numeric"></label>
-     </div>
-     <div class="myth-inputs myth-optional" data-gate="casts" data-inverse hidden>
-      <label class="myth-wide">本次有效命中總數<input name="actual" type="number" min="0" max="10000000" value="8" inputmode="numeric"></label>
-     </div>
-     <div class="myth-output" role="status"></div>
-     <p class="myth-help">範例假設每道都打中相同數量的敵人。實戰落點會分散，若命中數不同，選「自填命中」輸入各道合計。例如 2、1、3、2 隻合計 8 下。</p>
-    </div>
-    <div class="myth-sim">
-     <div class="myth-bar"><h3>算一次冰原踐踏</h3><button type="button" data-reset>重設範例</button></div>
-     <div class="myth-inputs">
-      <label>第 7 擊後的平均<input name="avg" type="number" min="1" max="1000000000000" step="any" value="10000" inputmode="decimal"></label>
-      <label>第 8 擊實際傷害<input name="last" type="number" min="1" max="1000000000000" value="20000" inputmode="numeric"></label>
-      <label>卡片等級<select name="tier" data-tier></select></label>
-      <label>其他最大 HP 加成 (%)<input name="hp" type="number" min="0" max="10000" step="any" value="28" inputmode="decimal"></label>
-     </div>
-     <p class="myth-help">本卡的最大 HP 加成會自動計入。其他欄位填已結算的傷害，包含本卡增傷。切換卡等時固定這兩筆傷害以便比較。</p>
-     <div class="myth-output" role="status"></div>
-     <p class="myth-help">減半情境包括 PvP、公會戰、主戰場及世界王。試算不含無際篇章的特殊縮放與套裝餘震。</p>
-    </div>
-    </div>
-    <div class="myth-notes">
-     <h3>大主教 · 讚頌如何累積命中？</h3>
-     <ol>
-      <li><b>每道聖光逐隻計數</b>第一道約在 0.35 秒後落下，之後每隔 0.25 秒一道。每道只計入落點內受到主攻擊正傷害的敵人。可以跨目標、跨技能累積，燃燒跳傷與卡片追加傷害不計。</li>
-      <li><b>第二篇詩篇與雙重讚頌</b>「第二篇詩篇」每點多 1 道，最多加 2 道。「雙重讚頌」讓技能再施放一輪。若每輪 6 道、兩輪都打中同一隻，從 0 開始共 12 下，踩 1 次後保留 4 下。</li>
-      <li><b>每次命中都更新平均</b>第一擊直接取實際傷害。之後用舊平均 × 97% ＋ 本次傷害 × 3%。第 8 擊先更新再踐踏，次數歸零，平均沿用。</li>
-      <li><b>套入卡等與最大 HP 加成</b>平均 × 卡片倍率 ×（1 ＋ 最大 HP 加成比例 × HP 係數）。原卡使用 3.266 和 0.8165，卡面則簡寫成 3.27 和 0.82。</li>
-     </ol>
-     <details><summary>堆血量、暴擊或技能增傷，哪個有用？</summary><p>公式直接取最大 HP 的百分比加成，不取目前血量或最大 HP 點數。暴擊與技能增傷能先提高主攻擊傷害，間接影響平均。踩地本身不再擲一次暴擊，也不再乘一次角色增傷。</p></details>
-     <details><summary>長夜寒冬和巨獸之血加在哪裡？</summary><p>配不死的柯謝伊卡片後，「長夜寒冬」把踩地半徑從 3 公尺擴到 4.5 公尺。集滿「巨獸之血」四張並疊到 10 層，下次踩地可追加 50% 傷害的餘震，每 8 秒最多一次。</p></details>
-     <div class="myth-links"><a href="./skills.html#skill-adoramus">大主教・讚頌 ↗</a><a href="./boss.html#card-4462">硬石猛瑪卡片 ↗</a><a href="./sets.html#sets/S7">巨獸之血 ↗</a><a href="./sets.html#sets/pair-4996">長夜寒冬 ↗</a></div>
-    </div>
+    <article class="myth-case">
+     <h3>讚頌 · 從零開始累積</h3>
+     <h4>範例</h4>
+     <p>裝備硬石猛瑪。每道聖光都對目標造成直接傷害，從沒有累積命中開始。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>單體命中 4 下</dt><dd>未觸發，保留 4 下</dd></div>
+      <div><dt>單體命中 8 下</dt><dd>踩 1 次</dd></div>
+      <div><dt>兩隻各命中 4 下</dt><dd>踩 1 次</dd></div>
+      <div><dt>左線兩輪全中 12 下</dt><dd>踩 1 次，保留 4 下</dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>想穩定觸發，選左線並點滿「第二篇詩篇」和「雙重讚頌」。讓怪留在聖光範圍內，燃燒和卡片追加傷害都不會增加次數。</p></div>
+     <div class="myth-links"><a href="./skills.html#skill-adoramus">大主教讚頌 →</a><a href="./boss.html#card-4462">硬石猛瑪 →</a></div>
+    </article>
+    <article class="myth-case">
+     <h3>想提高傷害或範圍</h3>
+     <h4>範例</h4>
+     <p>使用猛瑪原卡。前七擊各打 10,000，第八擊打 20,000，其他來源提供最大 HP 加成 28%。以下分別比較原卡與套裝效果。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>原卡這次踐踏</dt><dd>約 <b data-example="stomp">44,627</b></dd></div>
+      <div><dt>長夜寒冬</dt><dd>半徑 4.5 公尺</dd></div>
+      <div><dt>巨獸之血滿 10 層</dt><dd>下次追加 50% 餘震</dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>清怪優先選「長夜寒冬」。想提高單次傷害，優先提升主攻擊傷害及最大 HP 百分比。「巨獸之血」餘震每 8 秒最多一次。</p></div>
+     <div class="myth-links"><a href="./sets.html#sets/S7">巨獸之血 →</a><a href="./sets.html#sets/pair-4996">長夜寒冬 →</a></div>
+    </article>
    </div>
   </section>
+
   <section data-myth="overflow" aria-labelledby="overflow-title" hidden>
    <div class="myth-intro">
-    <span class="myth-image" aria-hidden="true"></span>
-    <div><small>單段直擊 · 爆擊、雙重、穿透、詠唱</small>
-    <h2 id="overflow-title">爆率 110%，比 100% 多打多少？</h2></div>
-    <p>一般打怪時，每多 1 個百分點的溢出爆率，爆傷就加 5 個百分點。若原爆傷 160%，爆率從 100% 提到 110%，爆傷變成 <strong>210%</strong>。單段基準 10,000、其他溢出為 0 時，爆擊從 16,000 變成 21,000，實際增幅 <strong>31.25%</strong>。</p>
+    <span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>
+    <div><small>雷鳴術 · 爆擊、雙重、穿透與詠唱</small><h2 id="overflow-title">超過門檻，單段爆擊能提高多少？</h2></div>
    </div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 條件式推估</small><strong>先補能觸發的屬性，達門檻再考慮溢出。</strong><p>本例各自增加時，爆率、雙重、詠唱的單段爆傷結果相同，但投入點數不同。雙重不適用或尚未瞬發時，別為這兩項溢出花錢。</p></aside>
    <div class="myth-grid">
-    <div class="myth-sim">
-     <div class="myth-bar"><h3>單段溢出試算</h3><button type="button" data-reset>重設範例</button></div>
-     <div class="myth-inputs">
-      <label>技能<select name="skillId"></select></label>
-      <label>單段基準傷害<input name="base" type="number" min="1" max="1000000000000" step="any" value="10000" inputmode="decimal"></label>
-      <label>戰鬥模式<select name="pvp"><option value="0">一般／世界王</option><option value="1">對人・減半</option></select></label>
-      <label>雙重、穿透、詠唱<select name="ov"><option value="1">開啟・示範</option><option value="0">關閉</option></select></label>
-      <label>本次爆擊率 (%)<input name="crit" type="number" min="0" max="10000" step="any" value="110" inputmode="decimal"></label>
-      <label>溢出前爆傷 (%)<input name="critical" type="number" min="100" max="10000" step="any" value="160" inputmode="decimal"></label>
-     </div>
-     <div data-gate="ov">
-      <div class="myth-inputs myth-optional">
-       <label>角色雙重 (%)<input name="repeat" type="number" min="0" max="10000" step="any" value="110" inputmode="decimal"></label>
-       <label>角色穿透 (%)<input name="pierce" type="number" min="0" max="10000" step="any" value="80" inputmode="decimal"></label>
-       <label>有效 DEX<input name="dex" type="number" min="0" max="10000" step="any" value="100" inputmode="decimal"></label>
-       <label>角色詠唱加速 (%)<input name="castHaste" type="number" min="0" max="10000" step="any" value="25" inputmode="decimal"></label>
-      </div>
-      <details class="myth-advanced">
-       <summary>調整三項係數與加權上限</summary>
-       <div class="myth-inputs">
-        <label>雙重係數<input name="kd" type="number" min="0" max="10" step="any" value="1" inputmode="decimal"></label>
-        <label>穿透係數<input name="kp" type="number" min="0" max="10" step="any" value="1" inputmode="decimal"></label>
-        <label>詠唱係數<input name="kc" type="number" min="0" max="10" step="any" value="0.4" inputmode="decimal"></label>
-        <label>加權上限 (%)<input name="cap" type="number" min="0" max="1000000" step="any" value="0" inputmode="decimal"></label>
-       </div>
-       <p class="myth-help">上限填 0 表示不封頂。各項先乘係數、相加、套上限，再乘 5。上限不影響爆率溢出。</p>
-      </details>
-     </div>
-     <p class="myth-help">基準填未爆擊且未計溢出的單段傷害。三項換算預設示範公開程式的備用係數，伺服器開關、係數和上限<span class="myth-unknown">待確認</span>。關閉後只比較爆率溢出。</p>
-     <div class="myth-output" role="status"></div>
-    </div>
-    <div class="myth-notes">
-     <h3>哪些數值會轉成增傷？</h3>
-     <ol>
-      <li><b>爆擊率超過 100% · 只加爆擊</b>取角色、臨時增益和這一擊專屬爆率的總和。超過 100% 的部分 × 5 加進爆傷。物理和法術直擊共用規則。</li>
-      <li><b>雙重超過 100% · 只看角色雙重</b>可雙重的技能，超過 100% 的部分乘雙重係數。110% 在係數 1 時換算 ＋0.5 倍單段傷害，追加施放仍最多一次。撤退、環繞和增益技能排除。</li>
-      <li><b>穿透超過 75% · 限可穿透技能</b>排除必定穿透和不支援穿透的技能。符合時，80% 穿透在係數 1 時換算 ＋0.25 倍。填有效角色穿透，包含適用的真視增益與弓手系持弓加成。</li>
-      <li><b>詠唱達到瞬發門檻 · 看角色詠唱加速</b>技能須有基礎詠唱。單體詠唱類 DEX 達 100、範圍詠唱類達 150 後，角色詠唱加速全額參與換算。25% × 0.4 × 5 ＝ ＋0.5 倍。再堆 DEX 不會直接增加這一項。</li>
-     </ol>
-     <details open><summary>四項一起溢出怎麼合併？</summary><p>雷鳴術範例的雙重、穿透和詠唱合計 ＋1.25 倍。一般單段 ×2.25，爆擊單段 ×（1.6 ＋ 0.5 ＋ 1.25）＝ ×3.35。PvP、公會戰、主戰場只把溢出加成減半，世界王按一般模式。各項不會再乘一次。</p></details>
-     <details><summary>能直接填面板的爆傷嗎？</summary><p>面板可能已含常駐爆率溢出。一般模式若常駐爆率 110%、面板爆傷 210%，先扣 50 個百分點再填 160%。本次命中的臨時與技能專屬爆傷可另加到輸入值。</p></details>
-     <details><summary>哪些技能加成不算在三項裡？</summary><p>角色詠唱加速可含生效中的增益。魔法師「迅捷詠唱」可計入，「快速風暴」只加雷爆術，不計入。技能限定雙重或穿透也要扣除。試算只含這一段直擊，排除額外施放、持續傷害和卡片追加傷害。</p></details>
-     <div class="myth-links"><a href="./skills.html#calculator">職業技能試算 ↗</a><a href="./skills.html#talents">技能天賦樹 ↗</a></div>
-    </div>
+    <article class="myth-case">
+     <h3>一次只改一項能力</h3>
+     <h4>範例</h4>
+     <p>一般模式，雷鳴術單段基礎傷害 10,000，原爆傷 160%、DEX 100。假設溢出加成已開啟且未達上限，以下各項獨立比較。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>沒有溢出</dt><dd>16,000</dd></div>
+      <div><dt>爆率 110%</dt><dd><b data-example="overCrit">21,000</b></dd></div>
+      <div><dt>雙重 110%</dt><dd><b data-example="overDouble">21,000</b></dd></div>
+      <div><dt>穿透 80%</dt><dd><b data-example="overPierce">18,500</b></dd></div>
+      <div><dt>詠唱加速 25%</dt><dd><b data-example="overCast">21,000</b></dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>先確認技能支援雙重或穿透。想靠詠唱加速增傷，先達到瞬發門檻。單體詠唱類需要 DEX 100，範圍詠唱類需要 DEX 150。</p></div>
+     <div class="myth-links"><a href="./skills.html#skill-jupitel_thunder">雷鳴術 →</a></div>
+    </article>
+    <article class="myth-case">
+     <h3>四項同時達標</h3>
+     <h4>範例</h4>
+     <p>雷鳴術單段基礎傷害 10,000，原爆傷 160%、爆率 110%、雙重 110%、穿透 80%、DEX 100、詠唱加速 25%。比較同一段爆擊。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>一般模式</dt><dd><b data-example="together">33,500</b></dd></div>
+      <div><dt>PvP、公會戰、主戰場</dt><dd><b data-example="pvp">24,750</b></dd></div>
+      <div><dt>僅爆率溢出生效</dt><dd><b data-example="off">21,000</b></dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>先確認面板爆傷是否已包含爆率溢出，避免重複加成。雙重超過 100% 也不會多放第三輪。伺服器的額外溢出開關、係數和上限待確認。</p></div>
+     <div class="myth-links"><a href="./skills.html#calculator">職業技能 →</a><a href="./skills.html#talents">技能天賦樹 →</a></div>
+    </article>
    </div>
   </section>
 
   <section data-myth="kiel" aria-labelledby="kiel-title" hidden>
    <div class="myth-intro">
-    <span class="myth-image" aria-hidden="true"></span>
-    <div><small>齊爾-D-01 · 擊殺超頻與套裝超頻</small>
-    <h2 id="kiel-title">齊爾卡片能縮短卡片技能的冷卻嗎？</h2></div>
-    <p><strong>不能。</strong>一般與英雄齊爾的擊殺超頻只會扣除職業技能的剩餘冷卻，普攻和環繞技能除外。假設狂擊和獸人英雄卡片各剩 5 秒，一般原卡擊殺一隻菁英後，狂擊剩 <strong>3.58 秒</strong>，獸人英雄仍剩 <strong>5 秒</strong>。</p>
+    <span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>
+    <div><small>齊爾-D-01 · 齊爾工廠協定</small><h2 id="kiel-title">齊爾能縮短卡片技能的冷卻嗎？</h2></div>
    </div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 已核對規則</small><strong>想讓封印伊夫更快放火柱，不用為此換齊爾。</strong><p>擊殺退還只影響適用的職業技能。小王卡另看「齊爾工廠協定」的超頻時段與適用名單。</p></aside>
    <div class="myth-grid">
-    <div class="myth-sim">
-     <div class="myth-bar"><h3>比較一次擊殺結算</h3><button type="button" data-reset>重設範例</button></div>
-     <div class="myth-inputs">
-      <label>齊爾版本<select name="hero"><option value="0">一般齊爾</option><option value="1">英雄齊爾</option></select></label>
-      <label>齊爾卡等<select name="tier" data-tier></select></label>
-      <label class="myth-wide">戰鬥模式<select name="restricted"><option value="0">一般戰鬥</option><option value="1">世界王、主戰場、PvP、公會戰</option></select></label>
-      <label>普通擊殺數<input name="minor" type="number" min="0" max="100000" value="0" inputmode="numeric"></label>
-      <label>菁英及頭目擊殺數<input name="big" type="number" min="0" max="100000" value="1" inputmode="numeric"></label>
-      <label>職業技能剩餘 (秒)<input name="jobLeft" type="number" min="0" max="100000" step="any" value="5" inputmode="decimal"></label>
-      <label>卡片效果剩餘 (秒)<input name="cardLeft" type="number" min="0" max="100000" step="any" value="5" inputmode="decimal"></label>
-     </div>
-     <div class="myth-output" role="status"></div>
-     <p class="myth-help">只比較結算前後的瞬間，假設同一遊戲秒內尚未使用普通擊殺額度。遊戲每次結算至少相隔 0.25 秒。此處使用公開程式的完整係數，卡面會四捨五入。</p>
-    </div>
-    <div class="myth-notes">
-     <h3>兩種「超頻」差在哪裡？</h3>
-     <ol>
-      <li><b>齊爾卡片 · 退還職業技能冷卻</b>一般原卡每殺一隻普通怪退 0.0568 秒，每秒最多 0.284 秒。菁英和頭目每隻另退 1.42 秒，不重複當普通怪。技能最低扣到 0 秒。卡片自帶的急速也不會縮短卡片獨立計時。</li>
-      <li><b>齊爾工廠協定 · 部分小王卡生效</b>集滿 5 張不同成員卡，每 60 秒啟動 10 秒。兩種齊爾都不算成員。適用小王卡在超頻期間新觸發的冷卻減半，觸發所需次數減半後向下取整，最低 2 次。已開始的冷卻維持原倒數。</li>
-     </ol>
-     <details open><summary>哪些原卡能吃到套裝冷卻減半？</summary>
-      <table class="myth-table"><thead><tr><th>卡片</th><th>平時</th><th>套裝超頻</th></tr></thead>
-       <tbody><tr><th>雙子星-S58</th><td>5 秒</td><td>2.5 秒</td></tr><tr><th>愛麗瑟原型機</th><td>5 秒</td><td>2.5 秒</td></tr><tr><th>莫洛克化身・憤怒</th><td>35 秒</td><td>17.5 秒</td></tr></tbody>
-      </table>
-      <p>雙子星的命中門檻從 10 次降到 5 次，仍可閃避觸發。憤怒的受擊門檻從 15 次降到 7 次。世界王、主戰場、PvP 與公會戰停用套裝超頻。</p>
-     </details>
-     <details><summary>卡片幫我施放職業技能也一樣嗎？</summary><p>一樣。賽琳‧基米原卡的操線人偶會免費施放隨機已學技能，卡片本身仍每秒最多觸發一次。封印伊夫的地獄火柱也保留 0.3 秒間隔。</p></details>
-     <details><summary>一般齊爾和英雄齊爾可以疊加嗎？</summary><p>同時裝備時，超頻取機制分數較高的一張，同分取一般版。世界王、主戰場、PvP 和公會戰的英雄卡採同級一般版參數。</p></details>
-     <div class="myth-links"><a href="./boss.html#card-4403">齊爾-D-01 ↗</a><a href="./boss.html#card-4973">英雄齊爾 ↗</a><a href="./sets.html#sets/S2">齊爾工廠協定 ↗</a><a href="./boss.html#card-4980">賽琳‧基米 ↗</a></div>
-    </div>
+    <article class="myth-case">
+     <h3>齊爾卡片 · 擊殺退還</h3>
+     <h4>範例</h4>
+     <p>職業技能還有 10 秒，卡片技能還有 5 秒。一般模式擊殺一隻菁英，分別裝備一般齊爾或英雄齊爾原卡。只看擊殺當下。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>一般齊爾，職業技能</dt><dd>剩 <b data-example="job">8.58</b> 秒</dd></div>
+      <div><dt>英雄齊爾，職業技能</dt><dd>剩 <b data-example="hero">7.16</b> 秒</dd></div>
+      <div><dt>兩者的卡片技能</dt><dd>仍剩 5 秒</dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>要更快再放職業技能，可以選齊爾。想縮短卡片技能冷卻，齊爾的擊殺退還無效，封印伊夫的火柱也一樣。</p></div>
+     <div class="myth-links"><a href="./boss.html#card-4403">齊爾-D-01 →</a><a href="./boss.html#card-4973">英雄齊爾 →</a></div>
+    </article>
+    <article class="myth-case">
+     <h3>齊爾工廠協定 · 套裝超頻</h3>
+     <h4>範例</h4>
+     <p>集滿 5 張不同成員卡。一般模式每 60 秒有 10 秒超頻。以下原卡都在超頻期間剛觸發。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>雙子星-S58</dt><dd>5 秒縮至 2.5 秒</dd></div>
+      <div><dt>愛麗瑟原型機</dt><dd>5 秒縮至 2.5 秒</dd></div>
+      <div><dt>莫洛克化身・憤怒</dt><dd>35 秒縮至 17.5 秒</dd></div>
+      <div><dt>已在冷卻的技能</dt><dd>維持原倒數</dd></div>
+     </dl>
+     <div class="myth-choice"><h4>推薦</h4><p>主力是適用的小王卡時，再考慮湊套裝。兩種齊爾卡都不算套裝成員。世界王、主戰場、PvP 和公會戰停用套裝超頻。</p></div>
+     <div class="myth-links"><a href="./sets.html#sets/S2">齊爾工廠協定 →</a></div>
+    </article>
    </div>
   </section>
-  <footer class="bar"><span>依 <a href="https://ro.hans-webgametw.com/" rel="noreferrer" target="_blank">HANS 公開遊戲資料 ↗</a> 整理 · 範例獨立試算，不會改動職業配點。伺服器實戰結果待確認。</span><a href="./updates.html">版本記錄</a></footer>
-  <noscript>請啟用 JavaScript 切換主題與試算傷害。</noscript>
+  <section data-myth="forge" aria-labelledby="forge-title" hidden>
+   <div class="myth-intro"><div><small>武器與轉換器</small><h2 id="forge-title">鍛到 +10 一定最划算嗎？</h2></div></div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 已核對規則</small><strong>先看主力技能是否隨武器屬性，再決定要不要投資 +10。</strong><p>固定屬性技能、副手，或轉換器改成不同屬性時，這一擊吃不到主手鍛造增傷。</p></aside>
+   <div class="myth-grid">
+    <article class="myth-case"><h3>鍛造等級該停在哪裡？</h3><h4>範例</h4><p>無際篇章，主手火屬性，主力技能隨武器屬性，未達倍率上限。從 +9 考慮升至 +10。</p><h4>結果</h4><p>鍛造增傷由 49% 升至 60%，這一擊約多 7.38%。成功率 25%，平均需 4 次，平均消耗 12 顆火石與 480 萬卡普拉點數。</p><div class="myth-choice"><h4>推薦</h4><p>若材料有限，先比較換卡能增加多少總傷。預算不足以承受連續失敗就先停在 +9。平均次數無法保證成功。</p></div></article>
+    <article class="myth-case"><h3>轉換器何時反而讓傷害下降？</h3><h4>範例</h4><p>主手火屬性 +10，用隨武器技能對地屬性 Lv.1 目標攻擊，考慮換成其他屬性。</p><h4>結果</h4><p>換成不同屬性會失去主手的 60% 鍛造增傷。新屬性若沒有更高的最終倍率，輸出就會下降。</p><div class="myth-choice"><h4>推薦</h4><p>先比轉換前後的最終傷害。無際篇章的固定非無屬性技能會取技能與轉換器的較高倍率，兩者都不吃鍛造增傷。</p></div></article>
+   </div>
+  </section>
+  <section data-myth="gear" aria-labelledby="gear-title" hidden>
+   <div class="myth-intro"><div><small>戰力、武器與卡槽</small><h2 id="gear-title">高 GS 就一定打得比較痛嗎？</h2></div></div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 已核對規則</small><strong>只為過門檻就看 GS。已達標要拚輸出，先固定技能、敵人與模式比傷害。</strong><p>更換裝備時把失去的卡槽、套裝和屬性一起考慮。</p></aside>
+   <div class="myth-grid">
+    <article class="myth-case"><h3>雙手武器還是單手配盾？</h3><h4>範例</h4><p>同職業可用兩把武器。雙手武器提高攻擊力，單手與盾牌各有適用的卡片。</p><h4>結果</h4><p>雙手武器佔用副手，無法保留盾牌。符合條件的單手主武器與盾牌可分別強化插卡常駐數值。</p><div class="myth-choice"><h4>推薦</h4><p>需要盾卡才能完成關鍵套裝時優先單手配盾。雙手基礎輸出更高時，用相同目標比較兩組全中傷害，記得啟用依孔位檢查。</p></div></article>
+    <article class="myth-case"><h3>同一張卡插兩次，效果就有兩份？</h3><h4>範例</h4><p>同一種成員卡插兩張，想湊需要不同成員的套裝。</p><h4>結果</h4><p>套裝若要求不同成員，重複插卡仍只佔一種。波利卡片的進場選擇效果也明示同卡不疊加。</p><div class="myth-choice"><h4>推薦</h4><p>先補缺少的成員。常駐數值與特殊觸發分開看，沒有明示可疊的獨立觸發待確認。</p></div></article>
+   </div>
+  </section>
+  <section data-myth="build" aria-labelledby="build-title" hidden>
+   <div class="myth-intro"><div><small>六維與施放頻率</small><h2 id="build-title">爆率、雙重和詠唱，先補哪一項？</h2></div></div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 條件式推估</small><strong>先補主力技能缺少的屬性。詠唱已瞬發就優先比較急速與直擊，保證雙重的技能不用再為第三輪投資。</strong><p>投資前先確認額外溢出機制是否啟用。</p></aside>
+   <div class="myth-grid">
+    <article class="myth-case"><h3>六維怎麼選？</h3><h4>範例</h4><p>角色升級後拿到額外點數，主力分別是近戰物理、遠程物理或魔法。</p><h4>結果</h4><p>一般近戰物理優先看 STR，遠程看 DEX，魔法看 INT。DEX 還會影響有詠唱的技能。混合傷害或取最高攻擊力的技能另看技能規則。</p><div class="myth-choice"><h4>推薦</h4><p>先看主力的攻擊類型。配點成本會隨目前屬性改變，用同一批可用點數比較兩套方案，別只比增加幾點。</p></div></article>
+    <article class="myth-case"><h3>爆率滿後，該選爆傷或雙重？</h3><h4>範例</h4><p>一般模式，單段基礎傷害 10,000，爆率 100%、爆傷 160%。先不啟用額外溢出。</p><h4>結果</h4><p>單加 10 個百分點爆率，單段爆擊為 21,000。改加 10 個百分點爆傷，單段為 17,000。雙重只改追加機會，未超過門檻時不提高第一段傷害。</p><div class="myth-choice"><h4>推薦</h4><p>同價且只拚單段，這組條件先選爆率。靠多段打出猛瑪時再看雙重。詠唱類未瞬發先看 DEX，已瞬發則別期待詠唱加速再縮短冷卻。</p></div></article>
+   </div>
+  </section>
+  <section data-myth="world" aria-labelledby="world-title" hidden>
+   <div class="myth-intro"><div><small>副本、世界王與對人</small><h2 id="world-title">為什麼換到世界王，原本配裝就不強了？</h2></div></div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.31.3 · 條件式推估</small><strong>世界王要重比套裝與卡片。先看能長時間生效的增傷，再看需要擊殺或累積的效果。</strong><p>沒有小怪可擊殺時，齊爾的擊殺退還不會幫主力縮短冷卻。</p></aside>
+   <div class="myth-grid">
+    <article class="myth-case"><h3>世界王的焰王和猛瑪</h3><h4>範例</h4><p>原卡雙伊夫，爆率 100%，範圍技能爆擊 10,000，火柱已就緒，無先前累積。</p><h4>結果</h4><p>世界王新增燃燒 4,500，另有火柱 8,000。火柱不採用一般模式的爆率連動與冷卻累積。猛瑪踐踏傷害也會減半。</p><div class="myth-choice"><h4>推薦</h4><p>世界王獨立存一組配裝。重比主力技能與卡片占比，別沿用一般關卡的排行。</p></div></article>
+    <article class="myth-case"><h3>對人或主戰場要注意什麼？</h3><h4>範例</h4><p>同一武器和卡片從一般關卡改到對人模式或主戰場。</p><h4>結果</h4><p>爆率及額外溢出增傷會折半。無際裝備周目額外加成減半，套裝能力值保留，四件區域機制停用。敵方實際減傷待確認。</p><div class="myth-choice"><h4>推薦</h4><p>先保留能穩定生效的常駐數值。若目的是短時間擊殺，優先比較單次全中傷害，別只看長時間平均輸出。</p></div></article>
+   </div>
+  </section>
+  <footer class="bar"><span>範例依 <a href="https://ro.hans-webgametw.com/" rel="noreferrer" target="_blank">HANS 公開遊戲資料 ↗</a> 整理，實戰結果依角色與場次而異。</span><a href="./updates.html">版本記錄</a></footer>
+  <noscript>請啟用 JavaScript 切換主題。</noscript>
  </div>
 </main>
-<script type="application/json" id="myth-data">{"tiers":["原卡","改","改²","改³","改⁴","改⁵","改⁵+1","改⁵+2","改⁵+3","改⁵+4","改⁵+5"],"cardHP":[12,18,24,30,36,42,84,142.8,214.2,278.46,334.32],"flame":[12,13.2,14.4,15.6,16.8,18,36,61.2,91.8,119.34,143.28],"pillar":[60,66,72,78,84,90,180,306,459,596.7,716.4],"ignite":[20,22,24,26,28,30,60,102,153,198.9,238.8],"pairPillar":[80,88,96,104,112,120,240,408,612,795.6,955.2],"pairFlame":[25,27.5,30,32.5,35,37.5,75,127.5,191.25,248.63,298.5],"flameK":[95.1,104.61,114.12,123.63,133.14,142.65,285.3,485.01,727.52,945.77,1135.49],"pillarK":[15.9,17.49,19.08,20.67,22.26,23.85,47.7,81.09,121.63,158.13,189.85],"bankRate":[53.4,58.74,64.08,69.42,74.76,80.1,100,100,100,100,100],"skills":[{"id":"bash","name":"狂擊","job":"劍士","type":"single","cast":0,"castKind":null},{"id":"magnum","name":"怒爆","job":"劍士","type":"aoe","cast":0,"castKind":null},{"id":"sword_dance","name":"劍刃之舞","job":"劍士","type":"aoe","cast":0,"castKind":null},{"id":"shield_bash","name":"盾擊","job":"劍士","type":"projectile","cast":0,"castKind":null},{"id":"firebolt","name":"火箭術","job":"魔法師","type":"multi","cast":1.9,"castKind":"single"},{"id":"coldbolt","name":"冰箭術","job":"魔法師","type":"multi","cast":2,"castKind":"single"},{"id":"lightning","name":"雷擊術","job":"魔法師","type":"multi","cast":2.2,"castKind":"single"},{"id":"soul_strike","name":"聖靈召喚","job":"魔法師","type":"multi","cast":1,"castKind":"single"},{"id":"napalm","name":"心靈爆破","job":"魔法師","type":"aoe","cast":2,"castKind":"single"},{"id":"frost_diver","name":"冰凍術","job":"魔法師","type":"single","cast":2,"castKind":"single"},{"id":"thunderstorm","name":"雷爆術","job":"魔法師","type":"aoe","cast":1.2,"castKind":"area"},{"id":"double_strafe","name":"二連矢","job":"弓箭手","type":"projectile","cast":0,"castKind":null},{"id":"arrow_shower","name":"箭雨","job":"弓箭手","type":"aoe","cast":0,"castKind":null},{"id":"arrow_rain","name":"驟雨箭","job":"弓箭手","type":"aoe","cast":0,"castKind":null},{"id":"retreat","name":"撤退","job":"弓箭手","type":"single","cast":0,"castKind":null},{"id":"arcane_shot","name":"祕法射擊","job":"弓箭手","type":"single","cast":0,"castKind":null},{"id":"fire_arrow","name":"火矢","job":"弓箭手","type":"aoe","cast":0,"castKind":null},{"id":"arrow_repel","name":"衝鋒箭","job":"弓箭手","type":"projectile","cast":2,"castKind":"single"},{"id":"holy_light","name":"神聖之光","job":"服事","type":"multi","cast":2,"castKind":"single"},{"id":"holy_smite","name":"聖擊","job":"服事","type":"single","cast":0,"castKind":null},{"id":"envenom","name":"施毒","job":"盜賊","type":"single","cast":0,"castKind":null},{"id":"sand_attack","name":"噴砂","job":"盜賊","type":"aoe","cast":0,"castKind":null},{"id":"throw_stone","name":"投擲石頭","job":"盜賊","type":"single","cast":0,"castKind":null},{"id":"fan_of_knives","name":"刀扇","job":"盜賊","type":"aoe","cast":0,"castKind":null},{"id":"cart_revolution","name":"手推車攻擊","job":"商人","type":"aoe","cast":0,"castKind":null},{"id":"zeny_rain","name":"撒錢術","job":"商人","type":"aoe","cast":0,"castKind":null},{"id":"tornado_kick","name":"迴旋踢","job":"跆拳少年","type":"aoe","cast":0,"castKind":null},{"id":"heel_drop","name":"砸踢","job":"跆拳少年","type":"single","cast":0,"castKind":null},{"id":"roundhouse","name":"轉身踢","job":"跆拳少年","type":"aoe","cast":0,"castKind":null},{"id":"shuriken","name":"投擲飛鏢","job":"忍者","type":"projectile","cast":0,"castKind":null},{"id":"kunai","name":"投擲飛刀","job":"忍者","type":"projectile","cast":0,"castKind":null},{"id":"huuma","name":"投擲風魔飛鏢","job":"忍者","type":"projectile","cast":2,"castKind":"single"},{"id":"flaming_petals","name":"火炎花","job":"忍者","type":"aoe","cast":4.9,"castKind":"area"},{"id":"lightning_strike","name":"雷擊斬","job":"忍者","type":"aoe","cast":5.2,"castKind":"area"},{"id":"triple_action","name":"三連攻擊","job":"神槍手","type":"projectile","cast":0,"castKind":null},{"id":"rapid_shower","name":"五連擊","job":"神槍手","type":"projectile","cast":0,"castKind":null},{"id":"spread_attack","name":"火力全開","job":"神槍手","type":"aoe","cast":0,"castKind":null},{"id":"desperado","name":"亡命之徒","job":"神槍手","type":"aoe","cast":0,"castKind":null},{"id":"ground_drift","name":"四面埋伏","job":"神槍手","type":"aoe","cast":5,"castKind":"area"},{"id":"tracking","name":"百步穿楊","job":"神槍手","type":"single","cast":2,"castKind":"single"},{"id":"brandish_spear","name":"騎乘攻擊","job":"騎士","type":"aoe","cast":0,"castKind":null},{"id":"pierce","name":"連刺攻擊","job":"騎士","type":"single","cast":0,"castKind":null},{"id":"spear_boomerang","name":"投擲長矛攻擊","job":"騎士","type":"projectile","cast":0,"castKind":null},{"id":"holy_cross","name":"聖十字攻擊","job":"十字軍","type":"single","cast":0,"castKind":null},{"id":"grand_cross","name":"聖十字審判","job":"十字軍","type":"aoe","cast":5,"castKind":"area"},{"id":"shield_boomerang","name":"迴旋盾擊","job":"十字軍","type":"projectile","cast":0,"castKind":null},{"id":"meteor_storm","name":"隕石術","job":"巫師","type":"aoe","cast":4.9,"castKind":"area"},{"id":"fire_pillar","name":"火柱攻擊","job":"巫師","type":"aoe","cast":4.9,"castKind":"area"},{"id":"frost_nova","name":"霜凍之術","job":"巫師","type":"aoe","cast":2,"castKind":"single"},{"id":"storm_gust","name":"暴風雪","job":"巫師","type":"aoe","cast":5,"castKind":"area"},{"id":"jupitel_thunder","name":"雷鳴術","job":"巫師","type":"projectile","cast":2.2,"castKind":"single"},{"id":"lord_of_vermilion","name":"怒雷強擊","job":"巫師","type":"aoe","cast":5.2,"castKind":"area"},{"id":"earth_spike","name":"地震術","job":"賢者","type":"multi","cast":2,"castKind":"single"},{"id":"heavens_drive","name":"崩裂術","job":"賢者","type":"aoe","cast":5,"castKind":"area"},{"id":"beast_strafing","name":"動物猛擊","job":"獵人","type":"projectile","cast":0,"castKind":null},{"id":"phantasmic_arrow","name":"幻影箭","job":"獵人","type":"projectile","cast":0,"castKind":null},{"id":"adoramus","name":"讚頌","job":"大主教","type":"aoe","cast":0,"castKind":null},{"id":"judex","name":"審判之光","job":"大主教","type":"single","cast":0,"castKind":null},{"id":"cart_cannon","name":"推車砲","job":"基因學者","type":"aoe","cast":0,"castKind":null},{"id":"cart_tornado","name":"推車龍捲風","job":"基因學者","type":"aoe","cast":0,"castKind":null},{"id":"spore_explosion","name":"孢子爆炸","job":"基因學者","type":"aoe","cast":0,"castKind":null},{"id":"acid_demonstration","name":"強酸火煙瓶","job":"基因學者","type":"single","cast":0,"castKind":null},{"id":"rolling_cutter","name":"迴旋斬","job":"十字斬首者","type":"aoe","cast":0,"castKind":null},{"id":"cross_impact","name":"十字衝擊","job":"十字斬首者","type":"single","cast":0,"castKind":null},{"id":"swirling_petal","name":"風魔花亂","job":"影狼","type":"aoe","cast":0,"castKind":null},{"id":"kunai_explosion","name":"爆裂苦無","job":"影狼","type":"aoe","cast":0,"castKind":null},{"id":"kunai_splash","name":"八方苦無","job":"影狼","type":"projectile","cast":0,"castKind":null},{"id":"cross_slash","name":"十字斬","job":"影狼","type":"single","cast":0,"castKind":null},{"id":"arms_cannon","name":"臂砲","job":"機械工匠","type":"aoe","cast":0,"castKind":null},{"id":"vulcan_arm","name":"機關砲臂","job":"機械工匠","type":"projectile","cast":0,"castKind":null},{"id":"severe_rainstorm","name":"嚴酷暴雨","job":"宮廷樂師","type":"aoe","cast":0,"castKind":null},{"id":"metallic_sound","name":"金屬之音","job":"宮廷樂師","type":"single","cast":0,"castKind":null},{"id":"great_echo","name":"大回聲","job":"宮廷樂師","type":"aoe","cast":0,"castKind":null},{"id":"arrow_storm","name":"萬箭齊發","job":"遊俠","type":"aoe","cast":0,"castKind":null},{"id":"cluster_bomb","name":"集束炸彈","job":"遊俠","type":"aoe","cast":0,"castKind":null},{"id":"aimed_bolt","name":"瞄準射擊","job":"遊俠","type":"projectile","cast":0,"castKind":null},{"id":"fire_dance","name":"烈火之舞","job":"叛亂者","type":"aoe","cast":0,"castKind":null},{"id":"round_trip","name":"往返射擊","job":"叛亂者","type":"projectile","cast":0,"castKind":null},{"id":"crimson_marker","name":"緋紅標記","job":"叛亂者","type":"single","cast":0,"castKind":null},{"id":"hammer_of_god","name":"神之雷鎚","job":"叛亂者","type":"single","cast":0,"castKind":null},{"id":"howling_mine","name":"嚎叫地雷","job":"叛亂者","type":"aoe","cast":0,"castKind":null},{"id":"cannon_spear","name":"加農矛","job":"皇家禁衛隊","type":"projectile","cast":0,"castKind":null},{"id":"earth_drive","name":"大地衝擊","job":"皇家禁衛隊","type":"aoe","cast":0,"castKind":null},{"id":"shield_press","name":"盾壓","job":"皇家禁衛隊","type":"single","cast":0,"castKind":null},{"id":"genesis_ray","name":"創世之光","job":"皇家禁衛隊","type":"aoe","cast":0,"castKind":null},{"id":"ignition_break","name":"點火爆破","job":"盧恩騎士","type":"aoe","cast":0,"castKind":null},{"id":"wind_cutter","name":"風之刃","job":"盧恩騎士","type":"aoe","cast":0,"castKind":null},{"id":"hundred_spear","name":"百槍刺","job":"盧恩騎士","type":"single","cast":0,"castKind":null},{"id":"triangle_shot","name":"三角射擊","job":"魅影追蹤者","type":"projectile","cast":0,"castKind":null},{"id":"varetyr_spear","name":"瓦雷特之矛","job":"元素使","type":"aoe","cast":2.2,"castKind":"single"},{"id":"psychic_wave","name":"念力波","job":"元素使","type":"aoe","cast":5,"castKind":"area"},{"id":"diamond_dust","name":"鑽石星塵","job":"元素使","type":"aoe","cast":5,"castKind":"area"},{"id":"espa","name":"艾斯帕","job":"獵靈士","type":"single","cast":0,"castKind":null},{"id":"eswhoo","name":"艾斯乎","job":"獵靈士","type":"aoe","cast":0,"castKind":null},{"id":"prominence_kick","name":"日珥踢","job":"拳皇","type":"aoe","cast":0,"castKind":null},{"id":"star_emperor_advent","name":"星帝降臨","job":"拳皇","type":"aoe","cast":0,"castKind":null},{"id":"skynet_blow","name":"天羅地網","job":"修羅","type":"aoe","cast":0,"castKind":null},{"id":"rampage_blaster","name":"狂暴爆破","job":"修羅","type":"aoe","cast":0,"castKind":null},{"id":"tiger_cannon","name":"虎砲","job":"修羅","type":"single","cast":0,"castKind":null},{"id":"knuckle_arrow","name":"拳之箭","job":"修羅","type":"projectile","cast":0,"castKind":null},{"id":"comet","name":"彗星術","job":"咒術士","type":"aoe","cast":4.9,"castKind":"area"},{"id":"crimson_rock","name":"赤紅岩石","job":"咒術士","type":"aoe","cast":1.9,"castKind":"single"},{"id":"jack_frost","name":"傑克冰霜","job":"咒術士","type":"aoe","cast":2,"castKind":"single"},{"id":"tetra_vortex","name":"四重漩渦","job":"咒術士","type":"single","cast":2,"castKind":"single"},{"id":"arrow_vulcan","name":"奧義箭亂舞","job":"吟遊詩人","type":"projectile","cast":0,"castKind":null},{"id":"dissonance","name":"不諧和音","job":"吟遊詩人","type":"aoe","cast":0,"castKind":null},{"id":"benedictio","name":"聖之祈福","job":"祭司","type":"aoe","cast":2,"castKind":"single"},{"id":"magnus_exorcismus","name":"十字驅魔攻擊","job":"祭司","type":"aoe","cast":5,"castKind":"area"},{"id":"finger_offensive","name":"彈指神通","job":"武道家","type":"projectile","cast":0,"castKind":null},{"id":"chain_combo","name":"連環全身掌","job":"武道家","type":"single","cast":0,"castKind":null},{"id":"combo_finish","name":"猛龍誇強","job":"武道家","type":"aoe","cast":0,"castKind":null},{"id":"sonic_blow","name":"音速投擲","job":"刺客","type":"single","cast":0,"castKind":null},{"id":"grimtooth","name":"無影之牙","job":"刺客","type":"aoe","cast":0,"castKind":null},{"id":"venom_knife","name":"毒刃","job":"刺客","type":"projectile","cast":0,"castKind":null},{"id":"raid","name":"潛擊","job":"流氓","type":"aoe","cast":0,"castKind":null},{"id":"intimidate","name":"恐嚇","job":"流氓","type":"single","cast":0,"castKind":null},{"id":"steal_coin","name":"偷錢","job":"流氓","type":"single","cast":0,"castKind":null},{"id":"axe_tornado","name":"戰斧颶風","job":"鐵匠","type":"aoe","cast":0,"castKind":null},{"id":"axe_boomerang","name":"迴旋斧","job":"鐵匠","type":"projectile","cast":0,"castKind":null},{"id":"rush_quake","name":"衝擊撼動","job":"鐵匠","type":"aoe","cast":0,"castKind":null},{"id":"greed","name":"蕭貪","job":"鐵匠","type":"aoe","cast":0,"castKind":null},{"id":"ore_discovery","name":"尋找礦石","job":"鐵匠","type":"aoe","cast":0,"castKind":null},{"id":"acid_terror","name":"強酸攻擊","job":"鍊金術師","type":"projectile","cast":0,"castKind":null},{"id":"solar_burst","name":"太陽爆炸","job":"拳聖","type":"aoe","cast":0,"castKind":null},{"id":"full_moon_kick","name":"滿月腳","job":"拳聖","type":"aoe","cast":0,"castKind":null},{"id":"falling_star","name":"流星殞落","job":"拳聖","type":"multi","cast":0,"castKind":null},{"id":"esma","name":"艾斯麻","job":"悟靈士","type":"multi","cast":2,"castKind":"single"},{"id":"estin","name":"艾斯提","job":"悟靈士","type":"aoe","cast":2.2,"castKind":"single"},{"id":"estun","name":"艾斯敦","job":"悟靈士","type":"single","cast":2,"castKind":"single"}],"adoramus":{"id":"adoramus","name":"讚頌","job":"arch_bishop","type":"aoe","stat":"魔法","element":"holy","area":true,"cd":9,"cast":0,"castKind":null,"base":74,"scale":1,"value":74,"unit":"每段命中","support":false,"rankStep":false,"model":true,"note":"初始 4 段，逐段判定命中。"},"firebolt":59.265}</script>
+
 </body>
 </html>

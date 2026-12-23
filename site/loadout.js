@@ -157,7 +157,8 @@ const HansCards=(()=>{
       box.addEventListener('change',onCheck);
       return box;
     }
-    const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+    const rules=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
+    const normalize=rules.normalize;
     // Search all cards, but build the thousands of grade and quantity options
     // only as they approach the visible area. Reuse controls across searches.
     const batch=24;
@@ -186,18 +187,18 @@ const HansCards=(()=>{
       if(shown<filtered.length&&list.lastElementChild?.contains(event.target))appendBatch();
     });
     function updateFilter(){
-      const query=normalize(search.value);
+      const query=rules.terms(search.value);
       const active=[...filters].filter(([,box])=>box.checked).map(([name])=>name);
       const set=data.sets?.find(s=>s.id===setPick.value);
       filtered=rows.filter(({keywords,card})=>
-        (!active.length||active.includes(card.category))&&keywords.includes(query)&&
+        (!active.length||active.includes(card.category))&&rules.matches(query,keywords,card.id)&&
         (!set||set.cards.includes(card.id))&&(!slotPick.value||slotPick.value===card.slot));
       shown=0;
       list.replaceChildren();
       appendBatch();
       top=list.scrollTop=0;
       list.hidden=!filtered.length;
-      reset.disabled=!query&&!active.length&&!slotPick.value&&!set;
+      reset.disabled=!query.length&&!active.length&&!slotPick.value&&!set;
       matches.textContent=filtered.length?'顯示 '+filtered.length+' 張 · 分類可複選，勾選卡片即套用':'沒有符合的卡片，請調整分類或關鍵字。';
     }
     function makeRow(row){

@@ -178,6 +178,16 @@ test('空白首頁只接受本專案已知的進度頁，舊連結仍可指定�
    const location={href:start.href,search:start.search,hash:start.hash,replace:url=>dest.push(new URL(url,base).href)};
    runInNewContext(redirect,{location,URL,URLSearchParams,localStorage:{getItem(key){reads.push(key);return last}}});
    assert.deepEqual(dest,[new URL(target,base).href]);
-   assert.deepEqual(reads,suffix?[]:['hans-progress-v1:/Ro_Hans_Viewer/:last']);
+   assert.deepEqual(reads,suffix?[]:['hans-progress-v1:/Ro_Hans_Viewer/:last','hans-guide-v1:/Ro_Hans_Viewer/']);
  }
+});
+
+test('指定首頁只接受本專案分頁，明確指定的卡片連結優先',()=>{
+  for(const [home,hash,expected] of [['atlas','','atlas.html'],['equipment','','equipment.html'],
+    ['../other','','skills.html'],['boss','#cards/4430','atlas.html#cards/4430']]){
+    const base='https://example.test/Ro_Hans_Viewer/';
+    const location={href:base+hash,search:'',hash,replace:url=>{location.result=url}};
+    runInNewContext(redirect,{location,URL,URLSearchParams,localStorage:{getItem:key=>key.endsWith(':last')?'skills':JSON.stringify({home})}});
+    assert.equal(location.result,'./'+expected);
+  }
 });

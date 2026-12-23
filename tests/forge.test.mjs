@@ -64,15 +64,35 @@ test('先比相剋，再加鍛造，套倍率上限，與職業技能一致',()=
   for(const mode of ['pvp','battlefield','worldBoss'])assert.equal(sim.compare(blade,{},water,{mode}).after.hit,null);
   assert.equal(sim.compare(blade,{},water,{forgeSlot:'offhand'}).after.hit,null);
 });
-test('未知級數留空，不把未知當作零或自動線性內插',()=>{
-  const w={forge:'water',forgeLevel:7};
-  const view=sim.compare(blade,{},w,target);
-  assert.equal(view.after.hit,null);
-  assert.match(view.after.notes.join(''),/待確認/);
-  assert.equal(sim.compare(blade,{}, {...w,forgeBonus:23},target).after.hit.multiplier,2.46);
-  assert.equal(sim.compare(blade,{},w,{...target,converter:'fire'}).after.hit.forgeBonus,0);
-  for(const forgeBonus of [61,-1,NaN,''])assert.equal(sim.compare(blade,{}, {...w,forgeBonus},target).after.hit,null);
-  assert.equal(sim.compare(blade,{}, {...w,forgeLevel:0},target).after.hit.attack,'neutral');
+test('遊戲圖書館 +1～+10 全欄位與職業技能一致，舊手填值不覆蓋表列增傷',()=>{
+  assert.deepEqual(data.elements.forge,JSON.parse(read('skills.json')).elements.forge);
+  const guide=readFileSync(new URL('../docs/ATLAS.md',import.meta.url),'utf8');
+  const expected=[
+    [100,1,100000,3],[95,1,150000,6],[90,1,200000,10],[80,2,300000,14],[70,2,400000,19],
+    [60,2,500000,25],[50,2,650000,32],[40,3,800000,40],[32,3,1000000,49],[25,3,1200000,60]
+  ];
+  expected.forEach(([rate,stones,kafra,dmg],i)=>{
+    const level=i+1;
+    assert.deepEqual(sim.levels[level],{rate,stones,kafra,dmg,gs:dmg});
+    assert.ok(guide.includes('| +'+level+' | '+rate+'% | '+stones+' | '+kafra.toLocaleString('en-US')+' | +'+dmg+'% | +'+dmg+'% |'));
+    const w={forge:'water',forgeLevel:level,forgeBonus:23};
+    const view=sim.compare(blade,{},w,target);
+    assert.equal(view.after.hit.forgeBonus,dmg);
+    assert.equal(view.after.hit.multiplier,Math.min(3,2*(1+dmg/100)));
+    assert.equal(sim.compare(blade,{},w,{...target,converter:'fire'}).after.hit.forgeBonus,0);
+  });
+  assert.equal(sim.compare(blade,{}, {forge:'water',forgeLevel:0},target).after.hit.attack,'neutral');
+});
+test('每一種材料都需表列顆數，雙石配方的成功率和卡普拉費用不翻倍',()=>{
+  assert.deepEqual(sim.recipes,{fire:[994],water:[995],earth:[997],wind:[996],holy:[995,996],shadow:[994,997],ghost:[996,997]});
+  assert.equal(sim.supplies('poison'),null);
+  for(const [key,ids] of Object.entries(sim.recipes)){
+    const {prices,names}=sim.supplies(key);
+    assert.equal(names.length,ids.length);
+    assert.deepEqual(sim.cost(0,10,prices),{attempts:19.13398079,stones:44.72921888*ids.length,kafra:13484878.86382623,missing:[]});
+    assert.deepEqual(sim.tryForge(8,prices[9],()=>.32),{level:8,success:false,stones:3*ids.length,kafra:1000000});
+    assert.equal(sim.tryForge(8,prices[9],()=>.319).success,true);
+  }
 });
 test('逐級期望成本使用獨立輸入，缺資料的總額保留待確認',()=>{
   const prices={9:{rate:50,stones:3,kafra:100},10:{rate:25,stones:6,kafra:500}};

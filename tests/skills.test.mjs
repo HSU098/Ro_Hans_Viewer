@@ -225,12 +225,13 @@ test('無際鍛造僅加在隨武器的主手同屬攻擊，0 點還原武器，
  assert.equal(hit({defense:'water',boss:true,floor:.35,floorScope:'all'}).multiplier,.35);
  assert.equal(hit({defense:'water'}).multiplier,0);
  for(let forgeLevel=1;forgeLevel<10;forgeLevel++){
-   assert.equal(hit({forgeLevel}),null);
+   const expected=[0,3,6,10,14,19,25,32,40,49][forgeLevel];
+   assert.equal(hit({forgeLevel}).forgeBonus,expected);
    assert.equal(hit({forgeLevel,converter:'fire'}).multiplier,0);
-   assert.equal(hit({forgeLevel,forgeBonus:13.5}).multiplier,2.27);
+   assert.equal(hit({forgeLevel,forgeBonus:13.5}).multiplier,2*(1+expected/100));
  }
  for(const forgeLevel of [1.1,-1,NaN,11])assert.equal(hit({forgeLevel}),null);
- for(const forgeBonus of [-1,61,NaN,Infinity])assert.equal(hit({forgeLevel:5,forgeBonus}),null);
+ for(const forge of ['poison','undead','constructor'])assert.equal(hit({forge}),null);
 });
 test('無際固定技能只比較相剋倍率，平手保留原屬性，不享鍛造也不套用於召喚物',()=>{
  const hit=(overrides={},s=get('firebolt'))=>model.elementHit(db.elements,s,{
@@ -278,19 +279,43 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
      querySelector(tag){return this.children.find(c=>c.tag===tag)}};
  }
  const root=make('section');
- const ctx={root,api:{jobs,elements:db.elements},window:{HansTalents:{skillIcon:()=>make('img')}},
+ const ctx={root,build:make('div'),api:{jobs,elements:db.elements},window:{HansTalents:{skillIcon:()=>make('img')}},
    Option:class{constructor(name,value){this.value=value}},
    document:{createElement:make,getElementById:()=>({textContent:JSON.stringify({stages,bosses})})}};
  const s=get('bash'),c=jobs.find(j=>j.id===s.job);
  const item={s,c,enabled:true,result:model.project(s,{crit:0,critical:200},{}),t:{learned:true,applied:[],omitted:[]}};
+ ctx.api.canLink=(id,skill)=>id===c.id&&skill===s.id;
  ctx.api.calculate=()=>item;
- const ui=runInNewContext(['skill-model.js','raid.js','projection.js'].map(read).join('\n')+'\nHansProjection.mount(root,api)',ctx);
+ const ui=runInNewContext(['skill-model.js','raid.js','projection.js'].map(read).join('\n')+'\nHansProjection.mount(root,api,build)',ctx);
  ui.refresh(c,[item]);
  const el=label=>controls.get(label);
  const choose=(label,value)=>{el(label).value=value;el(label).onchange()};
- const numbers=()=>el('單次施放的單段與全中總傷害').children[1].children.flatMap(row=>row.children.slice(1).map(td=>Number(td.textContent.replaceAll(',',''))));
+ const values=table=>table.children[1].children.flatMap(row=>row.children.slice(1).map(td=>Number(td.textContent.replaceAll(',',''))));
+ const numbers=()=>{
+   const details=values(el('單次施放的單段與全中總傷害'));
+   assert.deepEqual(values(el('即時單段與全中總傷害')),details);
+   return details;
+ };
  const initial=numbers();
  assert.deepEqual(initial,[492,984,492,984]);
+ const output=el('即時傷害').children[1];
+ assert.equal(output.hidden,false);
+ el('收合即時傷害').onclick();
+ const collapsed=JSON.parse(JSON.stringify(ui.snapshot()));
+ assert.equal(collapsed.liveCollapsed,true);
+ el('展開即時傷害').onclick();
+ ui.restore(collapsed);ui.refresh(c,[item]);
+ assert.equal(output.hidden,true);
+ ui.restore({});ui.refresh(c,[item]);
+ assert.equal(output.hidden,false);
+ ctx.api.calculate=()=>({...item,t:{...item.t,learned:false}});
+ ui.refresh(c,[item]);
+ assert.equal(output.querySelector('table'),undefined);
+ assert.match(output.children[0].textContent,/尚未學習/);
+ ctx.api.calculate=()=>({...item,setup:{parts:{entries:[]},plan:{extras:['測試缺孔'],strict:false}}});
+ ui.refresh(c,[item]);
+ assert.match(output.children[1].textContent,/缺孔卡片仍計入/);
+ ctx.api.calculate=()=>item;
  choose('輸出目標','boss');choose('關卡模式','無際篇章');
  assert.equal(el('敵人防禦屬性').value,'fire');
  assert.equal(el('防禦屬性等級').value,'3');
@@ -303,21 +328,18 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
  choose('鍛造武器位置','main');choose('有效轉換器','neutral');
  assert.deepEqual(numbers(),initial.map(x=>x*3));
  choose('主手鍛造等級','4');
- assert.match(root.children.at(-1).children.at(-1).textContent,/鍛造增傷待確認/);
- const rate=el('主手鍛造增傷 %');
- rate.value='12.5';rate.oninput();
- assert.deepEqual(numbers(),initial.map(x=>x*2.25));
+ const expectedHit=factor=>initial.map(x=>Number((x*factor).toFixed(3)));
+ assert.deepEqual(numbers(),expectedHit(2.28));
+ assert.equal(el('主手鍛造增傷 %'),undefined);
+ assert.deepEqual(el('鍛造屬性').children.map(o=>o.value),['','water','earth','fire','wind','holy','shadow','ghost']);
  choose('主手鍛造等級','5');
- assert.equal(rate.value,'');
+ assert.deepEqual(numbers(),expectedHit(2.38));
  choose('主手鍛造等級','4');
- assert.equal(rate.value,'12.5');
- ctx.api.canLink=(id,skill)=>id===c.id&&skill===s.id;
  const forged=JSON.parse(JSON.stringify(ui.snapshot()));
  choose('主手鍛造等級','0');choose('鍛造屬性','');
  ui.restore(forged);ui.refresh(c,[item]);
- assert.equal(rate.value,'12.5');
  assert.equal(el('主手鍛造等級').value,'4');
- assert.deepEqual(numbers(),initial.map(x=>x*2.25));
+ assert.deepEqual(numbers(),expectedHit(2.28));
  const legacy=JSON.parse(JSON.stringify(forged));
  delete legacy.target.forgeLevel;delete legacy.target.forgeSlot;delete legacy.forgeRates;
  legacy.target.defense='';legacy.target.level='';legacy.target.converter='';
@@ -326,8 +348,8 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
  assert.equal(el('主手鍛造等級').value,'0');
  assert.deepEqual(numbers(),initial.map(x=>x*2));
  ui.restore({...forged,forgeRates:{'4':'100'}});ui.refresh(c,[item]);
- assert.equal(rate.value,'');
- assert.match(root.children.at(-1).children.at(-1).textContent,/鍛造增傷待確認/);
+ assert.deepEqual(numbers(),expectedHit(2.28));
+ assert.equal(ui.snapshot().forgeRates,undefined);
  ui.restore(forged);ui.refresh(c,[item]);
  const fixed=get('firebolt'),mage=jobs.find(j=>j.id===fixed.job);
  const magic={...item,s:fixed,c:mage,result:model.project(fixed,{crit:0,critical:200,shots:1},{})};

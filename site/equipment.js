@@ -40,7 +40,7 @@ function mountEquipment(){
  function forgeGuide(){
    if(!forge)return '';
    return forgeBonus()+'<p>轉換器改成其他屬性時，跟隨武器的攻擊會失去鍛造增傷。選「無屬性」花費 0 點，回到武器原本屬性。</p>'+
-     '<p>聖、暗、念每一級都要兩種屬性石。+1 至 +9 增傷、各級配方、費用、成功率與戰力數值待確認。</p>'+
+     '<p>聖、暗、念每一級都要兩種屬性石。聖用水與風、暗用火與地、念用風與地，兩種各消耗表列顆數。<a href="#equipment?simulate=1">查看 +1～+10 成功率、費用、增傷與戰力 →</a></p>'+
      '<h3>背包材料 · 屬性石與屬性材料</h3><p>屬性石可鍛造或兌換。用 '+forge.exchange+' 顆可換 1 顆指定屬性石，能混用，但不能含目標屬性。手續費與每日兌換上限待確認。其餘六種屬性材料目前沒有消耗用途。</p>'+
      materialList(forge.materials)+'<p>聖骸遺跡與幽冥幻境也會掉落屬性石，種類待確認。每日達上限後掉率降低，各區實際掉率及上限待確認。可在遊戲背包「材料」查看交易方式。</p>';
  }
@@ -106,7 +106,7 @@ function mountEquipment(){
      '<span title="'+label+'">'+key.toUpperCase()+' <b>'+esc(x.base[key]??'待確認')+'</b></span>').join('')+'</div>';
  }
  const category=x=>x.slot==='武器'?x.slot+' · '+x.type:x.slot;
- const origin=x=>x.worldBoss?esc(x.worldBoss)+'限定頭飾':x.set?esc(sets.get(x.set).name):x.starter?'新手裝備':x.unavailableDrop?'怪物不掉落':'來源待確認';
+ const origin=x=>x.worldBoss?esc(x.worldBoss)+'限定頭飾'+(x.appearance?' · 外觀 '+esc(x.appearance.name):''):x.set?esc(sets.get(x.set).name):x.starter?'新手裝備':x.unavailableDrop?'怪物不掉落':'來源待確認';
  const image=x=>!pictures.checked?'':x.icon?'<span class="gear-icon" data-gear="'+x.id+'"></span>':'<span class="gear-icon gear-missing">圖示<br>待確認</span>';
  const badges=x=>x.region?'<div class="gear-badges"><span>'+esc(x.region)+'</span>'+
    (x.element?'<strong>'+esc(x.element)+'屬性</strong>':x.set?'<strong>套裝部件</strong>':'')+'</div>':'';
@@ -172,6 +172,7 @@ function mountEquipment(){
    html+=affinity.note(x,query);
    if(x.set)html+=setInfo(x,sets.get(x.set),stages);
    if(x.worldBoss)html+='<h3>世界王限定頭飾</h3><p><a href="./atlas.html#monsters/wb_lost_dragon">'+esc(x.worldBoss)+'</a> · 每週四、週日出現。實際取得條件與機率待確認。</p>';
+   if(x.appearance)html+='<p>同一世界王另有外觀「'+esc(x.appearance.name)+'」 #'+x.appearance.id+'。本頁能力值屬於頭飾「'+esc(x.name)+'」。</p>';
    if(x.direct.length)html+='<h3>遠征副本裝備池</h3>'+stages(x.direct);
    if(x.monsters.length){
      html+='<h3>掉落候選怪物與出現關卡</h3><p class="sub">關卡僅供尋找怪物，實際掉率待確認。副本獎勵依各自的裝備池分配。</p>';
@@ -184,6 +185,7 @@ function mountEquipment(){
      html+='<h3>取得來源</h3><p>'+origin(x)+(x.unavailableDrop?'，取得方式待確認':'')+'</p>';
    }
    by('detail').innerHTML=html;
+   window.HansGuide?.item(by('detail'),'gear',x);
    if(x.set)by('gear-set-mode').onchange=event=>{
      switchMode(event.target.value);
      by('gear-perks').innerHTML=setPerks(sets.get(x.set));
@@ -357,6 +359,34 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
  const node=key=>by('forge-'+key);
  const panel=node('simulator');
  let sim,current,prices={},trial,priceKey='';
+ // Only keep one price book. Inactive builds use compact records so that
+ // even 900 items fit in the existing per-page progress budget.
+ const builds=new Map();
+ const fields=['tier','quality','refine','star','lap','forge','forgeLevel'];
+ const unpack=values=>Object.fromEntries(fields.map((field,i)=>[field,values[i]]));
+ function archive(){
+   const pack=side=>{const values=read(side);return fields.map(field=>values[field])};
+   const run=trial?.count?[trial.level,trial.count,trial.stones,trial.kafra,trial.success]:null;
+   builds.set(current.id,[pack('a'),pack('b'),node('hand').value,node('source').value==='custom',run]);
+ }
+ function switchItem(x){
+   if(x===current)return;
+   archive();
+   const saved=builds.get(x.id);
+   builds.delete(x.id);
+   let state;
+   if(saved){
+     const [a,b,forgeSlot,custom,run]=saved;
+     node('source').value=custom?'custom':'library';
+     state={before:unpack(a),after:unpack(b),settings:{forgeSlot}};
+     if(Array.isArray(run)){
+       const [level,count,stones,kafra,success]=run;
+       state.trial={level,count,stones,kafra,success};
+     }
+   }
+   choose(x,state);
+   preview();
+ }
  const text=n=>Number.isFinite(n)?n.toLocaleString('zh-TW',{maximumFractionDigits:4}):'待確認';
  const display=(n,unit='')=>Number.isFinite(n)?text(n)+unit:'待確認';
  const signed=(n,unit='')=>'<b class="'+(n>0?'forge-up':n<0?'forge-down':'')+'">'+(n>0?'+':'')+display(n,unit)+'</b>';
@@ -374,10 +404,10 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
  const tiers=Array.from({length:12},(_,i)=>[i+1,i<10?'T'+(i+1):i===10?'T10・第五章':'T10・無際']);
  const qualities=['普通','優良','稀有','史詩','傳說'].map((v,i)=>[i,v]);
  const laps=['不計','一周目','二周目','三周目','四周目','五周目','六周目'].map((v,i)=>[i,v]);
- const types=['fire','water','earth','wind','holy','shadow','ghost'];
+ let types;
  const input=(side,key)=>node(side+'-'+key);
  const priceFields=['rate','stones','kafra'];
- const priceLabels=['成功率 %','屬性石','卡普拉點數'];
+ const priceLabels=['成功率 %','石頭總數','卡普拉點數'];
  const isWeapon=()=>current.slot==='武器'&&!current.starter;
  function configure(side,state={}){
    const id=key=>side+'-'+key;
@@ -388,15 +418,13 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    options(id('lap'),laps,state.lap);
    options(id('forge'),[['','原屬性'],...types.map(key=>[key,sim.names[key]])],state.forge);
    options(id('forgeLevel'),levels,state.forgeLevel);
-   node(id('forgeBonus')).value=number(state.forgeBonus,60)??'';
  }
  function read(side){
    const value=key=>Number(input(side,key).value);
    const tier=value('tier'),level=value('forgeLevel');
    return {tier,quality:value('quality'),refine:sim.gear.canRefine(current)?value('refine'):0,
      star:value('star'),lap:[9,10,12].includes(tier)?value('lap'):0,
-     forge:isWeapon()&&level?input(side,'forge').value:'',forgeLevel:isWeapon()?level:0,
-     forgeBonus:level===10?60:!level?0:number(input(side,'forgeBonus').value,60)};
+     forge:isWeapon()&&level?input(side,'forge').value:'',forgeLevel:isWeapon()?level:0};
  }
  function constraints(side,changed){
    const get=key=>input(side,key);
@@ -412,9 +440,9 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    if(!forge.value||!isWeapon())level.value='0';
    if(level.value==='0')forge.value='';
    level.disabled=!forge.value;
-   bonus.disabled=level.value==='0'||level.value==='10';
-   if(bonus.disabled)bonus.value=level.value==='0'?'0':'60';
-   else if(changed==='forge'||changed==='forgeLevel')bonus.value='';
+   const step=sim.levels[level.value];
+   bonus.textContent='+'+(step?.dmg??0)+'%';
+   get('gs').textContent='+'+(step?.gs??0)+'%';
  }
  function settings(){
    return {mode:node('mode').value,forgeSlot:node('hand').value,defense:node('defense').value,
@@ -442,20 +470,25 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    if(unknown.length)notes.add(unknown.map(s=>s.name).join('、')+'的強化效果待確認，未計入。');
    node('output').innerHTML=result+[...notes].map(note=>'<p>'+esc(note)+'</p>').join('');
  }
- // The chance and fee inputs are hypothetical. Keep a separate table per
- // forged element and never silently reuse a cost from another element.
+ // Legacy hypothetical prices remain available only in the custom mode.
  function restorePrices(saved){
    for(const kind of types){
-     const table=prices[kind]={};
+     const table=prices[kind]=sim.supplies(kind).prices;
      for(let n=1;n<=10;n++){
        const row=saved?.[kind]?.[n];
-       if(row)table[n]={rate:number(row.rate,100),stones:number(row.stones,undefined,true),kafra:number(row.kafra,undefined,true)};
+       if(row){
+         const qty=number(row.stones,undefined,true);
+         table[n]={rate:number(row.rate,100),stones:qty%sim.recipes[kind].length?null:qty,kafra:number(row.kafra,undefined,true)};
+       }
      }
    }
  }
  function plan(){
    const a=read('a'),b=read('b'),change=!!a.forge&&a.forge!==b.forge;
-   return {change,start:change?0:a.forgeLevel,target:b.forgeLevel,kind:b.forge,table:prices[b.forge]};
+   const custom=node('source').value==='custom';
+   const recipe=sim.supplies(b.forge);
+   return {change,start:change?0:a.forgeLevel,target:b.forgeLevel,kind:b.forge,custom,
+     names:recipe?.names||[],table:custom?prices[b.forge]:recipe?.prices};
  }
  function resetTrial(saved){
    const {start,target}=plan();
@@ -465,50 +498,94 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
      trial={level,count,success:saved.success===true,stones:number(saved.stones,undefined,true),kafra:number(saved.kafra,undefined,true)};
    }
  }
+ let limit,odds;
+ function risk(){
+   if(!limit)return;
+   const {table,target}=plan();
+   const balance=Number.isFinite(trial.kafra)&&limit.value!==''&&limit.validity.valid?Math.max(0,+limit.value-trial.kafra):null;
+   const stats=sim.distribution(trial.level,target,table,balance);
+   const f=n=>n.toLocaleString('zh-TW');
+   odds.replaceChildren();
+   const row=t=>window.HansGuide.el(odds,'p',t,'hg-note');
+   if(!stats?.kafra||!stats.attempts||!stats.stones){row('達標機率待確認，請檢查預算與各級單價。自訂成本差距過大時無法估計。');return}
+   if(trial.level===target){row('已達目標，無需追加預算。');return}
+   for(const [k,title] of [['attempts','剩餘次數'],['kafra','卡普拉點數'],['stones','屬性石合計']]){
+     const d=stats[k];row(title+'　50% 需 '+f(d.median)+' · 90% 需 '+f(d.p90)+' · 95% 需 '+f(d.p95));
+   }
+   const {chance,levels}=stats.kafra;
+   const stop=trial.level+levels.filter(x=>x>=.8-1e-12).length-1;
+   const pct=chance>0&&chance<.0001?'低於 0.01%':chance<1&&chance>.9999?'高於 99.99%':(chance*100).toFixed(2)+'%';
+   row('扣除本輪試敲後剩 '+f(balance)+' 點，達 +'+target+' 的機率'+(pct.startsWith('高')||pct.startsWith('低')?'':'約 ')+pct+'。');
+   row((stop===trial.level?'若要求八成把握，建議先停在目前等級。':'若要求八成把握，建議以 +'+stop+' 為目標。')+
+     (balance<table[trial.level+1].kafra?'再試一次會超出預算。':'下一次超出剩餘點數時就停手。')+'假設材料足夠、各次獨立。三種門檻分別估算。');
+ }
  function budget(){
-   const {start,target,table}=plan();
+   const {start,target,table,names,custom}=plan();
    const info=sim.cost(start,target,table);
-   const pending=info.missing.length?'缺少或無效的欄位在 '+info.missing.map(n=>'+'+n).join('、')+' 級。成功率須大於 0 且不超過 100%，消耗須填非負整數。':'';
    const total=p=>'屬性石 '+display(p.stones,' 顆')+' · 卡普拉點數 '+display(p.kafra,' 點');
-   node('budget').innerHTML='<strong>期望消耗</strong>　'+display(info.attempts,' 次')+' · '+total(info)+(pending?'<p>'+pending+'</p>':'');
-   const done=trial.level>=target,ready=table[trial.level+1]?.rate>0;
+   const mean=(n,unit,digits=2)=>Number.isFinite(n)?n.toLocaleString('zh-TW',{maximumFractionDigits:digits})+unit:'待確認';
+   const amounts=Number.isFinite(info.stones)?names.map(name=>esc(name)+' '+mean(info.stones/names.length,' 顆')).join('、'):'待確認';
+   const pending=info.missing.length?'請檢查 '+info.missing.map(n=>'+'+n).join('、')+' 級的成功率與消耗。石頭總數須能平均分配給每一種。':'假設每次成功率固定，實際消耗會隨成敗變動。';
+   const done=trial.level>=target,next=table[trial.level+1];
+   const ready=next?.rate>0&&next.stones!==null&&next.kafra!==null;
+   node('budget').innerHTML='<div class="forge-totals">'+
+     [['平均試敲',mean(info.attempts,' 次')],['屬性石合計',mean(info.stones,' 顆')],['卡普拉點數',mean(info.kafra,' 點',0)]]
+       .map(([label,num])=>'<div><small>'+label+'</small><strong>'+num+'</strong></div>').join('')+'</div>'+
+     '<p>全程平均用量　'+amounts+'。'+pending+'</p>'+
+     (done?'':'<p class="forge-next">下一次 · +'+(trial.level+1)+'　'+(custom?'自訂':'圖書館')+'成功率 '+display(next?.rate,'%')+
+       '　'+(ready?total(next):'待確認')+'</p>');
    node('roll').disabled=done||!ready;
+   risk();
    node('roll').textContent=done?'已達目標':'試敲一次 → +'+(trial.level+1);
    node('restart').disabled=!trial.count;
    node('log').textContent=(trial.count?'上次'+(trial.success?'成功':'失敗')+' · ':'')+'目前 +'+trial.level+
-     ' · 累計 '+trial.count+' 次 · '+total(trial)+(done?'。已達目標。':!ready?'。請先填 +'+(trial.level+1)+' 的成功率。':'');
+     ' · 累計 '+trial.count+' 次 · '+total(trial)+(done?'。已達目標。':'');
  }
  function costForm(saved){
-   const {start,target,kind,change,table}=plan();
-   const key=[kind,start,target,change].join('.');
+   const {start,target,kind,change,table,names,custom}=plan();
+   const key=[kind,start,target,change,custom].join('.');
    if(key===priceKey)return;
    priceKey=key;
    const available=isWeapon()&&target>start&&!!kind;
+   node('steps').innerHTML=Object.entries(sim.levels).map(([n,r])=>{
+     const cls=!available?'':+n===target?'goal':+n>start&&+n<target?'range':'';
+     return '<tr class="'+cls+'"><th scope="row">+'+n+'</th><td>'+r.rate+'%</td><td>'+r.stones+' 顆</td><td>'+text(r.kafra)+
+       '</td><td>+'+r.dmg+'%</td><td>+'+r.gs+'%</td></tr>';
+   }).join('');
    node('roll').hidden=node('restart').hidden=!available;
+   node('prices').hidden=!available||!custom;
    if(!available){
-     node('cost-note').textContent='請選擇鍛造屬性，並把目標鍛造等級設為高於起始等級。';
+     node('cost-note').textContent='請選擇目標鍛造屬性與更高的等級，查看所需材料與費用。';
      node('prices').innerHTML=node('budget').innerHTML=node('log').textContent='';
      trial=null;return;
    }
-   node('cost-note').textContent=(change?'換屬性，成本從 +0 算起。':'')+sim.names[kind]+'屬性　+'+start+' → +'+target+
-     (['holy','shadow','ghost'].includes(kind)?'。每次須兩種石頭，請填合計顆數，配方待確認。':'');
-   let html='<b>目標</b>'+priceLabels.map(t=>'<b>'+t+'</b>').join('');
-   for(let n=start+1;n<=target;n++){
-     html+='<span>+'+n+'</span>'+priceFields.map((key,i)=>'<input id="forge-'+n+'-'+key+'" aria-label="升到 +'+n+' 的'+priceLabels[i]+
-       '" type="number" min="0" '+(i?'inputmode="numeric" step="1"':'inputmode="decimal" step="any" max="100"')+' placeholder="待確認">').join('');
+   node('cost-note').textContent=(change?'換屬性，成本從 +0 算起。':'')+(custom?'自訂費用 · ':'')+sim.names[kind]+'屬性　+'+start+' → +'+target+
+     '　'+(names.length>1?'兩種石頭各一份 · ':'')+names.join('、');
+   let html='';
+   if(custom){
+     html='<b>目標</b>'+priceLabels.map(t=>'<b>'+t+'</b>').join('');
+     for(let n=start+1;n<=target;n++){
+       html+='<span>+'+n+'</span>'+priceFields.map((key,i)=>'<input id="forge-'+n+'-'+key+'" aria-label="升到 +'+n+' 的'+priceLabels[i]+
+         '" type="number" min="0" '+(i?'inputmode="numeric" step="'+(i===1?names.length:1)+'"':'inputmode="decimal" step="any" max="100"')+' placeholder="待確認">').join('');
+     }
    }
    node('prices').innerHTML=html;
-   for(let n=start+1;n<=target;n++)for(const field of priceFields){
+   if(custom)for(let n=start+1;n<=target;n++)for(const field of priceFields){
      const element=node(n+'-'+field);
-     element.value=table[n]?.[field]??'';
+     element.value=table[n][field]??'';
      element.oninput=()=>{
-       const row=table[n]??={};
-       row[field]=field==='rate'?number(element.value,100):number(element.value,undefined,true);
+       const value=field==='rate'?number(element.value,100):number(element.value,undefined,true);
+       table[n][field]=field==='stones'&&value%names.length?null:value;
+       // Trials using the edited custom recipe must not mix old and new prices.
+       for(const entry of builds.values()){
+         const [a,b,,useCustom]=entry;
+         if(useCustom&&b[5]===kind&&n<=b[6]&&(a[5]!==kind||n>a[6]))entry[4]=null;
+       }
        resetTrial();budget();
      };
    }
    node('roll').onclick=()=>{
-     if(trial.level>=target)return;
+     if(!trial||node('layout').hidden||trial.level>=target||node('roll').disabled)return;
      const hit=sim.tryForge(trial.level,table[trial.level+1]);
      if(!hit)return;
      trial.count++;trial.level=hit.level;trial.success=hit.success;
@@ -544,18 +621,31 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    priceKey='';trial=null;
    calculate();costForm(saved?.trial);
  }
+ function showSelection(){
+   const selected=item.get(Number(node('item').value));
+   node('message').hidden=!!selected;
+   node('layout').hidden=node('preview').hidden=!selected;
+   if(!selected){
+     node('message').textContent=(node('item').disabled?'查無裝備，請修改搜尋條件。':'請先選擇裝備。')+'原有設定與試敲進度已保留。';
+     node('costs').hidden=node('roll').disabled=node('restart').disabled=true;
+     return;
+   }
+   if(current!==selected)switchItem(selected);
+   else{
+     node('costs').hidden=!isWeapon();
+     if(trial)budget();
+   }
+ }
  function filter(preferred){
-   const normalize=s=>s.normalize('NFKC').toLowerCase().trim();
-   const q=normalize(node('q').value),slot=node('slot').value;
-   const list=data.items.filter(x=>(!slot||slot===x.slot)&&(/^#\d+$/.test(q)?q==='#'+x.id:normalize(x.name+' '+x.type+' '+x.id).includes(q)));
+   const q=HansSearch.terms(node('q').value),slot=node('slot').value;
+   const list=data.items.filter(x=>(!slot||slot===x.slot)&&(!q.length||
+     HansSearch.matches(q,HansSearch.normalize(x.name+' '+x.type+' '+x.id),x.id)));
    const choices=list.map(x=>[x.id,x.name+' · #'+x.id]);
    node('found').textContent='（'+list.length+' 件）';
    node('item').disabled=!list.length;
    options('item',[['',list.length?'請選擇裝備':'查無裝備'],...choices],preferred);
-   if(list.length===1){
-     node('item').value=String(list[0].id);
-     if(current&&current!==list[0]){choose(list[0]);preview()}
-   }
+   if(list.length===1)node('item').value=String(list[0].id);
+   showSelection();
  }
  function setup(){
    sim=HansForge.create({...data,elements:JSON.parse(node('data').textContent)});
@@ -566,20 +656,37 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    options('defense',elements,prior?.settings?.defense||'earth');
    options('converter',[['','不使用'],...elements.map(([key,name])=>[key,key==='neutral'?'無（還原）':name])],prior?.settings?.converter);
    options('level',[1,2,3,4].map(i=>[i,'Lv.'+i]),prior?.settings?.level);
-   node('costs').open=prior?.costs===true;
+   types=Object.keys(sim.recipes);
+   node('costs').open=prior?.costs!==false;
+   if(window.HansGuide){
+     const {el}=window.HansGuide,box=el(node('costs'),'div',null,'hg hs');
+     const label=el(box,'label','本輪卡普拉點數上限');
+     limit=el(label,'input');limit.type='number';limit.min=0;limit.max=1e12;limit.step=1;
+     limit.inputMode='numeric';limit.value=Number.isSafeInteger(prior?.limit)&&prior.limit>=0?prior.limit:10000000;
+     odds=el(box,'div');odds.setAttribute('aria-live','polite');limit.oninput=risk;
+   }
+   // A pre-library roll belongs to the old custom prices. Never add it to a library run.
+   const previousRoll=prior?.custom===undefined&&number(prior?.trial?.count,undefined,true)>0;
+   node('source').value=prior?.custom===true||previousRoll?'custom':'library';
    restorePrices(prior?.prices);
    const restored=item.get(prior?.id),initial=restored||item.get(1104)||data.items[0];
-   filter(initial.id);
+   if(Array.isArray(prior?.builds))for(const row of prior.builds){
+     if(!Array.isArray(row))continue;
+     const [id,state]=row;
+     if(id!==initial.id&&item.has(id)&&Array.isArray(state)&&Array.isArray(state[0])&&Array.isArray(state[1]))builds.set(id,state);
+   }
    choose(initial,restored?prior:null);
+   filter(initial.id);
    node('q').oninput=node('slot').onchange=()=>filter(current.id);
-   node('item').onchange=()=>{const x=item.get(Number(node('item').value));if(x&&x!==current){choose(x);preview()}};
+   node('item').onchange=showSelection;
    node('reset').onclick=()=>choose(current);
    node('copy').onclick=()=>{configure('b',read('a'));constraints('b');calculate();costForm()};
+   window.HansGuide?.forge(node('copy'),()=>({id:current.id,name:current.name,values:read('b'),rule:settings()}));
+   node('source').onchange=()=>costForm();
    for(const side of ['a','b']){
-     for(const key of ['tier','quality','refine','star','lap','forge','forgeLevel']){
+     for(const key of fields){
        input(side,key).onchange=()=>{constraints(side,key);calculate();costForm()};
      }
-     input(side,'forgeBonus').oninput=calculate;
    }
    for(const key of ['mode','hand','defense','level','converter'])node(key).onchange=calculate;
  }
@@ -589,13 +696,13 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    node('tab').setAttribute('aria-pressed',String(active));
    if(active&&id){
      node('slot').value='';node('q').value='';filter(id);
-     if(current.id!==id)choose(item.get(id));
    }
    if(active)preview();
  }
  function snapshot(){
    return sim?{id:current.id,q:node('q').value,slot:node('slot').value,
-     before:read('a'),after:read('b'),settings:settings(),prices,trial,costs:node('costs').open}:prior;
+     before:read('a'),after:read('b'),settings:settings(),prices,custom:node('source').value==='custom',trial,
+     ...(limit?{limit:+limit.value}:{}),costs:node('costs').open,builds:[...builds]}:prior;
  }
  return {show,snapshot,get active(){return !panel.hidden}};
 }

@@ -7,7 +7,6 @@ const HansForge=(()=>{
     elite:'對頭目與菁英傷害',undead:'對頭目與不死系傷害',crit:'暴擊率',critical:'暴擊傷害',
     haste:'急速',castHaste:'詠唱急速',repeat:'雙重施放率',sockets:'卡槽上限'};
   const flat=new Set(['atk','matk','str','agi','vit','int','dex','luk','sockets','def','hp','armor','regen']);
-  const forgeTypes=new Set(['water','earth','fire','wind','holy','shadow','ghost']);
   const levelOK=n=>Number.isInteger(n)&&n>=0&&n<=10;
   const round=n=>Number(n.toFixed(8));
   const fee=n=>Number.isSafeInteger(n)&&n>=0?n:null;
@@ -33,6 +32,35 @@ const HansForge=(()=>{
     const total=n=>Number.isFinite(n)?round(n):null;
     return {attempts:total(attempts),stones:total(stones),kafra:total(kafra),missing};
   }
+  // Each upgrade waits a geometric number of trials. Convolve the CDFs on
+  // the common price grid, independently for attempts, fees and stones.
+  function distribution(start,target,prices={},budget=0){
+    if(!levelOK(start)||!levelOK(target)||target<start||fee(budget)===null)return null;
+    const rows=Array.from({length:target-start},(_,i)=>priceOf(prices[start+i+1]));
+    if(rows.some(r=>!r||r.stones===null||r.kafra===null))return null;
+    const gcd=(a,b)=>b?gcd(b,a%b):a;
+    function curve(key){
+      const unit=r=>key==='attempts'?1:r[key];
+      const step=rows.reduce((v,r)=>gcd(v,unit(r)),0)||1;
+      const bound=Math.ceil(rows.reduce((v,r)=>v+unit(r)/step*(r.p===1?1:Math.ceil(Math.log(1e-10)/Math.log1p(-r.p))),0));
+      // Reject unbounded custom grids on small phones. Never report a partial CDF as exact.
+      if(bound>50000)return null;
+      let cdf=new Float64Array(bound+1).fill(1);
+      const levels=[1],at=Math.min(bound,Math.floor(budget/step));
+      for(const r of rows){
+        const cost=unit(r)/step;
+        if(cost){
+          const next=new Float64Array(bound+1);
+          for(let i=cost;i<=bound;i++)next[i]=r.p*cdf[i-cost]+(1-r.p)*next[i-cost];
+          cdf=next;
+        }
+        levels.push(cdf[at]);
+      }
+      const q=p=>cdf.findIndex(n=>n>=p-1e-12)*step;
+      return {median:q(.5),p90:q(.9),p95:q(.95),chance:cdf[at],levels};
+    }
+    return {attempts:curve('attempts'),kafra:curve('kafra'),stones:curve('stones')};
+  }
   function tryForge(level,price,random=Math.random){
     const row=priceOf(price);
     if(!levelOK(level)||level===10||!row)return null;
@@ -45,9 +73,19 @@ const HansForge=(()=>{
     const model=local?require('./skill-model.js'):HansModel;
     const defenseModel=local?require('./forge-defense.js'):HansDefense;
     const {elements}=data;
+    const {levels,recipes}=elements.forge;
+    const materials=new Map(data.frontier.forge.materials.map(m=>[m.id,m.name]));
+    // The guide quotes stones per ingredient. Existing custom cost rows use the total.
+    function supplies(kind){
+      if(!Object.hasOwn(recipes,kind))return null;
+      const names=recipes[kind].map(id=>materials.get(id));
+      const prices=Object.fromEntries(Object.entries(levels).map(([n,row])=>
+        [n,{rate:row.rate,kafra:row.kafra,stones:row.stones*names.length}]));
+      return {names,prices};
+    }
     const weaponSkill={id:'weapon_attack',element:'neutral'};
     function evaluate(item,state,{mode='normal',forgeSlot='main',converter='',defense='fire',level=3}){
-      const {tier=1,quality=0,star=0,refine=0,lap=0,forge='',forgeLevel=0,forgeBonus=null}=state;
+      const {tier=1,quality=0,star=0,refine=0,lap=0,forge='',forgeLevel=0}=state;
       const row={id:item.id,tier,quality,refine,star,lap};
       const equipment=gear.compute([row],undefined,{mode});
       const {stats,sockets,notes,reason}=equipment.entries[0];
@@ -76,13 +114,13 @@ const HansForge=(()=>{
         notes.push('副手鍛造不增傷，攻擊倍率需由主手判定。');
         return result;
       }
-      if(!levelOK(forgeLevel)||forgeLevel>0&&!forgeTypes.has(forge)){
+      if(!levelOK(forgeLevel)||forgeLevel>0&&!Object.hasOwn(recipes,forge)){
         notes.push('鍛造屬性或等級待確認。');
         return result;
       }
       result.hit=model.elementHit(elements,weaponSkill,{weapon:element,forge:forgeLevel?forge:'',
-        forgeLevel,forgeSlot,forgeBonus,converter,defense,level,region:true});
-      if(!result.hit)notes.push('此級鍛造增傷待確認，請填入武器標示的百分比。');
+        forgeLevel,forgeSlot,converter,defense,level,region:true});
+      if(!result.hit)notes.push('此級鍛造增傷待確認。');
       else if(forgeLevel&&result.hit.attack!==forge)notes.push('轉換後攻擊與鍛造屬性不同，不計鍛造增傷。');
       return result;
     }
@@ -99,8 +137,8 @@ const HansForge=(()=>{
       const gain=a.hit?.multiplier>0&&b.hit?round((b.hit.multiplier/a.hit.multiplier-1)*100):null;
       return {before:a,after:b,rows,gain};
     }
-    return {gear,names:elements.names,compare,cost,tryForge};
+    return {gear,names:elements.names,levels,recipes,supplies,compare,cost,distribution,tryForge};
   }
-  return {create,cost,tryForge};
+  return {create,cost,distribution,tryForge};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansForge;

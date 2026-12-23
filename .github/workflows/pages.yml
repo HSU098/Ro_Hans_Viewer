@@ -27,6 +27,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Verify local HANS edition
+        run: node tools/editions.mjs --check
       - name: Run tests
         run: node --test tests/*.test.mjs
       - name: Check the publication directory

@@ -202,8 +202,9 @@ const showMode=tabs(modes,['輸入占比','輸入傷害'],i=>switchView(i,scope)
 const showScope=tabs(modes,['所有目標','只計對王'],i=>switchView(mode,i));
 let api,options=[],selectedPlan=0,autoFilled=false;
 const asText=value=>Number.isFinite(value)?String(Number(value.toFixed(6))):'';
-const setup=add(root,'div','setup');
-root.prepend(setup);
+const build=add(root,'div','build');
+root.prepend(build);
+const setup=add(build,'div','setup');
 const buildTitle=add(setup,'div','head');
 add(buildTitle,'h2','','單次技能傷害');
 const jobControl=add(buildTitle,'select');
@@ -254,8 +255,9 @@ function connect(source){
   api.outfit=api.mountLoadout(cardPanel,catalog);
   api.outfit.sync(window.HansTalents.job(),battle().id);
   forecast.before(cardPanel);
-  projection=HansProjection.mount(forecast,api);
+  projection=HansProjection.mount(forecast,api,build);
   window.HansApp?.persist?.('calculator',snapshot,restore);
+  if(typeof HansLab!=='undefined'&&window.HansApp?.capture)HansLab.mount({api,projection,catalog,setup,buildTitle});
 }
 function focusSlot(letter){
   report.open=true;
@@ -749,7 +751,7 @@ function bind(i,{name,job,jobId,skillId,params,gainPct,cost,mult,cd}){
 const report=el('details','report');
 add(report,'summary','','進階試算 · 戰報占比與升級比較');
 titleLine.after(pickers);
-for(const child of [...root.children])if(child!==setup)report.append(child);
+for(const child of [...root.children])if(child!==build)report.append(child);
 root.append(report);
 function requestStrike(jobId,skillId,params){projection?.request(jobId,skillId,params)}
 window.HansCalc={selectSkill,focusSlot,connect,refresh,requestStrike,battle,boss:()=>battle(!!scope).boss};

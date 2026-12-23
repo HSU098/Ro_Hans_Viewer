@@ -244,7 +244,7 @@ const HansGear=(()=>{
       const sets=evaluateSets(all,entries,stats);
       return {stats,sets,entries,notes,element:main?elements[main.element]||'neutral':''};
     }
-    return {slots,options,compute,isTwoHanded,canRefine,weaponType};
+    return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all};
   }
   return {create,battle,modes};
 })();

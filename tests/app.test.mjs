@@ -100,7 +100,7 @@ test('主導覽回到使用者上次的清單或技能區，明確的分享連�
 
 // The real router controls two mock pages. A form field stands in for each page's main subtree.
 function browser({start=href('atlas.html'),offline=false,saveData=false,storage,ios=false,installed=false,
-  idle=false,gate}={}){
+  idle=false,gate,phoneInset}={}){
   const location=new URL(start),requests=[],events={},starts=[];
   const on=(key,fn)=>events[key]=fn;
   const stack=[start];let index=0;
@@ -142,6 +142,15 @@ function browser({start=href('atlas.html'),offline=false,saveData=false,storage,
   window.localStorage=storage;
   window.navigator={standalone:ios,connection:{saveData,addEventListener:(k,fn)=>on('connection'+k,fn)}};
   window.matchMedia=query=>({matches:installed&&query==='(display-mode: standalone)'});
+  if(phoneInset!==undefined){
+    const nav=header.querySelector('nav');
+    header.querySelector=s=>s==='nav'?nav:null;
+    header.offsetHeight+=phoneInset;
+    header.getBoundingClientRect=()=>({top:-20});
+    nav.getBoundingClientRect=()=>({top:nav.offsetTop+phoneInset-20});
+    window.getComputedStyle=()=>({paddingTop:phoneInset+'px'});
+    window.matchMedia=query=>({matches:query==='(max-width: 720px)'});
+  }
   const timers=new Map(),jobs=new Map();
   let sequence=0;
   const enqueue=list=>(fn,delay)=>{list.set(++sequence,{fn,delay});return sequence};
@@ -483,7 +492,16 @@ test('圖鑑資源載入不全不會將空畫面存回本機',()=>{
   assert.equal(storage.getItem(key('atlas')),before);
 });
 
-test('iPhone 主畫面與標準獨立模式在同一文件內切換所有圖鑑，捲動不收起頁首',async()=>{
+test('手機主畫面僅收起品牌列，捲動時保留狀態列安全區和完整選單',()=>{
+  for(const phoneInset of [0,47,59]){
+    const b=browser({ios:true,phoneInset});
+    b.events.DOMContentLoaded();
+    const css=b.document.documentElement.style;
+    assert.equal(css['--app-lift'],'46px');
+    assert.equal(css['--app-height'],(104+phoneInset)+'px');
+  }
+});
+test('主畫面與標準獨立模式在同一文件內切換所有圖鑑，寬螢幕保留完整頁首',async()=>{
   for(const options of [{ios:true},{installed:true},{start:href('atlas.html?launch=home')}]){
     const b=browser(options);
     b.events.DOMContentLoaded();

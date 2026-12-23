@@ -55,6 +55,7 @@ main>.site-banner::before,main>.site-banner::after{
 }
 main>.site-banner::before{
   background:url("./art/valley.png") calc(50% + min(7vw,95px)) 30% / clamp(800px,86%,1500px) auto no-repeat;
+  background-image:image-set(url("./art/valley-1920.webp") type("image/webp"),url("./art/valley.png") type("image/png"));
   mask-image:linear-gradient(to right,transparent max(15%,50% - 630px),black max(33%,50% - 420px),black calc(50% + 650px),transparent calc(50% + 842px))
 }
 main>.site-banner::after{
@@ -129,7 +130,10 @@ html[data-theme="light"] :is(#tabs,.skill-sections) a[aria-current]{
 @media(max-width:720px){
   :root{--site-width:94%;--banner-overlap:29px;--control-height:44px}
   main>.site-banner{--banner-top:15px;--banner-foot:48px}
-  main>.site-banner::before{background-position:76% 32%;background-size:cover;mask-image:none}
+  main>.site-banner::before{
+    background-image:image-set(url("./art/valley-1152.webp") type("image/webp"),url("./art/valley.png") type("image/png"));
+    background-position:76% 32%;background-size:cover;mask-image:none
+  }
   main>.site-banner::after{
     background:linear-gradient(0deg,#0d1121,transparent 31%),linear-gradient(90deg,#0d1632f5,#0e1536bb 42%,transparent 78%)
   }
@@ -247,6 +251,11 @@ html.app-standalone{
  scroll-padding-bottom:var(--safe-bottom)
 }
 .app-standalone body>header{padding-top:var(--safe-top)}
+@media(max-width:720px){
+ .app-standalone body>header::before{
+  content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);z-index:2;background:inherit;pointer-events:none
+ }
+}
 .app-standalone body{padding-bottom:var(--safe-bottom)}
 .app-standalone :is(#site-menu,main>.wrap,main>.site-banner>.wrap,dialog){
  max-width:calc(100% - 2 * var(--safe-side) - 16px)

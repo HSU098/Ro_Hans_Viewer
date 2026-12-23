@@ -216,7 +216,7 @@ test('主戰場、世界王與 PvP 只減半無際周目增加的部分，四種
 
 test('離線瀏覽器可直接載入兩個全域函式，副本直接候選不需附會掉落怪物',()=>{
  const browser={};
- runInNewContext(read('equipment-model.js'),browser);
+ runInNewContext(read('search.js')+'\n'+read('equipment-model.js'),browser);
  const fixture={gear:{1:'測試甲',2:'測試乙',3:'測試蛋'},monsters:[{id:'m',name:'測試怪',type:'MINI',gear:[1,1],egg:3}],
    stages:[{id:'s',name:'測試關',mode:'遠征副本',chapter:0,monsters:['m'],bosses:['m'],gear:[2,2]}]};
  const ix=browser.createEquipmentIndex(JSON.parse(JSON.stringify(browser.buildEquipment(fixture))));

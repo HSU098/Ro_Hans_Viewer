@@ -6,6 +6,7 @@
 /site/*
 !/site/index.html
 !/site/app.js
+!/site/search.js
 !/site/home.js
 !/site/progress.js
 !/site/manifest.webmanifest
@@ -69,6 +70,8 @@
 !/site/art/
 /site/art/*
 !/site/art/valley.png
+!/site/art/valley-1152.webp
+!/site/art/valley-1920.webp
 !/site/art/relics.png
 !/docs/
 /docs/*
@@ -93,6 +96,7 @@
 !/tests/
 /tests/*
 !/tests/catalog.test.mjs
+!/tests/search.test.mjs
 !/tests/check-source.test.mjs
 !/tests/sets.test.mjs
 !/tests/calculator.test.mjs
@@ -120,6 +124,19 @@
 !/tools/
 /tools/*
 !/tools/build.mjs
+!/tools/myth-examples.mjs
 !/tools/card-history.mjs
 !/tests/card-history.test.mjs
 !/tools/check-source.mjs
+!/site/guide.js
+!/site/guide.css
+!/site/lab.js
+!/site/offline.json
+!/tools/compare-updates.mjs
+!/tests/guide.test.mjs
+!/tests/diff.test.mjs
+!/site/combat.js
+!/site/strategy.js
+!/site/editions.json
+!/tests/strategy.test.mjs
+!/tools/editions.mjs

@@ -1,6 +1,6 @@
 {
   "source": "https://ro.hans-webgametw.com/",
-  "version": "0.31.1",
+  "version": "0.31.3",
   "verified": "2026-12-23",
   "frontier": {
     "gradeFactors": [
@@ -14,10 +14,11 @@
     "gradeNote": "無際裝備依取得周目分為第 1 至 6 階。下列為 T9、T10 的周目參考倍率，試算預設關閉。伺服器實際啟用狀態與倍率待確認。",
     "modeNote": "主戰場、世界王與 PvP 不觸發四件套裝的區域機制。無際裝備的周目額外加成減半，套裝能力值不減半。",
     "setNote": "僅計入升級為「T10・無際」的部件。一般 T10 不計，同一組替代部件只算一件。套裝部件可在拍賣所或擺攤交易。",
-    "forgeNote": "解鎖無際篇章後，可在遠征結算後找鐵匠鍛造。初始武器與倉庫內的武器不能鍛造，固定屬性武器是否開放待確認。鍛造失敗只消耗材料，不降級、不損壞。改換鍛造屬性時回到 +1。",
+    "forgeNote": "解鎖無際篇章後，可在遠征結算後找鐵匠鍛造。初始武器與倉庫內的武器不能鍛造，固定屬性武器是否開放待確認。鍛造失敗只消耗材料與卡普拉點數，不降級、不損壞。改換鍛造屬性時回到 +1。",
     "forge": {
       "maxLevel": 10,
       "maxBonus": 60,
+      "table": "./skills.json#/elements/forge",
       "exchange": 3,
       "materials": [
         {
@@ -1130,7 +1131,7 @@
     {"id":18656,"name":"魔女南瓜帽","slot":"頭飾（上）","type":"頭飾","icon":"items/18656.png","art":"items/18656_art.png","base":{"atk":0,"matk":0,"def":10},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":18776,"name":"改良型天使之吻","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":5},"region":"聖骸遺跡","set":"b1_relic","stars":[{"name":"最大 HP","value":5}],"icon":"items/18776.png","art":"items/18776_art.png"},
     {"id":18941,"name":"疾風狩獵帽","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":5},"region":"風暴沼澤","set":"b1_marsh","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/18941.png","art":"items/18941_art.png"},
-    {"id":19295,"name":"黃龍天翼","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":3},"worldBoss":"巨大失落之龍","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/19295.png","art":"items/19295_art.png"},
+    {"id":19295,"name":"寶貝紅龍帽","appearance":{"id":19104,"name":"黃龍天翼"},"slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":3},"worldBoss":"巨大失落之龍","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/19295.png","art":"items/19295_art.png"},
     {"id":20710,"name":"改良型天使之溫暖","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"region":"聖骸遺跡","set":"b1_relic","stars":[{"name":"每秒回復 HP","value":0.1}],"icon":"items/20710.png","art":"items/20710_art.png"},
     {"id":20935,"name":"熔岩獸皮斗篷","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"region":"熔岩谷","set":"b1_lava","stars":[{"name":"投射物速度","value":3,"unit":"%"}],"icon":"items/20935.png","art":"items/20935_art.png"},
     {"id":20939,"name":"時間超越披肩","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"region":"幽冥幻境","set":"b1_phantom","stars":[{"name":"閃避","value":1,"unit":"%"}],"icon":"items/20939.png","art":"items/20939_art.png"},

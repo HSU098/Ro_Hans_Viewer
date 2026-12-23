@@ -25,7 +25,7 @@ function launchSet(hash,prior={}){
     saved(key){assert.equal(key,'sets');return prior},
     persist(key,snapshot){assert.equal(key,'sets');events.snapshot=()=>JSON.parse(JSON.stringify(snapshot()))}
   };
-  runInNewContext(read('sets.js'),{URLSearchParams,location:{hash},document:{getElementById:id=>nodes[id]},
+  runInNewContext(read('search.js')+'\n'+read('sets.js'),{URLSearchParams,location:{hash},document:{getElementById:id=>nodes[id]},
     window:{HansApp:app,addEventListener(key,fn){events[key]=fn}}});
   return {nodes,snapshot:events.snapshot};
 }
@@ -48,7 +48,7 @@ test('試配卡片與主卡等級在重開後還原，失效卡號與越界等�
 test('獨立卡片套裝頁和兩個圖鑑的所有組合、圖片及成員連結一致',()=>{
   assert.equal(html,compile().sets);
   assert.deepEqual(catalog,JSON.parse(JSON.stringify(setCatalog(world))));
-  assert.equal(catalog.version,'0.31.1');
+  assert.equal(catalog.version,'0.31.3');
   assert.equal(catalog.cards.length,129);
   assert.equal(catalog.sets.length,32);
   assert.equal(catalog.sets.flatMap(s=>s.tiers).length,49);

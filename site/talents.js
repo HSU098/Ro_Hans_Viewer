@@ -3,7 +3,7 @@
 function createPlanner(trees,jobs,version){
  const rules=(typeof module==='object'&&module.exports?require('./talent-rules.js'):createTalentRules)(trees,jobs);
  // Only import releases with verified identical node order and prerequisites.
- const compatible=v=>v===version||version==='0.31.1'&&['0.28.42','0.29.0'].includes(v);
+ const compatible=v=>v===version||version==='0.31.3'&&['0.28.42','0.29.0','0.31.1','0.31.2'].includes(v);
  const legacyExtended=new Set(['ninja','gunslinger','super_novice']);
  const empty=job=>({job,branch:0,budget:rules.cap(job),points:{}});
  function key(branch,node){return branch+':'+node.id}
@@ -107,7 +107,7 @@ function createPlanner(trees,jobs,version){
    }
    return lines;
  }
- function effects(plans,job,s){
+ function effects(plans,job,s,hypothesis){
    const chosen=[],seen=new Set();
    let unlock=false;
    for(let id=job;id&&trees[id]&&!seen.has(id);id=jobs.find(j=>j.id===id)?.parent){
@@ -116,7 +116,8 @@ function createPlanner(trees,jobs,version){
      const points=plan&&!rules.validate(id,plan.points,plan.budget)?plan.points:{};
      trees[id].forEach((b,i)=>b.nodes.forEach(n=>{
        if(n.learn&&n.skill===s.id)unlock=true;
-       const v=points[key(i,n)];
+       const test=hypothesis&&id===s.job&&n.path?.startsWith(s.id+'.');
+       const v=test?(n.path===hypothesis?n.max:0):points[key(i,n)];
        if(v)chosen.push({n,v,id,key:id+'/'+i+'/'+n.id});
      }));
    }
@@ -137,12 +138,17 @@ function createPlanner(trees,jobs,version){
      if(n.area&&!s.area||n.hybrid&&s.stat!=='混合')continue;
      let applied=false;
      if(k==='acolyte/1/crucis_dur'&&s.id==='signum_crucis'){result.fieldDuration=.15*v;applied=true}
+     if(k==='arch_bishop/0/s1b3'&&s.id==='adoramus')result.mark=5*v;
      if(k==='hunter/2/heavy_shot'){result.heavy=true;applied=true}
      if(k==='archer/1/insight'&&['魔法','混合'].includes(s.stat)){result.int=2*v;applied=true}
      if(n.melee&&(s.stat!=='近戰物理'||['raid','graffiti','demonstration','summon_flora','venom_dust'].includes(s.id)))continue;
      for(const field of ['dmg','cd','cast','skillCast','bolts','hits','melee','general','area','hybrid','elite','undead','crit','critical','repeat','echo','pierce','skillPierce']){
        if(n[field]==null)continue;
        result[field]=(result[field]||0)+n[field]*v;
+       if(n.skill&&(field==='crit'||field==='critical')){
+         const key=field==='crit'?'localCrit':'localCritical';
+         result[key]=(result[key]||0)+n[field]*v;
+       }
        applied=true;
      }
      if(k==='swordsman/0/magnum_inferno'){result.direct*=.15;applied=true}
@@ -153,7 +159,19 @@ function createPlanner(trees,jobs,version){
    }
    return result;
  }
- return {rules,empty,key,change,link,parse,effects,finals,family,endpoint,share,restore,readPlans,connections};
+ function alternatives(plans,job,skill){
+   const rows=[];
+   for(const b of trees[skill.job]||[]){
+     for(const [path,label] of Object.entries(b.paths||{})){
+       if(!path.startsWith(skill.id+'.'))continue;
+       const nodes=b.nodes.filter(n=>n.path===path);
+       if(!nodes.length)continue;
+       rows.push({path,label,points:nodes.reduce((sum,n)=>sum+n.max,0),t:effects(plans,job,skill,path)});
+     }
+   }
+   return rows;
+ }
+ return {rules,empty,key,change,link,parse,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections};
 }
 if(typeof module==='object'&&module.exports)module.exports=createPlanner;
 function mountPlanner(){
@@ -163,7 +181,7 @@ function mountPlanner(){
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
  const icons=JSON.parse(by('skill-icons').textContent);
- const {rules,empty,key,change,effects,finals,family,endpoint,share,restore,readPlans,connections}=createPlanner(trees,jobs,version);
+ const {rules,empty,key,change,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections}=createPlanner(trees,jobs,version);
  const labels=new Map(skills.map(s=>[s.id,s.name]));
  const defaultCalcText=el('calc').textContent;
  // A path identifies a branch of the tree. Its passive may affect other skills.
@@ -505,6 +523,19 @@ function mountPlanner(){
    if(calculator===id&&family(job).some(j=>j.id===id))return;
    calculator=id;job=endpoint(id,job);active=id;
  }
+ function locate(id,index,node){
+   if(!Object.hasOwn(trees,id))return;
+   const branch=Number.isInteger(index)?index:get(id).branch;
+   if(!trees[id][branch])return;
+   job=endpoint(id,job);active=id;overview=false;
+   plans.set(id,{...get(id),branch});
+   restoredNode={id,branch,node};
+   loadLine();sync();
+   const button=panels.get(id)?.buttons.get(node)?.select;
+   if(button)requestAnimationFrame(()=>{
+     if(button.isConnected){button.focus({preventScroll:true});button.scrollIntoView({block:'center'})}
+   });
+ }
  function snapshot(){
    const entries={};
    for(const [id,plan] of plans)entries[id]={branch:plan.branch,points:plan.points};
@@ -524,7 +555,8 @@ function mountPlanner(){
    if(scales.includes(state.scale))zoom(scales.indexOf(state.scale));
  }
  window.HansApp?.persist?.('talents',snapshot,resume);
- return {activate,useJob,job:()=>calculator,link,profile,focus,skillIcon};
+ return {activate,useJob,locate,job:()=>calculator,line:()=>family(job).map(j=>j.id),link,profile,focus,skillIcon,
+   alternatives:(id,s)=>alternatives(plans,id,s)};
 })();
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('skills',mountPlanner);

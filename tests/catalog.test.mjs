@@ -4,11 +4,27 @@ import {readFileSync,readdirSync,lstatSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {compile} from '../tools/build.mjs';
 import search from '../site/catalog.js';
+import cardUI from '../site/card-ui.js';
 const url=path=>new URL('../site/'+path,import.meta.url);
 const read=file=>readFileSync(url(file),'utf8');
 const data=JSON.parse(read('cards.json'));
 const {cards}=data;
 const find=opts=>search.findCards(cards,opts).map(c=>c.id);
+test('重繪篩選和排序時保留已解碼縮圖，依新資料更新卡片順序及連結',()=>{
+ const photo=(id,ready=true)=>({dataset:{photo:id},querySelector:()=>ready});
+ const a=photo('4430'),b=photo('4487'),failed=photo('4462',false);
+ const original=[a,b,failed];
+ const next={childNodes:[],querySelectorAll(){return this.childNodes}};
+ for(const [index,id] of ['4487','4430','4462','4430'].entries()){
+   next.childNodes.push({...photo(id),replaceWith(node){next.childNodes[index]=node}});
+ }
+ const root={firstElementChild:a,querySelectorAll:()=>original,ownerDocument:{createElement:()=>next},
+   replaceChildren(...items){this.items=items}};
+ cardUI.replaceRows(root,'更新的連結');
+ assert.equal(next.innerHTML,'更新的連結');
+ assert.equal(root.items[0],b);assert.equal(root.items[1],a);
+ assert.notEqual(root.items[2],failed);assert.notEqual(root.items[3],a);
+});
 test('公開資料結構與 ID',()=>{
  assert.equal(data.source,'https://ro.hans-webgametw.com/');
  assert.match(data.version,/^\d+\.\d+\.\d+$/);
@@ -86,7 +102,7 @@ test('王卡來源採用遊戲標記，分類列內取聯集，與章節、部�
  assert.deepEqual(find(options),selected);
  assert.deepEqual(find({categories:'英雄卡',chapter:'第一章'}),[]);
 });
-function launchCatalog(query='',prior){
+function launchCatalog(query='',prior,mobile=false){
  const html=read('boss.html'),elements={},frames=[],events={};
  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g)){
    const classList=new Set();
@@ -121,12 +137,13 @@ function launchCatalog(query='',prior){
    document:{getElementById:id=>elements[id],querySelectorAll:()=>[],createElement:()=>({credentialless:false,setAttribute(k,v){this[k]=v}})},
    window:{isSecureContext:true,addEventListener(type,fn){events[type]=fn}},clearTimeout(){},setTimeout(){}
  };
+ ctx.window.matchMedia=()=>({matches:mobile});
  if(prior!==undefined)ctx.window.HansApp={
    register(key,init){assert.equal(key,'boss');init()},remember(){},
    saved(key){assert.equal(key,'boss');return prior},
    persist(key,snapshot){assert.equal(key,'boss');events.snapshot=()=>JSON.parse(JSON.stringify(snapshot()))}
  };
- runInNewContext(['gs.js','portraits.js','card-ui.js','catalog.js'].map(read).join('\n'),ctx);
+ runInNewContext(['search.js','gs.js','portraits.js','card-ui.js','catalog.js'].map(read).join('\n'),ctx);
  const check=(id,v,on=true)=>{
    if(elements[id].options){
      const choice=elements[id].options.find(o=>o.value===v);
@@ -139,6 +156,24 @@ function launchCatalog(query='',prior){
  const selected=id=>elements[id].value;
  return {elements,frames,location,stored,check,selected,events};
 }
+test('手機王卡初次收合，顯示已選條件、支援個別移除與記住手動展開，換頁回到卡片',()=>{
+ const {elements:e,events,check}=launchCatalog('',{},true);
+ assert.equal(e['fold-filters']['aria-expanded'],'false');
+ check('chapter','第一章');
+ assert.equal(e['filter-chips'].hidden,false);
+ assert.match(e['filter-chips'].innerHTML,/移除第一章/);
+ e['filter-chips'].onclick({target:{closest:()=>({dataset:{filter:'chapter'},value:'第一章'})}});
+ assert.equal(e['filter-chips'].hidden,true);
+ e['fold-filters'].onclick();
+ const next=launchCatalog('',events.snapshot(),true);
+ assert.equal(next.elements['fold-filters']['aria-expanded'],'true');
+ let at=0;
+ e.results.scrollIntoView=()=>at++;
+ e.filters.scrollIntoView=()=>assert.fail('不應回到篩選');
+ e.pager.onclick({target:{closest:()=>({dataset:{step:'1'}})}});
+ assert.equal(at,1);
+ assert.match(e.status.textContent,/19–36/);
+});
 test('王卡重新開啟時回到原本的收藏清單和收合狀態，指定查詢仍優先',()=>{
  const {elements:e,events,location}=launchCatalog('?q=水晶龍',{});
  e.starred.onclick();e.list.onclick();e['fold-filters'].onclick();
@@ -345,11 +380,11 @@ test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
 test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資料',()=>{
  const files=readdirSync(url(''),{recursive:true,encoding:'utf8'}).map(s=>s.replaceAll('\\','/'));
  assert.deepEqual(files.sort(),[
-   'app.js','art','art/relics.png','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js',
-   'boss.html','calculator.css','calculator.js','card-tools.css','card-ui.css','card-ui.js','cards.csv','cards.json','catalog.js',
-   'equipment-model.js','equipment.css','equipment.html','equipment.js','equipment.json','favicon.svg','forge-defense.js','forge.js','gear-bonus.js','gs.js','home.js','image-cache.js',
-   'index.html','loadout.css','loadout.js','manifest.webmanifest','myths.css','myths.html','myths.js','navigation.css','outfit.js','portraits.js','progress.js','projection.js','raid.js','set-bonus.js','sets.css','sets.html','sets.js','site.css',
-   'skill-icons.json','skill-model.js','skills.css','skills.html','skills.js','skills.json','talent-rules.js','talents.css',
+   'app.js','art','art/relics.png','art/valley-1152.webp','art/valley-1920.webp','art/valley.png','atlas.css','atlas.html','atlas.js','attributes.css','attributes.js',
+   'boss.html','calculator.css','calculator.js','card-tools.css','card-ui.css','card-ui.js','cards.csv','cards.json','catalog.js','combat.js','editions.json',
+   'equipment-model.js','equipment.css','equipment.html','equipment.js','equipment.json','favicon.svg','forge-defense.js','forge.js','gear-bonus.js','gs.js','guide.css','guide.js','home.js','image-cache.js',
+   'index.html','lab.js','loadout.css','loadout.js','manifest.webmanifest','myths.css','myths.html','myths.js','navigation.css','offline.json','outfit.js','portraits.js','progress.js','projection.js','raid.js','search.js','set-bonus.js','sets.css','sets.html','sets.js','site.css',
+   'skill-icons.json','skill-model.js','skills.css','skills.html','skills.js','skills.json','strategy.js','talent-rules.js','talents.css',
    'talents.js','talents.json','theme.css','theme.js','touch-icon.png','updates.css','updates.html','updates.js','world.json'
  ]);
  for(const f of files){
@@ -357,12 +392,20 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
    if(f==='art')continue;
    assert.ok(stat.size>0);
    if(f.endsWith('.png')){assert.ok(stat.size<3000000);continue}
+   if(f.endsWith('.webp')){
+     const image=readFileSync(url(f));
+     assert.equal(image.toString('ascii',0,4),'RIFF');
+     assert.equal(image.toString('ascii',8,12),'WEBP');
+     assert.ok(stat.size<(f.includes('1152')?120000:230000));
+     continue;
+   }
    const text=read(f);
    const history=['atlas.html','boss.html'].includes(f)?text.match(/id="card-history">([\s\S]*?)<\/script>/)?.[1]:'';
    const historyBytes=Buffer.byteLength(history||'');
    if(['atlas.html','boss.html'].includes(f))assert.ok(historyBytes>0&&historyBytes<80000);
    assert.ok(stat.size-historyBytes<(f==='skills.html'?1100000:['atlas.html','world.json'].includes(f)?665000:512000),f);
-   const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({'):
+   const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({').replace('return await fetch(request)','return await forwardStaticPage(request)'):
+     f==='guide.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'})","readStaticPackage()"):
      f==='app.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',priority:background?'low':'auto'})","readPublicView()"):text;
    assert.doesNotMatch(checked,/document\.cookie|sessionStorage|XMLHttpRequest|WebSocket|fetch\s*\(|\/api\/|authorization:|bearer\s|https?:\/\/(?!ro\.hans-webgametw\.com\/|www\.w3\.org\/)/i);
  }

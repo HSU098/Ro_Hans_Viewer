@@ -39,6 +39,8 @@ html[data-theme="light"] :is(.forge-tabs button[aria-pressed=true],#forge-roll:e
   #affinity-output a{padding:3px 0}
 }
 #forge-simulator{font-size:14px;font-variant-numeric:tabular-nums}
+#forge-simulator [hidden]{display:none}
+#forge-message{color:var(--gold);font-size:14px;margin:10px 0 0}
 .forge-panel{min-width:0;border:1px solid var(--line);margin:0 0 10px;background:var(--panel);border-radius:13px;padding:14px;overflow-wrap:anywhere}
 .forge-panel h2,.forge-panel h3{font-size:17px;margin:0;font-weight:700;line-height:1.4}
 .forge-panel h3{font-size:15px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px;color:var(--mint)}
@@ -81,6 +83,31 @@ html[data-theme="light"] .forge-down{color:#a02a3a}
 #forge-cost-note{font-weight:600;color:var(--gold)}
 #forge-prices{grid-template-columns:44px repeat(3,minmax(0,1fr));font-size:13px;margin-top:10px}
 #forge-budget{margin:10px 0}
+.forge-pair output{font-size:15px;font-weight:700;color:var(--mint);text-align:center;font-variant-numeric:tabular-nums}
+.forge-pair output[id$="-gs"]{color:var(--gold)}
+.forge-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.forge-totals div{background:var(--field,#10182c);padding:8px 10px;border-radius:10px}
+.forge-totals strong{display:block;font-size:clamp(15px,2vw,21px);font-variant-numeric:tabular-nums;color:var(--mint)}
+.forge-panel p.forge-next{color:var(--ink);font-size:14px;font-weight:600}
+.forge-scroll{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px}
+#forge-guide{width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;border-collapse:collapse}
+#forge-guide :is(th,td){text-align:right;padding:6px 12px}
+#forge-guide th:first-child{text-align:center}
+#forge-guide thead{color:var(--dim);background:var(--field,#10182c)}
+#forge-guide tbody tr+tr{border-top:1px solid var(--line)}
+#forge-guide tbody td:nth-child(5){color:var(--mint);font-weight:700}
+#forge-guide tbody td:last-child{color:var(--gold)}
+#forge-guide .range{background:color-mix(in srgb,var(--mint) 5%,transparent)}
+#forge-guide .goal{background:color-mix(in srgb,var(--mint) 15%,transparent);box-shadow:inset 3px 0 var(--mint);font-weight:700}
+.forge-custom-label{display:flex;gap:8px;align-items:center}
+.forge-panel #forge-source{width:auto;max-width:75%;margin:0;font:inherit}
+#forge-prices[hidden]{display:none}
+@media(max-width:620px){
+ .forge-totals{grid-template-columns:1fr 1fr}
+ .forge-totals div:last-child{grid-column:1/-1}
+ #forge-guide{font-size:12px}
+ #forge-guide :is(th,td){padding:7px 4px}
+}
 .forge-actions{justify-content:flex-start}
 @media(max-width:790px){
  .forge-layout{display:block}

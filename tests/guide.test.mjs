@@ -1,0 +1,159 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {runInNewContext} from 'node:vm';
+import lab from '../site/lab.js';
+import guide from '../site/guide.js';
+import gearModel from '../site/gear-bonus.js';
+import createPlanner from '../site/talents.js';
+import model from '../site/skill-model.js';
+import projection from '../site/projection.js';
+import createMyths from '../tools/myth-examples.mjs';
+import {compile} from '../tools/build.mjs';
+const read=file=>readFileSync(new URL('../site/'+file,import.meta.url));
+const json=file=>JSON.parse(read(file+'.json'));
+const embed=(page,id)=>JSON.parse(String(read(page+'.html')).split('id="'+id+'">')[1].split('</script>')[0]);
+const db=json('skills'),w=json('world'),catalog=embed('skills','encounter-data');
+const {guide:examples,myths,offline}=compile();
+const compare=createMyths(examples,model);
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
+test('九個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
+  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,9);
+  const value=key=>Number(myths.split('data-example="'+key+'">')[1].split('</b>')[0].replaceAll(',',''));
+  for(const [adMark,key] of ['noMark','cross','marked'].entries()){
+    assert.equal(value(key),Number(compare.adoramus({adMark}).cross.toFixed(2)));
+    assert.equal(compare.adoramus({adRepeat:value(key)-.01,adMark}).winner,'left');
+    assert.equal(compare.adoramus({adRepeat:value(key)+.01,adMark}).winner,'right');
+  }
+  assert.equal(value('sealedTotal'),value('sealed')+value('sealedPillar'));
+  assert.equal(value('pairTotal'),value('burn')+value('pillar'));
+  assert.equal(value('dotBoost'),value('fullBoost'));
+  assert.equal(value('mainGain'),2646.55);
+  assert.equal(value('priceLimit'),3.68);
+});
+test('實際天賦模型與讚頌迷思範例相符，首擊不重複吃烙印，試配不改動原本點數',()=>{
+  const planner=createPlanner(json('talents'),db.jobs,db.version);
+  const plans=planner.readPlans({arch_bishop:{branch:0,points:{'0:s1':1}}});
+  const s=db.skills.find(s=>s.id==='adoramus'),c=db.jobs.find(j=>j.id===s.job);
+  const branches=planner.alternatives(plans,s.job,s);
+  assert.deepEqual(branches.map(b=>b.points),[12,12]);
+  for(const [adMark,mark] of ['off','after','on'].entries())for(const repeat of [0,7.5,50,100,120]){
+    const {left,right}=compare.adoramus({adRepeat:repeat,adMark});
+    const [a,b]=branches.map(({t},i)=>{
+      const result=model.project(s,{crit:8,critical:190,haste:10,repeat},t);
+      const item={s,c,t,baseJob:'acolyte',result};
+      const before=projection.predict(item,{boss:false});
+      const after=i?lab.withMark(item,before,mark):before;
+      if(mark==='after')assert.equal(after.criticalHit,before.criticalHit);
+      return after.dps;
+    });
+    near(a/b,left.dps/right.dps);
+  }
+  assert.deepEqual(plans.get(s.job).points,{'0:s1':1});
+  assert.ok(planner.alternatives(new Map(),s.job,s).every(b=>!b.t.learned));
+});
+test('成本只比較已填正數且有提升的項目，維持原本排序資料',()=>{
+  const input=[{gain:0,cost:1},{gain:9,cost:100},{gain:15},{gain:5,cost:5},{gain:5,cost:0},{gain:-5,cost:5}];
+  assert.deepEqual(lab.costOrder(input),[input[3],input[1]]);
+  assert.equal(input[0].gain,0);
+  assert.equal(lab.delta(0,12),'+12');
+  assert.equal(lab.delta(100,95),'-5（-5%）');
+  assert.equal(lab.delta(null,5),'待確認');
+});
+test('跨頁帶入卡片以等級名稱為準，保留已配張數並拒絕不存在的難度',()=>{
+  const o={cards:{picks:[]}};
+  lab.addCard(o,catalog.cards,4487,'改⁵');
+  o.cards.picks[0].copies=2;
+  lab.addCard(o,catalog.cards,4487,'原卡');
+  assert.deepEqual(o.cards.picks,[{id:4487,grade:'原卡',copies:2}]);
+  assert.throws(()=>lab.addCard(o,catalog.cards,4487,'地獄Ⅴ'),/等級待確認/);
+  assert.throws(()=>lab.addCard(o,catalog.cards,100),/試算資料待確認/);
+});
+test('帶入鍛造屬性前先檢查職業限制、雙手武器與盾牌，失敗保留原配裝',()=>{
+  const gear=gearModel.create(catalog.gear),o={gear:[]};
+  const sword=gear.options('武器','swordsman').find(x=>gear.isTwoHanded(x));
+  const shield=gear.options('盾牌','swordsman')[0];
+  lab.equip(o,gear,'swordsman',shield);
+  const before=structuredClone(o);
+  assert.throws(()=>lab.equip(o,gear,'swordsman',sword),/雙手武器/);
+  assert.throws(()=>lab.equip(o,gear,'mage',sword),/不相容/);
+  assert.deepEqual(o,before);
+});
+test('分享只帶目前職業線，備份還原配裝時保留其他技能、戰報與搜尋',()=>{
+  const current={talents:{job:'arch_bishop',active:'priest',entries:{mage:{branch:1,points:{}}}},
+    skills:{attrs:{str:10},stats:{crit:8},library:{query:'excluded'}},
+    calculator:{job:'arch_bishop',battle:'normal',reports:{label:'excluded'},projection:{
+      byJob:{arch_bishop:'adoramus',mage:'firebolt'},bySkill:{'mage/firebolt':{bonus:'20'}},target:{mode:'一般'}},
+      outfit:{q:'excluded',gear:[],cards:{picks:[{id:4487,grade:'原卡',copies:1},{id:4430,grade:'改',copies:0}]}}}};
+  const saved=lab.compact(current,['acolyte','priest','arch_bishop']);
+  assert.ok(!JSON.stringify(saved).includes('excluded'));
+  assert.deepEqual(saved.talents.entries.acolyte.points,{});
+  assert.equal(saved.talents.entries.mage,undefined);
+  assert.equal(saved.calculator.outfit.cards.picks.length,1);
+  assert.deepEqual(lab.unpack(lab.pack(saved)),saved);
+  assert.equal(lab.merge(saved,current).calculator.projection.byJob.mage,'firebolt');
+  assert.equal(lab.merge(saved,current).calculator.outfit.q,'excluded');
+  assert.equal(lab.unpack('!!'),undefined);
+  assert.equal(lab.unpack(lab.pack(current)),undefined);
+});
+test('全站搜尋沿用精準卡號、多詞及正規化規則，涵蓋職業、套裝、裝備與版本',()=>{
+  const rows=guide.buildIndex(w,embed('equipment','equipment-data'),db,embed('updates','updates-data'),json('talents'),embed('atlas','card-history'));
+  assert.deepEqual(guide.search(rows,'#4487','card').map(x=>x.name),['封印伊夫利特卡片']);
+  assert.equal(guide.search(rows,'大主教 讚頌','skill')[0].id,'adoramus');
+  assert.ok(guide.search(rows,'焰王','set').length);
+  assert.ok(guide.search(rows,'長劍','gear').length);
+  assert.ok(guide.search(rows,'０.３１.３','news').length);
+  assert.equal(guide.search(rows,'大主教','job')[0].id,'arch_bishop');
+  assert.equal(guide.search(rows,'烈焰十字','talent')[0].name,'烈焰十字');
+  assert.deepEqual(new Set(rows.map(x=>x.type)),new Set(['card','set','monster','stage','skill','gear','myth','news','job','talent']));
+});
+test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空間不足完整回復',()=>{
+  const m=new Map([['other-app','unchanged']]);let fail=false;
+  const window={localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>{if(fail&&k.endsWith(':last')){fail=false;throw Error('quota')}m.set(k,v)},removeItem:k=>m.delete(k)}};
+  const create=runInNewContext(String(read('progress.js'))+'\ncreateProgress',{window,URL,URLSearchParams});
+  const p=create(new URL('https://example.invalid/project/'),['skills','atlas']);
+  p.write('skills',{route:'#calculator',list:'#calculator',top:555,parts:{skills:{stats:{crit:50}}}});
+  const data=p.backup(),before=[...m];
+  assert.equal(JSON.stringify(data).includes('unchanged'),false);
+  assert.throws(()=>p.restoreBackup({records:{},preferences:{}}));
+  data.records.skills.list='//another/';
+  assert.throws(()=>p.restoreBackup(data));
+  data.records.skills.list='#calculator';
+  assert.deepEqual([...m],before);
+  data.records.skills.top=900;fail=true;
+  assert.throws(()=>p.restoreBackup(data,guide.clean({})),/quota/);
+  assert.deepEqual([...m],before);
+  p.restoreBackup(data,guide.clean({}));
+  assert.equal(create(new URL('https://example.invalid/project/'),['skills','atlas']).read('skills').top,900);
+  assert.equal(m.get('other-app'),'unchanged');
+});
+test('離線包只含同源公開靜態檔，每個檔案校驗值與網站一致並覆蓋七頁',()=>{
+  assert.deepEqual(offline,json('offline'));
+  for(const {file,hash} of offline.files){
+    assert.match(file,/^(?:art\/)?[a-z0-9.-]+$/);
+    const bytes=read(file);
+    const x=/\.(png|webp)$/.test(file)?bytes:String(bytes).replaceAll('\r\n','\n');
+    assert.equal(createHash('sha256').update(x).digest('hex'),hash,file);
+    if(file.endsWith('.html')&&file!=='index.html')assert.ok(x.includes('name="hans-release" content="'+offline.revision+'"'));
+  }
+  assert.equal(offline.files.filter(f=>f.file.endsWith('.html')).length,8);
+});
+test('無網路時只查已完成的本地離線包，不把查詢或分享片段帶進快取',async()=>{
+  const scope='https://example.invalid/site/',keys=[];
+  const self={registration:{scope},addEventListener:()=>{}};
+  const {offlineKey,viewResponse}=runInNewContext(String(read('image-cache.js'))+'\n({offlineKey,viewResponse})',{
+    self,URL,fetch:async()=>{throw Error('offline')},caches:{match:async(k,{cacheName})=>{
+      keys.push([k,cacheName]);return k.endsWith('offline.json')?{json:()=>({id:'complete'})}:'offline';
+    }}
+  });
+  const request={method:'GET',url:scope+'skills.html?app=skills'};
+  assert.equal(offlineKey(request),scope+'skills.html');
+  assert.equal(offlineKey({...request,method:'POST'}),undefined);
+  assert.equal(offlineKey({...request,url:scope+'../other.html'}),undefined);
+  assert.equal(offlineKey({...request,url:scope+'offline.json'}),undefined);
+  assert.equal(offlineKey({...request,cache:'no-store'}),undefined);
+  assert.equal(await viewResponse(request,offlineKey(request)),'offline');
+  assert.ok(keys[1][1].endsWith(':complete'));
+  assert.ok(keys.every(([key])=>!key.includes('?')));
+});

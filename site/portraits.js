@@ -70,18 +70,18 @@ const HansPortraits=(()=>{
  }
  // Only the current worker can report or clear pictures. Neither operation
  // needs a visit to HANS, access to page progress or a scan of other caches.
- async function askWorker(type){
+ async function askWorker(type,options={}){
    if(typeof MessageChannel==='undefined'||!await ensureWorker()||!ownController())return null;
    return new Promise(resolve=>{
      const {port1,port2}=new MessageChannel();
-     const timer=setTimeout(()=>finish(null),5000);
+     const timer=setTimeout(()=>finish(null),type==='picture-batch'?60000:5000);
      function finish(data){
        clearTimeout(timer);
        port1.close();
        resolve(data);
      }
      port1.onmessage=event=>finish(event.data);
-     try{service.controller.postMessage({type},[port2])}
+     try{service.controller.postMessage({...options,type},[port2])}
      catch{finish(null)}
    });
  }
@@ -116,6 +116,7 @@ const HansPortraits=(()=>{
    image.referrerPolicy='no-referrer';
    image.alt=info.alt;
    image.loading=mini?'lazy':'eager';
+   if(!mini)image.fetchPriority='high';
    image.decoding='async';
    image.onload=()=>{
      if(mounts.get(holder)!==request)return;
@@ -167,6 +168,7 @@ const HansPortraits=(()=>{
    return true;
  }
  return {mediaURL,frameHTML,supported,mount,
+   picturePlan:cap=>askWorker('picture-plan',{cap}),pictureBatch:(kind,offset)=>askWorker('picture-batch',{kind,offset}),
    cacheInfo:()=>askWorker('image-counts'),clearCache:()=>askWorker('clear-images')};
 })();
 if(typeof window!=='undefined')window.HansPortraits=HansPortraits;

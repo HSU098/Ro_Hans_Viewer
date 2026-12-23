@@ -5,10 +5,10 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {crc32} from 'node:zlib';
-const version='0.31.1';
+const version='0.31.3';
 const host='https://ro.hans-webgametw.com/';
 const expected=[
-  ['build/main-BNOcv2PN.hz7c7c5ca1.js','aa3bd74562a21e2a36c7653ac458f9d8cfcf282ab2c3b56ae76270e881ec1b59'],
+  ['build/main-BNOcv2PN.hz840dc412.js','84dc0ae74a4fb209fd2e847a6588a7894c0349835defd6afee2b443bd17a9d9b'],
   ['build/soul_linker-DllBVIRO.hzf2e49e6f.js','27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196'],
   ['assets/manifest.json?v=1b3ae686','f22f5aeec6dc2cb6146c06b010b258bf9009137a86509e6f89c211b1ba017762']
 ];
@@ -41,7 +41,9 @@ export function checkRelease(news,{baseline=false}={}){
   const rows=feed.slice(offset);
   if(!baseline)check(rows[0]?.ver==='V'+version,'公告最新為 '+rows[0]?.ver+'，圖鑑核對基準為 V'+version);
   const rules=[
-    ['V'+version,'材料','屬性石','主手'],
+    ['V'+version,'世界王','轉換器券','回收員','左右滑動'],
+    ['V0.31.2','最新動態','鍛造 +1～+10','成功率','費用','卡片套裝'],
+    ['V0.31.1','材料','屬性石','主手'],
     ['V0.31.0','74 張','轉換器','傷害較高'],
     ['V0.30.1','鍛造','戰力','副手'],
     ['V0.30.0','+10','60%','暴擊系 6 張','馬來亞']
@@ -101,11 +103,30 @@ export function checkElements(main,soul,world){
       '無際關卡建議屬性不符，關卡 '+id);
   }
 }
+// The public build has the library renderer, not the per-server numbers.
+// Check the mapping independently of any personal response or saved input.
+export function checkForgeGuide(main){
+  const start=main.indexOf('const nwForge =');
+  const end=main.indexOf('rs(T.fCols',start);
+  const guide=main.slice(start,end);
+  check(start>=0&&end>start&&guide.includes('F && F.lv')&&guide.includes('L.need')&&
+    /L\.rate\[i\][\s\S]*L\.stones\[i\][\s\S]*L\.kafra\[i\][\s\S]*L\.dmg\[i\][\s\S]*L\.gs\[i\]/.test(guide)&&
+    main.includes('["等級","成功率","石頭","卡普拉點數","傷害加成","戰力加成"]'),
+    '圖書館的鍛造欄位或順序已變動');
+  check(main.includes('L.stones[to - 1]')&&main.includes('L.need[c]')&&main.includes('ids.some(id => ledger(id) < n)')&&
+    main.includes('L.kafra[to - 1]')&&main.includes('L.rate[to - 1]')&&main.includes('L.dmg[l - 1]')&&
+    main.includes('聖、暗、念屬性每一級要兩種屬性石')&&main.includes('不會降級、不會壞'),
+    '鍛造的每級材料、費用或傷害取值規則已變動');
+}
 export function checkCardArt(bytes,id){
   const message='原卡圖不是完整的 300 × 400 PNG，卡號 '+id;
+  return checkPNG(bytes,[300,400],message);
+}
+export function checkPNG(bytes,size,message='PNG 圖片待確認'){
   check(bytes.length>=57&&bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&
     bytes.readUInt32BE(8)===13&&bytes.toString('ascii',12,16)==='IHDR'&&
-    bytes.readUInt32BE(16)===300&&bytes.readUInt32BE(20)===400,message);
+    bytes.readUInt32BE(16)>0&&bytes.readUInt32BE(20)>0&&
+    (!size||bytes.readUInt32BE(16)===size[0]&&bytes.readUInt32BE(20)===size[1]),message);
   let hasData=false;
   for(let start=8;start+12<=bytes.length;){
     const len=bytes.readUInt32BE(start),end=start+8+len;
@@ -119,6 +140,12 @@ export function checkCardArt(bytes,id){
     start=end+4;
   }
   throw new Error(message);
+}
+export function checkPublicImage(path,size){
+  check(/^(?:cards\/\d+|sprites\/[a-zA-Z0-9_-]+|icons\/[a-z0-9_-]+|items\/[1-9]\d*(?:_art)?)\.png$/.test(path),'圖檔路徑待確認');
+  const data=readPublic('assets/'+path);
+  checkPNG(data,size);
+  return createHash('sha256').update(data).digest('hex');
 }
 export function checkManifest(manifest,soul,registered,regionalIds,localCards){
   const images=manifest?.cards;
@@ -208,7 +235,7 @@ function run(){
   const catalog=JSON.parse(readFileSync(new URL('../site/cards.json',import.meta.url),'utf8'));
   const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
   checkRelease(JSON.parse(readPublic('hans-news.json')),{baseline});
-  console.log('V0.30.0 至 V0.31.1 四則公告的版號、日期與更新項目相符。');
+  console.log('V0.30.0 至 V0.31.3 六則公告的版號、日期與更新項目相符。');
   if(!baseline){
     const homepage=readPublic('').toString('utf8');
     for(const [path] of expected.slice(0,2)){
@@ -225,6 +252,13 @@ function run(){
   check(main.includes('四件機制不觸發、無際裝備周目加成減半（套裝能力值不減半）'),
     '無際裝備的四件套機制或周目加成說明有變動');
   console.log('無際裝備的四件機制、周目額外加成與套裝能力值說明相符。');
+  checkForgeGuide(main);
+  console.log('圖書館鍛造表的欄位與用量規則相符。此檢查不讀取伺服器下發的各級數字。');
+  const gear=JSON.parse(readFileSync(new URL('../site/equipment.json',import.meta.url),'utf8'));
+  const hat=gear.items.find(x=>x.id===19295);
+  check(main.includes('"heads":["寶貝紅龍帽（頭飾）","黃龍天翼（外觀）"]')&&main.includes('"head":19295,"look":19104')&&
+    hat?.name==='寶貝紅龍帽'&&hat.name===world.gear[19295]&&hat.appearance?.id===19104&&hat.appearance.name==='黃龍天翼',
+    '巨大失落之龍的頭飾或外觀名稱、編號不符');
   checkCoreCards(main,world);
   checkElements(main,soul,world);
   console.log('6 張爆擊卡共 66 個卡級、89 筆無際怪物屬性及 13 關攻擊建議均相符。');

@@ -1,10 +1,12 @@
 'use strict';
 const catalogUI=typeof module==='object'&&module.exports?require('./card-ui.js'):CardUI;
 const {defaultSort:defaultBossSort,atGrade:bossAtGrade,stats}=catalogUI;
-const words = v => String(v).normalize('NFKC').toLowerCase().replace(/[\s・·●．，、]/gu, '');
+const bossSearch=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
+// A grade change creates fresh card objects, invalidating only the old search index.
+const bossKeywords=new WeakMap();
 function findCards(cards, {q='',chapter='',region='',rarity='',slot='',tag='',sort=defaultBossSort,saved=null,categories=''}={},gs) {
   const [types,chapters,ranks,slots,tags]=[categories,chapter,rarity,slot,tag].map(v=>v?new Set(v.split(',')):null);
-  const terms=q.trim().split(/\s+/u).map(words).filter(Boolean);
+  const terms=bossSearch.terms(q);
   const regions=region?new Set(region.split(',')):null;
   const result=cards.filter(c=>{
     if(regions&&!regions.has(c.region))return false;
@@ -12,8 +14,9 @@ function findCards(cards, {q='',chapter='',region='',rarity='',slot='',tag='',so
         (ranks && !ranks.has(c.rarity) && !(ranks.has('副本')&&c.chapters.includes('遠征副本'))) ||
         (slots && !slots.has(c.slot)) || (tags && !c.tags.some(x=>tags.has(x)))) return false;
     if(types&&!types.has(c.category))return false;
-    const haystack=words([c.id,c.name,c.boss,c.region,...c.chapters,c.rarity,c.category,c.slot,c.grade,c.stage,c.skill,c.effect,c.monsterId,c.note,...c.stats,...c.tags].join(' '));
-    return terms.every(t=>haystack.includes(t));
+    if(!terms.length)return true;
+    if(!bossKeywords.has(c))bossKeywords.set(c,bossSearch.normalize([c.id,c.name,c.boss,c.region,...c.chapters,c.rarity,c.category,c.slot,c.grade,c.stage,c.skill,c.effect,c.monsterId,c.note,...c.stats,...c.tags].join(' ')));
+    return bossSearch.matches(terms,bossKeywords.get(c),c.id);
   });
   if(sort==='id') return result.sort((a,b)=>a.id-b.id);
   if(sort==='slot'||sort==='name') return result.sort((a,b)=>a[sort].localeCompare(b[sort],'zh-Hant-TW'));
@@ -97,13 +100,14 @@ function launch(){
    page=Math.min(page,pageCount);
    const start=(page-1)*limit,visible=shown.slice(start,start+limit);
    by('total').textContent=all.length;
+   ui.updateCount(shown.length);
    by('saved').textContent=liked.length;
    pressed('starred',starred);pressed('all',!starred);
    pressed('grid',!list);pressed('list',list);
    results.classList.toggle('compact',list);
    by('status').textContent=(shown.length?'顯示 '+(start+1)+'–'+(start+visible.length)+' 張，共 '+shown.length+' 張':'沒有符合條件的王卡')+
      (shown.length?' · '+summary+' · GS 推算值。'+gs.hint(query.sort):'')+(!canDisplay?'　此瀏覽器不支援無憑證圖像。':'');
-   results.innerHTML=visible.map(c=>catalogUI.card(c,{art:art(c),gs,list,stars})).join('');
+   catalogUI.replaceRows(results,visible.map(c=>catalogUI.card(c,{art:art(c),gs,list,stars,history:records})).join(''));
    images(results);
    by('pager').innerHTML=pageCount>1?'<button class="btn" data-step="-1" '+(page===1?'disabled':'')+'>上一頁</button><span>'+page+' / '+pageCount+'</span><button class="btn" data-step="1" '+(page===pageCount?'disabled':'')+'>下一頁</button>':'';
    by('empty').hidden=!!shown.length;
@@ -141,6 +145,7 @@ function launch(){
    (c.combos.length?'<h3>卡片套裝</h3>'+c.combos.map(s=>'<a class="btn" href="./sets.html#sets/'+escape(s.id)+'">'+escape(s.name)+' →</a>').join(''):'')+
    '<a class="btn" id="atlas-card" href="'+escape(atlasCard())+'">比較卡片等級、查看原圖與關卡 →</a>'+
    '<div class="actions"><small>HANS V'+escape(version)+' · '+escape(c.grade)+'</small><button id="copy" class="btn">'+icon('link')+(location.protocol==='file:'?'複製卡片資料':'複製連結')+'</button></div>');
+   window.HansGuide?.item(by('body'),'card',c,()=>({...preview,grade:preview.labels[preview.i],score:gs.label(preview.scores)}));
    images(by('body'),true);
    gs.bind(by('detail-job'),()=>{
      job.value=gs.job;
@@ -189,14 +194,17 @@ function launch(){
  by('pager').onclick=e=>{
    const b=e.target.closest('button');if(!b||b.disabled)return;
    page+=Number(b.dataset.step);render();setURL();
-   by('filters').scrollIntoView({block:'start'});
-   results.querySelector('[data-card]')?.focus({preventScroll:true});
+   catalogUI.showResults(results);
  };
  by('grid').onclick=()=>{list=false;render();setURL()};
  by('list').onclick=()=>{list=true;render();setURL()};
  const refresh=()=>{page=1;render();setURL()};
- filters.addEventListener('submit',e=>{e.preventDefault();refresh();by('q').blur()});
- by('q').addEventListener('input',refresh);
+ filters.addEventListener('submit',e=>{
+   e.preventDefault();refresh();by('q').blur();
+   if(window.matchMedia?.('(max-width: 720px)').matches)catalogUI.showResults(results);
+ });
+ by('q').addEventListener('input',event=>{if(!event?.isComposing)refresh()});
+ by('q').addEventListener('compositionend',refresh);
  filters.onreset=e=>{
    e.preventDefault();
    starred=false;

@@ -112,7 +112,7 @@ test('卡片分批顯示，搜尋涵蓋尚未捲到的項目並保留勾選、�
     observe(target){next=()=>this.callback([{target,isIntersecting:true}])}
     disconnect(){next=null}
   }
-  const source=readFileSync(new URL('../site/loadout.js',import.meta.url),'utf8');
+  const source=['search','loadout'].map(name=>readFileSync(new URL('../site/'+name+'.js',import.meta.url),'utf8')).join('\n');
   const create=runInNewContext(source+'\nHansCards.mount',{IntersectionObserver:Observer});
   const {find,choose,check,shown,search,list}=controls(create);
   assert.equal(shown(),24);
@@ -218,7 +218,7 @@ test('重新開啟時依原先順序套用卡片，保留篩選、地獄等級�
 
 test('還原清單不會載入全部卡片，處於隱藏分頁時等可見才復位，忽略失效資料',()=>{
   class Observer{observe(){} disconnect(){}}
-  const source=readFileSync(new URL('../site/loadout.js',import.meta.url),'utf8');
+  const source=['search','loadout'].map(name=>readFileSync(new URL('../site/'+name+'.js',import.meta.url),'utf8')).join('\n');
   const c=controls(runInNewContext(source+'\nHansCards.mount',{IntersectionObserver:Observer}));
   let visible=false;
   c.list.getClientRects=()=>visible?[{}]:[];

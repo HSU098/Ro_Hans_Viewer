@@ -3,8 +3,8 @@
 function createSets({sets=[],cards=[]}={}){
   const members=new Map(cards.map(c=>[c.id,c]));
   const byId=new Map(sets.map(s=>[s.id,s]));
-  const normalize=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\s・·●]/gu,'')
-    .replace(/[暴爆]擊?率/gu,'爆擊率').replaceAll('暴擊','爆擊');
+  const search=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
+  const normalize=search.normalize;
   const indexes=sets.map(s=>{
     const group=s.cards.map(id=>members.get(id));
     const text=[s.name,s.id,s.kind,s.effect,s.note,...s.tiers.map(t=>t.effect),...(s.levels||[]).map(l=>l.effect),
@@ -13,11 +13,10 @@ function createSets({sets=[],cards=[]}={}){
     return {s,group,text,recent,photos:group.filter(c=>c.image).length};
   }).sort((a,b)=>Number(b.recent)-Number(a.recent)||Number(!a.photos)-Number(!b.photos));
   function find({q='',slot='',scope='',kind=''}={}){
-    const terms=q.trim().split(/\s+/u).filter(Boolean).map(normalize);
+    const terms=search.terms(q);
     return indexes.filter(({s,group,recent,text})=>
       (!kind||kind===s.kind)&&(!slot||group.some(c=>c.slot===slot))&&
-      (!scope||recent===(scope==='new'))&&terms.every(w=>/^#\d+$/.test(w)?
-        s.cards.includes(Number(w.slice(1))):text.includes(w))).map(r=>r.s);
+      (!scope||recent===(scope==='new'))&&search.matches(terms,text,s.cards)).map(r=>r.s);
   }
   const pairs=s=>s.cards.reduce((rows,id,i)=>{if(i%2===0)rows.push([id]);else rows.at(-1).push(id);return rows},[]);
   function check(s,selection){
@@ -130,11 +129,12 @@ function mountSetList(){
     by('return').href=hash();
     detail.innerHTML='<small>'+esc(s.kind)+' · '+s.cards.length+' 張成員卡</small><h2 id="title">'+esc(s.name)+'</h2>'+select+
       '<ul id="conditions" class="thresholds"></ul>'+pairs+(s.note?'<p class="set-note">'+esc(s.note)+'</p>':'')+
-      (s.id==='pair-4487'?'<a class="myth-ref" href="./myths.html#myths/burn">試算焰王的兩筆燃燒 →</a>':
+      (s.id==='pair-4487'?'<a class="myth-ref" href="./myths.html#myths/burn">查看焰王燃燒範例 →</a>':
        s.id==='S2'?'<a class="myth-ref" href="./myths.html#myths/kiel">比較套裝與齊爾卡片的超頻 →</a>':'')+
       '<div class="pick-bar"><strong id="set-progress" aria-live="polite"></strong><button type="button" id="reset-set">清除試配</button></div>'+
       '<p id="set-hint"></p><p class="sub">勾選卡片檢查門檻，點卡名查看效果及來源。未檢查裝備插槽與實戰觸發條件。</p>'+
       '<div id="members" class="members">'+rows+'</div>';
+    window.HansGuide?.bundle(detail,s,active,app);
     progress(s);
     if(by('grade'))by('grade').onchange=e=>{grades.set(s.id,Number(e.target.value));progress(s)};
     by('members').onchange=e=>{

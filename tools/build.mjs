@@ -7,8 +7,34 @@ import HansCards from '../site/loadout.js';
 import createAtlas from '../site/atlas.js';
 import createCardGS from '../site/gs.js';
 import EquipmentModel from '../site/equipment-model.js';
+import HansModel from '../site/skill-model.js';
+import {fillExamples} from './myth-examples.mjs';
+import {stamp} from './editions.mjs';
 
 const site = file => new URL('../site/'+file,import.meta.url);
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+function offlineEdition(pages,version){
+  const keys={html:'boss',skills:'skills',atlas:'atlas',equipment:'equipment',sets:'sets',myths:'myths',updates:'updates'};
+  const files=new Map();
+  const add=file=>{
+    if(files.has(file))return;
+    const bytes=readFileSync(site(file));
+    files.set(file,/\.(?:js|css|html|svg|webmanifest)$/.test(file)?Buffer.from(bytes.toString('utf8').replaceAll('\r\n','\n')):bytes);
+  };
+  for(const file of ['index.html','editions.json','manifest.webmanifest','touch-icon.png','favicon.svg','art/relics.png','art/valley-1152.webp','art/valley-1920.webp','art/valley.png'])add(file);
+  for(const [name,file] of Object.entries(keys)){
+    pages[name]=pages[name].replace(/<meta name="hans-release" content="[a-f0-9]+">\n/g,'');
+    for(const m of pages[name].matchAll(/(?:src|href)="\.\/([a-z-]+\.(?:js|css))\?v=/g))add(m[1]);
+    files.set(file+'.html',Buffer.from(pages[name]));
+  }
+  const list=()=>[...files].map(([file,x])=>({file,hash:digest(x)}));
+  const revision=digest(JSON.stringify(list())).slice(0,16);
+  for(const [name,file] of Object.entries(keys)){
+    pages[name]=pages[name].replace('</head>','<meta name="hans-release" content="'+revision+'">\n</head>');
+    files.set(file+'.html',Buffer.from(pages[name]));
+  }
+  return {revision,version,bytes:[...files.values()].reduce((n,b)=>n+b.length,0),files:list()};
+}
 // Keep long-lived browser caches while making new markup load matching scripts and styles.
 function versionAssets(html){
   return html.replace(/((?:src|href)="\.\/)([a-z-]+\.(?:css|js))(?:\?v=[a-f0-9]+)?"/g,(_,start,file)=>{
@@ -55,11 +81,28 @@ export function setCatalog(world){
   return {version:world.version,verified:world.verified,sets:world.sets,cards};
 }
 // Classify by the card album. Some MINI cards do not have a single boss as a source.
+export function combatData(world){
+  const {4462:mammoth,4430:ifrit,4487:sealed}=world.levels.rows;
+  const gs=createCardGS(world.gs.groups,world);
+  const hp={},dot={},pending=[];
+  for(const c of world.cards){
+    if(c.effect&&![4430,4487,4462].includes(c.id))pending.push(c.id);
+    const stats=gs.level(c).labels.map((_,i)=>gs.level(c,i).stats);
+    for(const [table,re] of [[hp,/最大 HP ([+−-][\d.]+)%/u],[dot,/中毒、燃燒與流血傷害 ([+−-][\d.]+)%/u]]){
+      const values=stats.map(s=>Number(s.match(re)?.[1].replace('−','-')||0));
+      if(values.some(Boolean))table[c.id]=values;
+    }
+  }
+  return {tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],hp,dot,pending,
+    flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],
+    pairPillar:sealed.effect[3],pairFlame:sealed.effect[4],
+    flameK:ifrit.effect[2],pillarK:sealed.effect[5],bankRate:sealed.effect[6]};
+}
 export function encounterData(world,gear){
   const stages=world.stages.map(({id,name,mode,region,bosses})=>({id,name,mode,region,bosses}));
   const ids=new Set(stages.flatMap(s=>s.bosses));
   const bosses=world.monsters.filter(m=>ids.has(m.id)).map(({id,name,type,hp,race,element,elementLv})=>({id,name,type,hp,race,element,elementLv}));
-  return {stages,bosses,cards:HansCards.extract(world,{all:true}),gear};
+  return {stages,bosses,cards:HansCards.extract(world,{all:true}),gear,combat:combatData(world)};
 }
 
 export function bossCatalog(world){
@@ -130,10 +173,15 @@ export function compile(){
     (x.art&&!/^items\/[1-9]\d*_art\.png$/.test(x.art))))throw Error('裝備清單或圖片路徑有誤');
   const forgeBlock=/(<script type="application\/json" id="forge-data">)[\s\S]*?(<\/script>)/;
   if(!forgeBlock.test(gearSheet))throw Error('裝備頁缺少鍛造屬性資料區塊');
-  const {names,chart,cap}=database.elements;
+  const {names,chart,cap,forge}=database.elements;
+  const guideForge=gear.frontier.forge;
+  const stones=new Set(guideForge.materials.filter(m=>m.type.startsWith('屬性石')).map(m=>m.id));
+  if(Object.keys(forge.levels).length!==guideForge.maxLevel||forge.levels[guideForge.maxLevel].dmg!==guideForge.maxBonus||
+      Object.entries(forge.recipes).some(([k,ids])=>!names[k]||!ids.length||ids.some(id=>!stones.has(id))))
+    throw Error('鍛造配方、等級或最高增傷與裝備資料不一致');
   const rules=world.cards.filter(c=>c.elementRule).map(({id,name,slot,elementRule})=>({id,name,slot,elementRule}));
   const regions=Object.entries(world.frontier.zones).map(([region,{armor,elements,boss}])=>({region,armor,elements,boss}));
-  const equipment=gearSheet.replace(forgeBlock,(_,open,end)=>open+JSON.stringify({names,chart,cap,skills:{},rules,regions}).replaceAll('<','\\u003c')+end)
+  const equipment=gearSheet.replace(forgeBlock,(_,open,end)=>open+JSON.stringify({names,chart,cap,forge,skills:{},rules,regions}).replaceAll('<','\\u003c')+end)
     .replace(gearBlock,(_,open,end)=>open+JSON.stringify(gearData).replaceAll('<','\\u003c')+end);
   const catalog=bossCatalog(world);
   const template=readFileSync(site('boss.html'),'utf8').replaceAll('\r\n','\n');
@@ -206,29 +254,26 @@ export function compile(){
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
   const info={version:world.version,verified:world.verified,news};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
-  const {4462:mammoth,4430:ifrit,4487:sealed}=world.levels.rows;
   const jobs=new Map(database.jobs.map(j=>[j.id,j.name]));
-  const guide={tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],
-    flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],
-    pairPillar:sealed.effect[3],pairFlame:sealed.effect[4],
-    flameK:ifrit.effect[2],pillarK:sealed.effect[5],bankRate:sealed.effect[6],
+  const guide={...encounters.combat,
     skills:database.skills.filter(s=>s.model).map(({id,name,job,type,cast,castKind})=>
       ({id,name,job:jobs.get(job),type,cast,castKind})),
     adoramus:database.skills.find(s=>s.id==='adoramus'),
     firebolt:database.skills.find(s=>s.id==='firebolt').value};
-  const myths=readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
-    .replace(/<p class="section-meta">HANS [^<]*<\/p>/,'<p class="section-meta">HANS V'+world.version+'　·　'+world.verified+' 核對</p>')
-    .replace(/(<script type="application\/json" id="myth-data">)[\s\S]*?(<\/script>)/,
-      (_,open,end)=>open+JSON.stringify(guide).replaceAll('<','\\u003c')+end);
+  const myths=fillExamples(readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
+    .replace(/<p class="section-meta">HANS [^<]*<\/p>/,'<p class="section-meta">HANS V'+world.version+'　·　'+world.verified+' 核對</p>'),guide,HansModel);
+  const reviewed=stamp(myths,{world,skills:database,equipment:gear,talents},JSON.parse(readFileSync(site('editions.json'),'utf8')).review);
   const pages=priorityAssets({
     html:versionAssets(embedHistory(html,catalog.cards)),skills:versionAssets(skills),
     atlas:versionAssets(embedHistory(atlas,world.cards)),equipment:versionAssets(equipment),
-    sets:versionAssets(sets),myths:versionAssets(myths),updates:versionAssets(updates)
+    sets:versionAssets(sets),myths:versionAssets(reviewed),updates:versionAssets(updates)
   });
-  return {...pages,csv,worker,catalog,news};
+  const offline=offlineEdition(pages,world.version);
+  return {...pages,csv,worker,catalog,news,guide,offline};
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])){
-  const {html,csv,skills,worker,atlas,equipment,sets,myths,updates,catalog}=compile();
+  const {html,csv,skills,worker,atlas,equipment,sets,myths,updates,catalog,offline}=compile();
+  writeFileSync(site('offline.json'),JSON.stringify(offline)+'\n');
   writeFileSync(site('myths.html'),myths);
   writeFileSync(site('sets.html'),sets);
   writeFileSync(site('image-cache.js'),worker);

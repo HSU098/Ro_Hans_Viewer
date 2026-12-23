@@ -595,12 +595,21 @@ async function readOrder(cache){
   }catch{ /* The real image entries are authoritative. */ }
   return [];
 }
+const caps=[0,64,128,256,512,1024,2048];
+async function readCap(cache){
+  try{
+    const n=await (await cache.match(root+'.cap'))?.json();
+    if(caps.includes(n))return n;
+  }catch{}
+  return 0;
+}
 function inventory(cache){
-  if(!index)index=Promise.all([capacity(),cache.keys(),readOrder(cache)]).then(([limit,keys,order])=>{
+  if(!index)index=Promise.all([capacity(),cache.keys(),readOrder(cache),readCap(cache)]).then(([limit,keys,order,cap])=>{
     // Also accept images saved by the previous worker, without a recency list.
     const recent=new Set(imagePaths(keys));
     for(const path of order)if(recent.delete(path))recent.add(path);
-    return {recent,limit:limit?Math.max(limit,recent.size):0};
+    const auto=limit?Math.max(limit,recent.size):0;
+    return {recent,auto,cap,limit:cap?Math.min(cap,auto):auto};
   }).catch(error=>{index=null;throw error});
   return index;
 }
@@ -643,7 +652,7 @@ function remember(cache,path,copy,epoch){
         // Keep the old image if this write fails, especially on quota errors.
         await cache.put(root+path,copy);
       }catch(error){
-        if(error?.name==='QuotaExceededError')state.limit=0;
+        if(error?.name==='QuotaExceededError')state.auto=state.limit=0;
         return;
       }
     }else if(!recent.has(path))return;
@@ -683,11 +692,39 @@ self.addEventListener('activate',event=>{
     }).catch(()=>{})
   ]));
 });
+// Keep project pages network-first. A completed, explicitly downloaded edition
+// is the only fallback. Neither queries nor personal data become cache keys.
+const offlinePrefix='hans-offline:'+self.registration.scope+':';
+function offlineKey(r){
+  if(r.method!=='GET'||r.cache==='no-store'||!r.url.startsWith(self.registration.scope))return;
+  const local=r.url.slice(self.registration.scope.length).split('?')[0]||'index.html';
+  if(!/^(?:(?:index|atlas|boss|sets|skills|equipment|myths|updates)\.html|[a-z-]+\.(?:css|js)|favicon\.svg|touch-icon\.png|manifest\.webmanifest|editions\.json|art\/(?:relics\.png|valley(?:-\d+\.webp|\.png)))$/.test(local))return;
+  return self.registration.scope+local;
+}
+async function viewResponse(request,key){
+  try{return await fetch(request)}
+  catch(error){
+    const current=await caches.match(self.registration.scope+'offline.json',{cacheName:offlinePrefix+'active'});
+    if(current){
+      const {id}=await current.json();
+      const copy=await caches.match(key,{cacheName:offlinePrefix+id});
+      if(copy)return copy;
+    }
+    throw error;
+  }
+}
 self.addEventListener('fetch',event=>{
   const r=event.request;
+  const key=offlineKey(r);
+  if(key){event.respondWith(viewResponse(r,key));return}
   if(r.method!=='GET'||r.mode!=='no-cors'||r.destination!=='image'||!r.url.startsWith(root))return;
   const path=r.url.slice(root.length);
   if(!allowed.has(path))return;
+  const {result,done}=requestArt(path);
+  event.respondWith(result.then(r=>r.image.clone()).catch(()=>Response.error()));
+  event.waitUntil(done);
+});
+function requestArt(path){
   if(!pending.has(path)){
     const result=load(path,generation);
     const done=result.then(r=>r.saved,()=>{}).finally(()=>{
@@ -695,10 +732,43 @@ self.addEventListener('fetch',event=>{
     });
     pending.set(path,{result,done});
   }
-  const {result,done}=pending.get(path);
-  event.respondWith(result.then(r=>r.image.clone()).catch(()=>Response.error()));
-  event.waitUntil(done);
-});
+  return pending.get(path);
+}
+async function planPictures(cap){
+  const cache=await caches.open(cacheName),state=await inventory(cache);
+  if(caps.includes(cap)){
+    await cache.put(root+'.cap',new Response(JSON.stringify(cap)));
+    state.cap=cap;
+    state.limit=cap?Math.min(cap,state.auto):state.auto;
+    while(cap&&state.recent.size>cap){
+      const path=victim(state.recent,cap);
+      await cache.delete(root+path);state.recent.delete(path);
+    }
+  }
+  return {limit:state.limit,cap:state.cap,size:state.recent.size};
+}
+// Explicit batches only. A bulk request may use free slots but never displace
+// a previously visited family to make room for an entire atlas.
+let batch;
+async function downloadBatch(kind,offset){
+  const epoch=generation;
+  const paths=[...allowed].filter(path=>group(path)===kind);
+  const state=await inventory(await caches.open(cacheName));
+  let i=offset,failed=0;
+  while(i<paths.length&&i<offset+20&&epoch===generation){
+    const work=[];
+    while(i<paths.length&&i<offset+20&&work.length<3){
+      if(state.recent.has(paths[i])){i++;continue}
+      if(state.recent.size+work.length>=state.limit)break;
+      const path=paths[i++];
+      work.push(requestArt(path).done.then(()=>{if(!state.recent.has(path))failed++}));
+    }
+    if(!work.length)break;
+    await Promise.all(work);
+  }
+  return {offset:i,total:paths.length,failed,stopped:epoch!==generation||state.recent.size>=state.limit,
+    saved:paths.filter(path=>state.recent.has(path)).length};
+}
 async function counts(){
   const cache=await caches.open(cacheName);
   const state=await inventory(cache);
@@ -731,7 +801,15 @@ self.addEventListener('message',event=>{
   }
   const port=event.ports?.[0];
   if(!port||!event.source?.url?.startsWith(self.registration.scope))return;
-  if(type!=='image-counts'&&type!=='clear-images')return;
-  const task=type==='image-counts'?mutate(counts):clearPictures();
+  let task;
+  if(type==='image-counts')task=mutate(counts);
+  else if(type==='clear-images')task=clearPictures();
+  else if(type==='picture-plan')task=mutate(()=>planPictures(event.data.cap));
+  else if(type==='picture-batch'){
+    const {kind,offset}=event.data;
+    if(!['cards','sprites','items','icons'].includes(kind)||!Number.isSafeInteger(offset)||offset<0||offset>allowed.size)return;
+    if(batch){port.postMessage({busy:true});return}
+    task=batch=downloadBatch(kind,offset).finally(()=>{batch=null});
+  }else return;
   event.waitUntil(task.then(value=>port.postMessage(value),()=>port.postMessage(null)));
 });

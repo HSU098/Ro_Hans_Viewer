@@ -37,7 +37,7 @@ function mountOutfit(job='swordsman'){
   }};
   const walk=el=>[el,...(el.children||[]).flatMap(walk)];
   const Option=class{constructor(text,value){this.value=value;this.textContent=text}};
-  const module=runInNewContext(read('outfit.js')+'\nHansOutfit',{
+  const module=runInNewContext(read('search.js')+'\n'+read('outfit.js')+'\nHansOutfit',{
     document,Option,HansCards:Cards,HansSetBonus:Sets,HansGear:Gear
   });
   const calls=[],root=document.createElement('div');

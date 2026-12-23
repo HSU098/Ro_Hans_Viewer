@@ -82,13 +82,34 @@ function worker({scope=base,blocked=false,quota=false,reject=false,free,slowWrit
     await done;
     return response;
   }
-  async function message(type,url=scope+'atlas.html'){
+  async function message(type,url=scope+'atlas.html',extra={}){
     let reply;
-    await dispatch('message',{data:{type},source:{url},ports:[{postMessage(data){reply=data&&{...data}}}]}).done;
+    await dispatch('message',{data:{...extra,type},source:{url},ports:[{postMessage(data){reply=data&&{...data}}}]}).done;
     return reply;
   }
   return {allowlist,removed,prefix,stored,calls,root,dispatch,image,readImage,message,disk,state:()=>({claimed,waiting}),writes:()=>({puts,scans})};
 }
+test('圖片手動上限、跨啟動修剪、批次接續及已快取跳過',async()=>{
+  const w=worker();
+  const ask=(type,options)=>w.message(type,undefined,options);
+  assert.equal(await ask('picture-batch',{kind:'../other',offset:0}),undefined);
+  assert.equal(await ask('picture-batch',{kind:'icons',offset:-1}),undefined);
+  assert.equal((await ask('picture-plan',{cap:1})).cap,0);
+  assert.equal(w.calls.length,0);
+  for(let i=0;i<4;i++){
+    const report=await ask('picture-batch',{kind:'cards',offset:i*20});
+    assert.equal(report.saved,(i+1)*20);
+  }
+  assert.equal(w.calls.length,80);
+  assert.equal((await ask('picture-batch',{kind:'cards',offset:0})).failed,0);
+  assert.equal(w.calls.length,80);
+  assert.deepEqual(await ask('picture-plan',{cap:64}),{limit:64,cap:64,size:64});
+  const busy=await ask('picture-batch',{kind:'items',offset:0});
+  assert.ok(busy.stopped);assert.equal(w.calls.length,80);
+  const after=worker({disk:w.disk});
+  assert.deepEqual(await after.message('picture-plan'),{limit:64,cap:64,size:64});
+  for(const {url,opts} of w.calls){assert.ok(url.startsWith(remote+'cards/'));assert.equal(opts.credentials,'omit')}
+});
 test('白名單只含同版卡圖、待機圖集、技能與天賦圖示、裝備圖，啟用只移除本站舊快取',async()=>{
   const w=worker();
   assert.equal(icons.version,world.version);

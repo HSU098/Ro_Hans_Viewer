@@ -1,33 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import createMyths from '../site/myths.js';
+import topic from '../site/myths.js';
+import createMyths from '../tools/myth-examples.mjs';
 import model from '../site/skill-model.js';
 import ui from '../site/card-ui.js';
 import {compile} from '../tools/build.mjs';
 
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n');
-const {myths}=compile();
-const data=JSON.parse(myths.match(/id="myth-data">([\s\S]*?)<\/script>/)[1]);
+const {myths,guide:data}=compile();
 const subject=createMyths(data,model);
 const world=JSON.parse(read('world.json'));
 const icons=JSON.parse(read('skill-icons.json'));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 
-test('迷思專區對應當版遊戲資料，五個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
+test('迷思專區對應當版遊戲資料，九個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
   assert.equal(icons.skills.firebolt,'mg_firebolt');
   assert.equal(icons.skills.jupitel_thunder,'wz_jupitel');
   for(const id of [4430,4487,4462,4403])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
-  for(const name of ['burn','skill','mammoth','overflow','kiel']){
-    assert.equal(subject.topic('#myths/'+name),name);
+  for(const name of ['burn','skill','mammoth','overflow','kiel','forge','gear','build','world']){
+    assert.equal(topic('#myths/'+name),name);
     assert.ok(myths.includes('data-myth="'+name+'"'));
     assert.ok(myths.includes('href="./myths.html#myths/'+name+'"'));
   }
   for(const raw of ['','#myths','#myths/unknown','#myths/skill/x','#myths/constructor','#other/mammoth']){
-    assert.equal(subject.topic(raw),'burn');
+    assert.equal(topic(raw),'burn');
   }
 });
 const normal={damage:10000,ifrit:0,sealed:0,event:1,dot:0,rate:100};
@@ -161,14 +161,14 @@ test('齊爾普通擊殺只扣至每秒上限，菁英獨立退還，卡片計�
     near(round(elite),ref[hero?2:3][tier]);
   }
 });
-test('讚頌兩線各 12 點，沿用職業技能數值，技能傷害頁保留火箭術獨立欄位',()=>{
+test('讚頌兩線各 12 點，沿用職業技能數值，技能傷害頁保留火箭術範例',()=>{
   const source=JSON.parse(read('skills.json')).skills.find(s=>s.id==='adoramus');
   assert.deepEqual(data.adoramus,source);
   assert.equal(icons.skills.adoramus,'ab_adoramus');
   const tree=JSON.parse(read('talents.json')).arch_bishop[0];
   const both=['adoramus.a','adoramus.b'].map(path=>{
     const nodes=tree.nodes.filter(n=>n.path===path);
-    assert.ok(myths.includes(nodes.map(n=>n.name+' '+n.max+' 點').join(' → ')));
+    assert.equal(nodes.length,5);
     return key=>nodes.reduce((sum,n)=>sum+n.max*(key?(n[key]??0):1),0);
   });
   const [left,right]=both;
@@ -176,11 +176,23 @@ test('讚頌兩線各 12 點，沿用職業技能數值，技能傷害頁保留�
   near(left('hits'),2);near(left('echo'),1);near(left('cd'),.18);
   near(right('dmg'),1.34);near(right('critical'),.3);near(right('cd'),.12);
   const section=myths.match(/<section data-myth="skill"[\s\S]*?<\/section>/)[0];
-  const names=[...section.matchAll(/\bname="(\w+)"/g)].map(m=>m[1]);
-  assert.equal(new Set(names).size,names.length);
-  assert.ok(section.indexOf('data-case="adoramus"')<section.indexOf('name="matk"'));
-  for(const key of ['matk','shots','bonus','global','crit','element','adRepeat','adCrit','adMark','adOv'])assert.ok(names.includes(key));
-  for(const name of ['adoramus','firebolt'])assert.ok(section.includes('aria-controls="myth-'+name+'"')&&section.includes('id="myth-'+name+'"'));
+  for(const name of ['adoramus','firebolt'])assert.ok(section.includes('id="myth-'+name+'"'));
+  for(const s of ['左線領先 9.75%','右線領先 28.26%','右線領先 71.97%','409.63','3,277.01'])assert.ok(section.includes(s));
+});
+test('迷思九個主題只顯示範例、結果與推薦，無輸入框、試算按鈕或計算式',()=>{
+  const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
+  assert.equal(sections.length,9);
+  for(const [body] of sections){
+    const cases=[...body.matchAll(/<article [\s\S]*?<\/article>/g)];
+    assert.equal(cases.length,2);
+    for(const [item] of cases){
+      assert.deepEqual([...item.matchAll(/<h4>([^<]+)<\/h4>/g)].map(m=>m[1]),['範例','結果','推薦']);
+      assert.doesNotMatch(item,/<(?:input|button|select|form|textarea|details)\b/);
+      assert.doesNotMatch(item.replace(/<[^>]+>/g,''),/公式|計算|試算|[＝=×÷＋]/);
+    }
+  }
+  assert.doesNotMatch(myths,/id="myth-data"|<script [^>]*src="\.\/skill-model/);
+  for(const s of ['7,195.5','9,272','44,627','33,500','8.58','7.16'])assert.ok(myths.includes(s),s);
 });
 test('讚頌預設值及翻轉點，右線只有首擊不吃烙印，左線保證雙重不再疊加',()=>{
   const {left,right,winner,cross}=subject.adoramus();

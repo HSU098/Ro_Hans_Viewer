@@ -13,7 +13,7 @@ function createProgress(root,pages,header){
    atlas:/^(?:stages|monsters|bosses|cards)(?:\/[\w.-]+)?$/,
    boss:/^card-\d+$/,sets:/^sets(?:\/[\w.-]+)?$/,equipment:/^equipment(?:\/\d+)?$/,
    skills:/^(?:calculator|talents|library|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/,
-   myths:/^myths(?:\/(?:burn|skill|mammoth|overflow|kiel))?$/
+   myths:/^myths(?:\/(?:burn|skill|mammoth|overflow|kiel|forge|gear|build|world))?$/
  };
  function route(name,url){
    const keys=allowed[name].split(' ');
@@ -202,7 +202,45 @@ function createProgress(root,pages,header){
    actions.append(reset,erase,close);dialog.append(title,status,note,pictures,actions);header.append(dialog);
    info();
  }
- return {route,read,last,write,install,clear};
+ // Export only this viewer's explicit preferences and checked progress records.
+ const prefs=['hans-viewer-theme','hans-card-job-v1','hans-card-lap-v1','hans-card-difficulty-v1','hans-boss-cards-v1'];
+ function backup(){
+   const records={};
+   for(const name of pages){
+     const previous=seen.get(name),had=seen.has(name),data=read(name);
+     if(had)seen.set(name,previous);else seen.delete(name);
+     if(data)records[name]=data;
+   }
+   const preferences=Object.fromEntries(prefs.map(k=>[k,window.localStorage.getItem(k)]));
+   return {records,preferences,last:last()};
+ }
+ function restoreBackup(data,extra){
+   if(!record(data?.records)||!record(data.preferences)||!Object.keys(data.records).length)throw Error('找不到可還原的圖鑑進度。');
+   const writes=new Map();
+   for(const name of pages){
+     const row=data.records[name],raw=JSON.stringify(row);
+     if(row&&(!record(row)||!validRoute(name,row.route)||!validRoute(name,row.list)||!record(row.parts)||raw.length>256000))
+       throw Error('進度格式錯誤，未匯入。');
+     writes.set(prefix+name,raw??null);
+   }
+   for(const key of prefs){
+     const text=data.preferences[key];
+     if(text!=null&&(typeof text!=='string'||text.length>12000))throw Error('偏好設定格式錯誤。');
+     writes.set(key,text??null);
+   }
+   if(extra)writes.set('hans-guide-v1:'+root.pathname,JSON.stringify(extra));
+   writes.set(prefix+'last',pages.includes(data.last)?data.last:'atlas');
+   const storage=window.localStorage,old=new Map();
+   const put=(key,value)=>value==null?storage.removeItem(key):storage.setItem(key,value);
+   try{
+     for(const [key,value] of writes){old.set(key,storage.getItem(key));put(key,value)}
+   }catch(error){
+     for(const [key,value] of [...old].reverse())put(key,value);
+     throw error;
+   }
+   cleared=true;
+ }
+ return {route,read,last,write,install,clear,backup,restoreBackup};
 }
 if(typeof module==='object'&&module.exports)module.exports=createProgress;
 if(typeof window!=='undefined')window.HansProgress=createProgress;

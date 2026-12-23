@@ -25,7 +25,17 @@ const CardUI=(()=>{
    });
    return '<ul class="card-values">'+items.sort((a,b)=>a.priority-b.priority).map(x=>x.html).join('')+'</ul>';
  }
- function card(c,{art,gs,list=false,stars=new Set(),href}){
+ function badge(history,id){
+   for(const event of history?.events.slice(0,2)||[]){
+     const item=event.entries.find(e=>e.ids.includes(id));if(!item)continue;
+     const kinds=new Set(item.changes.map(c=>direction(c)[0]));
+     const text=item.rule?'規則':kinds.has('up')&&kinds.has('down')?'有升有降':
+       kinds.has('up')?'↑ 提升':kinds.has('down')?'↓ 下降':kinds.has('new')?'新增':'調整';
+     return '<small class="hg-change">'+escape(event.version)+' '+text+'</small>';
+   }
+   return '';
+ }
+ function card(c,{art,gs,list=false,stars=new Set(),href,history}){
    function star(c){
      const on=stars.has(c.id),text=(on?'取消收藏':'收藏')+c.name;
      return '<button class="favorite" data-star="'+c.id+'" aria-pressed="'+on+'" aria-label="'+escape(text)+'" title="'+escape(text)+'">'+icon('star')+'</button>';
@@ -35,9 +45,36 @@ const CardUI=(()=>{
      (list?'<p>'+escape(c.effect)+'</p>':'')+'</div>':'';
    const source=list?'<div class="location"><span>'+icon('crown')+escape(c.boss)+'</span><span>'+icon('pin')+escape(c.stage)+'</span></div>':'';
    const title=href?'<h2><a href="'+href+'" aria-haspopup="dialog">'+escape(c.name)+'</a></h2>':'<h2><button data-card="'+c.id+'" aria-haspopup="dialog">'+escape(c.name)+'</button></h2>';
-   const meta='<div class="card-meta">'+[c.slot,c.category,c.grade.replace(/^副本 · /,'')].map(s=>'<span>'+escape(s)+'</span>').join('')+'</div>';
+   const meta='<div class="card-meta">'+[c.slot,c.category,c.grade.replace(/^副本 · /,'')].map(s=>'<span>'+escape(s)+'</span>').join('')+badge(history,c.id)+'</div>';
    return '<article><div class="card-head">'+art+title+scoreBadge(c)+meta+'</div>'+star(c)+stats(c)+
      (description||source?'<div class="card-extra">'+description+source+'</div>':'')+'</article>';
+ }
+ // A search can keep many of the same cards or monsters on screen.
+ // Retain their existing images, including in-flight decodes. Rebuild links
+ // and stats from the new query and leave any parked atlas tab untouched.
+ function replaceRows(root,html){
+   if(!root.firstElementChild){root.innerHTML=html;return}
+   const selector='[data-photo],[data-image][data-mini="1"]';
+   const key=el=>el.dataset.photo||el.dataset.image;
+   const existing=new Map();
+   for(const holder of root.querySelectorAll(selector)){
+     if(!holder.querySelector?.('img'))continue;
+     const id=key(holder);
+     if(!existing.has(id))existing.set(id,[]);
+     existing.get(id).push(holder);
+   }
+   if(!existing.size){root.innerHTML=html;return}
+   const next=root.ownerDocument.createElement('div');
+   next.innerHTML=html;
+   for(const holder of next.querySelectorAll(selector)){
+     const previous=existing.get(key(holder))?.pop();
+     if(previous)holder.replaceWith(previous);
+   }
+   root.replaceChildren(...next.childNodes);
+ }
+ function showResults(results){
+   results.scrollIntoView({block:'start',behavior:'instant'});
+   results.querySelector('[data-card], h2 a, article a, #clear')?.focus({preventScroll:true});
  }
  function mount(by,base,gs,chapters,refresh){
    const filters=by('filters'),job=by('gs-job'),lap=by('lap'),difficulty=by('difficulty');
@@ -89,18 +126,63 @@ const CardUI=(()=>{
      if(empty){empty.hidden=raid;empty.disabled=raid}
      gs.setDifficulty(preferred||(raid?'nightmare':''));
      difficulty.value=gs.difficulty;
+     updateChips();
      return [showLap&&gs.lapTitle,showDifficulty&&gs.difficultyTitle].filter(Boolean).join(' · ');
    }
    const fold=by('fold-filters');
+   const chips=by('filter-chips'),jump=by('card-shortcuts'),matches=by('view-matches');
+   const labels=new Map(chapters.map(value=>Array.isArray(value)?value:[value,value]));
    let folded=false;
+   function updateChips(){
+     const selected=[];
+     for(const key of ['rarity','chapter','region','categories','slot','tag']){
+       for(const value of controls[key].value.split(',').filter(Boolean)){
+         const label=escape(key==='chapter'?labels.get(value)||value:value);
+         selected.push('<button type="button" data-filter="'+key+'" value="'+escape(value)+'" aria-label="移除'+label+'">'+label+' <span aria-hidden="true">×</span></button>');
+       }
+     }
+     chips.hidden=!folded||!selected.length;
+     chips.innerHTML=selected.join('');
+   }
+   chips.onclick=event=>{
+     const button=event.target.closest('button[data-filter]');
+     if(!button)return;
+     const control=controls[button.dataset.filter];
+     control.value=control.value.split(',').filter(v=>v!==button.value).join(',');
+     refresh();
+     (chips.querySelector('button')||fold).focus({preventScroll:true});
+   };
+   // Keep navigational shortcuts outside the results grid, which is recycled on each page.
+   if(typeof IntersectionObserver==='function'){
+     new IntersectionObserver(([entry])=>{
+       jump.hidden=entry.isIntersecting||entry.boundingClientRect.bottom>=0||filters.hidden;
+     }).observe(filters);
+   }
+   by('jump-filters').onclick=()=>{
+     setFolded(false);
+     if(window.HansGuide?.sheet(filters,()=>setFolded(true)))return;
+     filters.scrollIntoView({block:'start',behavior:'instant'});
+     fold.focus({preventScroll:true});
+   };
+   by('jump-top').onclick=()=>window.scrollTo({top:0,behavior:'instant'});
+   matches.onclick=()=>{window.HansGuide?.closeSheet();showResults(by('results'))};
+   function updateCount(count){
+     matches.textContent=count?'查看 '+count+' 張卡片':'沒有符合的卡片';
+     matches.disabled=!count;
+   }
    function setFolded(value){
-     folded=value===true;
+     folded=typeof value==='boolean'?value:!!window.matchMedia?.('(max-width: 720px)').matches;
      filters.classList.toggle('folded',folded);
      fold.setAttribute('aria-expanded',String(!folded));
      fold.textContent=folded?'展開篩選':'收合篩選';
+     updateChips();
    }
-   fold.onclick=()=>setFolded(!folded);
-   return {controls,sync,load,restore,job,setFolded,get folded(){return folded}};
+   fold.onclick=()=>{
+     if(window.HansGuide?.closeSheet())return;
+     setFolded(!folded);
+     if(!folded)window.HansGuide?.sheet(filters,()=>setFolded(true));
+   };
+   return {controls,sync,load,restore,job,setFolded,updateCount,get folded(){return folded}};
  }
  function favorites(){
    const key='hans-boss-cards-v1';
@@ -150,8 +232,8 @@ const CardUI=(()=>{
      (c.note?'<div class="ch-note">'+escape(c.note)+'</div>':'')+'</div>';
  }
  function mythLink(id){
-   if(id===4462)return '<a class="myth-ref" href="./myths.html#myths/mammoth">冰原踐踏怎麼算？試算第 8 擊 →</a>';
-   if([4276,4430,4487].includes(id))return '<a class="myth-ref" href="./myths.html#myths/burn">伊夫與封印伊夫的燃燒怎麼算？ →</a>';
+   if(id===4462)return '<a class="myth-ref" href="./myths.html#myths/mammoth">第 8 擊能觸發冰原踐踏嗎？ →</a>';
+   if([4276,4430,4487].includes(id))return '<a class="myth-ref" href="./myths.html#myths/burn">雙伊夫能燒多少？ →</a>';
    if([4403,4973,4354,4672,4690,4980].includes(id))return '<a class="myth-ref" href="./myths.html#myths/kiel">齊爾能縮短卡片冷卻嗎？ →</a>';
    return '';
  }
@@ -223,6 +305,6 @@ const CardUI=(()=>{
    if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
    sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
  }
- return {defaultSort,atGrade,splitStats,stats,card,mount,favorites,historyData,cardHistory,mythLink,detailState,restoreDetail};
+ return {defaultSort,atGrade,splitStats,stats,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,mythLink,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;

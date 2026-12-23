@@ -25,6 +25,41 @@ html[data-theme="light"] #card-bar .card-tools label{background:white;border-col
 html[data-theme="light"] #card-bar .card-tools select{color:var(--blue)}
 html[data-theme="light"] #card-bar .card-tools label:is(:hover,:focus-within){border-color:var(--blue)}
 #card-notice{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+#filter-chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+#filter-chips button{min-height:34px;padding:3px 10px;font-size:13px;gap:6px;border-radius:9px;background:#282e4d;color:var(--gold)}
+#filter-chips span{font-size:18px;line-height:1}
+html[data-theme="light"] #filter-chips button{background:var(--sky);color:var(--blue)}
+#card-shortcuts,#filters #view-matches{display:none}
+.app-ready #book #results{scroll-margin-top:calc(var(--section-tabs-height) + 10px)}
+.card-catalog #results{scroll-margin-top:10px}
+@media(max-width:720px){
+ #filters:not(.folded) #view-matches{
+  display:flex;grid-column:1/-1;position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+  min-height:42px;border-radius:10px;background:#ffda89;color:#33251d;font-weight:700;
+  box-shadow:0 3px 12px #040c2450;z-index:2
+ }
+ #filters #view-matches:disabled{background:var(--panel);color:var(--muted);box-shadow:none}
+ .card-catalog #card-shortcuts:not([hidden]){
+  display:flex;position:fixed;z-index:4;align-items:center;gap:2px;right:max(12px,env(safe-area-inset-right,0px));
+  bottom:calc(env(safe-area-inset-bottom,0px) + 12px);border-radius:24px;
+  background:#222d4d;color:#ffda89;box-shadow:0 4px 14px #040c2444;border:1px solid #556284
+ }
+ #card-shortcuts button{
+  display:flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;
+  color:inherit;background:transparent;font-size:14px;font-weight:700;border:0;border-radius:24px;padding:0
+ }
+ #card-shortcuts #jump-filters{padding:0 10px 0 15px}
+ #card-shortcuts #jump-top{border-radius:0 24px 24px 0;border-left:1px solid #ffffff35}
+ html[data-theme="light"] .card-catalog #card-shortcuts:not([hidden]),
+ html[data-theme="light"] #filters:not(.folded) #view-matches:enabled{background:#214e91;border-color:#214e91;color:#fff}
+ .card-catalog #filters .query input{font-size:16px}
+ .card-catalog #filters .query input::placeholder{font-size:13px}
+ .card-catalog #filters .reset span{display:none}
+ .card-catalog #filters .reset{width:42px;padding:0}
+ .card-catalog #fold-filters{min-height:42px}
+ .card-catalog #pager{padding-bottom:56px}
+ .card-catalog #results :is(button,a){scroll-margin-bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
+}
 @media(max-width:970px){
  #card-bar{flex-wrap:wrap}
  #card-bar .tabs{min-height:44px}

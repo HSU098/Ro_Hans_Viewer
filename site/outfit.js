@@ -187,11 +187,11 @@ const HansOutfit=(()=>{
     gift.onchange=()=>{settings.giftSlot=gift.value;request()};
     const panel=el(root,'section','ho-preview');
     panel.setAttribute('aria-label','已套用的裝備、卡片與套裝');
-    const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\s#]/gu,'');
+    const searchRules=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
     function options(){
-      const word=normalize(query.value);
+      const words=searchRules.terms(query.value);
       const all=gear.options(slot.value,job,entries);
-      const available=all.filter(i=>normalize([i.id,i.name,i.type,i.region].join(' ')).includes(word));
+      const available=all.filter(i=>searchRules.matches(words,searchRules.normalize([i.id,i.name,i.type,i.region].join(' ')),i.id));
       choose.replaceChildren();
       opt(choose,'',available.length?'選擇裝備（'+available.length+' 件）':'無符合裝備');
       for(const i of available)opt(choose,i.id,i.name+' · '+i.type+' #'+i.id);
@@ -388,7 +388,18 @@ const HansOutfit=(()=>{
       }finally{syncing=false}
       if(notify)refresh();
     }
-    return {sync,read,show,snapshot,restore,restorePanels:cardUI.restorePanels,element:()=>parts?.element||''};
+    const byId=new Map(data.cards.cards.map(c=>[c.id,c]));
+    function preview(id,ctx,state,prior){
+      const cards=state.cards.picks.filter(p=>p.copies>0).map(p=>{
+        const card=prior?.has(p.id)?prior.get(p.id):byId.get(p.id);
+        const index=card&&(card.historyTiers||data.cards.tiers[card.tier]).indexOf(p.grade);
+        if(!card||index<0)throw Error('卡片或等級在此版本待確認。');
+        return {card,index,copies:p.copies};
+      });
+      return evaluate(gear,gear.compute(state.gear,id,ctx),cards,data.cards.sets,{...settings,
+        strict:state.strict??settings.strict,...ctx,toggles:{...toggles}});
+    }
+    return {sync,read,show,snapshot,restore,preview,gear,restorePanels:cardUI.restorePanels,element:()=>parts?.element||''};
   }
   return {apply,evaluate,mount,describe,socketPlan};
 })();

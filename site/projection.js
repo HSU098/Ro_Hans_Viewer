@@ -33,7 +33,7 @@ const HansProjection=(()=>{
    const cast=x.full*(1+v.odds.twice),dps=cast/cycle;
    return {...x,cast,cycle,dps,gain:v.gain,damage:dps*seconds};
  }
- function mount(root,api){
+ function mount(root,api,build=root){
    const data=JSON.parse(document.getElementById('encounter-data').textContent);
    const el=(p,tag,text,cls)=>{
      const n=document.createElement(tag);
@@ -78,7 +78,9 @@ const HansProjection=(()=>{
      const select=control(elementGrid,label);
      if(empty)opt(select,'',empty);
      for(const [key,name] of Object.entries(elements.names)){
-       if(allowNeutral||key!=='neutral')opt(select,key,name+'屬性');
+       if(allowNeutral===false&&key==='neutral')continue;
+       if(allowNeutral==='forge'&&!Object.hasOwn(elements.forge.recipes,key))continue;
+       opt(select,key,name+'屬性');
      }
      return select;
    }
@@ -88,16 +90,12 @@ const HansProjection=(()=>{
    for(let i=1;i<=4;i++)opt(level,String(i),String(i));
    const weapon=elementControl('武器原有屬性'),converter=elementControl('有效轉換器','未使用',false);
    opt(converter,'neutral','無屬性（0 點還原）');
-   const forge=elementControl('鍛造屬性','未使用',false);
+   const forge=elementControl('鍛造屬性','未使用','forge');
    const forgeSlot=control(elementGrid,'鍛造武器位置');
    opt(forgeSlot,'main','主手');opt(forgeSlot,'offhand','副手（無增傷）');
    const forgeLevel=control(elementGrid,'主手鍛造等級');
    opt(forgeLevel,'0','+0（僅比屬性）');
-   for(let i=1;i<10;i++)opt(forgeLevel,String(i),'+'+i+'（手填）');
-   opt(forgeLevel,'10','+10（60%）');
-   const forgeBonus=control(elementGrid,'主手鍛造增傷 %',false);
-   forgeBonus.max='60';forgeBonus.placeholder='待確認';
-   const forgeRates=new Map();
+   for(const [n,row] of Object.entries(elements.forge.levels))opt(forgeLevel,n,'+'+n+'（增傷 '+row.dmg+'%）');
    let manualWeapon=weapon.value;
    const hint=el(affinityBox,'p',null,'hc-note');
    const limits=el(affinityBox,'details');
@@ -111,6 +109,50 @@ const HansProjection=(()=>{
    opt(scope,'neutral','僅無屬性');opt(scope,'all','全部屬性');
    const result=el(root,'div',null,'hp-strike');
    result.setAttribute('aria-live','polite');
+   result.tabIndex=-1;
+   // This view consumes the same singleCast result as the detailed report.
+   // Only the disclosure state is saved. Never carry numbers across builds.
+   const live=el(build,'aside',null,'hp-live');
+   live.setAttribute('aria-label','即時傷害');
+   const bar=el(live,'div',null,'hp-live-bar');
+   const title=el(bar,'div',null,'hp-live-title');
+   el(title,'small','即時傷害');
+   const skillName=el(title,'strong');
+   const detail=el(bar,'button','明細','hp-jump');
+   detail.type='button';detail.setAttribute('aria-label','查看技能傷害明細');
+   detail.onclick=()=>{
+     result.scrollIntoView({block:'start',behavior:'instant'});
+     result.focus({preventScroll:true});
+   };
+   const toggle=el(bar,'button',null,'hp-toggle');
+   toggle.type='button';toggle.setAttribute('aria-controls','live-damage');
+   const output=el(live,'div',null,'hp-live-output');
+   output.id='live-damage';
+   function collapse(value){
+     output.hidden=value===true;
+     toggle.textContent=output.hidden?'展開':'收合';
+     toggle.setAttribute('aria-label',toggle.textContent+'即時傷害');
+     toggle.setAttribute('aria-expanded',String(!output.hidden));
+   }
+   collapse(false);
+   toggle.onclick=()=>collapse(!output.hidden);
+   function updateLive(item,x,field,message){
+     skillName.textContent=item.s.name;
+     output.replaceChildren();
+     if(!x){
+       el(output,'p',message,'hp-alert');
+       return;
+     }
+     showDamage(x,field,output);
+     const notes=[];
+     if(item.t.spent===0)notes.push('尚未配點');
+     else if(item.t.specific===0)notes.push('未點專屬天賦');
+     const plan=item.setup?.plan;
+     if(plan?.extras.length)notes.push(plan.strict?'已排除缺孔卡片':'缺孔卡片仍計入');
+     if(item.setup?.parts.entries.some(e=>e.reason))notes.push('部分裝備不適用');
+     if(!x.affinity||!x.lane)notes.push('目標免疫');
+     if(notes.length)el(output,'p',notes.join(' · '),'hp-alert');
+   }
    const which=()=>data.stages.find(x=>x.id===stage.value);
    const who=()=>data.bosses.find(x=>x.id===enemy.value);
    function updateDefense(){
@@ -138,15 +180,12 @@ const HansProjection=(()=>{
      const converted=converter.value!=='neutral'&&converter.value;
      const same=canBoost&&(!converted||converted===forge.value);
      const grade=Number(forgeLevel.value);
-     const manualRate=same&&grade>0&&grade<10;
      active.parentElement.hidden=manual;
      for(const field of [defense,level])field.parentElement.hidden=!enabled;
      for(const field of [weapon,forge])field.parentElement.hidden=!enabled||!needsWeapon;
      converter.parentElement.hidden=!enabled||!(needsWeapon||compare);
      forgeSlot.parentElement.hidden=!forged;
      forgeLevel.parentElement.hidden=!canBoost;
-     forgeBonus.parentElement.hidden=!manualRate;
-     forgeBonus.required=manualRate;
      for(const field of [floor,scope])field.parentElement.hidden=!boss;
      limits.hidden=!enabled;
      hint.textContent=manual?'自訂單體採無際篇章的屬性規則，不套用對王倍率。':
@@ -161,13 +200,13 @@ const HansProjection=(()=>{
      if(forged&&forgeSlot.value==='offhand')hint.textContent+=' 副手鍛造只影響戰力，不改變主手屬性或傷害。';
      if(canBoost&&!same)hint.textContent+=' 轉換器與主手鍛造屬性不同，這一擊沒有鍛造增傷。';
      if(same&&grade===0)hint.textContent+=' +0 只比較屬性，不計鍛造增傷。';
-     if(manualRate)hint.textContent+=' +'+grade+' 的增傷待確認，請依遊戲武器說明填入百分比。';
-     const missingRate=manualRate&&(!Number.isFinite(forgeBonus.valueAsNumber)||!forgeBonus.validity.valid);
-     const match=HansModel.elementHit(elements,skill,{boss,defense:defense.value,level:Number(level.value),
-       region:boundless,forgeSlot:forgeSlot.value,forgeLevel:grade,forgeBonus:forgeBonus.valueAsNumber,
+     if(same&&grade>0)hint.textContent+=' 主手'+elements.names[forge.value]+'屬性 +'+grade+'，同屬性傷害增加 '+elements.forge.levels[grade].dmg+'%。';
+     const matchInput={boss,defense:defense.value,level:Number(level.value),
+       region:boundless,forgeSlot:forgeSlot.value,forgeLevel:grade,
        weapon:weapon.value,forge:forge.value,converter:converter.value,cap:cap.valueAsNumber,
-       floor:boss?floor.valueAsNumber:0,floorScope:scope.value});
-     return {enabled,match,missingRate};
+       floor:boss?floor.valueAsNumber:0,floorScope:scope.value};
+     const match=HansModel.elementHit(elements,skill,matchInput);
+     return {enabled,match,matchInput,next:same&&grade<10?grade+1:null};
    }
    for(const type of new Set(data.stages.map(x=>x.mode)))opt(mode,type,type);
    mode.value='遠征副本';
@@ -232,11 +271,12 @@ const HansProjection=(()=>{
      pending=null;
      render();
    }
-   function showDamage(x,field){
-     const table=el(result,'table',null,'hp-damage');
-     table.setAttribute('aria-label','單次施放的單段與全中總傷害');
+   function showDamage(x,field,container=result){
+     const quick=container===output;
+     const table=el(container,'table',null,'hp-damage');
+     table.setAttribute('aria-label',quick?'即時單段與全中總傷害':'單次施放的單段與全中總傷害');
      const head=el(el(table,'thead'),'tr');
-     for(const title of ['一次施放','一般傷害','爆擊傷害'])el(head,'th',title).scope='col';
+     for(const title of [quick?'每次施放':'一次施放','一般傷害','爆擊傷害'])el(head,'th',title).scope='col';
      const body=el(table,'tbody');
      function row(label,normal,critical){
        const tr=el(body,'tr');
@@ -249,10 +289,12 @@ const HansProjection=(()=>{
      }
      row(field?'每跳':'單段',x.normalHit,x.criticalHit);
      row(x.count+(field?' 跳':' 段')+'全中',x.normalFull,x.criticalFull);
-     if(x.count>1)el(result,'p','全中總傷害以同一敵人為準。一般欄全程未爆擊，爆擊欄全程爆擊。','hc-note');
+     if(!quick&&x.count>1)el(result,'p','全中總傷害以同一敵人為準。一般欄全程未爆擊，爆擊欄全程爆擊。','hc-note');
    }
+   let scenario;
+   const observers=new Set();
    function render(){
-     if(!selected())return;
+     if(!selected()){scenario=null;for(const observe of observers)observe(null);return}
      const selectedBoss=targetMode.value==='boss';
      const combat=api.battle?.(selectedBoss)??{boss:selectedBoss,limited:false};
      const {boss,limited}=combat,stageBound=boss&&!limited;
@@ -263,7 +305,7 @@ const HansProjection=(()=>{
      more.textContent=target?[target.name,target.type,target.race||'種族待確認',target.element?target.element+'屬性 '+(target.elementLv??'待確認'):'屬性待確認'].join(' · ')+'。額外倍率預設 1，請勿重複計入屬性。':'頭目資料待確認。';
      const skill=selected().s,field=skill.id==='signum_crucis';
      if(limited)affinityBox.hidden=true;
-     const {enabled,match,missingRate}=limited?{enabled:false}:matchElements(skill,boss,s);
+     const {enabled,match,matchInput,next}=limited?{enabled:false}:matchElements(skill,boss,s);
      const params={bonus:bonus.valueAsNumber,fieldEstimate:field};
      if(skill.rankStep)params.shots=shots.valueAsNumber;
      const link={jobId:current,skillId:skill.id,params};
@@ -275,6 +317,10 @@ const HansProjection=(()=>{
      const opts={boss,raid,lane,affinity:enabled?match?.multiplier??null:1,correction:stageBound?correction.valueAsNumber:1,enemyId:target?.id||''};
      const valid=bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!stageBound||correction.validity.valid);
      const x=valid&&(!stageBound||target)?singleCast(item,opts):null;
+     const long=x?predict(item,opts):null;
+     scenario={link,context,boss,item,opts,x,long,next,matchInput,manualWeapon,mode:combat.id,
+       target:[combat.name,s?.name,target?.name,match?elements.names[match.defense]+' Lv.'+match.level:''].filter(Boolean).join(' · ')||'一般單體'};
+     for(const observe of observers)observe(scenario);
      expanded=result.querySelector('details')?.open??expanded;
      result.replaceChildren();
      const heading=el(result,'div',null,'hp-strike-head');
@@ -287,10 +333,10 @@ const HansProjection=(()=>{
      if(!x){
        const message=!t.learned?'尚未學習這招，請先到天賦樹配點。':
          stageBound&&!target?'頭目資料待確認，請選擇其他目標。':
-         missingRate?'鍛造增傷待確認。請填入遊戲武器標示的增傷百分比（0～60），或選 +0 只比較屬性。':
          enabled&&!match?'屬性倍率待確認。請選擇敵人防禦屬性與等級，並檢查倍率上限和保底。':
          !valid||!v?'請檢查面板數值、同技增傷和發數，欄位不可留空。':
          t.blocked||(!item.enabled?'此招的單段傷害公式待確認。':lane==null?'此目標的技能倍率待確認。':'單段傷害待確認。');
+       updateLive(item,null,field,message);
        el(result,'strong',message,'hp-warn');return;
      }
      if(match){
@@ -302,12 +348,13 @@ const HansProjection=(()=>{
        }
        el(result,'p',match.source+' · '+names[match.attack]+'攻擊 → '+names[match.defense]+'防禦 Lv.'+match.level+
          '　屬性 ×'+fmt(x.affinity,4)+(match.forgeBonus?'（原倍率 ×'+fmt(match.chart,4)+'，主手鍛造 +'+
-           forgeLevel.value+' 增傷 '+fmt(match.forgeBonus,4)+'%'+(Number(forgeLevel.value)<10?'，手填':'')+
+           forgeLevel.value+' 增傷 '+fmt(match.forgeBonus,4)+'%'+
            (match.chart*(1+match.forgeBonus/100)>match.cap?'，已達上限':'')+'）':
            match.chart!==x.affinity?'（原倍率 ×'+fmt(match.chart,4)+'）':'')+
          (!x.affinity?' · 屬性免疫':!lane?' · 首領免疫':''),'hp-match');
      }
      showDamage(x,field);
+     updateLive(item,x,field);
      if(item.setup?.enabled){
        const baseline=api.calculate(link,boss,{without:true});
        const raw=singleCast(baseline,opts);
@@ -322,10 +369,9 @@ const HansProjection=(()=>{
      const details=el(result,'details');
      details.open=expanded;
      el(details,'summary','計算明細與 DPS');
-     const long=predict(item,opts);
      el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+'，另套用職業、卡片及目標修正。','hc-note');
      el(details,'p','一般 ×'+fmt(v.odds.normal,4)+'　爆擊 ×'+fmt(v.odds.critical,4)+'。兩欄均含已啟用的溢出加成，爆擊欄另含爆率溢出。','hc-note');
-     el(details,'a','爆擊、雙重、穿透與詠唱溢出怎麼算？ →','myth-ref').href='./myths.html#myths/overflow';
+     el(details,'a','爆擊、雙重、穿透與詠唱溢出的效果 →','myth-ref').href='./myths.html#myths/overflow';
      el(details,'p','職業 ×'+fmt(x.job,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　屬性 ×'+fmt(x.affinity,4)+'　額外 ×'+fmt(opts.correction,5),'hc-note');
      el(details,'p','依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(x.hit,3)+'，全中平均 '+fmt(x.full,3)+'。單次施放不含雙重施放。合計採未取整的平均倍率，不含逐擊約 ±10% 的隨機浮動。','hc-note');
      if(long)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');
@@ -335,8 +381,7 @@ const HansProjection=(()=>{
    stage.onchange=()=>{updateStage();render()};
    enemy.onchange=targetMode.onchange=()=>{updateDefense();render()};
    for(const input of [phase,active,weapon,forge,forgeSlot,converter,defense,level,scope])input.onchange=render;
-   forgeLevel.onchange=()=>{forgeBonus.value=forgeRates.get(forgeLevel.value)??'';render()};
-   forgeBonus.oninput=()=>{forgeRates.set(forgeLevel.value,forgeBonus.value);render()};
+   forgeLevel.onchange=render;
    cap.oninput=floor.oninput=render;
    correction.oninput=render;
    pick.onchange=()=>{choose();render()};
@@ -347,8 +392,8 @@ const HansProjection=(()=>{
    const targetFields={targetMode,mode,stage,enemy,phase,active,defense,level,forge,forgeSlot,forgeLevel,converter,scope,cap,floor,correction};
    function snapshot(){
      const target=Object.fromEntries(Object.entries(targetFields).map(([key,input])=>[key,input.value]));
-     return {target,manualWeapon,forgeRates:Object.fromEntries(forgeRates),byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
-       expanded:result.querySelector('details')?.open??expanded,limits:limits.open};
+     return {target,manualWeapon,byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
+       expanded:result.querySelector('details')?.open??expanded,limits:limits.open,liveCollapsed:output.hidden};
    }
    function restore(saved){
      if(!saved||typeof saved!=='object')return;
@@ -396,21 +441,17 @@ const HansProjection=(()=>{
      for(const key of ['forge','converter','scope'])select(targetFields[key],target[key]);
      if(!select(forgeSlot,target.forgeSlot))forgeSlot.value='main';
      if(!select(forgeLevel,target.forgeLevel))forgeLevel.value='0';
-     forgeRates.clear();
-     for(let grade=1;grade<10;grade++){
-       const rate=numeric(forgeBonus,saved.forgeRates?.[grade],'');
-       if(rate!=='')forgeRates.set(String(grade),rate);
-     }
-     forgeBonus.value=forgeRates.get(forgeLevel.value)??'';
+
      for(const key of ['cap','floor','correction']){
        const input=targetFields[key];
        input.value=numeric(input,target[key],input.value);
      }
      limits.open=saved.limits===true;
+     collapse(saved.liveCollapsed);
      expanded=saved.expanded===true;
      result.replaceChildren();
    }
-   return {refresh,request,snapshot,restore};
+   return {refresh,request,snapshot,restore,current:()=>scenario,observe:fn=>observers.add(fn)};
  }
  return {singleCast,predict,mount};
 })();

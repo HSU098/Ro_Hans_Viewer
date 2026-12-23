@@ -5,11 +5,12 @@ function createUpdates(news){
   const seriesOf=x=>x.version.slice(0,x.version.lastIndexOf('.'));
   const series=[...new Set(news.map(seriesOf))];
   const types=[...new Set(news.map(x=>x.type))];
-  const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·・●．\-]/gu,'');
+  const search=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
+  const norm=search.normalize;
   const index=new Map(news.map(x=>[x,norm([x.version,x.date,x.type,x.name,x.summary].join(' '))]));
   const find=({q='',type='',series:group=''})=>{
-    const terms=q.trim().split(/\s+/u).map(norm).filter(Boolean);
-    return news.filter(x=>(!type||x.type===type)&&(!group||seriesOf(x)===group)&&terms.every(t=>index.get(x).includes(t)));
+    const terms=search.terms(q);
+    return news.filter(x=>(!type||x.type===type)&&(!group||seriesOf(x)===group)&&search.matches(terms,index.get(x)));
   };
   function parse(hash){
     const [path,...tail]=hash.split('?');
@@ -53,6 +54,7 @@ function mountUpdates(){
   const by=id=>document.getElementById(id);
   const {version,verified,news}=JSON.parse(by('updates-data').textContent);
   const app=createUpdates(news);
+  if(typeof window!=='undefined')window.HansGuide?.historyPanel(by('search'),version);
   const fields=['q','series','type'];
   const panel=by('panel');
   let page=1,active='';
@@ -99,11 +101,12 @@ function mountUpdates(){
       return;
     }
     active=resumeList?'':item.id;
+    window.HansGuide?.recent('news',item);
     by('meta').innerHTML=app.tag(item);
     by('meta').append(item.version+'　·　'+item.date);
     by('title').textContent=item.name;
     by('description').textContent=item.summary;
-    by('forge-links').hidden=!['0.30.0','0.30.1','0.31.0','0.31.1'].includes(item.id);
+    by('forge-links').hidden=!['0.30.0','0.30.1','0.31.0','0.31.1','0.31.2','0.31.3'].includes(item.id);
     by('crit-links').hidden=item.id!=='0.30.0';
     by('card-audit').hidden=item.id!=='0.29.0';
     by('revision-links').hidden=item.id!=='0.29.0-revision-1222';

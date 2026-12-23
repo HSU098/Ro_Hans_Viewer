@@ -41,16 +41,16 @@ function restoreStats(data,defaults){
  return values;
 }
 function rowNames(j){return [j.name,...j.aliases].join('／')}
-const normalize=v=>v.normalize('NFKC').toLowerCase().replace(/[\s・·●]/gu,'');
+const skillSearch=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
 function find(data,{q='',job='',type='',model=false,casting=false,lineage=false,sort='job'}={}){
  const chain=eligibleJobs(data.jobs,job,lineage);
- const terms=q.trim().split(/\s+/).map(normalize).filter(Boolean);
+ const terms=skillSearch.terms(q);
  const order=new Map(data.jobs.map((j,i)=>[j.id,i]));
  const list=data.skills.filter(s=>{
   if(job&&!canUse(s,job,chain)||type&&s.type!==type||model&&(!s.model||job==='super_novice')||casting&&!s.cast)return false;
   if(!terms.length)return true;
-  const hay=normalize([s.name,s.id,s.job,rowNames(data.jobs[order.get(s.job)]),kinds[s.type],s.stat,elementLabel(data,s),s.note].join(' '));
-  return terms.every(t=>hay.includes(t));
+  const hay=skillSearch.normalize([s.name,s.id,s.job,rowNames(data.jobs[order.get(s.job)]),kinds[s.type],s.stat,elementLabel(data,s),s.note].join(' '));
+  return skillSearch.matches(terms,hay);
  });
  return list.sort((a,b)=>sort==='cd'||sort==='cast'?a[sort]-b[sort]:sort==='name'?a.name.localeCompare(b.name,'zh-Hant'):order.get(a.job)-order.get(b.job));
 }
@@ -194,7 +194,7 @@ function makeStats(quick=false){
  const over=group();
  for(const [k,label] of [['kd','雙重係數'],['kp','穿透係數'],['kc','詠唱係數'],['cap','加權上限 %']])number(over,k,label,0,k==='cap'?1000000:10);
  note('伺服器開關、係數與上限待確認。預設關閉，開啟後用公開預設係數示範，填 0 表示無上限。爆率溢出獨立計算。');
- const guide=e('a','查看溢出門檻與單段傷害試算 →','myth-ref');
+ const guide=e('a','查看溢出增傷範例與推薦 →','myth-ref');
  guide.href='./myths.html#myths/overflow';box.append(guide);
  const reset=e('button','還原共用範例','btn');reset.type='button';box.append(reset);
  const warn=e('p','','stat-alert');warn.setAttribute('role','alert');box.append(warn);
@@ -236,10 +236,12 @@ function bonuses(t,count=1){
 }
 function calculate(link,boss=false,context={}){
  const {jobId,skillId,params={}}=link,s=byID.get(skillId);
- const t=window.HansTalents.profile(jobId,s),c=jobs.get(jobId);
+ const t=context.talent??window.HansTalents.profile(jobId,s),c=jobs.get(jobId);
  const combat=window.HansCalc.battle(boss);
- const setup=context.without?null:outfit?.read(jobId,{...context,boss:combat.boss,mode:combat.id});
+ const {delta,talent,preview,...encounter}=context;
+ const setup=context.without?null:preview??outfit?.read(jobId,{...encounter,boss:combat.boss,mode:combat.id});
  const stat=HansOutfit.apply({...activeStats(),...params,boss:combat.boss,pvp:combat.pvp,stage:c.stage},setup);
+ for(const [key,n] of Object.entries(delta||{}))if(Number.isFinite(stat[key])&&Number.isFinite(n))stat[key]+=n;
  const bow=setup?.weapon?setup.weapon.type==='弓':values.bow;
  if(bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))stat.pierce+=20;
  stat.fieldEstimate=s.id==='signum_crucis'&&!!params.fieldEstimate&&jobId!=='super_novice';
@@ -285,7 +287,7 @@ function preview(plan,n){
 let refreshSheet=null,lastParams={};
 window.HansSkills={preview,bonuses};
 const canLink=(jobId,skillId)=>jobs.has(jobId)&&byID.has(skillId)&&canUse(byID.get(skillId),jobId,eligibleJobs(data.jobs,jobId,true));
-window.HansCalc.connect({jobs:data.jobs,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
+window.HansCalc.connect({jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
 function openSkill(s,prior){
  const box=$('details');box.replaceChildren();active=s;computed=null;
  const j=jobs.get(s.job),chosen=jobs.get(current==='library'&&$('job').value||window.HansTalents.job());
@@ -293,6 +295,7 @@ function openSkill(s,prior){
  const c=context,enabled=s.model&&c.id!=='super_novice';
  $('owner').textContent=j.name+'　·　'+kinds[s.type];
  const title=e('h2',s.name,'skill-caption');title.id='skill-title';
+ window.HansGuide?.recent('skill',s);
  title.prepend(window.HansTalents.skillIcon(s.id,40));
  const attack=elementLabel(data,s);
  box.append(title,e('div',[s.id,s.stat,attack?'相剋開啟時 · '+attack:'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
@@ -304,7 +307,7 @@ function openSkill(s,prior){
  }
  box.append(stats);
  if(s.id==='firebolt'){
-   const guide=e('a','火箭術每發傷害怎麼算？ →','myth-ref');
+   const guide=e('a','火箭術單發與全中傷害範例 →','myth-ref');
    guide.href='./myths.html#myths/skill';
    box.append(guide);
  }

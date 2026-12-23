@@ -2,9 +2,9 @@
 // Keep all HTML entry points usable by bookmarks, new tabs and local file downloads.
 (function(){
  const pages=['atlas','boss','sets','skills','equipment','myths','updates'];
- const scripts=new Set(('home theme progress app portraits gs card-ui atlas catalog sets equipment-model equipment forge-defense forge myths updates attributes '+
+ const scripts=new Set(('guide lab combat strategy home theme progress app search portraits gs card-ui atlas catalog sets equipment-model equipment forge-defense forge myths updates attributes '+
    'loadout gear-bonus set-bonus outfit raid projection skill-model calculator talent-rules talents skills').split(' '));
- const styles='site atlas card-ui card-tools equipment sets loadout attributes talents skills calculator theme myths updates navigation'.split(' ');
+ const styles='site atlas card-ui card-tools equipment sets loadout attributes talents skills calculator theme myths updates guide navigation'.split(' ');
  function pageOf(url,root){
    if(!/^https?:$/.test(url.protocol)||url.origin!==root.origin||url.username||url.password)return '';
    return pages.find(name=>url.pathname===root.pathname+name+'.html')||'';
@@ -74,7 +74,11 @@
  announce.setAttribute('role','status');
  header.append(announce);
  const barHeight=()=>{
-   const top=nav.offsetTop,lift=!home&&top>20?top-7:0,height=header.offsetHeight-lift;
+   // Scroll the logo row away, but keep the installed app's safe area and both menu rows.
+   const compact=!home||window.matchMedia?.('(max-width: 720px)').matches;
+   const inset=home&&compact?parseFloat(window.getComputedStyle(header).paddingTop)||0:0;
+   const top=home&&compact?nav.getBoundingClientRect().top-header.getBoundingClientRect().top-inset:nav.offsetTop;
+   const lift=compact&&top>20?top-7:0,height=header.offsetHeight-lift;
    main.style.setProperty('--app-lift',lift+'px');
    main.style.setProperty('--app-height',height+'px');
  };
@@ -116,7 +120,8 @@
    entry.pathname=root.pathname+'updates.html';
  }
  if(home?.resume&&!entry.search&&!entry.hash){
-   const last=progress?.last();
+   const preference=window.HansGuide?.state?.home;
+   const last=pages.includes(preference)?preference:progress?.last();
    if(last)entry.pathname=root.pathname+last+'.html';
  }
  let opening=pageOf(entry,root)!==start;
@@ -204,7 +209,24 @@
  function saveNavigation(){
    if(home&&active.dirty)save();
  }
- window.HansApp={register,listen,remember,persist,saved,standalone:!!home,address};
+ function capture(){
+   if(active.name!=='skills')return;
+   const result={};
+   for(const key of ['talents','skills','calculator'])result[key]=active.parts.get(key).snapshot();
+   return JSON.parse(JSON.stringify(result));
+ }
+ function applyBuild(data){
+   if(active.name!=='skills')return;
+   const previous=capture();
+   function apply(state){
+     for(const key of ['talents','skills','calculator']){
+       if(state[key])active.parts.get(key).restore({...previous[key],...state[key]});
+     }
+   }
+   try{apply(data)}catch(error){apply(previous);throw error}
+   remember();
+ }
+ window.HansApp={register,listen,remember,persist,saved,standalone:!!home,address,capture,applyBuild};
  // Mount the launch document with its own URL, never another view's filters.
  // While resuming another view it must not overwrite that view's last visit.
  const initialURL=begin(active,opening?new URL(start+'.html',root):entry,true);
@@ -220,6 +242,16 @@
  }
  function startPage(){
    if(views.get(start)!==active||active.ready)return;
+   window.HansGuide?.install({root,header,pages,current,progress,save,readData,navigate:async path=>{
+     const url=new URL(path,root);
+     if(!pageOf(url,root))return false;
+     if(pageOf(url,root)===active.name){
+       const oldURL=active.url;
+       if(oldURL!==url.href)history.pushState(null,'',address(url));
+       emit('hashchange',{oldURL,newURL:url.href});remember();
+     }else await switchPage(url,false);
+     return active.name===pageOf(url,root);
+   }});
    ready(active);
    if(active.savedTop!=null){
      initialScroll=active.savedTop;
@@ -320,6 +352,13 @@
    }));
    return loaders.get(name);
  }
+ async function readData(name,id){
+   const view=await load(name,true);
+   const host=view===active?document:view.fragment;
+   const data=host.querySelector('script[type="application/json"]#'+id);
+   if(!data)throw Error('本機資料未就緒，請重新整理。');
+   return JSON.parse(data.textContent);
+ }
  function canLoadAhead(){
    const connection=navigator.connection;
    return !suspended&&document.visibilityState!=='hidden'&&navigator.onLine!==false&&
@@ -351,13 +390,14 @@
      if(!canWarm())return;
      if(window.requestIdleCallback)idleJob=window.requestIdleCallback(warmNext,{timeout:1000});
      else warmNext();
-   },priority?100:450);
+   },priority?100:1800);
  }
  function updateWarmup(){
    if(canLoadAhead())scheduleWarmup();
    else cancelWarmup();
  }
  function park(){
+   window.HansGuide?.closeSheet();
    initialScroll=null;
    save();
    const view=active,modal=document.querySelector('body > dialog[open]');
@@ -427,6 +467,7 @@
    window.scrollTo({top:position,behavior:'instant'});
    saveNavigation();
    announce.textContent=labels.get(view.name);
+   window.HansGuide?.navigation();
  }
  let ticket=0;
  function pending(name){
@@ -488,7 +529,7 @@
  }
  function localLink(event){
    const a=event.target.closest?.('a[href]');
-   if(!a||a.hasAttribute('download')||a.dataset.reload||!home&&a.target&&a.target!=='_self')return;
+   if(!a||a.hasAttribute('download')||a.dataset.reload||a.dataset.guideLink||!home&&a.target&&a.target!=='_self')return;
    const url=targets.get(a)||new URL(a.getAttribute?.('href')||a.href,current());
    if(!pageOf(url,root))return;
    return {url,menu:header.contains(a),fragment:a.getAttribute?.('href')?.startsWith('#')};

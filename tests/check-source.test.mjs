@@ -7,11 +7,11 @@ import {checkCardArt,checkManifest,checkRelease,checkCoreCards,checkElements} fr
 // Only use local catalog data and synthetic public records. CI never contacts HANS.
 const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
 test('指定版本可獨立核對，正常更新檢查仍須通報新版、缺筆與內容異動',()=>{
-  const news=['材料 屬性石 主手','74 張 轉換器 傷害較高','鍛造 戰力 副手','+10 60% 暴擊系 6 張 馬來亞']
-    .map((text,i)=>({ver:['V0.31.1','V0.31.0','V0.30.1','V0.30.0'][i],date:'2026-12-23',highlights:[text]}));
+  const news=['世界王 轉換器券 回收員 左右滑動','最新動態 鍛造 +1～+10 成功率 費用 卡片套裝','材料 屬性石 主手','74 張 轉換器 傷害較高','鍛造 戰力 副手','+10 60% 暴擊系 6 張 馬來亞']
+    .map((text,i)=>({ver:['V0.31.3','V0.31.2','V0.31.1','V0.31.0','V0.30.1','V0.30.0'][i],date:'2026-12-23',highlights:[text]}));
   checkRelease({news});
-  const newer=[{ver:'V0.31.2'},...news];
-  assert.throws(()=>checkRelease(newer),/最新為 V0.31.2/);
+  const newer=[{ver:'V0.31.4'},...news];
+  assert.throws(()=>checkRelease(newer),/最新為 V0.31.4/);
   checkRelease(newer,{baseline:true});
   assert.throws(()=>checkRelease(news.slice(1),{baseline:true}),/已無/);
   news[1].highlights=['74 張'];
