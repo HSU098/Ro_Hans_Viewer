@@ -112,3 +112,23 @@ dialog.hg-sheet #filters{overflow:auto;overscroll-behavior:contain;min-height:0;
 .hg-body .hg-list details{margin:5px 0}
 
 .hg-tabs .hg-alert::after{content:"";margin-inline-start:5px;width:8px;height:8px;border-radius:50%;background:var(--hg-mint)}
+.progress-dialog .progress-backup{width:100%;min-height:40px;font-weight:650}
+.hg-backup:not(:empty){border:1px solid var(--hg-edge);border-radius:12px;padding:10px 12px;background:var(--hg-row)}
+.hg .hg-backup table{width:100%;table-layout:fixed;min-width:0;border-collapse:collapse;margin:7px 0;font:inherit;color:inherit;background:none}
+.hg .hg-backup :is(th,td){font-size:13px;line-height:1.5;color:inherit;background:none;border:0;border-bottom:1px solid var(--hg-edge);text-align:right;padding:4px}
+.hg .hg-backup th:first-child{width:46%;text-align:left}
+.hg .hg-backup td.hg-down{color:var(--hg-loss)}
+.hg .hg-backup td.hg-up{color:var(--hg-mint)}
+.hg .hg-backup .hg-row button{flex:1 1 auto;min-height:42px;background:var(--hg-panel)}
+.hg .hg-backup .hg-row button:last-child{color:var(--hg-focus);border-color:currentColor}
+#site-menu nav a.hg-unread,.hg-dock a.hg-unread{position:relative}
+#site-menu nav a.hg-unread::after,.hg-dock a.hg-unread::after{
+ content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;
+ border-radius:50%;background:var(--mint,#72edcd);box-shadow:0 0 0 1px var(--panel,#151d34);pointer-events:none
+}
+.hg .hg-verdicts button{flex:1 auto;padding-inline:6px;min-height:40px}
+.hg .hg-verdicts button[data-kind="增強"]{color:var(--hg-mint)}
+.hg .hg-verdicts button[data-kind="削弱"]{color:var(--hg-loss)}
+.hg .hg-verdicts button[aria-pressed=true]{font-weight:700;border-color:currentColor}
+.hg.hs .hg-release-filters select{flex:1 1 135px}
+.hg.hs .hg-release-filters select:first-child{flex-basis:230px}

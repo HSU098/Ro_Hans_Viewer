@@ -18,6 +18,7 @@ const HansGuide=(()=>{
    return {costs,hand:raw?.hand===true,home:Object.hasOwn(titles,raw?.home)?raw.home:'last',
      favJob:typeof raw?.favJob==='string'&&safeId(raw.favJob)?raw.favJob:'',
      reviewed:typeof raw?.reviewed==='string'&&/^[0-9a-f]{20}$/.test(raw.reviewed)?raw.reviewed:'',
+     reviewedEdition:typeof raw?.reviewedEdition==='string'&&/^\d+\.\d+\.\d+$/.test(raw.reviewedEdition)?raw.reviewedEdition:'',
      plans:rows(raw?.plans,32,p=>record(p)&&typeof p.label==='string'&&record(p.values)&&record(p.build?.calculator?.outfit)&&
      Array.isArray(p.build.calculator.outfit.gear)&&p.build.calculator.outfit.gear.every(record)&&
      Array.isArray(p.build.calculator.outfit.cards?.picks)&&p.build.calculator.outfit.cards.picks.every(record)&&
@@ -192,7 +193,7 @@ const HansGuide=(()=>{
        ['gemini','雙子星-S58 改⁵ · 殘影與配卡效益','雙子同步 4354 改5 CP值 複製 直擊 技能 區域傷害 法陣 範圍 閃避 光耀之堂 火王 伊夫利特 封印伊夫 火柱 硬石猛瑪 踐踏 法老王 詛咒 卡片特效'],
        ['kiel','齊爾與卡片技能冷卻']]],
      ['職業',[['arch_bishop','大主教 · 技能評價與配裝','主教 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['royal_guard','皇家禁衛隊 · 技能評價與配裝','皇家 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['warlock','咒術士 · 技能評價與配裝','咒術 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['sorcerer','元素使（妖術師） · 技能評價與配裝','妖術 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['guillotine_cross','十字斬首者（刺客） · 技能評價與配裝','十字 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['firebolt','魔法師 · 火箭術單發與全中傷害'],['skill','大主教 · 讚頌左右分支與雙重','左線 0% 右線 100% 烙印 讚頌之雨 輝煌讚頌 雙重讚頌 連續施放 改⁵ 改5 硬石猛瑪 冰原踐踏 觸發次數 DPS 配點推薦']]],
-     ['共通機制',[['overflow','爆擊、雙重、穿透、詠唱溢出'],['forge','鍛造、停損與屬性轉換器'],['gear','GS、雙手武器、盾牌與卡片疊加'],['build','六維、爆傷與雙重取捨'],['world','世界王、主戰場與對人差異']]]
+     ['共通機制',[['overflow','爆擊、雙重、穿透、詠唱溢出'],['forge','鍛造、停損與屬性轉換器'],['gear','GS、雙手武器、盾牌與卡片疊加','遠征副本卡 特殊能力上限 升級 CP 值'],['build','六維、爆傷與雙重取捨'],['world','世界王、主戰場與對人差異']]]
    ])for(const [id,name,keywords=''] of topics)add('myth',{id,name},[keywords],group);
    return result;
  }
@@ -331,6 +332,10 @@ const HansGuide=(()=>{
      if(path.endsWith('/'+name+'.html')||name==='atlas'&&path.endsWith('/equipment.html')&&!state.nav.includes('equipment'))link.setAttribute('aria-current','page');
    }
    if(state.hand)btn(dock,'我的',()=>open('personal'));
+   // Use the version already rendered by the active page. No extra requests
+   // for history or the data archive while users are reading another atlas.
+   const version=document.querySelector('main .section-meta')?.textContent.match(/V(\d+\.\d+\.\d+)/)?.[1];
+   if(version)editionNotice(version);
  }
  function swipe(){
    let start;
@@ -464,7 +469,111 @@ const HansGuide=(()=>{
    el(host,'p','下載只讀取 HANS 公開圖。已快取的會跳過，空間不足就暫停。平常瀏覽會優先清除較久未使用的圖片。實際上限取決於裝置空間，離線顯示仍須圖片能正確解碼。','hg-note');
    busy(false);show(await art.picturePlan());
  }
+ const backupLimit=6000000;
+ function parseBackup(text,progress){
+   if(typeof text!=='string'||text.length>backupLimit)throw Error();
+   const data=JSON.parse(text,(k,v)=>{
+     if(['__proto__','constructor','prototype'].includes(k))throw Error();
+     return v;
+   });
+   if(!record(data)||data.format!=='hans-viewer-1'||!record(data.guide)||
+     !Object.keys(data).every(k=>['format','created','records','preferences','last','guide'].includes(k))||
+     data.created!=null&&(!Number.isSafeInteger(data.created)||data.created<0||data.created>8640000000000000))throw Error();
+   // Older files may omit newer fields. Reject entries that would silently
+   // disappear during cleaning instead of replacing a working build with one.
+   const checked=clean(data.guide);
+   for(const [k,v] of Object.entries(data.guide)){
+     if(!Object.hasOwn(checked,k)||JSON.stringify(checked[k])!==JSON.stringify(v))throw Error();
+   }
+   if(!['plans','stock','history'].every(k=>Array.isArray(data.guide[k])))throw Error();
+   data.guide=checked;
+   progress.validateBackup(data,checked);
+   return data;
+ }
+ function backupSummary(data){
+   const {guide,preferences,records}=data,parts=records.skills?.parts;
+   const outfit=parts?.calculator?.outfit;
+   const points=Object.values(parts?.talents?.entries||{}).reduce((sum,p)=>
+     sum+Object.values(p.points).reduce((a,b)=>a+b,0),0);
+   return {'已存分頁':Object.keys(records).length,'收藏卡片':JSON.parse(preferences['hans-boss-cards-v1']||'[]').length,
+     '收藏庫登記':guide.stock.length,'試算方案':guide.plans.length,'天賦總點數':points,
+     '試算裝備':outfit?.gear?.length||0,'插入卡片':(outfit?.cards?.picks||[]).reduce((n,p)=>n+p.copies,0)};
+ }
+ function backupPanel(host){
+   el(host,'h3','本機進度備份');
+   el(host,'p','JSON 檔包含配點、試算方案、收藏、搜尋與閱讀進度。圖片快取不隨檔案移轉。請妥善保存。','hg-note');
+   const tools=el(host,'div',null,'hg-row');
+   const status=el(host,'p','','hg-note');status.setAttribute('role','status');
+   const preview=el(host,'div',null,'hg-backup');
+   let request=0;
+   function cancel(){
+     request++;preview.replaceChildren();status.textContent='';
+   }
+   function current(){
+     env.save();
+     return {format:'hans-viewer-1',created:Date.now(),...env.progress.backup(),guide:state};
+   }
+   btn(tools,'匯出備份',()=>{
+     try{
+       const text=JSON.stringify(current());
+       const file=new Blob([text],{type:'application/json'});
+       if(file.size>backupLimit){status.textContent='備份超過 6 MB，請先精簡試算方案。';return}
+       parseBackup(text,env.progress);
+       const a=document.createElement('a');
+       a.download='hans-viewer-'+new Date().toISOString().slice(0,10)+'.json';
+       a.href=URL.createObjectURL(file);tools.append(a);a.click();a.remove();
+       setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+       status.textContent='已建立備份檔，請確認檔案已儲存。';
+     }catch{status.textContent='無法建立有效備份，請檢查本機進度與瀏覽器儲存權限。'}
+   });
+   const input=el(tools,'input');input.type='file';input.accept='.json,application/json';input.hidden=true;
+   btn(tools,'匯入備份',()=>{cancel();input.click()});
+   input.onchange=async()=>{
+     cancel();
+     const id=request,f=input.files[0];input.value='';
+     if(!f)return;
+     if(f.size>backupLimit){status.textContent='備份超過 6 MB，未匯入。';return}
+     try{
+       const data=parseBackup(await f.text(),env.progress);
+       if(id!==request||!host.isConnected)return;
+       const local=backupSummary(current()),next=backupSummary(data);
+       const date=data.created?new Date(data.created).toLocaleString('zh-TW'):'舊版備份';
+       const destination=data.last||Object.keys(data.records)[0];
+       el(preview,'strong','匯入預覽 · '+date);
+       const table=el(preview,'table');
+       const head=el(el(table,'thead'),'tr');
+       for(const label of ['項目','本機','備份檔'])el(head,'th',label);
+       const body=el(table,'tbody');
+       for(const [k,n] of Object.entries(next)){
+         const row=el(body,'tr');el(row,'th',k);el(row,'td',local[k]);
+         el(row,'td',n,n<local[k]?'hg-down':n>local[k]?'hg-up':'');
+       }
+       el(preview,'p','確認後會取代本機全部進度、收藏及偏好，並開啟「'+titles[destination]+'」。建議先匯出現有進度。');
+       const actions=el(preview,'div',null,'hg-row');
+       const back=btn(actions,'取消匯入',()=>{cancel();status.textContent='已取消，本機進度未變更。'});
+       const apply=btn(actions,'確認取代並還原',()=>{
+         if(id!==request||!host.isConnected)return;
+         try{
+           env.progress.restoreBackup(data,data.guide);
+         }catch(e){
+           status.textContent=e.message?.startsWith('無法完整回復')?e.message:'匯入失敗，已保留本機進度。請檢查可用空間。';
+           return;
+         }
+         apply.disabled=back.disabled=true;
+         status.textContent='已還原，正在重新載入。';
+         const url=new URL(destination+'.html',env.root);
+         try{history.replaceState(null,'',window.HansApp.address(url))}catch{location.replace(url.href);return}
+         location.reload();
+       });
+       preview.scrollIntoView({block:'nearest'});back.focus({preventScroll:true});
+     }catch{
+       if(id===request){preview.replaceChildren();status.textContent='備份格式或內容不完整，未匯入。'}
+     }
+   };
+   btn(tools,'清除最近瀏覽',()=>{cancel();state.history=[];save();status.textContent='最近瀏覽已清除。'});
+ }
  function settings(host){
+   backupPanel(host);
    el(host,'h3','手機導覽');
    const start=el(host,'div',null,'hg-row');
    el(start,'span','開啟首頁');
@@ -481,34 +590,6 @@ const HansGuide=(()=>{
      if(on&&state.nav.length>=5||!on&&state.nav.length===1){input.checked=!on;return}
      state.nav=on?[...state.nav,name]:state.nav.filter(k=>k!==name);save();navigation();
    });
-   el(host,'h3','我的進度');
-   el(host,'p','備份含本機篩選、收藏、瀏覽紀錄、捲動位置及試算方案，請妥善保存。匯入會取代這個裝置的圖鑑進度。','hg-note');
-   const tools=el(host,'div',null,'hg-row');
-   const status=el(host,'p','','hg-note');status.setAttribute('role','status');
-   btn(tools,'匯出備份',()=>{
-     env.save();
-     const file={format:'hans-viewer-1',...env.progress.backup(),guide:state};
-     const a=document.createElement('a');
-     a.download='hans-viewer-'+new Date().toISOString().slice(0,10)+'.json';
-     a.href=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));a.click();
-     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-   });
-   const input=el(tools,'input');input.type='file';input.accept='.json';input.hidden=true;
-   btn(tools,'匯入備份',()=>input.click());
-   input.onchange=async()=>{
-     try{
-       const f=input.files[0];if(!f)return;
-       if(f.size>6000000)throw Error();
-       const data=JSON.parse(await f.text(),(k,v)=>['__proto__','prototype','constructor'].includes(k)?undefined:v);
-       if(data.format!=='hans-viewer-1'||!record(data.guide))throw Error();
-       if(!confirm('使用此備份取代本機圖鑑進度、方案和收藏？'))return;
-       env.progress.restoreBackup(data,clean(data.guide));
-       const url=new URL((env.pages.includes(data.last)?data.last:'atlas')+'.html',env.root);
-       history.replaceState(null,'',window.HansApp.address(url));location.reload();
-     }catch{status.textContent='匯入失敗，請確認備份格式與本機空間。'}
-     finally{input.value=''}
-   };
-   btn(tools,'清除最近瀏覽',()=>{state.history=[];save();status.textContent='最近瀏覽已清除。'});
    offline(host);
    pictures(host);
  }
@@ -550,7 +631,8 @@ const HansGuide=(()=>{
        if(type&&!row.labels.includes('移除'))itemLink(art,{type,name:title,id:row.id});
        else el(art,'strong',title);
        const tags=el(art,'div',null,'hg-row');
-       for(const label of row.labels)el(tags,'b',label,label==='數值提升'?'hg-up':label==='數值下降'?'hg-down':'');
+       for(const label of [...new Set([...(row.verdicts||[]),...row.labels])])
+         el(tags,'b',label,['增強','新增'].includes(label)?'hg-up':label==='削弱'?'hg-down':'');
        if(row.detail)el(art,'small',row.detail.join(' · '));
        const impact=[row.skill,...row.impact||[],...row.sets||[]].filter(Boolean);
        if(impact.length)el(art,'small','可能影響 '+impact.join('、'));
@@ -559,38 +641,129 @@ const HansGuide=(()=>{
    }
    page();
  }
- function historyPanel(search,version){
+ // A positive delta is not automatically a buff. Only classify effects whose
+ // direction is explicit in a named HANS field. Keep rule changes separate.
+ function verdicts(row,changes=[]){
+   if(row.labels.includes('新增'))return ['新增'];
+   const found=new Set();
+   for(const {label,from,to} of changes){
+     if(!Number.isFinite(from)||!Number.isFinite(to)||from===to)continue;
+     if(['最大 HP 加成係數','暴擊率連動加成','盾牌插卡屬性倍率','效果倍率'].includes(label))
+       found.add(to>from?'增強':'削弱');
+   }
+   if(row.scope==='技能')for(const line of row.detail||[]){
+     const m=line.match(/^(一般倍率|副本倍率|冷卻秒數|詠唱秒數) ([\d.]+) → ([\d.]+)$/);
+     if(m&&Number.isFinite(+m[2])&&Number.isFinite(+m[3])&&+m[2]!==+m[3])
+       found.add((+m[3]>+m[2])===m[1].endsWith('倍率')?'增強':'削弱');
+   }
+   return found.size?[...found]:['調整'];
+ }
+ function changeFeed(info,history){
+   const list=info.versions.slice(1).map(v=>({...v,changes:v.changes.map(row=>({...row,verdicts:verdicts(row)}))}));
+   // Card-level records also cover intervals with no whole-site snapshot.
+   // Do not assign an intervening change to the next sampled release.
+   for(const ev of history?.events||[]){
+     if(ev.type==='預告')continue;
+     const target=list.find(v=>v.label===ev.version&&ev.type==='更新');
+     const extra=[];
+     for(const group of ev.entries){
+       const facts=group.changes.filter(c=>verdicts({labels:[]},[c])[0]!=='調整');
+       if(!facts.length)continue;
+       const format=c=>(c.grade||c.scope||'')+' '+c.label+' '+c.from+(c.unit||'')+' → '+c.to+(c.unit||'');
+       const detail=[format(facts[0])];
+       if(facts.length>1)detail.push(format(facts.at(-1)));
+       const tags=verdicts({labels:[]},facts);
+       const matched=target?.changes.filter(r=>r.scope==='卡片'&&group.ids.includes(+r.id))||[];
+       if(matched.length&&!group.rule){
+         for(const row of matched){
+           row.verdicts=tags;
+           row.detail=detail;
+         }
+       }else{
+         const single=group.ids.length===1;
+         const name=group.changes[0].label+(single?' · #'+group.ids[0]:' · '+group.ids.length+' 張');
+         extra.push({scope:single?'卡片':'卡片規則',name,id:group.ids[0],labels:[],verdicts:tags,detail});
+       }
+     }
+     if(!extra.length)continue;
+     if(target)target.changes.push(...extra);
+     else list.push({version:ev.version.slice(1),label:ev.version,verified:ev.date,changes:extra});
+   }
+   const numeric=v=>v.version.split('.').reduce((n,p)=>n*10000+Number(p),0);
+   return list.reverse().sort((a,b)=>numeric(b)-numeric(a));
+ }
+ function editionNotice(version){
+   if(!env||!/^\d+\.\d+\.\d+$/.test(version))return;
+   const text='版本記錄'+(state.reviewedEdition===version?'':' · V'+version+' 有未讀更新');
+   for(const link of [env.header.querySelector('#site-menu nav a[href$="updates.html"],#site-menu nav a[href="#hans-updates"]'),
+     dock?.querySelector('a[href="#hans-updates"]')]){
+     if(!link)continue;
+     link.classList.toggle('hg-unread',state.reviewedEdition!==version);
+     link.setAttribute('aria-label',text);link.title=text;
+   }
+ }
+ function historyPanel(search,version,news=[]){
    const box=document.createElement('div');box.className='hg hs';search.after(box);
-   const card=el(box,'details');el(card,'summary','歷史快照 · 卡片、職業與套裝變動');
+   const head=el(box,'div',null,'hg-row');
+   el(head,'strong','V'+version+' · 版本異動');
+   const read=btn(head,'標記已讀',()=>{
+     state.reviewedEdition=version;
+     read.textContent=save()?'已讀':'本次已讀';read.disabled=true;
+     editionNotice(version);
+   });
+   if(state.reviewedEdition===version){read.textContent='已讀';read.disabled=true}
+   const card=el(box,'details');el(card,'summary','查看新增、增強、削弱與歷史快照');
    let ready=false;
+   const contents=el(card,'div');
    card.ontoggle=async()=>{
      if(!card.open||ready)return;
      ready=true;
-     const contents=el(card,'div');
+     contents.replaceChildren();el(contents,'p','正在核對版本快照…');
      try{
-       const info=await editions();
+       const [info,history]=await Promise.all([editions(),env.readData('atlas','card-history').catch(()=>null)]);
        if(info.versions.at(-1).version!==version)throw Error();
-       const list=info.versions.slice(1).reverse();
-       el(contents,'p','依本機核對日期整理。新增表示首次收錄，包含補登資料。數字升降按欄位原值判斷，冷卻與費用降低可能有利。未收錄版本待確認。','hg-note');
-       const bar=el(contents,'div',null,'hg-row');
-       const ver=select(bar,'快照區間',list.map((v,i)=>[i,v.from+' → '+v.label]));
+       const list=changeFeed(info,history);
+       contents.replaceChildren();
+       el(contents,'p','新增含首次收錄或補登。增強、削弱只列已知的個別效果，整體輸出仍視配裝而定。機制、GS 或方向待確認的差異歸在調整。','hg-note');
+       if(!history)el(contents,'p','部分卡片的歷史數值暫時無法載入，增減方向待確認。','hg-note');
+       const bar=el(contents,'div',null,'hg-row hg-release-filters');
+       const ver=select(bar,'快照區間',list.map((v,i)=>[i,v.from?v.from+' → '+v.label:v.label+' · 卡片效果']));
        const scope=select(bar,'變更範圍',[]),tag=select(bar,'變更類型',[]);
+       const chips=el(contents,'div',null,'hg-row hg-verdicts');
        const output=el(contents,'div');
+       let filter='';
        function draw(){
          const v=list[+ver.value];
-         const rows=v.changes.filter(x=>(!scope.value||scope.value===x.scope)&&(!tag.value||x.labels.includes(tag.value)));
-         output.replaceChildren();el(output,'p',v.verified+' 核對 · '+rows.length+' 項差異');
+         const subset=v.changes.filter(x=>(!scope.value||scope.value===x.scope)&&(!tag.value||x.labels.includes(tag.value)));
+         const rows=subset.filter(x=>!filter||x.verdicts.includes(filter));
+         for(const button of chips.children){
+           const label=button.dataset.kind;
+           const n=label?subset.filter(r=>r.verdicts.includes(label)).length:subset.length;
+           button.textContent=(label||'全部')+' '+n;
+           button.setAttribute('aria-pressed',String(label===filter));
+           button.disabled=!!label&&!n;
+         }
+         output.replaceChildren();
+         const summary=el(output,'div',null,'hg-row');
+         el(summary,'strong',v.verified+(v.from?' 核對':' 公告')+' · '+rows.length+' 項差異');
+         const item=news.find(n=>n.version==='V'+v.version&&n.type===(v.label.includes('次核對')?'同版修正':'更新'));
+         if(item)itemLink(summary,{type:'news',id:item.id},'查看當版公告');
          changes(output,rows);
        }
+       for(const kind of ['','新增','增強','削弱','調整']){
+         btn(chips,kind,()=>{filter=kind;draw()}).dataset.kind=kind;
+       }
        ver.onchange=()=>{
+         filter='';
          const rows=list[+ver.value].changes;
          scope.replaceChildren(new Option('全部範圍',''));tag.replaceChildren(new Option('全部變動',''));
          for(const x of new Set(rows.map(x=>x.scope)))scope.add(new Option(x,x));
          for(const x of new Set(rows.flatMap(x=>x.labels)))tag.add(new Option(x,x));
+         scope.hidden=scope.options.length<=2;tag.hidden=tag.options.length<=2;
          draw();
        };
-       scope.onchange=tag.onchange=draw;ver.onchange();
-     }catch{contents.replaceChildren();el(contents,'p','快照版本待確認，請更新離線圖鑑或檢查連線。')}
+       scope.onchange=tag.onchange=()=>{filter='';draw()};ver.onchange();
+     }catch{ready=false;contents.replaceChildren();el(contents,'p','快照版本待確認，請更新離線圖鑑或檢查連線後重開。')}
    };
  }
  const control=()=>prefix()+'active';
@@ -604,6 +777,7 @@ const HansGuide=(()=>{
    const v=await (await localFile('offline.json')).json();
    if(!/^[a-f0-9]{16}$/.test(v.revision)||!Array.isArray(v.files)||!v.files.every(x=>filePattern.test(x.file)))throw Error('離線索引待確認。');
    const current=document.querySelector('meta[name="hans-release"]')?.content;
+   if(current&&v.revision===current)editionNotice(v.version);
    if(current&&v.revision!==current){entry.classList.add('hg-new');entry.title='有新版圖鑑，請開啟工具查看'}
    return v;
  }
@@ -632,7 +806,7 @@ const HansGuide=(()=>{
        if(prior?.revision===version.revision&&await caches.has(prefix()+prior.id)){
          status.textContent='本機已是這個版本。';return;
        }
-       await navigator.serviceWorker.register(new URL('image-cache.js?v=7',env.root),{scope:env.root.href});
+       await navigator.serviceWorker.register(new URL('image-cache.js?v=8',env.root),{scope:env.root.href});
        const id=version.revision+'-'+Date.now();staging=prefix()+id;
        const cache=await caches.open(staging);
        meter.max=version.files.length;meter.value=0;
@@ -713,7 +887,7 @@ const HansGuide=(()=>{
    });
    if(navigator.onLine!==false&&!navigator.connection?.saveData)setTimeout(()=>check().catch(()=>{}),8500);
  }
- return {install,el,btn,select,has,grade,state,recent,save,take,transfer,forge,bundle,item,open,sheet,closeSheet,navigation,clean,search,buildIndex,editions,historyPanel,alerts};
+ return {install,el,btn,select,has,grade,state,recent,save,take,transfer,forge,bundle,item,open,sheet,closeSheet,navigation,clean,search,buildIndex,editions,historyPanel,alerts,parseBackup,backupSummary,changeFeed,verdicts};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGuide;
 if(typeof window!=='undefined'&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol))window.HansGuide=HansGuide;

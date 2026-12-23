@@ -90,6 +90,24 @@ function raidEquipmentPreview(item,stage,level,quality=0){
  return {stats,affix,quality};
 }
 
+// Compare the actual rounded stat values of adjacent rolls. The exceptional
+// T11 conversion is a different pool and never replaces the ordinary V row.
+function raidEquipmentProgression(item,stage,levels,quality){
+ let previous;
+ return levels.map(level=>{
+   const preview=raidEquipmentPreview(item,stage,level,quality);
+   if(!preview){previous=null;return null}
+   const stats=preview.stats.map(line=>{
+     const prior=previous?.stats.find(s=>s.name===line.name&&s.unit===line.unit);
+     return {...line,change:prior?Number((line.value-prior.value).toFixed(3)):null};
+   });
+   const row={...preview,stats,level,previous:previous?.level.label,
+     increase:Number(((level.gear-1)*100).toFixed(3))};
+   previous=row;
+   return row;
+ });
+}
+
 // The multiplier includes the base 1. Only the additional lap bonus is halved.
 const equipmentModes={normal:'一般',battlefield:'主戰場',worldBoss:'世界王',pvp:'PvP'};
 function equipmentMode(frontier,mode){
@@ -193,4 +211,4 @@ function createEquipmentIndex(data){
  return {find,findMaterials,monster,stage,item,sets,listedJobsFor,dropRoutes};
 }
 
-if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview};
+if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview,raidEquipmentProgression};

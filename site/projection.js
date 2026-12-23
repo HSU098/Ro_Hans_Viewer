@@ -89,7 +89,7 @@ const HansProjection=(()=>{
    const grid=el(settings,'div',null,'hp-grid');
    const mode=control(grid,'關卡模式'),stage=control(grid,'關卡或副本'),enemy=control(grid,'目標頭目');
    const difficulty=control(grid,'遠征難度');
-   for(const [i,label] of ['一般','惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V'].entries())opt(difficulty,String(i),label);
+   for(const [i,label] of ['普通','惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V'].entries())opt(difficulty,String(i),label);
    difficulty.value='5';
    const phase=control(grid,'首領階段'),correction=control(grid,'額外傷害倍率',false,1);
    const more=el(settings,'p',null,'hc-note');
@@ -353,7 +353,7 @@ const HansProjection=(()=>{
      settings.hidden=!stageBound;
      more.textContent=target?[target.name,target.type,target.race||'種族待確認',target.element?target.element+'屬性 '+(target.elementLv??'待確認'):'屬性待確認'].join(' · ')+'。額外倍率預設 1，請勿重複計入屬性。':'頭目資料待確認。';
      const grade=raid&&dungeons?difficulty.selectedOptions[0].textContent:'';
-     if(grade)more.textContent+=' '+grade+'沿用副本及首領階段倍率，難度額外減傷待確認。卡等請到插卡頁設定。';
+     if(grade)more.textContent+=' '+grade+' 沿用副本及首領階段倍率，難度額外減傷待確認。變更目標難度會保留已插卡等級。';
      const skill=selected().s,field=skill.id==='signum_crucis';
      if(limited)affinityBox.hidden=true;
      const {enabled,match,matchInput,next,nextOff}=limited?{enabled:false}:matchElements(skill,boss,s);

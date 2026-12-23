@@ -56,8 +56,24 @@ const HansCards=(()=>{
   function grade(label){
     const lap=laps.indexOf(label);
     if(lap>=0)return '一二三四五六'[lap]+'周目（'+label+'）';
+    if(label==='副本')return '普通副本';
     if(label.startsWith('地獄'))return '地獄 '+(label.slice(2).normalize('NFKC')||'I');
     return label;
+  }
+  // The expedition table contains both enhancements and difficulties. Only
+  // exact difficulty grades are valid for a batch switch.
+  function raidGrades(data){
+    const labels=data.tiers.find(t=>t.includes('副本'))||[];
+    return labels.filter(t=>t==='副本'||t==='惡夢'||t.startsWith('地獄'))
+      .map(t=>[t,t==='副本'?'普通':grade(t)]);
+  }
+  function suggestedGrade(data,card,regular,raid,saved){
+    const labels=data.tiers[card.tier];
+    const known=labels.includes(saved)?saved:labels[0];
+    if(labels.includes('副本'))return labels.includes(raid)?raid:known;
+    const cap=data.caps.find(x=>x.value===regular);
+    if(cap)return labels[cap.indices[card.tier]]||labels[0];
+    return labels.includes(regular)?regular:known;
   }
   function values(card,index){
     return Object.fromEntries(keys.map(k=>[k,card[k]?.[index]??0]));
@@ -363,7 +379,21 @@ const HansCards=(()=>{
     search.addEventListener('input',updateFilter);
     updateFilter();
     refresh(false);
-    return {snapshot,restore,restorePanels,
+    // One refresh for the whole change. Keep the working filters, individual
+    // quantities, socket order and the drafts of unchecked cards intact.
+    function setRaidGrades(changes){
+      const edits=[];
+      for(const {id,grade} of changes){
+        const row=selected.get(id),labels=row&&data.tiers[row.card.tier];
+        if(!labels?.includes('副本')||!labels.includes(grade))return false;
+        const index=labels.indexOf(grade);
+        if(index!==row.index)edits.push({row,index});
+      }
+      if(!edits.length)return false;
+      for(const {row,index} of edits){row.index=index;row.sync?.()}
+      refresh();return true;
+    }
+    return {snapshot,restore,restorePanels,setRaidGrades,
       setCapacity(plan,notify){
         limits=plan;slotChanged=notify;notify(slotPick.value);
         for(const row of rows)row.sync?.();
@@ -378,6 +408,6 @@ const HansCards=(()=>{
         setPick.focus({preventScroll:true});sheet.scrollIntoView({block:'start'});
       }};
   }
-  return {extract,mount,grade,values,total,bonuses,format};
+  return {extract,mount,grade,raidGrades,suggestedGrade,values,total,bonuses,format};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansCards;

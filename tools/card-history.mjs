@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import createGS from '../site/gs.js';
 import CardUI from '../site/card-ui.js';
+import createAtlas from '../site/atlas.js';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const historyPath=new URL('../docs/card-history.json',import.meta.url);
@@ -199,7 +200,7 @@ function run(){
     return;
   }
   // The build is blocked on an unrecorded change, so the previous atlas remains intact.
-  const previous=JSON.parse(read('site/atlas.html').match(/id="atlas-data">([\s\S]+?)<\/script>/)[1]);
+  const previous=createAtlas.unpack(JSON.parse(read('site/atlas.html').match(/id="atlas-data">([\s\S]+?)<\/script>/)[1]));
   if(fingerprint(previous)!==log.fingerprint)throw Error('上一版圖鑑與已核對的歷史不符，請先檢查原始資料。');
   const rows=compareWorlds(previous,world);
   for(const [id,changes] of rows)console.log('#'+id+' '+json(changes));

@@ -129,11 +129,13 @@ function launch(){
    const grade=initial.labels.includes(requested)?requested:null;
    setURL('card-'+c.id,grade);
    const atlasCard=label=>'./atlas.html#cards/'+c.id+'?'+gradeQuery(label);
-   const detail=(preview,label)=>catalogUI.profile(c,gs,preview,art(c),[c.rarity,c.slot,c.region||c.chapter])+
+   const note=preview=>preview.i?c.note?.replace('副本卡有獨立編號與屬性倍率，此處列原卡數值。',''):c.note;
+   const raidName=info.drops[c.id].rows.find(r=>r.raid)?.stages[0].title;
+   const detail=(preview,label)=>catalogUI.profile(c,gs,preview,art(c),[c.rarity,c.slot,c.region||c.chapter],raidName)+
    catalogUI.setEffects(c,gs,preview,info.sets,id=>info.members[id])+
    catalogUI.dropAreas(info.drops[c.id],gs,preview,'./atlas.html')+
-   '<p class="note">個人掉率　'+escape(c.dropRate)+'</p>'+
-   (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
+   (preview.raid&&c.dropRate==='待確認'?'':'<p class="note">個人掉率　'+escape(c.dropRate)+'</p>')+
+   (note(preview)?'<p class="note">'+escape(note(preview))+'</p>':'')+
    '<a class="btn" id="atlas-card" href="'+escape(atlasCard(label))+'">查看卡片來源與關卡 →</a>'+
    catalogUI.cardHistory(records,c.id,preview.labels[preview.i]);
    show(detail(initial,grade));

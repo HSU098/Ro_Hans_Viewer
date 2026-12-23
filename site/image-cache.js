@@ -697,7 +697,9 @@ self.addEventListener('activate',event=>{
 const offlinePrefix='hans-offline:'+self.registration.scope+':';
 function offlineKey(r){
   if(r.method!=='GET'||r.cache==='no-store'||!r.url.startsWith(self.registration.scope))return;
-  const local=r.url.slice(self.registration.scope.length).split('?')[0]||'index.html';
+  // A navigation can expose its hash to the worker even though the network
+  // never sees it. Deep links use the same local page as a plain visit.
+  const local=r.url.slice(self.registration.scope.length).split(/[?#]/,1)[0]||'index.html';
   if(!/^(?:(?:index|atlas|boss|sets|skills|equipment|myths|updates)\.html|[a-z-]+\.(?:css|js)|favicon\.svg|touch-icon\.png|manifest\.webmanifest|editions\.json|art\/(?:relics\.png|valley(?:-\d+\.webp|\.png)))$/.test(local))return;
   return self.registration.scope+local;
 }

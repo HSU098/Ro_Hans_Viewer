@@ -262,6 +262,7 @@ html[data-theme="light"] .card-history{--ch-down:#ab2936}
 .cd-name:not(:has(+.cd-grades)),.cd-head .gs-breakdown{grid-column:2/-1}
 .cd-grades,.cd-grades>div{display:grid;gap:4px}
 .cd-grades>div{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.cd-grades:has(>div:first-child>button:only-child):has(.cd-raid-row){grid-template-columns:minmax(0,1fr) minmax(0,5.5fr)}
 #panel .cd-grades button{
  min-width:0;min-height:32px;padding:2px 0;border:1px solid var(--line);border-radius:7px;
  background:var(--field,#202a46);color:var(--blue,#dce5ff);font-size:13px;line-height:1.25;
@@ -270,6 +271,8 @@ html[data-theme="light"] .card-history{--ch-down:#ab2936}
 #panel .cd-grades button:hover{border-color:var(--violet)}
 #panel .cd-grades button[aria-pressed=true]{background:var(--blue,#ffda89);color:var(--panel,#182039);border-color:transparent;font-weight:750}
 #panel .cd-grades button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+#panel .cd-raid-picker button{font-size:12px;min-height:42px}
+.cd-raid-picker span{display:block}
 @media(min-width:661px){
  .cd-head:has(.cd-grades .cd-raid-row){grid-template-columns:100px minmax(0,1fr) 292px}
 }
@@ -289,6 +292,10 @@ dialog .cd-profile #title{line-height:1.35;margin:5px 0 2px}
 .cd-profile .card-values li{padding:6px 10px;align-items:center;line-height:1.45;gap:4px 8px;flex-wrap:wrap}
 .cd-profile .card-values b{font-size:17px;margin-left:auto}
 .cd-profile .card-values li:only-child{grid-column:1/-1}
+.cd-delta{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;padding:6px 9px;margin-top:5px;
+ font-size:12px;line-height:1.55;border-radius:7px;color:var(--dim,var(--muted));background:color-mix(in srgb,var(--mint) 7%,transparent)}
+.cd-delta b,.cd-profile section:has(.cd-ability) .cd-heading small{color:var(--mint);font-weight:650}
+.cd-delta span{white-space:nowrap}
 .cd-heading{display:flex;align-items:center;gap:6px 12px;min-width:0}
 dialog .cd-heading h3{flex:none;margin:0;font-size:15px;line-height:1.5;color:inherit}
 .cd-heading small{font-size:12px;line-height:1.45;color:var(--dim,var(--muted))}
@@ -306,6 +313,8 @@ dialog #detail .cd-caption+p,dialog .modal .cd-caption+p{margin-top:5px}
 .cd-raid-grades{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;margin-top:8px}
 .cd-raid-grades span{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 6px;white-space:nowrap}
 .cd-raid-grades [aria-current]{color:var(--mint);border-color:currentColor;font-weight:700}
+.cd-raid-grades b{font-weight:600;margin-left:4px}
+.cd-raid-grades+.cd-note{margin-top:5px}
 .boss-page .drop-places .pills{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .boss-page .drop-places .pill{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:6px 9px;font-size:13px;text-decoration:none;overflow-wrap:anywhere}
 .boss-page .drop-places .pill:hover{border-color:currentColor}

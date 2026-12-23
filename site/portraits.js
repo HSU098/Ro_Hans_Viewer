@@ -30,10 +30,10 @@ const HansPortraits=(()=>{
  const supported=()=>!!service||fallbackAvailable();
  const root=service?new URL('./',location.href):null;
  // Keep local image URLs aligned with the current asset allowlist.
- const workerURL=service?new URL('image-cache.js?v=7',root).href:'';
- const previousURL=service?new URL('image-cache.js?v=6',root).href:'';
+ const workerURL=service?new URL('image-cache.js?v=8',root).href:'';
+ const previousURLs=service?[6,7].map(v=>new URL('image-cache.js?v='+v,root).href):[];
  const ownController=()=>!!service?.controller&&service.controller.scriptURL===workerURL;
- const compatible=()=>ownController()||service?.controller?.scriptURL===previousURL;
+ const compatible=()=>ownController()||previousURLs.includes(service?.controller?.scriptURL);
  const mounts=new WeakMap();
  let pending,retryAt=0;
  async function connect(){

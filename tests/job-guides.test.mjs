@@ -6,6 +6,8 @@ import Lab from '../site/lab.js';
 import Cards from '../site/loadout.js';
 import Battle from '../site/combat.js';
 import Outfit from '../site/outfit.js';
+import Model from '../site/skill-model.js';
+import Projection from '../site/projection.js';
 import Planner from '../site/talents.js';
 import {combatData} from '../tools/build.mjs';
 import {compareJobGuides, jobGuideDependencies, rankJobGuide, renderJobGuides} from '../tools/job-guides.mjs';
@@ -64,6 +66,37 @@ test('五職業十份 170 點配法可還原，每套主攻技、分支、卡等
       }
     }
   }
+});
+test('大主教七卡方案的副本快切與改⁵巨鱷試用按同一基底重算，單手倍率和雙重各套用一次',()=>{
+  const {best}=rankJobGuide(all.arch_bishop,'arch_bishop','raid_r5');
+  const {s,c,opts,plans}=best,t=planner.effects(plans,c.id,s);
+  const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b);
+  function trial(grade,croc=false){
+    const entries=best.deck.entries.map(e=>e.difficulty?{...e,index:catalog.cards.tiers[e.card.tier].indexOf(grade)}:e);
+    if(croc)entries.push({card:catalog.cards.cards.find(x=>x.id===4592),copies:1,index:5});
+    const setup=Outfit.evaluate(gear,gear.compute([],c.id),entries,world.sets,{job:c.id,maxSockets:true,hand:'single',boss:true});
+    assert.equal(setup.plan.extras.length,0);
+    const stat=Outfit.apply({...Model.defaults,stage:3,boss:true},setup);
+    const item={s,c,t,baseJob:'acolyte',stat,result:Model.project(s,stat,t),setup};
+    const x=Projection.predict(item,opts);
+    const p=Battle.inputs({item,x,long:x},data.combat,'normal',{seconds:60,...Battle.timing(s.id),mark:t.mark});
+    return {p,stat,sample:Battle.simulate(p,data.combat,Model)};
+  }
+  const normal=trial('副本'),iv=trial('地獄Ⅳ'),v=trial('地獄Ⅴ'),added=trial('地獄Ⅴ',true);
+  for(const [i,row] of [normal,iv,v].entries()){
+    close(row.stat.general,[272.16,477.96,536.76][i]);
+    close(row.stat.undead,[50.4,168,201.6][i]);
+    close(row.p.roleCrit,[1.0424,1.552,1.6976][i]);
+    assert.equal(row.p.burnCrit,true);
+    assert.equal(row.sample.events.hits,v.sample.events.hits);
+  }
+  close(added.stat.general-v.stat.general,104.328*1.3);
+  close(added.stat.elite-v.stat.elite,173.88*1.3);
+  close(added.stat.repeat-v.stat.repeat,69.552*1.3);
+  close(added.p.critical/v.p.critical,(6.5076+1.356264)/6.5076*(1.15+2.26044)/1.15);
+  close(v.p.castChance,.175);close(added.p.castChance,1);
+  assert.equal(added.sample.events.hits,112);
+  close(added.sample.dps/v.sample.dps,6.20270464372);
 });
 test('職業推薦依相同目標排定同職路線，區分燃燒、法老、猛瑪、殘影與純直擊',()=>{
   for(const [id,rows] of Object.entries(all)){

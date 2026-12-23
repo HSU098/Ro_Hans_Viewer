@@ -16,6 +16,43 @@ const HansStrategy=(()=>{
    const scale=limit<=100?10:1;
    return Math.round(Math.max(0,Math.min(1,ratio))*limit*scale)/scale;
  }
+ // Keep a one-step comparison as grade names, never as a saved DPS reading.
+ // The old and new decks must be evaluated against the same skill and target.
+ function changeRaid(rows,id,grade){
+   const before=rows.filter(r=>!id||r.id===id);
+   if(!before.length||before.every(r=>r.grade===grade))return null;
+   return {before,after:before.map(r=>({...r,grade}))};
+ }
+ function priorDeck(outfit,change){
+   if(!change?.after.every(row=>outfit.cards.picks.some(p=>
+     p.id===row.id&&p.grade===row.grade&&p.copies===row.copies)))return null;
+   const grades=new Map(change.before.map(p=>[p.id,p.grade]));
+   const picks=outfit.cards.picks.map(p=>({...p,grade:grades.get(p.id)??p.grade}));
+   return {...outfit,cards:{...outfit.cards,picks}};
+ }
+ // Include secondary-stat candidates when an equipped trigger benefits. A
+ // direct-damage shortlist alone can discard every HP card for a mammoth build.
+ function finalists(entries,deck){
+   const ordered=entries.slice().sort((a,b)=>b.value-a.value);
+   const result=new Set(ordered.slice(0,12));
+   if(deck){
+     const marked=new Set();
+     for(const r of ordered.filter(r=>r.trigger)){
+       const key=r.card?.id??r.title;
+       if(!marked.has(key)&&marked.size<12){result.add(r);marked.add(key)}
+     }
+     for(const [key,on] of [['hp',deck.stomp>=0],['dot',deck.ifrit>=0||deck.sealed>=0],['flee',deck.gemini>=0]]){
+       if(!on)continue;
+       for(const r of ordered.filter(r=>r[key]>0).sort((a,b)=>b[key]-a[key]).slice(0,3))result.add(r);
+     }
+   }
+   return [...result];
+ }
+ function sourceDelta(before,after,seconds){
+   if(!before||!after||!(seconds>0))return;
+   return Object.keys(before).map(key=>({key,dps:(after[key]-before[key])/seconds}))
+     .filter(x=>Math.abs(x.dps)>=.005).sort((a,b)=>Math.abs(b.dps)-Math.abs(a.dps))[0];
+ }
  // Only search a monotone stat interval, and verify the first integer that reaches the goal.
  function needed(value,target,max=1000000){
    const now=value(0);
@@ -344,6 +381,7 @@ const HansStrategy=(()=>{
      const p=scenario(s);
      const x=HansBattle.simulate(p,rules,HansModel);
      if(!x){note(outcome,'這組段數或循環超出可模擬範圍，結果待確認。');return}
+     showGradeDps(s,x);
      if(total){
        const sources=x.damage-(x.sources.direct+x.sources.staff);
        total.textContent=num(x.seconds)+' 秒 · '+num(x.dps)+' DPS'+(sources>0?' · 卡片 '+num(100*sources/x.damage)+'%':' · 直擊');
@@ -429,7 +467,7 @@ const HansStrategy=(()=>{
         '雙重追加假設延後 0.2 秒。未計齊爾擊殺退還、猛瑪餘震與其他獨立追擊。');
    }
    // Re-evaluate candidates without touching the shared stat controls or the skill tree.
-   function forecast(s,{outfit,delta,level,offLevel,old,talent}={}){
+   function forecast(s,{outfit,delta,level,offLevel,old,talent,cardsOnly=false}={}){
      const {link,boss}=s;
      const context={...s.context,delta,talent};
      const opts={...s.opts};
@@ -439,7 +477,9 @@ const HansStrategy=(()=>{
        if(preview.parts.entries.some(e=>e.reason)||preview.plan.extras.length&&outfit.strict)return;
        context.preview=preview;
      }
-     if(s.matchInput){
+     // A card-only change keeps the live hand/forge selection, including a
+     // simulated fully-punched weapon without a corresponding equipment row.
+     if(s.matchInput&&!cardsOnly){
        const input=outfit?HansModel.withHands(s.matchInput,context.preview.parts):{...s.matchInput};
        if(level!==undefined)input.forgeLevel=level;
        if(offLevel!==undefined)input.offLevel=offLevel;
@@ -463,19 +503,131 @@ const HansStrategy=(()=>{
      if(!long)return;
      return {...s,item,opts,long,x:long,matchInput};
    }
-   const smart=panel('smart','配裝推薦 · 組合、替代卡與換裝順序');
+   const raidGrades=HansCards.raidGrades(data);
+   const tools=el(wrap,'div',null,'hg hs hs-card-tools');
+   const sockets=document.getElementById('sockets'),strike=document.querySelector('#calculator .hp-strike');
+   const quick=el(tools,'section',null,'hs-card-grade');
+   const top=line(quick);
+   el(top,'strong','副本卡難度');
+   const subject=select(top,'要調整的副本卡',[]);
+   const undo=btn(top,'還原卡等',()=>{
+     if(!lastChange)return;
+     const changes=lastChange.before;
+     lastChange=null;api.outfit.setRaidGrades(changes);
+   });
+   let lastChange,raidRows=[];
+   const gradeBar=el(quick,'div',null,'hs-card-switch');
+   gradeBar.setAttribute('role','group');gradeBar.setAttribute('aria-label','切換已插副本卡難度');
+   const buttons=raidGrades.map(([grade,label])=>{
+     const button=btn(gradeBar,label,()=>{
+       const change=changeRaid(raidRows,+subject.value,grade);
+       if(!change)return;
+       lastChange=change;
+       if(!api.outfit.setRaidGrades(change.after))lastChange=null;
+     });
+     button.dataset.grade=grade;
+     if(label.includes(' ')){
+       const [name,level]=label.split(' ');
+       button.textContent=name+' ';el(button,'span',level);
+     }
+     return button;
+   });
+   const gradeDps=el(quick,'div',null,'hs-card-dps');
+   gradeDps.setAttribute('role','status');
+   const gradeHint=note(quick,'');
+   const describe=rows=>{
+     const grades=new Set(rows.map(r=>r.grade));
+     const grade=rows[0]?.grade;
+     return grades.size===1?raidGrades.find(g=>g[0]===grade)?.[1]||grade:'混合卡等';
+   };
+   function showGradeDps(s,x){
+     if(quick.hidden||s.item.setup.plan.extras.length)return;
+     const old=lastChange&&priorDeck(api.outfit.snapshot(),lastChange);
+     const prior=old&&forecast(s,{outfit:old,cardsOnly:true});
+     const before=prior&&HansBattle.simulate(scenario(prior),rules,HansModel)?.dps;
+     const stat=num(x.dps,2)+' DPS';
+     gradeDps.replaceChildren();
+     const subjectLabel=!old?'':lastChange.before.length===1?
+       ' · '+byId.get(lastChange.before[0].id).name:' · '+lastChange.before.length+' 種副本卡';
+     el(gradeDps,'span',s.item.c.name+' · '+s.item.s.name+' · '+x.seconds+' 秒'+subjectLabel);
+     if(!Number.isFinite(before)){
+       el(gradeDps,'b',stat+(old?' · 差異待確認':''));return;
+     }
+     el(gradeDps,'b',describe(lastChange.before)+' '+num(before,2)+' → '+describe(lastChange.after)+' '+stat);
+     el(gradeDps,'strong',signed(x.dps-before)+' DPS'+(before>0?'（'+pct(x.dps,before)+'）':''),
+       x.dps>before?'hg-up':x.dps<before?'hg-down':'');
+   }
+   function highlightGrades(){
+     const rows=raidRows.filter(r=>!+subject.value||r.id===+subject.value);
+     for(const button of buttons)button.setAttribute('aria-pressed',
+       String(rows.length>0&&rows.every(r=>r.grade===button.dataset.grade)));
+     const limits=raidRows.some(r=>rules.pending.includes(r.id));
+     gradeHint.textContent=rows.map(r=>byId.get(r.id).name+' ×'+r.copies+'（'+describe([r])+'）').join('、')+
+       '。切換直接更新卡等，保留關卡難度。'+(limits?'另有副本卡特效未計入，實戰效益待確認。':'');
+   }
+   subject.onchange=highlightGrades;
+   function syncGrades(s){
+     // Use the same controls on both steps so focus, choices and undo survive navigation.
+     const anchor=sockets&&!sockets.hidden?sockets.querySelector('.ho-rack'):strike;
+     if(anchor&&anchor.nextElementSibling!==tools)anchor.after(tools);
+     const outfit=api.outfit.snapshot();
+     if(lastChange&&!priorDeck(outfit,lastChange))lastChange=null;
+     raidRows=outfit.cards.picks.filter(r=>r.copies&&byId.get(r.id)?.category==='副本卡');
+     quick.hidden=!raidRows.length;
+     if(quick.hidden)return;
+     const id=subject.value;
+     subject.replaceChildren(new Option('全部已插副本卡',''));
+     for(const r of raidRows)subject.append(new Option(byId.get(r.id).name,r.id));
+     if(raidRows.length>1&&raidRows.some(r=>r.id===+id))subject.value=id;
+     subject.hidden=raidRows.length<2;
+     undo.hidden=!lastChange;
+     highlightGrades();
+     gradeDps.textContent=!s?.long?'請先學習並選擇可試算的技能。':
+       s.item.setup.plan.extras.length?'孔位不足，超過容量的卡片未計入。':
+       !valid(battle)?'請檢查實戰欄位。':'期間 DPS 待確認';
+   }
+   const smart=panel('smart','職業選卡推薦 · 部位、套裝與換裝');
+   tools.append(smart);
+   const contextNote=note(smart,'');
+   const preferences=line(smart);
+   const slotOptions=['武器','盾','頭飾','盔甲','披風','鞋','飾品'].map(k=>[k,k]);
+   const cardPart=control(preferences,'cardPart','推薦部位',[['cards','全部卡片部位'],...slotOptions,['all','含裝備與套裝']]);
+   const regularGrade=control(preferences,'regularGrade','候選卡等',[['改⁵','改⁵'],['原卡','原卡'],
+     ...data.caps.map(x=>[x.value,x.label]),['saved','登記等級或原卡']]);
+   const instanceGrade=control(preferences,'instanceGrade','候選副本卡',[...raidGrades,['saved','登記等級或原卡']],'地獄Ⅳ');
    const filters=line(smart);
    const goal=control(filters,'goal','目標',[['live','期間 DPS（含觸發）'],['burst','全中爆擊'],['hit','單段一般'],['crit','單段爆擊']]);
    const scope=control(filters,'owned','來源',[[0,'全部圖鑑'],[1,'只用已擁有']]);
    const strict=control(filters,'strict','孔位',[['follow','沿用試算'],['yes','符合實際孔位']]);
-   const wanted=control(smart,'replace','缺卡找替代',[['','比較所有配置']]);
+   const wanted=control(smart,'replace','缺卡找替代',[['','不限卡名']]);
    function loadChoices(){
      if(wanted.options.length>1)return;
      const list=document.createDocumentFragment();
      for(const c of data.cards)list.append(new Option(c.name,c.id));
      wanted.append(list);
    }
-   smart.ontoggle=()=>{if(smart.open)loadChoices()};
+   function slotLabels(s){
+     let plan=s?.item.setup?.plan;
+     if(plan&&strict.value==='yes'&&plan.maxSockets){
+       const state={...api.outfit.snapshot(),maxSockets:false};
+       plan=api.outfit.preview(s.link.jobId,{...s.context,boss:s.boss,mode:modeOf(s)},state).plan;
+     }
+     for(const option of cardPart.options){
+       const key=option.value;
+       if(!slotOptions.some(([k])=>key===k))continue;
+       const cap=plan?.capacity[key]||0,used=plan?.used[key]||0;
+       option.disabled=!!plan&&!cap;
+       option.textContent=key+(plan?' · '+(!cap?'無孔位':used>=cap?'換卡':(cap-used)+' 空孔'):'');
+     }
+     if(cardPart.selectedOptions[0]?.disabled){cardPart.value='cards';wanted.value=''}
+   }
+   strict.onchange=()=>slotLabels(projection.current());
+   smart.ontoggle=()=>{if(smart.open){loadChoices();slotLabels(projection.current())}};
+   wanted.onchange=()=>{const c=byId.get(+wanted.value);if(c)cardPart.value=c.slot==='任何部位'?'cards':c.slot};
+   cardPart.onchange=()=>{wanted.value=''};
+   scope.onchange=()=>{
+     regularGrade.disabled=instanceGrade.disabled=scope.value==='1';
+   };
    const run=btn(smart,'搜尋推薦',recommend);
    const ranking=el(smart,'div');ranking.setAttribute('aria-live','polite');
    const itemNames=new Map(catalog.gear.items.map(x=>[x.id,x.name]));
@@ -487,7 +639,9 @@ const HansStrategy=(()=>{
      const base=api.outfit.snapshot();
      base.cards.picks=base.cards.picks.filter(p=>p.copies);
      if(strict.value==='yes'){base.strict=true;base.maxSockets=false}
-     const live=goal.value==='live',target=byId.get(+wanted.value);
+     const live=goal.value==='live',target=byId.get(+wanted.value),cardsOnly=cardPart.value!=='all'||!!target;
+     const deck=live?scenario(s):null;
+     const part=slotOptions.some(([k])=>k===cardPart.value)?cardPart.value:'';
      const allowed=(kind,id)=>scope.value==='0'||g.has(kind,id);
      const selected=base.cards.picks,ids=new Set(selected.map(v=>v.id));
      const marks=new Set([4430,4487,4462,4276,4148,4978,4354,4641]);
@@ -495,26 +649,28 @@ const HansStrategy=(()=>{
      const slot=id=>byId.get(id)?.slot;
      const direct=s=>s.x[({burst:'criticalFull',hit:'normalHit',crit:'criticalHit'})[goal.value]]??s.long.dps;
      const evaluate=(o,trials=0)=>{
-       const next=forecast(s,{outfit:o});
+       const next=forecast(s,{outfit:o,cardsOnly});
        if(!next)return;
-       const value=live&&trials?HansBattle.simulate(scenario(next),rules,HansModel,trials)?.dps:direct(next);
+       const sample=live&&trials?HansBattle.simulate(scenario(next),rules,HansModel,trials):null;
+       const value=live&&trials?sample?.dps:direct(next);
        if(!Number.isFinite(value))return;
-       return {value,free:next.item.setup.plan.extras.length,sets:next.item.setup.set.rows.filter(r=>r.active).map(r=>r.name)};
+       return {value,free:next.item.setup.plan.extras.length,sets:next.item.setup.set.rows.filter(r=>r.active).map(r=>r.name),
+         sources:sample?.sources};
      };
-     const prior=evaluate(base,live?96:0);
+     const prior=evaluate(base,live?160:0);
      if(!prior){note(ranking,'目前配裝不相容、孔位不足或循環待確認。請先檢查裝備與插卡。');return}
+     const tier=c=>HansCards.suggestedGrade(data,c,scope.value==='1'?'saved':regularGrade.value,
+       scope.value==='1'?'saved':instanceGrade.value,g.grade(c.id));
      function plus(o,id){
-       const c=byId.get(id),labels=data.tiers[c.tier];
-       const grade=g.grade(id);
-       if(grade&&!labels.includes(grade))return false;
-       HansLab.addCard(o,data,id,grade||labels[0]);return true;
+       HansLab.addCard(o,data,id,tier(byId.get(id)));return true;
      }
-     const add=(category,title,edit,trigger=false)=>jobs.push({category,title,edit,trigger});
+     const add=(category,title,edit,trigger=false,card)=>jobs.push({category,title,edit,trigger,card});
      for(const c of data.cards){
-       if(ids.has(c.id)||!allowed('card',c.id)||target&&(c.slot!==target.slot||c.id===target.id))continue;
-       const grade=g.grade(c.id)||data.tiers[c.tier][0];
-       const name=c.name+' · '+grade;
-       if(!target||!ids.has(target.id))add('加卡',name,o=>plus(o,c.id),marks.has(c.id));
+       if(ids.has(c.id)||part&&c.slot!==part||!allowed('card',c.id)||target&&(c.slot!==target.slot||c.id===target.id))continue;
+       const grade=tier(c),label=raidGrades.find(g=>g[0]===grade)?.[1]||grade;
+       const name=c.name+' · '+c.slot+' · '+label;
+       const trigger=marks.has(c.id);
+       if(!target||!ids.has(target.id))add('加卡',name,o=>plus(o,c.id),trigger,c);
        for(const p of selected){
          if(target&&target.id!==p.id||slot(p.id)!==c.slot)continue;
          add('換卡',byId.get(p.id).name+' → '+name,o=>{
@@ -522,10 +678,10 @@ const HansStrategy=(()=>{
            if(!old)return false;
            old.copies--;
            return plus(o,c.id);
-         },marks.has(c.id));
+         },trigger,c);
        }
      }
-     if(!target){
+     if(!cardsOnly){
        // Fill one compatible item per set group. Never move a two-hander or
        // overwrite a chosen set piece to fabricate an additional threshold.
        const available=new Map();
@@ -584,7 +740,13 @@ const HansStrategy=(()=>{
        const key=JSON.stringify([o.gear.map(x=>[x.id,x.slot]),o.cards.picks.map(p=>[p.id,p.copies])]);
        if(seen.has(category+key))return;seen.add(category+key);
        const result=evaluate(o);
-       if(result)top.push({...job,...result,category,o});
+       if(!result)return;
+       const item={...job,...result,category,o};
+       if(job.card){
+         const index=data.tiers[job.card.tier].indexOf(tier(job.card));
+         for(const k of ['hp','dot','flee'])item[k]=rules[k]?.[job.card.id]?.[index]||0;
+       }
+       top.push(item);
      }
      try{
        for(let i=0;i<jobs.length;i++){
@@ -600,7 +762,7 @@ const HansStrategy=(()=>{
        const pool=[];
        for(const category of ['加卡','換卡','套裝','裝備套裝','換裝']){
          const entries=top.filter(x=>x.category===category);
-         pool.push(...new Set([...best(entries,12),...best(entries.filter(x=>x.trigger),12)]));
+         pool.push(...finalists(entries,deck));
        }
        async function score(list){
          if(!live)return;
@@ -609,11 +771,11 @@ const HansStrategy=(()=>{
              status.textContent='複核觸發與期間傷害 '+i+' / '+list.length;
              await pause();if(stamp!==generation)return;
            }
-           const sample=evaluate(row.o,96);row.value=sample?.value??-1;
+           const sample=evaluate(row.o,160);row.value=sample?.value??-1;row.sources=sample?.sources;
          }
        }
        await score(pool);if(stamp!==generation)return;
-       if(!target){
+       if(!cardsOnly){
          const proposals=best(pool.filter(x=>x.category==='加卡'||x.category==='換卡'),5);
          const starters=['套裝','裝備套裝','換裝'].flatMap(k=>best(pool.filter(x=>x.category===k),3));
          const start=top.length;
@@ -625,20 +787,28 @@ const HansStrategy=(()=>{
          pool.push(...combos);
        }
        const useful=pool.filter(r=>r.value>=0),winner=best(useful,1)[0];
-       status.textContent=s.item.s.name+' · '+s.target+' · 目前 '+num(prior.value)+'。已檢查 '+jobs.length+' 種單項候選。'+
+       const unit=live?' DPS':' 傷害';
+       status.textContent=s.item.c.name+' · '+s.item.s.name+' · 目前 '+num(prior.value)+unit+'。已檢查 '+jobs.length+' 種單項候選。'+
          (live?'依直擊與觸發卡分組初選，再用 '+duration.value+' 秒實戰情境複核 '+useful.length+' 組。':'沿用目前目標，爆發以一輪全段爆擊比較。')+
          ' 只列候選中的前段結果，未窮舉所有組合。';
        if(target)note(ranking,'找「'+target.name+'」的同部位替代卡。若已裝備，先換下一張再比。');
        if(!winner){note(ranking,'查無可用配置。請確認已登記的收藏、實際孔位與職業。');return}
        el(ranking,'strong',winner.value>prior.value?'優先比較 '+winner.title+' · '+pct(winner.value,prior.value):'這批候選沒有提升，建議保留原配裝。','hg-up');
-       note(ranking,'換裝以基礎未強化品比較，裝備套裝採最低適用階級。武器沿用目前鍛造條件。已擁有限制只套用至新增項目。超過所選孔數的方案已排除。');
-       for(const category of ['換卡','套裝','裝備套裝','組合','加卡','換裝']){
+       note(ranking,(cardsOnly?'每組加一張新卡或同部位換一張，維持原裝備、套裝條件與目前配點。':
+         '換裝以未強化品比較，裝備套裝採最低適用階級。武器沿用目前鍛造條件。')+
+         '已排除孔位不足的組合。'+(live?'期間 DPS 計入已支援的追擊與法杖設定。':'只比較技能直擊。')+'未建模的卡片特效待確認。');
+       // Start with the advertised candidate so its assumptions and trial
+       // button are immediately visible on a small screen.
+       for(const category of new Set([winner.category,'換卡','套裝','裝備套裝','組合','加卡','換裝'])){
          const list=best(useful.filter(x=>x.category===category),3);
          if(!list.length)continue;
          el(ranking,'h3',category==='換卡'?'同部位替換候選':category+'候選');
          for(const r of list){
            const row=el(ranking,'div',null,'hg-item'),text=el(row,'div');
-           el(text,'b',r.title);el(text,'small',num(r.value)+' · '+pct(r.value,prior.value)+(r.free?' · 缺孔，僅供試配':'')+(r.sets.length?' · '+r.sets.join('、'):''));
+           el(text,'b',r.title);el(text,'small',num(r.value)+unit+' · '+pct(r.value,prior.value)+(r.free?' · 缺孔，僅供試配':'')+(r.sets.length?' · '+r.sets.join('、'):''));
+           const impact=sourceDelta(prior.sources,r.sources,+duration.value);
+           if(impact)el(text,'small','主要變化 · '+labels[impact.key]+' '+signed(impact.dps)+' DPS');
+           if(r.card&&rules.pending.includes(r.card.id))el(text,'small','此卡另有未計入的特效，實際效益待確認。');
            const diff=el(text,'details');el(diff,'summary','查看配裝');
            note(diff,r.o.gear.map(x=>itemNames.get(x.id)+' '+(x.tier===12?'T10・無際':x.tier===11?'T10・第五章':'T'+x.tier)).join('、')||'未穿裝備');
            note(diff,r.o.cards.picks.map(x=>byId.get(x.id).name+' '+x.grade+' ×'+x.copies).join('、')||'未裝卡片');
@@ -779,6 +949,10 @@ const HansStrategy=(()=>{
      generation++;run.disabled=false;ranking.replaceChildren();advice.replaceChildren();changed.replaceChildren();
      const s=projection.current();
      syncStaff(s);
+     syncGrades(s);
+     if(smart.open)slotLabels(s);
+     contextNote.textContent=s?.long?s.item.c.name+' · '+s.item.s.name+' · '+s.target+
+       '。依目前天賦、面板、持武及孔位重算。只用已擁有時採登記卡等，未登記等級以原卡計。':'請先到天賦樹學習技能，再至輸出試算選擇目標。';
      intro.textContent=s?s.item.c.name+' · '+s.item.s.name+' · '+s.target+' · 採用目前天賦與配裝。':'請先選擇技能。';
      const fees=[];
      for(const [key,hand,n] of [['forge','主手',s?.next],['offForge','副手',s?.nextOff]]){
@@ -793,18 +967,19 @@ const HansStrategy=(()=>{
      between.parentElement.hidden=delay.parentElement.hidden=s?.item.s.id==='signum_crucis'||!!HansBattle.timing(s?.item.s.id);
      clearTimeout(timer);clearTimeout(settlePlot);outcome.replaceChildren();
      if(total)total.textContent='';
-     if(battle.open||total)timer=setTimeout(renderBattle,160);
+     if(battle.open||total||!quick.hidden)timer=setTimeout(renderBattle,160);
    }
-   battle.ontoggle=()=>{clearTimeout(timer);if(battle.open||total)renderBattle()};
+   battle.ontoggle=()=>{clearTimeout(timer);if(battle.open||total||!quick.hidden)renderBattle()};
    projection.observe(invalidate);invalidate();
+   smart.addEventListener('input',()=>{generation++;run.disabled=false;ranking.replaceChildren()});
    wrap.addEventListener('input',e=>{
      if(invest.contains(e.target))advice.replaceChildren();
-     else if(smart.contains(e.target)){generation++;run.disabled=false;ranking.replaceChildren()}
+     else if(smart.contains(e.target))return;
      else if(history.contains(e.target))changed.replaceChildren();
      else invalidate();
    });
    app.listen('deactivate',()=>{clearTimeout(timer);clearTimeout(settlePlot);generation++;run.disabled=false});
-   app.listen('activate',()=>{if(battle.open||total)renderBattle()});
+   app.listen('activate',()=>{if(battle.open||total||!quick.hidden)renderBattle()});
    app.persist('strategy',()=>({values:Object.fromEntries([...fields].map(([k,n])=>[k,k==='historical'&&!versions?restoreEdition||'':n.value])),
      opened:[...panels].filter(([,d])=>d.open).map(([id])=>id)}),saved=>{
      restoreEdition=saved.values?.historical;
@@ -815,9 +990,10 @@ const HansStrategy=(()=>{
        if(n.options?[...n.options].some(o=>o.value===v):v!==''&&Number.isFinite(+v)&&+v>=0&&+v<=+n.max)n.value=v;
      }
      if(Array.isArray(saved.opened))for(const [id,d] of panels)d.open=saved.opened.includes(id);
+     scope.onchange();
      invalidate();
    });
  }
- return {needed,portfolios,plotLimit,pickPoint,mount};
+ return {needed,portfolios,plotLimit,pickPoint,changeRaid,priorDeck,finalists,sourceDelta,mount};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansStrategy;

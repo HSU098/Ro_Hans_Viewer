@@ -14,6 +14,25 @@ html[data-theme="light"] .myths-page{
 .myth-proof{display:block;margin-bottom:5px;color:var(--dim);font-size:12px}
 .myth-verdict b{color:var(--gold)}
 .myth-verdict a{color:var(--case-accent);text-decoration:underline}
+.raid-cp{font-size:14px;line-height:1.65;margin-bottom:18px;font-variant-numeric:tabular-nums}
+.raid-cp h3{font-size:18px;margin:0}
+.raid-cp h4{color:var(--gold);margin:12px 0 0;font-size:15px}
+.raid-cp p{color:var(--dim);margin:4px 0 0}
+.raid-cp .raid-example{color:inherit;background:var(--case-tint);border-radius:9px;padding:8px 12px;margin-top:9px}
+.raid-cp ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,223px),1fr));gap:8px;list-style:none;padding:0;margin:8px 0}
+.raid-cp li{min-width:0;border:1px solid var(--case-border);border-radius:10px;background:var(--panel);padding:7px 12px 10px}
+.raid-cp li a{color:inherit;font-weight:700;font-size:15px;display:block;line-height:1.5;padding-block:4px}
+.raid-cp li a:hover{text-decoration:underline;color:var(--gold)}
+.raid-cp li small{display:block;color:var(--dim);font-size:12px}
+.raid-cp li div{margin-top:4px;border-top:1px solid var(--case-border);padding-top:5px}
+.raid-cp li p{font-size:13px}
+.raid-cp strong,.raid-cp b{color:var(--case-accent)}
+.raid-cp li b{display:inline-block;min-width:58px}
+@media(max-width:510px){
+ .raid-cp li a{display:inline-block;margin-right:8px}
+ .raid-cp li small{display:inline-block}
+ .raid-cp li div{margin-top:1px}
+}
 #myth-branch-chart{margin-bottom:16px;font-size:14px;font-variant-numeric:tabular-nums}
 .mc-row{display:flex;align-items:center;justify-content:space-between;gap:8px 15px;flex-wrap:wrap}
 #myth-branch-chart :is(button,select,.mc-pair input){
@@ -255,6 +274,7 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
   #myth-topics a{min-height:53px;text-align:center;font-size:14px}
   #myth-topics svg,.myth-subjects a span{display:none}
   .myth-subjects{margin-top:7px;gap:4px}
+  .myth-subjects .gear-subject{font-size:12px;display:grid;align-content:center;padding-block:4px;word-break:keep-all}
 }
 @media(max-width:520px){
   #myth-topics{gap:3px;padding:4px}

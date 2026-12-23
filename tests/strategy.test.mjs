@@ -22,6 +22,28 @@ const close=(a,b,t=1e-7)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b);
 const base={mode:'normal',area:true,skill:'test',seconds:30,cycle:60,cast:0,delay:0,interval:0,count:1,
   crit:1,castChance:0,roleCrit:1,mult:1.6,normal:5000,critical:10000,ifrit:0,sealed:0,stomp:-1,hp:0,dot:0};
 const run=(p={},r=rules)=>battle.simulate({...base,...p},r,model);
+test('副本卡 DPS 差異還原前次卡等並沿用當下配裝，單卡與整批切換不更動其他卡',()=>{
+  const a={id:4601,copies:3,grade:'地獄Ⅳ'},b={id:4143,copies:1,grade:'改⁵'},other={id:4462,copies:1,grade:'改⁵'};
+  const single=strategy.changeRaid([a,b],a.id,'副本');
+  assert.deepEqual(single.after,[{...a,grade:'副本'}]);
+  assert.equal(strategy.changeRaid([a,b],a.id,a.grade),null);
+  const batch=strategy.changeRaid([a,b],0,'地獄Ⅴ');
+  const current={cards:{picks:[...structuredClone(batch.after),other]},gear:[{id:1624}]};
+  assert.deepEqual(strategy.priorDeck(current,batch),{cards:{picks:[a,b,other]},gear:[{id:1624}]});
+  assert.equal(current.cards.picks[0].grade,'地獄Ⅴ');
+  current.cards.picks[1].copies=2;
+  assert.equal(strategy.priorDeck(current,batch),null);
+});
+test('職業選卡的實戰複核名單保留觸發卡及對應的 HP、持續傷害、閃避候選',()=>{
+  const direct=Array.from({length:16},(_,i)=>({value:300-i}));
+  const hp={value:2,hp:42},dot={value:3,dot:20},flee={value:4,flee:18},proc={value:1,card:{id:4462},trigger:true};
+  const list=direct.concat(hp,dot,flee,proc);
+  assert.deepEqual(strategy.finalists(list,null),direct.slice(0,12));
+  const rows=strategy.finalists(list,{stomp:0,ifrit:5,gemini:1});
+  for(const item of [hp,dot,flee,proc])assert.ok(rows.includes(item));
+  assert.deepEqual(strategy.sourceDelta({direct:90,stomp:20},{direct:85,stomp:38},30),{key:'stomp',dps:.6});
+  assert.equal(strategy.sourceDelta({direct:1},{direct:1},30),undefined);
+});
 test('法杖依魔攻轉換與職業計算，獨立套用遠征階段，排除讚頌專屬的急速、增傷與雙重',()=>{
   const c=db.jobs.find(j=>j.id==='arch_bishop'),matk=350;
   const item={stat:{matk,stage:3,bonus:134,haste:10,repeat:12,crit:30,critical:180},

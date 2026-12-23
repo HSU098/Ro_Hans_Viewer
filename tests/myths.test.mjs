@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import topic from '../site/myths.js';
-import createMyths from '../tools/myth-examples.mjs';
+import createMyths,{renderRaidGuide} from '../tools/myth-examples.mjs';
+import createAtlas from '../site/atlas.js';
 import model from '../site/skill-model.js';
 import ui from '../site/card-ui.js';
 import {compile} from '../tools/build.mjs';
@@ -14,6 +15,29 @@ const world=JSON.parse(read('world.json'));
 const icons=JSON.parse(read('skill-icons.json'));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 
+test('副本卡 CP 依個別能力找最低達標難度，15 張卡都能直接回該階卡面',()=>{
+ const atlas=createAtlas(world),guide=renderRaidGuide(atlas);
+ assert.ok(myths.includes(guide));
+ const targets={4143:'地獄',4145:'副本',4456:'地獄Ⅲ',4534:'地獄Ⅳ',4601:'地獄Ⅱ',4980:'地獄Ⅲ',4983:'地獄Ⅳ',4985:'地獄Ⅱ'};
+ const cards=world.cards.filter(c=>c.raidStage);
+ assert.equal(cards.length,15);
+ assert.equal(guide.match(/data-raid-card="/g).length,cards.length);
+ for(const card of cards){
+   const item=guide.split('data-raid-card="'+card.id+'">')[1].split('</li>')[0];
+   const target=targets[card.id]||'地獄Ⅴ';
+   assert.ok(item.includes('./atlas.html#cards/'+card.id+'?grade='+encodeURIComponent(target)+'"'),card.name);
+   assert.ok(item.includes(atlas.sources.get(card.id).find(s=>s.id===card.raidStage).name));
+   if(!targets[card.id])for(const grade of ['副本','地獄Ⅴ'])assert.ok(item.includes(atlas.gs.preview(card,grade).stats));
+ }
+ const text=guide.replace(/<[^>]+>/g,'');
+ assert.match(text,/普通 4\.8%、惡夢 7\.2%、地獄 I 8%/);
+ assert.match(text,/普通 每 8 秒，下一技冷卻減半.*不適用傭兵/);
+ assert.match(text,/地獄 IV 反擊傷害 10\.67 倍.*地獄 III 反擊機率 30%/);
+ assert.match(text,/地獄 II 頭目傷害 2 倍.*地獄 IV 非頭目傷害 6\.33 倍/);
+ assert.doesNotMatch(text,/公式|計算|試算|[＝=×÷＋]|undefined|NaN/);
+ const partial={...atlas,gs:{raidProgress:c=>atlas.gs.raidProgress(c).slice(1)}};
+ assert.equal(renderRaidGuide(partial).match(/效果與建議待確認/g).length,15);
+});
 test('迷思以職業統整魔法師與大主教，說明讚頌的追加輪數、命中與冷卻',()=>{
  const groups=myths.match(/<nav id="myth-topics"[^>]*>([\s\S]+?)<\/nav>/)[1];
  assert.deepEqual([...groups.matchAll(/<span>([^<]+)<small>/g)].map(m=>m[1]),['特殊效果','職業','共通機制']);

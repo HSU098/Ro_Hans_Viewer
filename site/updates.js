@@ -54,7 +54,7 @@ function mountUpdates(){
   const by=id=>document.getElementById(id);
   const {version,verified,news}=JSON.parse(by('updates-data').textContent);
   const app=createUpdates(news);
-  if(typeof window!=='undefined')window.HansGuide?.historyPanel(by('search'),version);
+  if(typeof window!=='undefined')window.HansGuide?.historyPanel(by('search'),version,news);
   const fields=['q','series','type'];
   const panel=by('panel');
   let page=1,active='';

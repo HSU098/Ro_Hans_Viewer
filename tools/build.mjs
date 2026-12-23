@@ -9,10 +9,25 @@ import createCardGS from '../site/gs.js';
 import EquipmentModel from '../site/equipment-model.js';
 import HansModel from '../site/skill-model.js';
 import {renderJobGuides} from './job-guides.mjs';
-import {fillExamples} from './myth-examples.mjs';
+import {fillExamples,renderRaidGuide} from './myth-examples.mjs';
 import {stamp} from './editions.mjs';
 
 const site = file => new URL('../site/'+file,import.meta.url);
+// Public world.json remains the canonical, human-readable schema. Preserve
+// null, missing fields, order, and all values in the smaller offline copy.
+export function packAtlas(world){
+  const shapes=[],indices=new Map();
+  const data={...world,format:'atlas-rows-v1',shapes};
+  for(const key of ['stages','monsters','cards']){
+    data[key]=world[key].map(row=>{
+      const fields=Object.keys(row),shape=JSON.stringify(fields);
+      if(!indices.has(shape))indices.set(shape,shapes.push(fields)-1);
+      return [indices.get(shape),...Object.values(row)];
+    });
+  }
+  if(JSON.stringify(createAtlas.unpack(data))!==JSON.stringify(world))throw Error('圖鑑打包前後不一致');
+  return data;
+}
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 function offlineEdition(pages,version){
   const keys={html:'boss',skills:'skills',atlas:'atlas',equipment:'equipment',sets:'sets',myths:'myths',updates:'updates'};
@@ -278,7 +293,7 @@ export function compile(){
   const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n')
     .replace(/data-equipment="\d+"/,'data-equipment="'+counts['裝備']+'"');
   if(!atlasSlot.test(book)||!news.length)throw new Error('世界圖鑑缺少資料區塊或公告');
-  const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify(world).replaceAll('<','\\u003c')+end);
+  const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify(packAtlas(world)).replaceAll('<','\\u003c')+end);
   const updatesSlot=/(<script type="application\/json" id="updates-data">)[\s\S]*?(<\/script>)/;
   const timeline=readFileSync(site('updates.html'),'utf8').replaceAll('\r\n','\n');
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
@@ -302,6 +317,7 @@ export function compile(){
     return header+'   '+intro+'\n   <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在配裝方案中復原。第五章方案改以第五章個人副本為試算目標，與章節王的傷害可能不同。</p>\n  </section>';
   }).join('\n  ');
   const myths=fillExamples(readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
+    .replace(/<!-- raid-guide -->[\s\S]*?<!-- \/raid-guide -->/,()=>renderRaidGuide(sourceIndex))
     .replace(/<!-- job-guides -->[\s\S]*?<!-- \/job-guides -->/,()=>'<!-- job-guides -->\n  '+guidePages+'\n  <!-- /job-guides -->')
     .replace(/<p class="section-meta">HANS [^<]*<\/p>/,'<p class="section-meta">HANS V'+world.version+'　·　'+world.verified+' 核對</p>'),guide,HansModel);
   const reviewed=stamp(myths,{world,skills:database,equipment:gear,talents},JSON.parse(readFileSync(site('editions.json'),'utf8')).review);

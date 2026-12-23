@@ -407,6 +407,7 @@
    const host=view===active?document:view.fragment;
    const data=host.querySelector('script[type="application/json"]#'+id);
    if(!data)throw Error('本機資料未就緒，請重新整理。');
+   if(name==='atlas'&&id==='atlas-data')return createAtlas.fromElement(data);
    return JSON.parse(data.textContent);
  }
  function canLoadAhead(){

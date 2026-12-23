@@ -179,7 +179,7 @@ test('舊版圖片服務升至 v7，裝備使用本機快取網址及匿名備�
   holder.classList.remove=holder.classList.delete;
   assert.ok(load(service).mount(holder,info,44,44,true));
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(registrations,[[base+'image-cache.js?v=7',base]]);
+  assert.deepEqual(registrations,[[base+'image-cache.js?v=8',base]]);
   const box=holder.children[0],img=box.children[0];
   assert.equal(box.style.width,'100%');assert.equal(box.style.height,'100%');
   assert.equal(img.src,base+'_art/'+artVersion+'/'+x.icon);

@@ -472,7 +472,7 @@ const HansOutfit=(()=>{
         maxSockets:state.maxSockets??settings.maxSockets,hand:state.hand??settings.hand,
         enhance:state.enhance??settings.enhance,giftSlot:state.giftSlot??settings.giftSlot,...ctx,job:id,toggles:{...toggles}});
     }
-    return {sync,read,show,snapshot,restore,preview,gear,restorePanels:cardUI.restorePanels,
+    return {sync,read,show,snapshot,restore,preview,gear,restorePanels:cardUI.restorePanels,setRaidGrades:cardUI.setRaidGrades,
       element:()=>parts?.element||'',hands:()=>settings.maxSockets?{...parts?.hands,grip:({single:'shield',two:'two',dual:'dual'})[maxSlots(gear,parts,job,settings.hand).hand]}:parts?.hands};
   }
   return {apply,evaluate,mount,describe,socketPlan,maxSlots};

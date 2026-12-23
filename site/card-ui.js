@@ -30,7 +30,7 @@ const CardUI=(()=>{
  }
  const highlight=text=>escape(text).replace(/[×+−-]?\d+(?:\.\d+)?(?:%|倍|秒|層|擊|公尺|次)?/gu,'<b>$&</b>');
  // Keep the full effect text. Only label triggers that the card states explicitly.
- function ability(text,pending){
+ function ability(text,pending,limit=''){
    if(!text)return heading('特殊能力','卡面未列出');
    const [,name,body]=text.match(/^【([^】]+)】(.+)$/u)||[null,'',text];
    const trigger=body.match(/^((?:閃避或)?每(?:命中|被擊中|被攻擊|施放)?\s*\d+(?:\.\d+)?\s*(?:次命中|次|擊|秒)|(?:範圍技能|普通攻擊|普攻)?(?:暴擊|命中)時|命中(?=疊|[0-9])|成功閃避後|(?:受到致命傷害|受到傷害|被擊中|受擊|閃避|進場|擊殺敵人|擊殺|雙重施放)時)/u)?.[1];
@@ -43,54 +43,99 @@ const CardUI=(()=>{
      (name?'<strong>'+escape(name)+'</strong>':'')+
      (trigger?'<small>觸發 · '+escape(trigger)+'</small>':'')+
      (pending?'<small class="cd-pending">啟用待確認</small>':'');
-   return '<section>'+heading('特殊能力')+'<div class="cd-ability">'+
+   return '<section>'+heading('特殊能力',limit)+'<div class="cd-ability">'+
      (caption?'<div class="cd-caption">'+caption+'</div>':'')+
      '<p>'+highlight(description)+'</p></div></section>';
+ }
+ // A flat HP value and an HP percentage can occur on the same card.
+ function statChanges(stats,base,label){
+   const entries=text=>splitStats(text).map(s=>s.match(/^(.+?) ([+−-]\d+(?:\.\d+)?)(%?)$/u)).filter(Boolean);
+   const key=m=>m[1]+m[3],value=m=>Number(m[2].replace('−','-'));
+   const before=new Map(entries(base).map(m=>[key(m),value(m)]));
+   const change=[];
+   for(const m of entries(stats)){
+     if(!before.has(key(m)))continue;
+     const delta=Number((value(m)-before.get(key(m))).toFixed(4));
+     if(!delta)continue;
+     const unit=m[3]?' 個百分點':'';
+     change.push('<span>'+escape(m[1])+' <b>'+(delta>0?'+':'')+delta+unit+'</b></span>');
+   }
+   return change.length?'<div class="cd-delta"><strong>較'+escape(label)+'</strong>'+change.join('')+'</div>':'';
  }
  // Use only this card's recorded tiers. A raid upgrade and a difficulty
  // may be adjacent in the source table, but are separate choices.
  function gradeButtons(gs,v){
    if(v.labels.length<2)return '';
-   const rows=new Map();
+   const rows=new Map(),current=v.labels[v.i];
+   const levels=v.raid?gs.raidGrades.filter(d=>v.labels.includes(d.grade)):[];
+   const button=(grade,text)=>'<button type="button" data-card-grade="'+escape(grade)+'" aria-pressed="'+
+     (grade===current)+'">'+text+'</button>';
    for(const label of v.labels){
-     const group=label.startsWith('副本')?'副本強化':/^(惡夢|地獄)/.test(label)?'副本難度':
+     if(levels.some(d=>d.grade===label))continue;
+     const group=label.startsWith('副本+')?'副本強化':
        label.includes('+')?'改⁵ 強化':'原卡與改造';
      if(!rows.has(group))rows.set(group,[]);
-     const text=gs.gradeName(label);
-     rows.get(group).push('<button type="button" data-card-grade="'+escape(label)+'" aria-pressed="'+
-       (label===v.labels[v.i])+'">'+escape(text)+'</button>');
+     rows.get(group).push(button(label,escape(gs.gradeName(label))));
    }
+   const picker=levels.length?'<div class="cd-raid-picker" role="group" aria-label="切換副本卡難度">'+
+     levels.map(d=>button(d.grade,escape(d.label).replace(/ (I+|IV|V)$/,' <span>$1</span>'))).join('')+'</div>':'';
    return '<div class="cd-grades" role="group" aria-label="切換卡片等級">'+
-     [...rows].map(([name,buttons])=>'<div role="group" aria-label="'+name+'"'+
-       (name.startsWith('副本')?' class="cd-raid-row"':'')+'>'+buttons.join('')+'</div>').join('')+'</div>';
+     picker+[...rows].map(([name,buttons])=>'<div role="group" aria-label="'+name+'"'+
+       (name==='副本強化'?' class="cd-raid-row"':'')+'>'+buttons.join('')+'</div>').join('')+'</div>';
  }
- function profile(c,gs,v,art,meta){
+ function profile(c,gs,v,art,meta,raidName){
    const attributes=splitStats(v.stats).filter(Boolean);
    const treasure=attributes.some(s=>s.startsWith('尋寶率 '));
+   const grade=v.labels[v.i],tier=v.raid&&gs.raidGrades.find(d=>d.grade===grade);
+   const levels=tier?gs.raidProgress(c):[],i=levels.findIndex(d=>d.grade===grade);
+   const previous=i>0?levels[i-1]:null;
+   const baseline=previous?.label||'原卡';
+   const cap=levels[i]?.cap;
+   const limit=!cap?'':cap==='普通'?'七種難度的效果相同':
+     cap==='地獄 V'?'最高收錄等級為地獄 V':(i>=levels.findIndex(d=>d.label===cap)?'已達卡面上限 · ':'')+cap+' 起效果相同';
+   const badge=tier?'副本 · '+tier.label:gs.gradeName(grade);
+   const info=raidName&&(tier||grade.startsWith('副本+'))?[c.rarity,c.slot,raidName]:meta;
    return '<section class="cd-profile"><div class="cd-head"><div class="cd-art">'+art+'</div>'+
-     '<div class="cd-name"><div class="cd-id"><strong>'+escape(gs.gradeName(v.labels[v.i]))+'</strong> #'+c.id+'</div>'+
-     '<h2 id="title">'+escape(c.name)+'</h2><div class="cd-meta">'+meta.filter(Boolean).map(escape).join(' · ')+'</div></div>'+
-     gradeButtons(gs,v)+gs.detail(v.scores,v.original)+'</div>'+
+     '<div class="cd-name"><div class="cd-id" aria-live="polite"><strong>'+escape(badge)+'</strong> #'+c.id+'</div>'+
+     '<h2 id="title">'+escape(c.name)+'</h2><div class="cd-meta">'+info.filter(Boolean).map(escape).join(' · ')+'</div></div>'+
+     gradeButtons(gs,v)+gs.detail(v.scores,previous?.scores||v.original,baseline)+'</div>'+
      '<section>'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
-     (attributes.length?stats({stats:attributes}):'')+'</section>'+
-     ability(v.effect,c.mechanismPending)+mythLink(c.id)+'</section>';
+     (attributes.length?stats({stats:attributes}):'')+
+     (tier?statChanges(v.stats,previous?.stats||gs.level(c).stats,baseline):'')+'</section>'+
+     ability(v.effect,c.mechanismPending,limit)+mythLink(c.id)+'</section>';
  }
  // Keep the original image (including a credentialless iframe), the focused
  // button and the list behind the dialog mounted throughout a grade change.
- function bindGrades(root,panel,c,gs,render,remember){
-   root.onclick=event=>{
+ function bindGrades(root,panel,c,gs,render,remember,bar){
+   // The atlas has a sticky toolbar. The standalone album keeps this row inline.
+   const picker=bar&&root.querySelector('.cd-raid-picker');
+   if(picker){
+     bar.className='raid-switch';
+     bar.setAttribute('aria-label','切換副本卡難度');
+     bar.replaceChildren(...picker.children);
+     picker.remove();
+     bar.hidden=false;
+     bar.onclick=change;
+   }
+   root.onclick=change;
+   function change(event){
      const button=event.target.closest('button[data-card-grade]');
      if(!button||!panel.open||button.getAttribute('aria-pressed')==='true')return;
      const grade=button.dataset.cardGrade;
      const v=gs.preview(c,grade);
      if(v.labels[v.i]!==grade)return;
      const state=detailState(panel),top=panel.scrollTop;
+     const atEnd=top>0&&panel.scrollHeight-top-panel.clientHeight<=1;
+     const anchor=top&&!atEnd&&picker&&['.card-history','.drop-areas','.cd-sets'].find(selector=>
+       root.querySelector(selector)?.getBoundingClientRect().top<=bar.parentElement.getBoundingClientRect().bottom+16);
+     const before=anchor&&root.querySelector(anchor).getBoundingClientRect().top;
      const html=render(v);
      if(root.firstElementChild){
        const next=root.ownerDocument.createElement('div');
        next.innerHTML=html;
-       for(const selector of ['.cd-id','.gs-breakdown'])root.querySelector(selector).replaceWith(next.querySelector(selector));
-       for(const control of root.querySelectorAll('[data-card-grade]'))control.setAttribute('aria-pressed',String(control===button));
+       root.querySelector('.cd-id strong').textContent=next.querySelector('.cd-id strong').textContent;
+       root.querySelector('.cd-meta').textContent=next.querySelector('.cd-meta').textContent;
+       root.querySelector('.gs-breakdown').replaceWith(next.querySelector('.gs-breakdown'));
        // Refresh the profile body, then the sets, sources and history below it.
        for(const selector of ['.cd-head','.cd-profile']){
          const keep=root.querySelector(selector),source=next.querySelector(selector);
@@ -98,10 +143,12 @@ const CardUI=(()=>{
          while(source.nextSibling)keep.parentNode.append(source.nextSibling);
        }
      }else root.innerHTML=html;
+     for(const control of panel.querySelectorAll('[data-card-grade]'))
+       control.setAttribute('aria-pressed',String(control.dataset.cardGrade===grade));
      restoreDetail(panel,state);
-     panel.scrollTop=top;
+     panel.scrollTop=atEnd?panel.scrollHeight:anchor?top+root.querySelector(anchor).getBoundingClientRect().top-before:top;
      remember(grade);
-   };
+   }
  }
  // Resolve a pair from the lead card's grade. A deep link may specify the
  // partner's exact grade, which must never change the lead card's values.
@@ -134,29 +181,32 @@ const CardUI=(()=>{
  // Both the atlas and the legacy offline album use the same confirmed source rows.
  function dropAreas({monster,rows,methods},gs,v,base=''){
    const link=(kind,id)=>base+'#'+kind+'/'+encodeURIComponent(id);
-   const target=(suffix='')=>monster?.id?'<a href="'+link('monsters',monster.id)+suffix+'">'+escape(monster.label)+'</a>':
+   const target=(suffix='',label=monster?.label)=>monster?.id?'<a href="'+link('monsters',monster.id)+suffix+'">'+escape(label)+'</a>':
      '<strong>'+escape(monster?.label||'待確認')+'</strong>';
-   const current=v.labels[v.i].replace(/^副本\+\d+$/,'副本');
-   const raidKey=current==='副本'?'normal':gs.options.difficulty.find(([id,label])=>id&&label===gs.gradeName(current))?.[0];
-   function raidGrades(){
-     const levels=v.labels.filter(t=>t==='副本'||t==='惡夢'||t.startsWith('地獄'));
-     return '<div class="cd-raid-grades"><small>副本難度</small>'+levels.map(t=>
-       '<span'+(t===current?' aria-current="true"':'')+'>'+escape(t==='副本'?'普通':gs.gradeName(t))+'</span>').join('')+'</div>';
+   const grade=v.labels[v.i],upgraded=grade.startsWith('副本+');
+   const tier=v.raid&&gs.raidGrades.find(d=>d.grade===(upgraded?'副本':grade));
+   function raidDrop({boss,room}){
+     const selected=tier?'<span aria-current="true">'+escape(tier.label)+'</span>':'普通、惡夢、地獄 I～V';
+     const rule=boss?'王卡團隊掉率 20～35%。':'精英專屬卡的團隊掉率為每隻 8%。';
+     const clear=!boss&&tier&&tier.id!=='normal'?'此難度須通關後才擲骰。':'';
+     return '<div class="cd-raid-grades"><small>'+(upgraded?'強化前來源':'副本難度')+'</small>'+selected+
+       '<b>'+escape(room)+'</b></div><div class="cd-note">'+rule+clear+'團隊擲骰分配，個人取得率待確認。</div>';
    }
    let html='';
    if(rows.length){
-     html+=heading('掉落區域',monster?.id?'點選怪物或關卡查看詳情':'點選關卡查看詳情')+'<ul class="drop-routes">'+rows.map(row=>{
-       const raid=row.raidId&&raidKey;
+     const ordered=tier?[...rows].sort((a,b)=>Number(!!b.raid)-Number(!!a.raid)):rows;
+     html+=heading('掉落區域',monster?.id?'點選怪物或關卡查看詳情':'點選關卡查看詳情')+'<ul class="drop-routes">'+ordered.map(row=>{
+       const raid=row.raid&&tier?.id;
        const links=row.stages.map(({id,title,difficulty},i)=>{
-         const name=[title,difficulty].filter(Boolean).join(' · ');
+         const name=[title,raid?tier.label:difficulty].filter(Boolean).join(' · ');
          return '<a class="pill" href="'+link('stages',id)+(raid?'?difficulty='+raid:'')+'" aria-label="'+escape(name)+'">'+
-           escape(i&&difficulty&&row.stages[i-1].title===title?difficulty:name)+'</a>';
+           escape(raid?title:i&&difficulty&&row.stages[i-1].title===title?difficulty:name)+'</a>';
        });
-       return '<li><div class="drop-head"><h4><span>'+escape(row.chapter)+'</span>'+
+       return '<li><div class="drop-head"><h4><span>'+escape(row.chapter)+(tier&&!row.raid?' · 原卡來源':'')+'</span>'+
          escape(row.raidId?'副本卡 #'+row.raidId:row.area)+'</h4>'+
-         '<div class="drop-residents">'+target(raid?'?raid='+encodeURIComponent(row.stages[0].id)+'&amp;difficulty='+raid:'')+'</div></div>'+
+         '<div class="drop-residents">'+target(raid?'?raid='+encodeURIComponent(row.stages[0].id)+'&amp;difficulty='+raid:'',row.raid?.monster)+'</div></div>'+
          '<div class="drop-places"><small>關卡</small><div class="pills">'+links.join('')+'</div></div>'+
-         (row.raidId?raidGrades():'')+(row.note?'<div class="cd-note">'+escape(row.note)+'</div>':'')+'</li>';
+         (row.raid?raidDrop(row.raid):'')+(row.note?'<div class="cd-note">'+escape(row.note)+'</div>':'')+'</li>';
      }).join('')+'</ul>';
    }
    if(methods.length||!rows.length){

@@ -8,6 +8,7 @@ import Outfit from '../site/outfit.js';
 import Sets from '../site/set-bonus.js';
 import Model from '../site/skill-model.js';
 import Projection from '../site/projection.js';
+import Battle from '../site/combat.js';
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8');
 const world=JSON.parse(read('world.json')),skills=JSON.parse(read('skills.json'));
 const data=JSON.parse(read('skills.html').match(/id="encounter-data">([\s\S]*?)<\/script>/)[1]);
@@ -55,6 +56,34 @@ function mountOutfit(job='swordsman'){
   const snapshot=()=>JSON.parse(JSON.stringify(editor.snapshot()));
   return {editor,snapshot,find,choose,calls,all:()=>walk(root)};
 }
+
+test('大主教插卡快切七個副本卡等後，獸人英雄最大 HP 提升猛瑪 DPS，讚頌直擊和踐踏次數保持一致',()=>{
+  const c=skills.jobs.find(j=>j.id==='arch_bishop'),s=skills.skills.find(x=>x.id==='adoramus');
+  const a=mountOutfit(c.id),t={learned:true};
+  for(const id of [4143,4462]){
+    const check=a.find('勾選'+pick(id).card.name);
+    check.checked=true;check.onchange();
+  }
+  a.choose(pick(4462).card.name+'等級',5);
+  const rows=Cards.raidGrades(catalog).map(([grade])=>{
+    assert.equal(a.editor.setRaidGrades([{id:4143,grade}]),true);
+    const setup=a.editor.read(c.id,{boss:true});
+    assert.equal(setup.plan.extras.length,0);
+    const stat=Outfit.apply({...Model.defaults,matk:1000,boss:true,stage:3},setup);
+    const item={s,c,t,stat,setup,baseJob:'acolyte',result:Model.project(s,stat,t)};
+    const x=Projection.predict(item,{boss:true,raid:true});
+    const p=Battle.inputs({item,x,long:x},data.combat,'normal',{seconds:30,...Battle.timing(s.id)});
+    return Battle.simulate(p,data.combat,Model);
+  });
+  assert.equal(rows.length,7);
+  for(const [i,x] of rows.entries()){
+    assert.equal(x.sources.direct,rows[0].sources.direct);
+    assert.equal(x.events.stomps,rows[0].events.stomps);
+    if(i)assert.ok(x.dps>rows[i-1].dps&&x.sources.stomp>rows[i-1].sources.stomp);
+  }
+  const b=mountOutfit(c.id);b.editor.restore(a.snapshot());
+  assert.deepEqual(b.snapshot().cards.picks,[{id:4143,grade:'地獄Ⅴ',copies:1},{id:4462,grade:'改⁵',copies:1}]);
+});
 
 test('換分頁後重新掛載裝備、強化、插卡及套裝條件，重算倍率與傷害保持一致',()=>{
   const a=mountOutfit();

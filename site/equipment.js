@@ -214,8 +214,36 @@ function mountEquipment(){
        esc(s.name)+' · T'+s.tier+'</option>').join('')+'</select></label>')+
      (weapon?'<label>試看品質<select id="gear-raid-quality">'+equipmentQualities.map((q,i)=>
        '<option value="'+i+'"'+(raidQuality===i?' selected':'')+'>'+q+'</option>').join('')+'</select></label>':'')+'</div>';
+   function gains(rows,selected){
+     const delta=(change,unit)=>change==null?'':!change?'持平':
+       (change>0?'+':'')+change+esc(unit==='%'?' 點':unit);
+     const main=selected.stats.find(s=>s.name==='MATK')||selected.stats[0];
+     const hint=!selected.previous?'普通為基準':main?'較'+esc(selected.previous)+' · '+esc(main.name)+' '+delta(main.change,main.unit):
+       '整件較普通 +'+selected.increase+'%';
+     const body=rows.map((r,i)=>{
+       if(!r)return '<tr><th scope="row">'+esc(levels[i].label)+'</th><td colspan="2">待確認</td></tr>';
+       const lines=r.stats.map(s=>'<div>'+esc(s.name)+' <b>'+s.value+esc(s.unit)+'</b> '+
+         '<small>'+delta(s.change,s.unit)+'</small></div>').join('');
+       const extra=r.affix?'×'+r.level.affix+'<small>暴擊率 +'+r.affix.percent+'%</small>':'無';
+       return '<tr'+(r===selected?' aria-current="true"':'')+'><th scope="row">'+esc(r.level.label)+
+         '<small>'+(r.increase?'+'+r.increase+'%':'基準')+'</small></th><td>'+(lines||'待確認')+'</td><td>'+extra+'</td></tr>';
+     }).join('');
+     const special=levels.find(d=>d.special);
+     return '<details class="gear-raid-gains"><summary>七階效益 <span>'+hint+'</span></summary>'+
+       '<p>固定 '+esc(source.name)+' T'+source.tier+(weapon?'、'+equipmentQualities[selected.quality]+'品質':'')+
+       '。整件增幅與普通比較，數值差與前一階比較。百分比差以百分點顯示。</p>'+
+       '<table aria-label="各難度擲骰裝備基礎數值與詞綴"><thead><tr><th scope="col">難度<small>整件增幅</small></th>'+
+       '<th scope="col">基礎值 · 較前階</th><th scope="col">難度詞綴<small>隨機一條</small></th></tr></thead><tbody>'+
+       body+'</tbody></table><p>暴擊率是詞綴範例，未乘整件倍率。實際詞綴由裝備可抽取的項目決定。</p>'+
+       (special?'<p><b>'+esc(special.label)+' 一般擲骰與'+esc(special.grade)+' 相同。</b>只追一般裝備可先刷'+
+         esc(special.grade)+'。挑戰'+esc(special.label)+' 才有機會取得特殊 T11 裝備，整件 ×'+special.special.gear+
+         '，詞綴 ×'+special.special.affix+'。轉換機率與實際數值待確認。</p>':'')+'</details>';
+   }
    function preview(){
-     const {stats,affix}=raidEquipmentPreview(x,source,level,raidQuality);
+     const rows=raidEquipmentProgression(x,source,levels,raidQuality);
+     const selected=rows[levels.indexOf(level)];
+     if(!selected)return '<div class="sub">本階裝備數值待確認。</div>';
+     const {stats,affix}=selected;
      const {gear,grade,first,special}=level;
      const boss=monster.get(source.boss)?.name||'待確認';
      const tag='T'+source.tier+' · '+(special?level.label+' 掉 '+grade+' 裝':grade);
@@ -224,13 +252,13 @@ function mountEquipment(){
      const extra=affix?'<div class="gear-raid-extra"><strong>難度詞綴範例 · 隨機 1 條 ×'+level.affix+'</strong>'+
        '<div class="gear-raid-rolls"><span>主屬性 <b>+'+affix.main+'</b></span><span>暴擊率 <b>+'+affix.percent+'%</b></span>'+
        '<span>最大 HP <b>+'+affix.hp+'</b></span></div>'+
-       '<details><summary>查看抽取規則</summary>以上是 T'+(source.tier+1)+' 詞綴表換算的範例，尚未乘整件倍率。'+
+       '<details class="gear-raid-rules"><summary>查看抽取規則</summary>以上是 T'+(source.tier+1)+' 詞綴表換算的範例，尚未乘整件倍率。'+
        '只從此裝備可出的非技能詞綴抽一條，50% 主屬性、25% 攻擊類、25% 生存或移動類。掉落時固定，洗鍊、刻印都不會改變。</details></div>':
        '<div class="gear-raid-extra"><strong>難度詞綴 · 無</strong></div>';
      return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'</strong><b>整件 ×'+gear+'</b></div>'+
        (lines?'<dl class="gear-raid-stats">'+lines+'</dl><div class="sub">'+
        (level.affix?'普通 → '+esc(level.label)+'，同品質。':'普通難度。')+'不含精煉、升星或詞綴。</div>':
-       '<div class="sub">可比較的基礎數值待確認。</div>')+extra+
+       '<div class="sub">可比較的基礎數值待確認。</div>')+extra+gains(rows,selected)+
        '<div class="gear-raid-drop"><a href="./atlas.html#stages/'+encodeURIComponent(source.id)+'?difficulty='+level.id+'">'+
        esc(source.name+' · '+level.label)+' →</a> <span>'+esc(boss)+' · 首件保底'+(first||'待確認')+'</span></div>'+
        '<div class="sub">BOSS 每 10 人約 '+source.perTen+' 件，依隊伍人數無條件進位。精英另計，單件取得率待確認。</div>'+
@@ -249,19 +277,26 @@ function mountEquipment(){
      const hash='#equipment/'+x.id+'?'+params;
      try{history.replaceState(history.state,'',hash)}catch{location.replace(hash);return}
      for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.stageDifficulty===level.id));
-     const area=by('gear-raid-preview'),expanded=area.querySelector?.('details')?.open;
+     const area=by('gear-raid-preview');
+     const expanded=['.gear-raid-rules','.gear-raid-gains'].filter(s=>area.querySelector?.(s)?.open);
      const poolsNode=by('gear-raid-pools');
      // Keep a reader at the drops in place when the affix or the V notice
      // changes height above them. Short lists can already be at the bottom.
      const atEnd=panel.scrollTop>0&&panel.scrollHeight-panel.scrollTop-panel.clientHeight<=1;
-     const offset=poolsNode.getBoundingClientRect?.().top;
+     const comparison=area.querySelector?.('.gear-raid-gains');
+     const reading=comparison?.open&&comparison.getBoundingClientRect().top<=bar.getBoundingClientRect().bottom+16&&
+       comparison.getBoundingClientRect().bottom>bar.getBoundingClientRect().bottom;
+     const offset=(reading?comparison:poolsNode).getBoundingClientRect?.().top;
      const below=panel.scrollTop>0&&area.getBoundingClientRect?.().top<bar.getBoundingClientRect?.().bottom&&
        offset<panel.getBoundingClientRect?.().bottom;
      area.innerHTML=preview();
-     if(expanded&&area.querySelector('details'))area.querySelector('details').open=true;
+     for(const selector of expanded){
+       const fold=area.querySelector(selector);
+       if(fold)fold.open=true;
+     }
      poolsNode.innerHTML=pools();
      if(atEnd)panel.scrollTop=panel.scrollHeight;
-     else if(below)panel.scrollTop+=poolsNode.getBoundingClientRect().top-offset;
+     else if(reading||below)panel.scrollTop+=(reading?area.querySelector('.gear-raid-gains'):poolsNode).getBoundingClientRect().top-offset;
      window.HansApp?.remember();
    }
    function mount(){

@@ -187,6 +187,46 @@ test('分類複選、搜尋與清除篩選不影響已選卡與副本難度',()=
   assert.equal(find('勾選闇答萊屍卡片').checked,true);
   assert.deepEqual(calls,[{general:8,elite:0,undead:12},{general:134.4,elite:0,undead:201.6}]);
 });
+test('候選等級按卡面解析，15 張遠征卡都只提供七階，副本強化與一般周目分開',()=>{
+  const db=extract(world,{all:true});
+  const labels=HansCards.raidGrades(db);
+  assert.deepEqual(labels.map(([,label])=>label),['普通','惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V']);
+  assert.deepEqual(labels.map(([key])=>key),['副本','惡夢','地獄','地獄Ⅱ','地獄Ⅲ','地獄Ⅳ','地獄Ⅴ']);
+  const raid=db.cards.filter(c=>c.category==='副本卡');
+  assert.equal(raid.length,15);
+  for(const c of raid){
+    for(const [level] of labels)assert.equal(HansCards.suggestedGrade(db,c,'plus5',level,'原卡'),level);
+    assert.equal(HansCards.suggestedGrade(db,c,'plus5','saved','副本+2'),'副本+2');
+  }
+  const suggest=(id,value,saved)=>HansCards.suggestedGrade(db,db.cards.find(c=>c.id===id),value,'地獄Ⅴ',saved);
+  assert.equal(suggest(4001,'plus5'),'改⁵+3');
+  assert.equal(suggest(4197,'plus5'),'改⁵+5');
+  assert.equal(suggest(4197,'saved','改²'),'改²');
+  assert.equal(suggest(300251,'改⁵'),'原卡');
+  assert.equal(suggest(94441,'plus4'),'補償卡');
+});
+test('副本卡切換一次刷新，保留周目卡、草稿、部位篩選與張數，無效批次不會套用一半',()=>{
+  const {check,find,choose,ui,calls,search}=controls(mount,extract(world,{all:true}));
+  check('勾選闇答萊屍卡片');
+  choose(find('闇答萊屍卡片張數'),3);
+  check('勾選獸人英雄卡片');
+  choose(find('獸人英雄卡片等級'),5);
+  check('勾選波利之王卡片');
+  choose(find('波利之王卡片等級'),5);
+  choose(find('別西卜卡片等級'),11);
+  choose(find('篩選卡片部位'),'頭飾');search('獸人');
+  const before=ui.snapshot(),count=calls.length;
+  assert.equal(ui.setRaidGrades([{id:4601,grade:'副本'},{id:4197,grade:'原卡'}]),false);
+  assert.equal(ui.setRaidGrades([{id:4145,grade:'副本'}]),false);
+  assert.equal(ui.setRaidGrades([{id:4143,grade:'不存在'}]),false);
+  assert.deepEqual(ui.snapshot(),before);
+  assert.ok(ui.setRaidGrades([{id:4601,grade:'副本'},{id:4143,grade:'地獄Ⅴ'}]));
+  assert.equal(calls.length,count+1);
+  assert.deepEqual(ui.snapshot(),{...before,picks:before.picks.map(p=>
+    ({...p,grade:p.id===4601?'副本':p.id===4143?'地獄Ⅴ':p.grade}))});
+  assert.equal(ui.setRaidGrades([{id:4601,grade:'副本'}]),false);
+  assert.equal(calls.length,count+1);
+});
 
 test('預覽卡等依每張卡的最高階級顯示數值，勾選時才套用，之後仍可調整等級及張數',()=>{
   const {find,calls,choose,check,ui,list}=controls();

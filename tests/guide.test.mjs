@@ -107,6 +107,7 @@ test('全站搜尋沿用精準卡號、多詞及正規化規則，涵蓋職業�
   }
   assert.deepEqual(guide.search(rows,'讚頌 改5 猛馬','myth').map(r=>r.id).sort(),['mammoth','skill']);
   assert.equal(guide.search(rows,'猛瑪 HP 曲線','myth')[0].id,'mammoth');
+  assert.equal(guide.search(rows,'遠征副本卡 特殊能力上限','myth')[0].id,'gear');
   assert.deepEqual(guide.search(rows,'單火 覆蓋','myth').map(r=>r.id),['burn']);
   assert.equal(guide.search(rows,'職業 技能評價','myth').length,5);
   assert.deepEqual(guide.search(rows,'妖術 地獄IV','myth').map(r=>r.id),['sorcerer']);
@@ -147,6 +148,57 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
   assert.equal(create(new URL('https://example.invalid/project/'),['skills','atlas']).read('skills').top,900);
   assert.equal(m.get('other-app'),'unchanged');
 });
+test('版本提示按已確認欄位判斷增強與削弱，不把 GS、機制或費用升降當成實戰效益',()=>{
+  const info=json('editions'),events=embed('atlas','card-history');
+  const feed=guide.changeFeed(info,events);
+  const find=v=>feed.find(x=>x.label===v);
+  assert.deepEqual(find('V0.33.1').changes.map(row=>row.verdicts),[['調整'],['調整']]);
+  assert.equal(find('V0.30.0').changes.filter(x=>x.verdicts.includes('增強')).length,6);
+  assert.equal(find('V0.29.0').changes.find(x=>+x.id===4352).verdicts[0],'增強');
+  assert.equal(find('V0.28.1').changes[0].verdicts[0],'削弱');
+  assert.ok(find('V0.31.3').changes.some(x=>x.verdicts.includes('新增')));
+  assert.deepEqual(guide.verdicts({scope:'技能',labels:['數值下降'],detail:['冷卻秒數 5 → 4']}),['增強']);
+  assert.deepEqual(guide.verdicts({scope:'技能',labels:['數值提升'],detail:['詠唱秒數 4 → 5']}),['削弱']);
+  assert.deepEqual(guide.verdicts({scope:'卡片',labels:['數值提升'],detail:['GS 70 → 80']}),['調整']);
+  assert.deepEqual(guide.verdicts({scope:'鍛造',labels:['數值提升'],detail:['材料 2 → 3']}),['調整']);
+  assert.deepEqual(info,json('editions'));
+});
+test('備份先驗證及預覽，再依明確白名單復原收藏、普通副本、天賦和插卡設定',()=>{
+  const store=new Map([['hans-card-difficulty-v1','normal'],['hans-boss-cards-v1','[4143,4145]'],['unrelated','never-export']]);
+  const requested=[];
+  const window={localStorage:{getItem:k=>{requested.push(k);return store.get(k)??null},
+    setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
+  const make=runInNewContext(String(read('progress.js'))+'\ncreateProgress',{window,URL,URLSearchParams});
+  const root=new URL('https://example.invalid/project/'),pages=['atlas','skills','updates'];
+  const progress=make(root,pages);
+  progress.write('atlas',{route:'#cards/4143?difficulty=normal',list:'#cards?difficulty=normal',top:134,parts:{atlas:{folded:true}}});
+  const skills={talents:{entries:{mage:{branch:1,points:{x:3,y:4}}}},
+    calculator:{outfit:{gear:[{id:1624}],cards:{picks:[{id:4143,grade:'副本',copies:2}]}}},skills:{stats:{crit:65}}};
+  progress.write('skills',{route:'#calculator',list:'#calculator',top:429,parts:skills});
+  const guideState=guide.clean({plans:[{label:'大主教',values:{},build:skills}],reviewedEdition:'0.33.1'});
+  const data={format:'hans-viewer-1',...progress.backup(),guide:guideState};
+  const before=[...store],parsed=guide.parseBackup(JSON.stringify(data),progress);
+  assert.equal(requested.includes('unrelated'),false);
+  assert.deepEqual(guide.backupSummary(parsed),{'已存分頁':2,'收藏卡片':2,'收藏庫登記':0,'試算方案':1,'天賦總點數':7,'試算裝備':1,'插入卡片':2});
+  for(const corrupt of [
+    x=>x.format='unknown',x=>x.preferences.other='malformed',
+    x=>x.preferences['hans-boss-cards-v1']='[false]',x=>x.preferences['hans-card-difficulty-v1']='invalid',
+    x=>x.records.other={},x=>x.records.atlas.route='//external.invalid/',x=>x.records.atlas.top=-2,
+    x=>x.records.skills.parts.calculator.outfit.cards.picks[0].copies=-1,
+    x=>x.guide.plans.push({label:'損壞'}),x=>x.records.skills.parts.extra={},x=>x.guide.history.push({constructor:'invalid'})
+  ]){
+    const bad=structuredClone(data);corrupt(bad);
+    assert.throws(()=>guide.parseBackup(JSON.stringify(bad),progress));
+  }
+  assert.throws(()=>guide.parseBackup(' '.repeat(6000001),progress));
+  assert.deepEqual([...store],before);
+  store.set('hans-card-difficulty-v1','hell5');store.delete('hans-boss-cards-v1');
+  progress.restoreBackup(parsed,parsed.guide);
+  assert.equal(store.get('hans-card-difficulty-v1'),'normal');
+  assert.equal(store.get('hans-boss-cards-v1'),'[4143,4145]');
+  assert.equal(store.get('unrelated'),'never-export');
+  assert.equal(make(root,pages).read('skills').parts.calculator.outfit.cards.picks[0].copies,2);
+});
 test('離線包只含同源公開靜態檔，每個檔案校驗值與網站一致並覆蓋七頁',()=>{
   assert.deepEqual(offline,json('offline'));
   for(const {file,hash} of offline.files){
@@ -168,6 +220,10 @@ test('無網路時只查已完成的本地離線包，不把查詢或分享片�
   });
   const request={method:'GET',url:scope+'skills.html?app=skills'};
   assert.equal(offlineKey(request),scope+'skills.html');
+  assert.equal(offlineKey({...request,url:scope+'skills.html#sockets'}),scope+'skills.html');
+  assert.equal(offlineKey({...request,url:scope+'atlas.html#cards/4143?grade=副本'}),scope+'atlas.html');
+  assert.equal(offlineKey({...request,url:scope+'equipment.html#equipment/1143?difficulty=hell5'}),scope+'equipment.html');
+  assert.equal(offlineKey({...request,url:scope+'#hans-atlas'}),scope+'index.html');
   assert.equal(offlineKey({...request,method:'POST'}),undefined);
   assert.equal(offlineKey({...request,url:scope+'../other.html'}),undefined);
   assert.equal(offlineKey({...request,url:scope+'offline.json'}),undefined);

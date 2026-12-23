@@ -177,7 +177,7 @@ test('惡夢和地獄 I～V 各有 15 張副本卡，獸人英雄可切回六周
       assert.equal(b.grade,'副本 · '+label);
       assert.equal(b.stats.join('、'),v.stats);
       assert.ok(app.tile('cards',c).includes('<span>副本卡</span><span>'+label+'</span>'));
-      assert.ok(app.detail('cards',c).includes('<strong>'+label+'</strong>'));
+      assert.ok(app.detail('cards',c).includes('<strong>副本 · '+label+'</strong>'));
     }
     assert.equal(app.gs.preview(card(4143)).scores[0],[378,504,630,756,840,1008][i]);
     assert.equal(app.gs.preview(card(4419)).scores[0],153);

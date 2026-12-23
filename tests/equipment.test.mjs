@@ -220,6 +220,28 @@ test('裝備詳情切換七種難度與來源，連結、首件、詞綴、品�
  assert.match(e.detail.innerHTML,/獸人的記憶 · T5.*基礎數值待確認.*難度詞綴 · 無/);
  assert.doesNotMatch(e.detail.innerHTML,/gear-raid-source|gear-raid-quality/);
 });
+test('七階效益以相鄰的實際數值相減，百分比用百分點，地獄 V 特殊轉換不混入常規掉落',()=>{
+ const {item,stage}=model.createEquipmentIndex(data);
+ const gains=(id,raid,q=0)=>model.raidEquipmentProgression(item.get(id),stage.get(raid),data.raidLevels,q);
+ const rows=gains(1104,'raid_r2');
+ assert.deepEqual(rows.map(r=>r.increase),[0,5,7,9,11,13,13]);
+ assert.deepEqual(rows.map(r=>r.stats[0].value),[52,54,55,56,57,58,58]);
+ assert.deepEqual(rows.map(r=>r.stats[0].change),[null,2,1,1,1,1,0]);
+ assert.deepEqual(rows.map(r=>r.stats[1].change),[null,.3,.12,.12,.12,.12,0]);
+ assert.deepEqual(rows.map(r=>r.affix?.percent),[undefined,4.9,7.7,10.5,13.3,16.1,16.1]);
+ assert.deepEqual(gains(2604,'raid_r1').map(r=>r.stats.length),Array(7).fill(0));
+ assert.deepEqual(gains(2604,'raid_r8'),Array(7).fill(null));
+ assert.equal(gains(1143,'raid_r8')[6].stats[0].value,85);
+ assert.equal(gains(1143,'raid_r4',4)[6].stats[0].change,0);
+ const {nodes:e}=launch('#equipment/1104?raid=raid_r2&difficulty=hell5&quality=0',{});
+ const chart=html=>html.match(/<details class="gear-raid-gains">([\s\S]*?)<\/details>/)[1];
+ const table=chart(e.detail.innerHTML);
+ assert.equal((table.match(/<th scope="row">/g)||[]).length,7);
+ assert.match(table,/較地獄 IV · ATK 持平.*6\.42%.*\+0\.12 點/);
+ assert.match(table,/aria-current="true"><th scope="row">地獄 V.*特殊 T11.*×1\.25.*×2\.7/);
+ e['stage-switch'].onclick({target:{closest:()=>({dataset:{stageDifficulty:'nightmare'}})}});
+ assert.match(chart(e['gear-raid-preview'].innerHTML),/較普通 · ATK \+2.*aria-current="true"><th scope="row">惡夢/);
+});
 test('裝備圖鑑重開後保留檢視、模式及固有加成等級，捨棄超界資料',()=>{
  const {nodes:e,location,events}=launch('#equipment/1729',{});
  e['star-tier'].value='10';e['star-tier'].onchange();

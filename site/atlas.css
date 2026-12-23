@@ -255,6 +255,40 @@ iframe{max-width:100%;border:0;display:block;pointer-events:none}
 .frontier summary{font-weight:600}
 .frontier details[open]{flex-basis:100%;border-left:3px solid var(--line);padding:4px 12px}
 .frontier p{margin-top:6px}
+.route-plan{margin:7px 0 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel);font-size:14px}
+.route-plan,.route-plan :is(a,summary,select,button){scroll-margin-top:calc(var(--section-tabs-height,56px) + 12px)}
+.route-plan>summary{padding:8px 13px;font-weight:700;line-height:1.5}
+.route-plan>summary small{float:right;color:var(--gold);font-size:13px}
+.route-plan[open]{padding:0 12px 12px}
+.route-plan[open]>summary{margin:0 -12px}
+.route-settings,.route-settings label,.route-settings>div,.plan-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.route-settings>div{margin-right:auto}
+.route-settings button[aria-pressed=true]{background:var(--blue,#ffda89);color:var(--panel);border-color:transparent;font-weight:700}
+.route-settings select,.route-settings button{min-height:37px;padding:0 9px}
+.route-hint,.plan-note,.plan-stop p,.plan-stop ol{font-size:13px;color:var(--dim)}
+.route-hint{margin-top:8px;color:var(--mint)}
+.plan-grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));align-items:start;margin-top:10px}
+.plan-stop{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--field,#10182c);overflow-wrap:anywhere}
+.plan-stop h3,.plan-loot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:8px;margin:0}
+.plan-stop h3{font-size:15px}
+.plan-stop h3 small{color:var(--dim);font-weight:500;font-size:12px}
+.plan-stop a{color:var(--mint);display:inline-block;padding:4px 0}
+.plan-stop h3 a{color:var(--gold)}
+.plan-stop a:hover{text-decoration:underline}
+.plan-stop p{margin:3px 0 7px}
+.plan-stop ol{padding-left:18px;margin:8px 0}
+.plan-loot,.plan-stop details{font-size:13px;border-top:1px solid var(--line)}
+.plan-loot a+a{color:var(--dim)}
+.plan-stop summary{padding:8px 0 2px;font-weight:650}
+.plan-links{gap:3px 12px}
+@media(max-width:560px){
+ .route-settings{justify-content:space-between}
+ .route-settings>div{flex-basis:100%}
+ .route-settings label,.route-settings button,.route-settings select{flex:1;min-width:0}
+ .route-settings button,.route-settings select{min-height:40px}
+ .route-settings select{padding:0 3px}
+ .plan-loot a,.plan-links a,.plan-stop h3 a{padding:7px 0}
+}
 #detail .pill{min-width:0;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;gap:2px 8px}
 @media(max-width:540px){.frontier-links{gap:4px 12px}.frontier strong{flex-basis:100%}}
 

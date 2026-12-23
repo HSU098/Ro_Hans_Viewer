@@ -119,6 +119,12 @@ function createProgress(root,pages,header){
    const status=make('p','progress-state');
    status.setAttribute('role','status');
    const note=make('p','','重新開啟首頁時會回到上次瀏覽的頁面。篩選、捲動位置、配點與試算設定只存於這個瀏覽器，不會同步到其他裝置。');
+   const transfer=make('button','progress-backup','匯出或匯入備份');
+   transfer.type='button';
+   transfer.onclick=()=>{
+     if(confirm||clearing||!erase.hidden||!window.HansGuide?.open)return;
+     dialog.close();window.HansGuide.open('settings');
+   };
    const pictures=make('div','progress-pictures');
    const heading=make('div','picture-heading');
    const ask=make('button','picture-clear','清除圖片快取');
@@ -176,6 +182,7 @@ function createProgress(root,pages,header){
    };
    entry.onclick=()=>{
      confirm=false;reset.textContent='清除進度';close.textContent='完成';
+     transfer.hidden=!window.HansGuide?.open;
      reset.hidden=false;erase.hidden=true;
      showPictures();
      flush();info();dialog.showModal();close.focus();
@@ -184,17 +191,20 @@ function createProgress(root,pages,header){
    ask.onclick=()=>{
      if(ask.disabled||confirm)return;
      ask.disabled=reset.hidden=true;erase.hidden=false;
+     transfer.hidden=true;
      hint.textContent='確定清除圖片快取？下次查看會重新下載圖片，配點與瀏覽進度會保留。';
      close.textContent='取消';close.focus();
    };
    erase.onclick=()=>{
      if(erase.hidden||confirm||clearing)return;
      erase.hidden=true;reset.hidden=false;close.textContent='完成';close.focus();
+     transfer.hidden=!window.HansGuide?.open;
      showPictures(true);
    };
    reset.onclick=()=>{
      if(reset.hidden||clearing)return;
      if(!confirm){
+       transfer.hidden=true;
        ask.disabled=true;
        confirm=true;status.textContent='確定清除所有圖鑑進度與技能試算設定？清除後會回到冒險圖鑑，收藏、背景與 GS 偏好會保留。';
        reset.textContent='確定清除';close.textContent='取消';close.focus();return;
@@ -205,7 +215,7 @@ function createProgress(root,pages,header){
      history.replaceState(null,'',window.HansApp?.address?.(atlas)??atlas.href);
      location.reload();
    };
-   actions.append(reset,erase,close);dialog.append(title,status,note,pictures,actions);header.append(dialog);
+   actions.append(reset,erase,close);dialog.append(title,status,note,transfer,pictures,actions);header.append(dialog);
    info();
  }
  // Export only this viewer's explicit preferences and checked progress records.
@@ -220,33 +230,82 @@ function createProgress(root,pages,header){
    const preferences=Object.fromEntries(prefs.map(k=>[k,window.localStorage.getItem(k)]));
    return {records,preferences,last:last()};
  }
- function restoreBackup(data,extra){
-   if(!record(data?.records)||!record(data.preferences)||!Object.keys(data.records).length)throw Error('找不到可還原的圖鑑進度。');
+ const validId=n=>Number.isSafeInteger(n)&&n>0;
+ const list=(values,max,check)=>Array.isArray(values)&&values.length<=max&&values.every(check);
+ const only=(obj,keys)=>record(obj)&&Object.keys(obj).every(k=>keys.includes(k));
+ const rules={
+   'hans-viewer-theme':v=>['dark','light'].includes(v),
+   'hans-card-job-v1':v=>/^[\p{Script=Han}\w .-]{0,36}$/u.test(v),
+   'hans-card-lap-v1':v=>/^(?:[1-6]|plus[1-5])$/.test(v),
+   'hans-card-difficulty-v1':v=>/^(?:normal|nightmare|hell[1-5])?$/.test(v),
+   'hans-boss-cards-v1':v=>{const ids=JSON.parse(v);return list(ids,2000,validId)&&new Set(ids).size===ids.length}
+ };
+ // Validate records separately from normal page reads. Never let a file choose a
+ // storage key, navigate to an arbitrary page, or smuggle script object properties.
+ function validTree(x,depth=0){
+   if(depth>24)return false;
+   if(Array.isArray(x))return list(x,5000,v=>validTree(v,depth+1));
+   if(record(x))return Object.keys(x).every(k=>k.length<=300&&!['__proto__','constructor','prototype'].includes(k)&&validTree(x[k],depth+1));
+   return x==null||typeof x==='boolean'||Number.isFinite(x)||typeof x==='string'&&x.length<=12000;
+ }
+ function validBuild(parts){
+   if(!only(parts,['skills','calculator','talents','strategy']))return false;
+   const t=parts.talents,c=parts.calculator;
+   if(t&&(!record(t.entries)||!Object.values(t.entries).every(p=>record(p?.points)&&
+     Object.values(p.points).every(n=>Number.isInteger(n)&&n>=0&&n<=170))))return false;
+   if(c?.outfit){
+     if(!list(c.outfit.gear,16,p=>validId(p?.id))||
+        !list(c.outfit.cards?.picks,1000,p=>validId(p?.id)&&typeof p.grade==='string'&&p.grade.length<=30&&
+          Number.isInteger(p.copies)&&p.copies>=0&&p.copies<=100))return false;
+   }
+   return Object.values(parts).every(record);
+ }
+ function prepareBackup(data,extra){
+   if(!only(data?.records,pages)||!only(data.preferences,prefs)||!Object.keys(data.records).length||
+     data.last!=null&&(!pages.includes(data.last)||!Object.hasOwn(data.records,data.last)))throw Error('找不到可還原的圖鑑進度。');
    const writes=new Map();
    for(const name of pages){
      const row=data.records[name],raw=JSON.stringify(row);
-     if(row&&(!record(row)||!validRoute(name,row.route)||!validRoute(name,row.list)||!record(row.parts)||raw.length>256000))
+     if(Object.hasOwn(data.records,name)&&(!only(row,['route','list','parts','top','inside'])||!validRoute(name,row.route)||
+       !validRoute(name,row.list)||!validTree(row)||raw.length>256000||
+       ['top','inside'].some(k=>row[k]!=null&&offset(row[k])!==row[k])||
+       !(name==='skills'?validBuild(row.parts):only(row.parts,[name])&&Object.values(row.parts).every(record))))
        throw Error('進度格式錯誤，未匯入。');
      writes.set(prefix+name,raw??null);
    }
    for(const key of prefs){
      const text=data.preferences[key];
-     if(text!=null&&(typeof text!=='string'||text.length>12000))throw Error('偏好設定格式錯誤。');
+     if(text!=null&&(typeof text!=='string'||text.length>12000||!rules[key](text)))throw Error('偏好設定格式錯誤。');
      writes.set(key,text??null);
    }
-   if(extra)writes.set('hans-guide-v1:'+root.pathname,JSON.stringify(extra));
-   writes.set(prefix+'last',pages.includes(data.last)?data.last:'atlas');
-   const storage=window.localStorage,old=new Map();
+   if(extra){
+     if(!validTree(extra)||!list(extra.plans,32,p=>validBuild(p.build)))throw Error('試算方案格式錯誤。');
+     writes.set('hans-guide-v1:'+root.pathname,JSON.stringify(extra));
+   }
+   writes.set(prefix+'last',data.last??Object.keys(data.records)[0]);
+   return writes;
+ }
+ function restoreBackup(data,extra){
+   const writes=prepareBackup(data,extra);
+   const storage=window.localStorage,old=new Map(),applied=[];
    const put=(key,value)=>value==null?storage.removeItem(key):storage.setItem(key,value);
+   for(const key of writes.keys())old.set(key,storage.getItem(key));
    try{
-     for(const [key,value] of writes){old.set(key,storage.getItem(key));put(key,value)}
+     for(const [key,value] of writes){
+       if(value===old.get(key)&&key!==prefix+'last')continue;
+       put(key,value);applied.push(key);
+     }
    }catch(error){
-     for(const [key,value] of [...old].reverse())put(key,value);
+     let failed=false;
+     for(const key of applied.reverse()){
+       try{put(key,old.get(key))}catch{failed=true}
+     }
+     if(failed)throw Error('無法完整回復，請先保留備份檔並檢查可用空間。');
      throw error;
    }
    cleared=true;
  }
- return {route,read,last,write,install,clear,backup,restoreBackup};
+ return {route,read,last,write,install,clear,backup,validateBackup:(data,extra)=>{prepareBackup(data,extra)},restoreBackup};
 }
 if(typeof module==='object'&&module.exports)module.exports=createProgress;
 if(typeof window!=='undefined')window.HansProgress=createProgress;

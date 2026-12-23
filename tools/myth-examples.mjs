@@ -1,4 +1,74 @@
 import HansBattle from '../site/combat.js';
+// The first difficulty with the final printed effect is a target for that
+// effect only. Do not infer an individual drop rate, price or time to obtain.
+export function renderRaidGuide(atlas){
+  const escape=atlas.esc;
+  const cards=atlas.roster.cards.filter(c=>c.raidStage);
+  const plans={
+    4143:['每秒回復最大 HP',/每秒回復 ([\d.]+%)/,'低血量時保命。還缺血量或護甲才繼續升。'],
+    4145:['下一技冷卻減半',/每 (\d+ 秒)/,'只要縮短冷卻就拿普通。想補詠唱、急速和傷害再升階。'],
+    4456:['高血量增傷',/、傷害 \+([\d.]+%)/,'血量能維持在 80% 以上才值得追，剛好 80% 不觸發。',['高血量減傷',/受到的傷害 -([\d.]+%)/]],
+    4534:['反擊傷害',/單次傷害 ([\d.]+ 倍)/,'經常受擊才值得追反擊傷害。',['反擊機率',/被擊中時 (\d+%)/]],
+    4601:['每層增傷',/每層受到的傷害 \+([\d.]+%)/,'能持續命中頭目或不死系時，優先補足刻印。'],
+    4980:['普攻觸發率',/普通攻擊命中時 (\d+%)/,'高頻普攻較適合，每秒最多一次。',['追加技能傷害',/（(\d+%) 傷害/]],
+    4983:['閃避回復',/成功閃避時回復 ([\d.]+%)/,'閃避穩定再投資，每秒最多回復一次。'],
+    4985:['頭目傷害',/的頭目傷害 ×([\d.]+)/,'僅在敵人血量低於 15% 時生效。只打王可提早停。',['非頭目傷害',/非頭目敵人傷害 ×([\d.]+)/]]
+  };
+  const utility={
+    4533:'鞋子只缺跑速時優先考慮。',4603:'經常扛傷時補盾牌減傷。',4981:'飾品缺常駐增傷時可用。',
+    4982:'缺持續回復時可用，留意是固定值。',4984:'武器缺穿透時再換，先看原有穿透。',
+    4986:'盔甲需要最大 HP 時優先。',4987:'鞋子同時需要跑速和閃避時可用。'
+  };
+  const bosses=[],others=[];
+  let example='';
+  for(const c of cards){
+    const rows=atlas.gs.raidProgress(c);
+    const last=rows.at(-1);
+    const complete=rows.length===atlas.raidLevels.length&&rows.every((r,i)=>r.grade===atlas.raidLevels[i].grade);
+    const hasEffect=rows.some(r=>r.effect);
+    const route=atlas.sources.get(c.id).find(s=>s.id===c.raidStage);
+    const plan=plans[c.id];
+    const choice=hasEffect?bosses:others;
+    const metric=([name,pattern])=>{
+      const values=rows.map(r=>r.effect.match(pattern)?.[1]);
+      if(values.some(x=>!x))return null;
+      const index=values.findIndex((v,i)=>values.slice(i).every(x=>x===v));
+      const value=values[index]+(c.id===4985?' 倍':'');
+      const result=c.id===4145?'每 '+value+'，'+name:name+' '+value;
+      return {row:rows[index],result,values};
+    };
+    const primary=complete&&hasEffect&&plan&&metric(plan);
+    const secondary=primary&&plan[3]&&metric(plan[3]);
+    const target=primary?.row||last;
+    const render=m=>'<b>'+escape(m.row.label)+'</b> '+escape(m.result);
+    let result='效果與建議待確認。';
+    if(primary&&(!plan[3]||secondary)){
+      const limit=c.notes.includes('不適用傭兵。')?'不適用傭兵。':'';
+      result=render(primary)+(secondary?'<br>'+render(secondary):'')+'<p>'+escape(plan[2]+limit)+'</p>';
+      if(c.id===4143){
+        const sample=rows.flatMap((r,i)=>i&&primary.values[i]===primary.values[i-1]?[]:
+          [escape(r.label)+' '+escape(primary.values[i])]).join('、');
+        example='<p class="raid-example"><strong>範例</strong> '+escape(c.name)+'觸發後，每秒回復的最大 HP 比例為'+sample+
+          '。只想提高回復量，刷到 <b>'+escape(primary.row.label)+'</b> 即可。</p>';
+      }
+    }else if(complete&&!hasEffect&&utility[c.id]){
+      result='<b>普通</b> '+escape(rows[0].stats)+'<br><b>'+escape(last.label)+'</b> '+escape(last.stats)+'<p>'+escape(utility[c.id])+'</p>';
+    }
+    const title=escape(c.name.replace(/卡片$/,''));
+    const link='./atlas.html#cards/'+c.id+(target?'?grade='+encodeURIComponent(target.grade):'');
+    choice.push('<li data-raid-card="'+c.id+'"><a href="'+link+'">'+title+' ↗</a>'+
+      '<small>'+escape(c.slot)+' · '+escape(route?.name)+'</small><div>'+result+'</div></li>');
+  }
+  return '<!-- raid-guide -->\n   <div class="raid-cp" id="myth-raid-cards">'+
+    '<h3>遠征副本卡刷到哪一階最划算？</h3>'+
+    '<p>表中標示各項特殊能力第一次達到地獄 V 效果、之後維持不變的難度。升階仍可能提高卡片素質與 GS。</p>'+example+
+    '<h4>特殊能力優先 · '+bosses.length+' 張</h4><ul>'+bosses.join('')+'</ul>'+
+    '<h4>卡面未列特殊能力 · '+others.length+' 張</h4>'+
+    '<p>先用能穩定通關的難度補部位。以下列出普通與地獄 V 的差距，點卡名可看中間各階。</p>'+
+    '<ul>'+others.join('')+'</ul>'+
+    '<p>CP 值依需求與難度取捨。個人掉率、每場耗時及交易價格待確認，無法判定每小時收益。</p></div>\n   <!-- /raid-guide -->';
+}
+
 // Build and regression tests only.
 export default function createMyths(data,model){
   const {burn,mammoth,factors}=HansBattle.effects(data,model);

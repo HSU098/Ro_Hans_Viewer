@@ -169,6 +169,22 @@ test('離線舊版王卡詳情快切保留清單與原卡號，轉至冒險圖�
  assert.equal(location.searchParams.get('lap'),'6');
  assert.equal(e.results.innerHTML,list);
 });
+test('離線王卡詳情保留七段難度列與傭兵限制，不會顯示過期的原卡提示',()=>{
+ const {elements:e,location}=launchCatalog('?difficulty=hell2');
+ e.panel.showModal=()=>{e.panel.open=true};
+ e.panel.querySelectorAll=()=>[];
+ e.results.click({target:{closest:()=>({dataset:{card:'4145'}})}});
+ const choose=cardGrade=>e.body.onclick({target:{closest:()=>({dataset:{cardGrade},getAttribute:()=>'false'})}});
+ const row=e.body.innerHTML.match(/class="cd-raid-picker"[^>]*>(.*?)<\/div>/)[1];
+ assert.deepEqual(Array.from(row.matchAll(/data-card-grade="([^"]+)"/g),m=>m[1]),['副本','惡夢','地獄','地獄Ⅱ','地獄Ⅲ','地獄Ⅳ','地獄Ⅴ']);
+ choose('副本');
+ assert.match(e.body.innerHTML,/副本 · 普通.*魔法 GS <b>187.*raid_r8\?difficulty=normal/);
+ choose('地獄Ⅴ');
+ assert.match(e.body.innerHTML,/副本 · 地獄 V.*魔法 GS <b>732.*蠅王之觸.*raid_r8\?difficulty=hell5.*不適用傭兵/);
+ assert.doesNotMatch(e.body.innerHTML,/此處列原卡數值/);
+ assert.equal(location.searchParams.get('grade'),'地獄Ⅴ');
+ assert.equal(location.searchParams.get('difficulty'),'hell2');
+});
 test('手機王卡初次收合，顯示已選條件、支援個別移除與記住手動展開，換頁回到卡片',()=>{
  const {elements:e,events,check}=launchCatalog('',{},true);
  assert.equal(e['fold-filters']['aria-expanded'],'false');
@@ -215,7 +231,7 @@ test('王卡下方工具列依分類切換周目與難度選項，GS 與排序�
  const options=id=>e[id].options.map(o=>o.label);
  assert.deepEqual(options('lap'),['一周目（原卡）','二周目（改）','三周目（改²）','四周目（改³）','五周目（改⁴）','六周目（改⁵）',
    '改⁵+1 以下','改⁵+2 以下','改⁵+3 以下','改⁵+4 以下','改⁵+5 以下']);
- assert.deepEqual(options('difficulty'),['未指定','惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V']);
+ assert.deepEqual(options('difficulty'),['未指定','普通','惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V']);
  assert.deepEqual(options('gs-job'),['全部','近戰','魔法','遠程']);
  assert.deepEqual(options('sort'),['GS 高到低','GS 低到高','依章節','依編號','依卡名','依部位']);
  branch(true,true);
