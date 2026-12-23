@@ -11,6 +11,21 @@ function mountMyths(){
   const tabs=[...document.querySelectorAll('#myth-topics a')];
   const groups=[...document.querySelectorAll('.myth-subjects')].map(n=>({nav:n,links:[...n.querySelectorAll('a')]}));
   const sections=[...document.querySelectorAll('[data-myth]')];
+  const switches=[...document.querySelectorAll('.rank-controls button')];
+  const tables=[...document.querySelectorAll('.rank-results [data-rank]')];
+  let fixed='fire',plus='0';
+  function pickRank(state){
+    if(!['fire','seal'].includes(state?.fixed)||!['0','1','2','3','4','5'].includes(state.plus))return;
+    fixed=state.fixed;plus=String(state.plus);
+    for(const button of switches){
+      const selected=button.dataset.fixed?button.dataset.fixed===fixed:button.dataset.plus===plus;
+      button.setAttribute('aria-pressed',String(selected));
+    }
+    for(const table of tables)table.hidden=table.dataset.rank!==fixed+'-'+plus;
+  }
+  for(const button of switches)button.addEventListener('click',()=>pickRank({
+    fixed:button.dataset.fixed||fixed,plus:button.dataset.plus||plus
+  }));
   const icons={
     burn:{path:'cards/4430.png',size:[300,400],card:true},
     kiel:{path:'cards/4403.png',size:[300,400],card:true},
@@ -45,8 +60,8 @@ function mountMyths(){
     else a.removeAttribute('aria-current');
   }
   if(app){
-    // Navigation and scroll restoration use the hash. There are no editable fields.
-    app.persist('myths',()=>({}));
+    // Keep the reader's comparison without changing skill or equipment inputs.
+    app.persist('myths',()=>({fixed,plus}),pickRank);
     app.listen('hashchange',show);
   }else window.addEventListener('hashchange',show);
   show();

@@ -33,6 +33,9 @@
  const address=home?.address||(url=>url.href||url);
  const nav=header.querySelector('nav'),links=[...nav.querySelectorAll('a')];
  const meta=document.querySelector('meta[name="description"]');
+ const releaseOf=doc=>doc.querySelector('meta[name="hans-release"]')?.content||'';
+ const release=releaseOf(document);
+ class ReleaseMismatch extends Error {}
  const resources=new Map(),loaders=new Map(),views=new Map(),initializers=new Map();
  // A dormant view only holds markup and registered modules. Its progress,
  // controls and images belong to the first real visit, never to this queue.
@@ -279,7 +282,7 @@
    const file=asset(src,kind),style=kind==='css';
    const prior=resources.get(file);
    if(prior){
-     if(prior.src!==src)throw Error('頁面版本已更新');
+     if(prior.src!==src)throw new ReleaseMismatch();
      return prior.loaded;
    }
    const node=document.createElement(style?'link':'script');
@@ -292,9 +295,12 @@
    if(style){
      // Insert once, in cascade order. Park inactive sheets without dropping them.
      node.rel='stylesheet';node.media='not all';node.href=src;
-     const next=[...document.head.querySelectorAll('link[rel="stylesheet"]')].find(x=>
-       cssOrder(asset(x.getAttribute('href'),'css'))>cssOrder(file));
-     document.head.insertBefore(node,next||null);
+     // An extension can add unrelated stylesheets before or after startup.
+     // Only order the sheets we own, or an exception could strand a pending loader.
+     const next=[...resources].filter(([key,r])=>key.endsWith('.css')&&
+       cssOrder(key)>cssOrder(file)&&r.node.parentNode===document.head)
+       .sort(([a],[b])=>cssOrder(a)-cssOrder(b))[0];
+     document.head.insertBefore(node,next?.[1].node||null);
    }else{
      node.async=false;node.src=src;
      document.head.append(node);
@@ -321,29 +327,38 @@
      document.head.append(node);
    }
  }
- async function prepare(name,background){
+ async function prepare(name,background,refresh=false){
    // The request path comes only from the fixed page list. Never forward query, hash or credentials.
    if(!pages.includes(name))throw Error('未知頁面');
    const url=new URL(name+'.html',root);
-   const request=fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',priority:background?'low':'auto'});
-   hintAssets(name,background);
+   // Keep HTML caches separate across releases. A retry revalidates the
+   // canonical URL, which also remains available in the offline package.
+   if(!refresh&&/^[a-f0-9]{16}$/.test(release))url.searchParams.set('v',release);
+   const request=fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',
+     priority:background?'low':'auto',cache:refresh?'reload':'default'});
+   if(!refresh)hintAssets(name,background);
    const response=await request;
+   if(!refresh&&response.status>=500)return prepare(name,background,true);
    if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))throw Error('無法讀取頁面');
    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
    if(!doc.querySelector('body > main')||!doc.querySelector('head script[src^="./app.js?"]')||
       doc.querySelector('base, body script:not([type="application/json"]),body iframe,body object,body embed'))throw Error('不相容的頁面');
-   const view=createView(name,doc),wait=[];
-   for(const link of doc.head.querySelectorAll('link[rel="stylesheet"]')){
-     const src=link.getAttribute('href');
-     if(!src?.startsWith('./'))continue;
-     view.css.add(asset(src,'css'));
-     wait.push(resource(src,'css',background));
+   // Check the complete dependency list before inserting any resource. A
+   // rejected warm-up must never register part of another release.
+   const deps=[];
+   for(const [selector,attr,kind] of [['link[rel="stylesheet"]','href','css'],['script[src]','src','js']]){
+     for(const tag of doc.head.querySelectorAll(selector)){
+       const src=tag.getAttribute(attr);
+       if(src?.startsWith('./'))deps.push({src,kind,file:asset(src,kind)});
+     }
    }
-   for(const script of doc.head.querySelectorAll('script[src]')){
-     const src=script.getAttribute('src');
-     if(src?.startsWith('./'))wait.push(resource(src,'js',background));
+   if(releaseOf(doc)!==release||deps.some(({src,file})=>resources.has(file)&&resources.get(file).src!==src)){
+     if(!refresh)return prepare(name,background,true);
+     throw new ReleaseMismatch();
    }
-   await Promise.all(wait);
+   const view=createView(name,doc);
+   for(const {kind,file} of deps)if(kind==='css')view.css.add(file);
+   await Promise.all(deps.map(({src,kind})=>resource(src,kind,background)));
    if(!initializers.has(name))throw Error('沒有可用的頁面程式');
    for(const el of [...doc.body.children])if(el.tagName!=='HEADER')view.fragment.append(el);
    views.set(name,view);
@@ -489,7 +504,7 @@
    announce.classList.remove('app-failed');
    announce.replaceChildren();
  }
- function failed(href){
+ function failed(href,changed){
    const retry=document.createElement(home?'button':'a');
    if(home){
      retry.type='button';
@@ -499,7 +514,7 @@
    }
    retry.textContent=home?'重試':'重新開啟';
    announce.classList.add('app-failed');
-   announce.replaceChildren('暫時無法切換，請檢查連線或版本。',retry);
+   announce.replaceChildren(changed?'圖鑑版本不同，請連網後重試。':'暫時無法載入圖鑑，請稍後重試。',retry);
  }
  async function switchPage(url,menu,pop=false){
    const name=pageOf(url,root);
@@ -524,10 +539,21 @@
      show(view,href,pop,menu);
    }catch(error){
      if(mine!==ticket)return;
+     const changed=error instanceof ReleaseMismatch;
+     // Only a committed navigation can refresh an outdated shell. A cold
+     // Home Screen resume is itself a navigation, so never reload it in a loop.
+     if(changed&&!opening&&navigator.onLine!==false){
+       save();
+       const next=address(href);
+       if(!pop)history.pushState(null,'',next);
+       else if(location.href!==next)history.replaceState(history.state,'',next);
+       location.reload();
+       return;
+     }
      finishOpening();
      if(!home&&(pop||active.name===name)){location.replace(href);return}
      if(home&&pop)history.replaceState(history.state,'',address(active.url));
-     failed(href);
+     failed(href,changed);
    }finally{
      if(mine===ticket)pending('');
      scheduleWarmup();

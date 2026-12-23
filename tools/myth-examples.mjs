@@ -93,7 +93,10 @@ export function fillExamples(html,guide,model){
   // damage constant so card stats already in that hit are not applied twice.
   function outcome(ifrit,sealed){
     const r=burn({...fire,ifrit,sealed});
-    return {burn:r.added,pillar:r.pillar,total:r.added+r.pillar};
+    // The source percentages have two decimals. Remove binary rounding
+    // noise before formatting half cents (e.g. 418512.205).
+    const clean=n=>Number(n.toFixed(7));
+    return {burn:clean(r.added),pillar:r.pillar,total:clean(r.added+r.pillar)};
   }
   function mixed(high,low){
     const hi=guide.tiers.indexOf(high),lo=guide.tiers.indexOf(low);
@@ -109,6 +112,27 @@ export function fillExamples(html,guide,model){
       '<p>由兩張'+low+'起步。先升封火的追加合計比先升火高 <b>'+fmt(lead)+'%</b>。封火升級費用低於火的 <b>'+fmt(cost)+' 倍</b>時，先升封火較划算。</p></div>';
   }
   const tierPairs=[['改⁵+1','改⁵'],['改⁵+2','改⁵+1']];
+  // Both reading directions use the same 36 precomputed examples. Never
+  // reconstruct damage or a percentage from the rounded display strings.
+  const ranks=guide.tiers.slice(baseline);
+  if(ranks.join('|')!=='改⁵|改⁵+1|改⁵+2|改⁵+3|改⁵+4|改⁵+5')throw Error('請重新核對雙伊夫卡等');
+  const pairs=ranks.map((_,i)=>ranks.map((_,j)=>outcome(baseline+i,baseline+j)));
+  function rankTable(fixed,level){
+    const fireFixed=fixed==='fire';
+    const values=fireFixed?pairs[level]:pairs.map(row=>row[level]);
+    const title=fireFixed?'伊夫':'封印伊夫',variable=fireFixed?'封印伊夫':'伊夫';
+    const rows=values.map((v,k)=>{
+      const prev=values[k-1]?.total;
+      const diff=k?'<b>+'+fmt(Number((v.total-prev).toFixed(7)))+'</b><small>+'+fmt(100*(v.total/prev-1))+'%</small>':'基準';
+      return '<tr><th scope="row">'+ranks[k]+'</th><td>'+fmt(v.burn)+'</td><td>'+fmt(v.pillar)+'</td>'+
+        '<td><b>'+fmt(v.total)+'</b></td><td>'+diff+'</td></tr>';
+    });
+    return '<table data-rank="'+fixed+'-'+level+'"'+(fireFixed&&!level?'':' hidden')+'>'+
+      '<caption>固定'+title+' <b>'+ranks[level]+'</b>，比較'+variable+'各階</caption>'+
+      '<thead><tr><th scope="col">'+variable+'</th><th scope="col">新增燃燒</th><th scope="col">火柱直傷</th>'+
+      '<th scope="col">追加合計</th><th scope="col">比前階多</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+  }
+  const comparisons=['fire','seal'].flatMap(side=>ranks.map((_,i)=>rankTable(side,i))).join('\n');
   const fee=[0,80,100]; // units of 10,000 Kafra points, V0.18.7 announcement
   const fuse=n=>n===0?{cards:1,cost:0}:(p=>({cards:3*p.cards,cost:3*p.cost+fee[n]}))(fuse(n-1));
   const fusion=[[0,0],[1,0],[1,1],[2,1]].map(([i,j])=>{
@@ -117,7 +141,7 @@ export function fillExamples(html,guide,model){
     return '<tr><th scope="row">'+tag(i)+'／'+tag(j)+'</th><td>'+a.cards+'</td><td>'+b.cards+'</td><td>'+
       (a.cost+b.cost?fmt(a.cost+b.cost)+' 萬':'0')+'</td></tr>';
   }).join('');
-  for(const [id,body] of [['pair-plus',tierPairs.map(args=>mixed(...args)).join('')],['fusion',fusion]]){
+  for(const [id,body] of [['rank-table',comparisons],['pair-plus',tierPairs.map(args=>mixed(...args)).join('')],['fusion',fusion]]){
     const block=new RegExp('<!-- '+id+' -->[\\s\\S]*?<!-- /'+id+' -->');
     if(!block.test(html))throw Error('缺少焰王配卡比較 '+id);
     html=html.replace(block,()=>'<!-- '+id+' -->'+body+'<!-- /'+id+' -->');

@@ -163,3 +163,31 @@ test('雙改⁵基準、兩組玩家配法和反向配法與頁面一致，成�
   assert.match(html,/data-example="raiseFire">7,489\.13/);
   assert.match(html,/現行費率與每日合成上限待確認/);
 });
+
+test('焰王從改⁵到改⁵+5 的 36 種配卡可雙向查閱，逐階差額與增幅以原值比較',()=>{
+  const html=read('myths.html');
+  const tables=[...html.matchAll(/<table data-rank="(fire|seal)-(\d)"( hidden)?>([\s\S]*?)<\/table>/g)];
+  assert.equal(tables.length,12);
+  assert.equal(tables.filter(m=>!m[3]).length,1);
+  const seen=new Map();
+  const format=n=>Number(n.toFixed(7)).toLocaleString('zh-TW',{maximumFractionDigits:2});
+  for(const [,side,level,hidden,body] of tables){
+    assert.equal(!hidden,side==='fire'&&level==='0');
+    const rows=[...body.matchAll(/<tr><th scope="row">([^<]+)<\/th>(.*?)<\/tr>/g)];
+    assert.equal(rows.length,6);
+    let prior=0;
+    for(const [k,[,label,row]] of rows.entries()){
+      const i=5+(side==='fire'?Number(level):k),j=5+(side==='fire'?k:Number(level));
+      const key=i+','+j;
+      seen.set(key,(seen.get(key)||0)+1);
+      const r=pair(i,j),sum=r.added+r.pillar;
+      assert.equal(label,data.tiers[5+k]);
+      const cells=[...row.matchAll(/<td>(.*?)<\/td>/g)].map(m=>m[1].replace(/<[^>]+>/g,''));
+      const gain=prior?'+'+format(sum-prior)+'+'+format((sum/prior-1)*100)+'%':'基準';
+      assert.deepEqual(cells,[format(r.added),format(r.pillar),format(sum),gain],key);
+      prior=sum;
+    }
+  }
+  assert.equal(seen.size,36);
+  for(const n of seen.values())assert.equal(n,2);
+});
