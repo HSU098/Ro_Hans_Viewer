@@ -106,7 +106,7 @@ function mountUpdates(){
     by('meta').append(item.version+'　·　'+item.date);
     by('title').textContent=item.name;
     by('description').textContent=item.summary;
-    by('forge-links').hidden=!['0.30.0','0.30.1','0.31.0','0.31.1','0.31.2','0.31.3'].includes(item.id);
+    by('forge-links').hidden=!['0.30.0','0.30.1','0.31.0','0.31.1','0.31.2','0.31.3','0.32.0','0.33.0','0.33.1'].includes(item.id);
     by('crit-links').hidden=item.id!=='0.30.0';
     by('card-audit').hidden=item.id!=='0.29.0';
     by('revision-links').hidden=item.id!=='0.29.0-revision-1222';

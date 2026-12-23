@@ -5,10 +5,10 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {crc32} from 'node:zlib';
-const version='0.31.3';
+const version='0.33.1';
 const host='https://ro.hans-webgametw.com/';
 const expected=[
-  ['build/main-BNOcv2PN.hz840dc412.js','84dc0ae74a4fb209fd2e847a6588a7894c0349835defd6afee2b443bd17a9d9b'],
+  ['build/main-BNOcv2PN.hz9f03c621.js','a208952b2925e9b750dffd7d39b3e8436f383fd3b4d13298396bc07fecade417'],
   ['build/soul_linker-DllBVIRO.hzf2e49e6f.js','27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196'],
   ['assets/manifest.json?v=1b3ae686','f22f5aeec6dc2cb6146c06b010b258bf9009137a86509e6f89c211b1ba017762']
 ];
@@ -36,12 +36,17 @@ export function checkRelease(news,{baseline=false}={}){
   // The homepage notice is not a release feed and may still describe a prior chapter.
   const feed=Array.isArray(news)?news:news?.news;
   check(Array.isArray(feed)&&feed.length,'找不到遊戲更新紀錄');
-  const offset=baseline?feed.findIndex(row=>row.ver==='V'+version):0;
+  // The news feed may pin a future change above the latest deployed version.
+  const offset=baseline?feed.findIndex(row=>row.ver==='V'+version):feed.findIndex(row=>row?.ver!=='即將更新');
+  if(!baseline)check(offset>=0,'目前只有預告，最新正式版待確認');
   check(offset>=0,'遊戲公告已無 V'+version);
   const rows=feed.slice(offset);
-  if(!baseline)check(rows[0]?.ver==='V'+version,'公告最新為 '+rows[0]?.ver+'，圖鑑核對基準為 V'+version);
+  if(!baseline)check(rows[0]?.ver==='V'+version,'公告最新為 '+rows[0]?.ver+(offset?'，另有 '+offset+' 筆預告':'')+'，圖鑑核對基準為 V'+version);
   const rules=[
-    ['V'+version,'世界王','轉換器券','回收員','左右滑動'],
+    ['V'+version,'盾牌卡','短劍、單手劍','轉換器不生效','手別倍率','手機'],
+    ['V0.33.0','火、水、風、地、聖、暗、念','試煉洞窟','雙手','1.75','+105%','盾牌','雙刀','+120%','世界王','無盡之塔','不受屬性轉換器與屬性相剋影響'],
+    ['V0.32.0','伺服器','等級與加成都不變'],
+    ['V0.31.3','世界王','轉換器券','回收員','左右滑動'],
     ['V0.31.2','最新動態','鍛造 +1～+10','成功率','費用','卡片套裝'],
     ['V0.31.1','材料','屬性石','主手'],
     ['V0.31.0','74 張','轉換器','傷害較高'],
@@ -80,6 +85,21 @@ export function checkCoreCards(main,world){
       }),'卡片效果不符，卡號 '+id+' 欄位 '+key);
     }
   }
+}
+// Only test the identities and data dependencies, never evaluate the remote client.
+export function checkFlamePair(main,world){
+  const set=world.sets.find(s=>s.id==='pair-4487');
+  check(set?.cards.length===2&&set.cards[0]===4487&&set.cards[1]===4430&&set.tiers[0]?.count===2,
+    '焰王成員與門檻待確認');
+  const grade=world.levels.rows[4430].levels;
+  check(grade===world.levels.rows[4487].levels&&
+    world.levels.tiers[grade].slice(5,8).join('/')==='改⁵/改⁵+1/改⁵+2'&&
+    main.includes('"・改⁵","・副本","・改⁵+1","・改⁵+2"'),'王卡等級順序已變動');
+  check(/\[4430\]\)\s*\{[^{}]{0,175}?\(x, 4430\)[^{}]{0,150}?\[4487\]\s*\?\s*Q\(x, 4487\)\.setSoul/.test(main)&&
+    /\[4487\] && area\([^{}]{1,90}\{\s*const P8 = Q\(x, 4487\);/.test(main)&&
+    /\[4430\]\s*\?\s*P8\.setPct[^;]{0,110}P8\.burn/.test(main),'焰王機制或兩張卡的取值方式已變動');
+  check(/MVP 卡 3 張、隱藏王卡 3 張.{0,40}改⁵\+N/.test(main)&&
+    /改⁵\+1 80 萬、\+2 100 萬/.test(main),'王卡合成歷史公告異動');
 }
 export function checkElements(main,soul,world){
   const names={earth:'地',wind:'風',water:'水',fire:'火',shadow:'暗',neutral:'無',holy:'聖',ghost:'念',poison:'毒',undead:'不死'};
@@ -234,8 +254,10 @@ function run(){
   check(process.argv.length===2||baseline&&process.argv.length===3,'僅支援無參數或 --baseline');
   const catalog=JSON.parse(readFileSync(new URL('../site/cards.json',import.meta.url),'utf8'));
   const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
-  checkRelease(JSON.parse(readPublic('hans-news.json')),{baseline});
-  console.log('V0.30.0 至 V0.31.3 六則公告的版號、日期與更新項目相符。');
+  const news=JSON.parse(readPublic('hans-news.json'));
+  if(!baseline&&(news?.news||news)?.[0]?.ver==='即將更新')console.log('有即將更新預告，正式版本及預告分開核對。');
+  checkRelease(news,{baseline});
+  console.log('V0.30.0 至 V0.33.1 九則公告的版號、日期與更新項目相符。');
   if(!baseline){
     const homepage=readPublic('').toString('utf8');
     for(const [path] of expected.slice(0,2)){
@@ -253,6 +275,8 @@ function run(){
     '無際裝備的四件套機制或周目加成說明有變動');
   console.log('無際裝備的四件機制、周目額外加成與套裝能力值說明相符。');
   checkForgeGuide(main);
+  check(main.includes('只乘傷害加成，不乘戰力加成')&&main.includes('雙刀兩手鍛造同一個屬性時兩手相加')&&
+    main.includes('第一～五章轉換器不生效、照樣加成'),'持武倍率或轉換器條件已變動');
   console.log('圖書館鍛造表的欄位與用量規則相符。此檢查不讀取伺服器下發的各級數字。');
   const gear=JSON.parse(readFileSync(new URL('../site/equipment.json',import.meta.url),'utf8'));
   const hat=gear.items.find(x=>x.id===19295);
@@ -260,6 +284,8 @@ function run(){
     hat?.name==='寶貝紅龍帽'&&hat.name===world.gear[19295]&&hat.appearance?.id===19104&&hat.appearance.name==='黃龍天翼',
     '巨大失落之龍的頭飾或外觀名稱、編號不符');
   checkCoreCards(main,world);
+  checkFlamePair(main,world);
+  console.log('焰王的跨級組合、兩張卡各自的效果來源與合成歷史公告相符。');
   checkElements(main,soul,world);
   console.log('6 張爆擊卡共 66 個卡級、89 筆無際怪物屬性及 13 關攻擊建議均相符。');
   checkData(main,soul,JSON.parse(manifest),world,catalog);

@@ -242,7 +242,13 @@ const HansGear=(()=>{
         for(const message of entry.notes)notes.push(item.name+' · '+message);
       }
       const sets=evaluateSets(all,entries,stats);
-      return {stats,sets,entries,notes,element:main?elements[main.element]||'neutral':''};
+      const validMain=entries.find(e=>!e.reason&&e.slot==='武器')?.item;
+      const off=entries.find(e=>!e.reason&&e.slot==='盾牌')?.item;
+      const grip=isTwoHanded(validMain)?'two':off?.slot==='武器'?'dual':off?'shield':'single';
+      const blocked=validMain?.starter?'初始武器不能鍛造':off&&!validMain?'缺少主手武器':
+        grip==='dual'&&off?.starter?'副手為初始武器，雙刀增傷待確認':'';
+      const hands=validMain||off?{grip,blocked}:null;
+      return {stats,sets,entries,notes,hands,element:validMain?elements[validMain.element]||'neutral':''};
     }
     return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all};
   }

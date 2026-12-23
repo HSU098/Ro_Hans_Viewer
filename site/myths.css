@@ -14,13 +14,38 @@ html[data-theme="light"] .myths-page{
 .myth-verdict b{color:var(--gold)}
 .myth-verdict a{color:var(--case-accent);text-decoration:underline}
 #myth-topics{
-  display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
   padding:5px;border:1px solid var(--case-border);border-radius:15px;
   background:var(--panel);box-shadow:var(--case-shade)
 }
 #myth-topics a{
-  display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
-  border-radius:10px;font-size:15px;font-weight:700;color:var(--dim);white-space:nowrap
+  display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;
+  border-radius:10px;font-size:16px;line-height:1.45;font-weight:700;color:var(--dim);white-space:nowrap
+}
+#myth-topics small{display:block;font-size:12px;font-weight:500}
+.myth-subjects{display:flex;gap:6px;margin-top:10px}
+.myth-subjects a{flex:1;text-align:center;border-radius:9px;background:var(--case-surface);border:1px solid var(--case-border);color:var(--dim);font-weight:650;font-size:14px;line-height:1.4;padding:11px 2px}
+.myth-subjects a:hover,.myth-subjects a[aria-current]{background:var(--case-tint);color:var(--case-accent);border-color:currentColor}
+.myth-subjects span{color:inherit}
+.myth-compare{width:100%;font-size:14px;border-spacing:0;border-collapse:collapse;line-height:1.55}
+.myth-compare :is(th,td){padding:8px 4px;text-align:right;white-space:nowrap}
+.myth-compare th:first-child{text-align:left}
+.myth-compare th{font-weight:600;color:var(--dim)}
+.myth-compare tr{border-bottom:1px solid var(--case-border)}
+.myth-compare tbody tr:last-child{color:var(--case-accent);background:var(--case-surface)}
+.myth-compare tbody tr:last-child th{color:inherit}
+.myth-case dl+p{margin-top:12px}
+.myth-mixed{grid-column:1/-1;min-width:0}
+.myth-pairs{display:grid;gap:12px}
+.myth-pairs{grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));margin-top:10px}
+.myth-pair{min-width:0;font-variant-numeric:tabular-nums}
+.myth-pair p{font-size:13px;line-height:1.65;color:var(--dim);margin:8px 0 0}
+.myth-pair b{color:var(--case-accent)}
+.myth-pair .myth-compare{font-size:13px}
+@media(max-width:425px){
+  .myth-pair .myth-compare{font-size:12px}
+  .myth-pair .myth-compare :is(th,td){padding:8px 2px}
+  .myth-pair .myth-compare th:first-child{white-space:normal}
 }
 #myth-topics a:hover{background:var(--case-tint)}
 #myth-topics a[aria-current]{background:var(--gold);color:#39251d;box-shadow:inset 0 -3px #d3a35f}
@@ -43,7 +68,6 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
 .myth-case{min-width:0;background:var(--panel);border:1px solid var(--case-border);border-radius:16px;padding:18px 20px;box-shadow:var(--case-shade)}
 .myth-case :is(h3,h4,p,dl,dd){margin:0}
 .myth-case h3{display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.45}
-.myth-case .myth-firebolt{width:28px;height:28px;border:0;border-radius:5px;flex-shrink:0}
 .myth-case h4{font-size:14px;color:var(--gold);padding:14px 0 4px;font-weight:750;letter-spacing:.05em}
 .myth-case p{font-size:14px;line-height:1.75;text-wrap:pretty}
 .myth-case>p,.myth-case dt{color:var(--dim)}
@@ -62,14 +86,13 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
   .myth-grid{grid-template-columns:1fr;gap:12px}
   .myth-links a{min-height:44px}
 }
-@media(max-width:1100px){
-  #myth-topics{grid-template-columns:repeat(6,minmax(0,1fr))}
-  #myth-topics a{grid-column:span 2}
+@media(max-width:600px){
+  #myth-topics a{min-height:53px;text-align:center;font-size:14px}
+  #myth-topics svg,.myth-subjects a span{display:none}
+  .myth-subjects{margin-top:7px;gap:4px}
 }
 @media(max-width:520px){
   #myth-topics{gap:3px;padding:4px}
-  #myth-topics a{font-size:14px;gap:5px}
-  #myth-topics svg{display:none}
   .myth-intro{margin:14px 0 12px;gap:8px 10px}
   .myth-intro p{font-size:14px}
   .myth-duo{gap:0}
@@ -82,5 +105,8 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
 }
 @media(max-width:375px){
   .myth-duo .myth-sealed{margin-left:-23px}
-  #myth-topics svg{display:none}
+  #myth-topics a{font-size:13px}
+  #myth-topics small{font-size:11px}
+  .myth-compare{font-size:12px}
+  .myth-compare :is(th,td){padding-inline:2px}
 }

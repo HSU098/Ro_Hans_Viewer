@@ -119,6 +119,7 @@
 !/tests/navigation.test.mjs
 !/tests/app.test.mjs
 !/tests/myths.test.mjs
+!/tests/v033.test.mjs
 !/tests/updates.test.mjs
 !/tests/gs.test.mjs
 !/tools/

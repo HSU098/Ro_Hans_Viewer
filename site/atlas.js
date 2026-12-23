@@ -160,6 +160,8 @@ function createAtlas(data,history){
  function stageDetail(s){
    const props=[['建議等級',s.levels],['基礎戰力',s.gsMin===0?'0':number(s.gsMin)],['基準時間',time(s.runLength)],['怪物與機關',residents(s).length+' 種']];
    if(s.tier)props.push(['基礎裝備','T'+s.tier]);
+   const area=data.forgeAreas?.[s.id];
+   props.push(['同屬鍛造',({chapter:'適用・不套相剋',region:'適用・另計相剋',excluded:'不適用'})[area]||'待確認']);
    if(s.region)props.push(['建議戰力',number(data.frontier.recommended)+' 以上']);
    let body=tags([tag(s.region||chapter(s.chapter)),tag(s.mode,'rare'),tag(s.id)])+'<h2 id="title">'+esc(s.name)+'</h2>'+para(s.place)+stats(props)+para(s.note,'focus');
    if(s.region){

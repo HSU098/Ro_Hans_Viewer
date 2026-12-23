@@ -62,7 +62,7 @@ test('先比相剋，再加鍛造，套倍率上限，與職業技能一致',()=
   }
   assert.equal(sim.compare(blade,{},water,{defense:'ghost',level:4}).gain,null);
   for(const mode of ['pvp','battlefield','worldBoss'])assert.equal(sim.compare(blade,{},water,{mode}).after.hit,null);
-  assert.equal(sim.compare(blade,{},water,{forgeSlot:'offhand'}).after.hit,null);
+  assert.equal(sim.compare(blade,{},water,{forgeSlot:'offhand'}).after.hit.pending,true);
 });
 test('遊戲圖書館 +1～+10 全欄位與職業技能一致，舊手填值不覆蓋表列增傷',()=>{
   assert.deepEqual(data.elements.forge,JSON.parse(read('skills.json')).elements.forge);
@@ -77,8 +77,8 @@ test('遊戲圖書館 +1～+10 全欄位與職業技能一致，舊手填值不�
     assert.ok(guide.includes('| +'+level+' | '+rate+'% | '+stones+' | '+kafra.toLocaleString('en-US')+' | +'+dmg+'% | +'+dmg+'% |'));
     const w={forge:'water',forgeLevel:level,forgeBonus:23};
     const view=sim.compare(blade,{},w,target);
-    assert.equal(view.after.hit.forgeBonus,dmg);
-    assert.equal(view.after.hit.multiplier,Math.min(3,2*(1+dmg/100)));
+    assert.equal(view.after.hit.forgeBonus,dmg*1.75);
+    assert.equal(view.after.hit.multiplier,Math.min(3,2*(1+dmg*1.75/100)));
     assert.equal(sim.compare(blade,{},w,{...target,converter:'fire'}).after.hit.forgeBonus,0);
   });
   assert.equal(sim.compare(blade,{}, {forge:'water',forgeLevel:0},target).after.hit.attack,'neutral');

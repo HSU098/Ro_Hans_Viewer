@@ -299,6 +299,8 @@ const HansOutfit=(()=>{
         set.cooldownMultiplier!==1?'冷卻 ×'+fmt(set.cooldownMultiplier):''].filter(Boolean).join(' · '));
       if(plan.boost.length)el(panel,'p','hl-note',plan.boost.join('、')+'卡的常駐數值已含 ×1.3。');
       if(plan.extras.length)el(panel,'p','ho-warning',(settings.strict?'孔位不足的張數已排除，優先保留先選的卡。':'自由試配仍計入下列卡片。')+plan.extras.join('、'));
+      if(o.parts.hands?.grip==='dual'&&selected.some(x=>x.card.slot==='盾'))
+        el(panel,'p','ho-warning','V0.33.1 換裝時盾牌卡只能轉到盾牌，無法轉到副手武器。原已插入的卡不受影響。');
       if(out.entries.some(e=>e.reason))el(panel,'p','ho-warning','部分裝備不適用，請展開「選擇裝備」查看。');
       if(out.notes?.length)el(panel,'p','hl-note',out.notes.join(' '));
       if(plan.applied.length){
@@ -399,7 +401,8 @@ const HansOutfit=(()=>{
       return evaluate(gear,gear.compute(state.gear,id,ctx),cards,data.cards.sets,{...settings,
         strict:state.strict??settings.strict,...ctx,toggles:{...toggles}});
     }
-    return {sync,read,show,snapshot,restore,preview,gear,restorePanels:cardUI.restorePanels,element:()=>parts?.element||''};
+    return {sync,read,show,snapshot,restore,preview,gear,restorePanels:cardUI.restorePanels,
+      element:()=>parts?.element||'',hands:()=>parts?.hands};
   }
   return {apply,evaluate,mount,describe,socketPlan};
 })();

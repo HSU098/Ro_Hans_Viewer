@@ -63,6 +63,7 @@ const HansSetBonus=(()=>{
               if(mode==='worldBoss')notes.push('世界王沿用原擴散效果，不累積暴擊傷害或回打。');
               break;
             case 4487:
+              notes.push('焰王可跨卡等啟動。封印伊夫決定套裝基礎比例，伊夫提供烈焰之魂的爆率係數。');
               notes.push('地獄火柱直傷與兩筆燃燒另計，未計入技能傷害。');
               if(mode==='worldBoss')notes.push('世界王保留焰王的基礎比例，不套用暴擊率加成與冷卻累積。');
               else if(s.note)notes.push(s.note);

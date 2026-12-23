@@ -129,6 +129,7 @@ function mountSetList(){
     by('return').href=hash();
     detail.innerHTML='<small>'+esc(s.kind)+' · '+s.cards.length+' 張成員卡</small><h2 id="title">'+esc(s.name)+'</h2>'+select+
       '<ul id="conditions" class="thresholds"></ul>'+pairs+(s.note?'<p class="set-note">'+esc(s.note)+'</p>':'')+
+      (s.id==='pair-4487'?'<p class="set-note">主卡等級指封印伊夫。兩張可不同級，伊夫的爆率係數另看本身卡等。 <a href="./myths.html#myths/burn">雙伊夫配卡與升級比較 →</a></p>':'')+
       (s.id==='pair-4487'?'<a class="myth-ref" href="./myths.html#myths/burn">查看焰王燃燒範例 →</a>':
        s.id==='S2'?'<a class="myth-ref" href="./myths.html#myths/kiel">比較套裝與齊爾卡片的超頻 →</a>':'')+
       '<div class="pick-bar"><strong id="set-progress" aria-live="polite"></strong><button type="button" id="reset-set">清除試配</button></div>'+

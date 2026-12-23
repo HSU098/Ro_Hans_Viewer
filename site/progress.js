@@ -13,7 +13,7 @@ function createProgress(root,pages,header){
    atlas:/^(?:stages|monsters|bosses|cards)(?:\/[\w.-]+)?$/,
    boss:/^card-\d+$/,sets:/^sets(?:\/[\w.-]+)?$/,equipment:/^equipment(?:\/\d+)?$/,
    skills:/^(?:calculator|talents|library|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/,
-   myths:/^myths(?:\/(?:burn|skill|mammoth|overflow|kiel|forge|gear|build|world))?$/
+   myths:/^myths(?:\/(?:burn|skill|firebolt|mammoth|overflow|kiel|forge|gear|build|world))?$/
  };
  function route(name,url){
    const keys=allowed[name].split(' ');

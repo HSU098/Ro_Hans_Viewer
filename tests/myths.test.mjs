@@ -14,14 +14,14 @@ const world=JSON.parse(read('world.json'));
 const icons=JSON.parse(read('skill-icons.json'));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 
-test('迷思專區對應當版遊戲資料，九個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
+test('迷思專區對應當版遊戲資料，十個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
   assert.equal(icons.skills.firebolt,'mg_firebolt');
   assert.equal(icons.skills.jupitel_thunder,'wz_jupitel');
   for(const id of [4430,4487,4462,4403])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
-  for(const name of ['burn','skill','mammoth','overflow','kiel','forge','gear','build','world']){
+  for(const name of ['burn','skill','firebolt','mammoth','overflow','kiel','forge','gear','build','world']){
     assert.equal(topic('#myths/'+name),name);
     assert.ok(myths.includes('data-myth="'+name+'"'));
     assert.ok(myths.includes('href="./myths.html#myths/'+name+'"'));
@@ -161,7 +161,7 @@ test('齊爾普通擊殺只扣至每秒上限，菁英獨立退還，卡片計�
     near(round(elite),ref[hero?2:3][tier]);
   }
 });
-test('讚頌兩線各 12 點，沿用職業技能數值，技能傷害頁保留火箭術範例',()=>{
+test('讚頌兩線各 12 點，與火箭術依職業分開，燃燒歸入特殊效果',()=>{
   const source=JSON.parse(read('skills.json')).skills.find(s=>s.id==='adoramus');
   assert.deepEqual(data.adoramus,source);
   assert.equal(icons.skills.adoramus,'ab_adoramus');
@@ -176,15 +176,33 @@ test('讚頌兩線各 12 點，沿用職業技能數值，技能傷害頁保留�
   near(left('hits'),2);near(left('echo'),1);near(left('cd'),.18);
   near(right('dmg'),1.34);near(right('critical'),.3);near(right('cd'),.12);
   const section=myths.match(/<section data-myth="skill"[\s\S]*?<\/section>/)[0];
-  for(const name of ['adoramus','firebolt'])assert.ok(section.includes('id="myth-'+name+'"'));
-  for(const s of ['左線領先 9.75%','右線領先 28.26%','右線領先 71.97%','409.63','3,277.01'])assert.ok(section.includes(s));
+  const mage=myths.match(/<section data-myth="firebolt"[\s\S]*?<\/section>/)[0];
+  for(const s of ['大主教','id="myth-adoramus"','左線領先 9.75%','右線領先 28.26%','右線領先 71.97%'])assert.ok(section.includes(s));
+  assert.doesNotMatch(section,/火箭術|魔法師/);
+  for(const s of ['魔法師','id="myth-firebolt"','409.63','3,277.01','1,966.21'])assert.ok(mage.includes(s));
+  assert.doesNotMatch(mage,/讚頌|主教/);
+  assert.match(myths,/<nav class="myth-subjects" aria-label="特殊效果">\s*<a href="\.\/myths.html#myths\/burn"/);
+  assert.ok(read('skills.js').includes("guide.href='./myths.html#myths/firebolt'"));
 });
-test('迷思九個主題只顯示範例、結果與推薦，無輸入框、試算按鈕或計算式',()=>{
+test('左線零雙重與右線滿雙重都出兩輪，同一基準下全中段數、期望總傷及冷卻各自正確',()=>{
+  const {left}=subject.adoramus({adRepeat:0}),{right}=subject.adoramus({adRepeat:100});
+  assert.deepEqual([left.twice,right.twice,left.hits,right.hits],[1,1,12,8]);
+  near(left.total,12864);near(right.total,23209.992);
+  near(left.dps,1829.5466666666666);near(right.dps,3146.24336);
+  const expected={leftCd:left.cd,rightCd:right.cd,leftCast:left.total,rightCast:right.total,
+    leftDps:left.dps,rightDps:right.dps,splitLead:(right.dps/left.dps-1)*100};
+  for(const [key,value] of Object.entries(expected)){
+    const label=myths.split('data-example="'+key+'">')[1].split('</b>')[0];
+    assert.equal(Number(label.replaceAll(',','')),Number(value.toFixed(2)));
+  }
+  assert.deepEqual([left,right].map(r=>subject.stomp({casts:0,prior:0,actual:r.hits}).carry),[4,0]);
+});
+test('迷思十個主題只顯示範例、結果與推薦，無輸入框、試算按鈕或計算式',()=>{
   const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
-  assert.equal(sections.length,9);
+  assert.equal(sections.length,10);
   for(const [body] of sections){
     const cases=[...body.matchAll(/<article [\s\S]*?<\/article>/g)];
-    assert.equal(cases.length,2);
+    assert.equal(cases.length,body.includes('data-myth="burn"')?5:2);
     for(const [item] of cases){
       assert.deepEqual([...item.matchAll(/<h4>([^<]+)<\/h4>/g)].map(m=>m[1]),['範例','結果','推薦']);
       assert.doesNotMatch(item,/<(?:input|button|select|form|textarea|details)\b/);
@@ -192,7 +210,7 @@ test('迷思九個主題只顯示範例、結果與推薦，無輸入框、試�
     }
   }
   assert.doesNotMatch(myths,/id="myth-data"|<script [^>]*src="\.\/skill-model/);
-  for(const s of ['7,195.5','9,272','44,627','33,500','8.58','7.16'])assert.ok(myths.includes(s),s);
+  for(const s of ['12,814.88','14,862','69,523','33,500','8.27','data-example="hero">7</b>'])assert.ok(myths.includes(s),s);
 });
 test('讚頌預設值及翻轉點，右線只有首擊不吃烙印，左線保證雙重不再疊加',()=>{
   const {left,right,winner,cross}=subject.adoramus();

@@ -12,40 +12,63 @@ const HansModel=(()=>{
    if(!Object.hasOwn(elements.names,skill.element))return null;
    return skill.element==='neutral'?'weapon':skill.element;
  }
+ // The three trial caves use the solo-dungeon label in the atlas.
+ function forgeArea(s,combat){
+   if(!s)return 'pending';
+   if(s.mode==='無際篇章')return 'region';
+   if(combat.trials.includes(s.id))return 'chapter';
+   if(['一般','英雄','每日王'].includes(s.mode)&&combat.chapters.includes(s.chapter))return 'chapter';
+   if(['遠征副本','個人副本','無限之塔','無盡之塔','世界王','公會戰','主戰場','PVP','PvP'].includes(s.mode))return 'excluded';
+   return 'pending';
+ }
+ const grips={single:'單手・空副手',shield:'單手配盾',two:'雙手武器',dual:'雙刀'};
+ // Re-evaluate the equipped hands for each preview, including swap recommendations.
+ function withHands(input,parts){
+   const hands=parts?.hands;
+   return {...input,weapon:parts?.element||input.manualWeapon||input.weapon,
+     grip:hands?.grip||input.manualGrip||input.grip||'single',blocked:hands?.blocked||''};
+ }
  function elementHit(elements,skill,{weapon='neutral',forge='',forgeSlot='main',forgeLevel=0,
+   grip='single',offForge='',offLevel=0,fixedForge=false,blocked='',chapter=false,affinityOff=false,legacy=false,
    converter='',defense,level,boss=false,region=false,floor=0,floorScope='neutral',cap=elements.cap}={}){
-   const rule=elementType(elements,skill);
-   if(!rule||!Object.hasOwn(elements.names,defense)||!Number.isInteger(level)||level<1||level>4||
+   const rule=elementType(elements,skill),plain=chapter||affinityOff;
+   if(!rule||!Object.hasOwn(grips,grip)||!['main','offhand'].includes(forgeSlot))return null;
+   if(plain){defense='neutral';level=1;cap=elements.cap;floor=0;floorScope='neutral'}
+   if(!Object.hasOwn(elements.names,defense)||!Number.isInteger(level)||level<1||level>4||
      !Number.isFinite(floor)||floor<0||floor>1||!['neutral','all'].includes(floorScope)||
      !Number.isFinite(cap)||cap<1||cap>elements.cap)return null;
-   // The zero-cost neutral option cancels a converter, leaving the weapon intact.
-   const converted=converter==='neutral'?'':converter;
-   function hit(attack,source,bonus=0){
-     const chart=elements.chart[attack]?.[defense]?.[level-1];
+   const converted=plain||converter==='neutral'?'':converter;
+   const valid=(attr,n)=>!attr||Object.hasOwn(elements.forge.recipes,attr)&&Number.isInteger(n)&&
+     (n===0||n>0&&Number.isFinite(elements.forge.levels[n]?.dmg));
+   const dual=!legacy&&grip==='dual',eligible=legacy?region&&!affinityOff:chapter||region;
+   const main=forgeSlot==='main'&&!blocked?forge:'';
+   if(!valid(main,forgeLevel)||dual&&!valid(offForge,offLevel))return null;
+   const grade=(attr,n)=>attr&&n?elements.forge.levels[n].dmg:0;
+   const base=grade(main,forgeLevel),off=dual?grade(offForge,offLevel):0;
+   const uncertain=dual&&!!(base||off)&&(!base||!off||main!==offForge);
+   const possible=legacy?base:uncertain?0:dual?base+off:base*elements.forge.combat.singleRate;
+   function hit(attack,source){
+     const chart=plain?1:elements.chart[attack]?.[defense]?.[level-1];
      if(!Object.hasOwn(elements.names,attack)||!Number.isFinite(chart))return null;
+     const fixed=rule!=='weapon'&&rule!=='neutral';
+     const matched=eligible&&main===attack&&!uncertain&&(!region||!converted||converted===main);
+     const conditional=matched&&fixed&&!legacy;
+     const active=matched&&(rule==='weapon'||conditional&&fixedForge);
+     const bonus=active?possible:0;
      const minimum=boss&&(attack==='neutral'||floorScope==='all')?floor:0;
      const multiplier=Math.min(cap,Math.max(0,chart*(1+bonus/100),minimum));
-     return {attack,source,defense,level,chart,multiplier,cap,forgeBonus:bonus};
+     return {attack,source,defense,level,chart,multiplier,cap,forgeBonus:bonus,
+       grip,plain,conditional,pending:eligible&&uncertain&&!blocked,blocked,base,off,
+       canUpgrade:active&&(!dual||off>0)&&forgeLevel<10,canUpgradeOff:active&&dual&&base>0&&offLevel<10};
    }
    if(rule!=='weapon'){
      const own=hit(rule,'技能');
      if(!own||!region||rule==='neutral'||!converted||converted===rule)return own;
-     // Fixed skills compare the final multipliers for this target, without forge damage.
      const other=hit(converted,'轉換器');
      if(!other)return null;
      return {...(other.multiplier>own.multiplier?other:own),comparison:{own,other}};
    }
-   if(!['main','offhand'].includes(forgeSlot))return null;
-   const main=forgeSlot==='main'?forge:'';
-   const attack=converted||main||weapon;
-   let bonus=0;
-   if(region&&main&&attack===main){
-     if(!Object.hasOwn(elements.forge.recipes,main)||!Number.isInteger(forgeLevel))return null;
-     // Only the library's bonus for the selected grade applies. Ignore legacy manual inputs.
-     bonus=forgeLevel===0?0:elements.forge.levels[forgeLevel]?.dmg;
-     if(!Number.isFinite(bonus)||bonus<0)return null;
-   }
-   return hit(attack,converted?'轉換器':main?'鍛造':'武器',bonus);
+   return hit(converted||main||weapon,converted?'轉換器':main?'鍛造':'武器');
  }
  const defaults={crit:3,critical:160,repeat:0,pierce:0,dex:0,agi:0,luk:0,haste:0,castHaste:0,atk:0,matk:0,stat2:false,
    general:0,elite:0,undead:0,area:0,hybrid:0,melee:0,derive:false,ov:false,pvp:false,kd:1,kp:1,kc:0.4,cap:0};
@@ -149,6 +172,6 @@ const HansModel=(()=>{
    const factor=now.weight==null?null:now.weight/raw.weight;
    return {...now,raw,factor,planGain:factor==null?null:(factor-1)*100};
  }
- return {defaults,cards,hits,chance,critOverflow,simulate,project,attackStats,attackPower,elementType,elementHit};
+ return {defaults,cards,hits,chance,critOverflow,simulate,project,attackStats,attackPower,elementType,elementHit,forgeArea,grips,withHands};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansModel;

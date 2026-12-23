@@ -215,9 +215,10 @@ const HansLab=(()=>{
      if(type==='stats'){
        for(const [key,n,title] of [['atk',100,'物攻 +100'],['matk',100,'魔攻 +100'],['crit',5,'爆率 +5%'],['critical',10,'爆傷 +10%'],['repeat',5,'雙重 +5%'],['castHaste',5,'詠唱加速 +5%'],['general',10,'全域傷害 +10%']])
          offer(title,{delta:{[key]:n}});
-       if(s.next){
-         const x=api.elements.forge.levels[s.next];
-         offer('主手鍛造 +'+s.next,{level:s.next},'成功率 '+x.rate+'% · 每種材料各 '+x.stones+' 顆、'+fmt(x.kafra)+' 卡普拉點數');
+       for(const [hand,n,field] of [['主手',s.next,'forgeLevel'],['副手',s.nextOff,'offLevel']]){
+         if(!n)continue;
+         const x=api.elements.forge.levels[n];
+         offer(hand+'鍛造 +'+n,{step:{[field]:n}},'成功率 '+x.rate+'% · 每種材料各 '+x.stones+' 顆、'+fmt(x.kafra)+' 卡普拉點數');
        }
      }else if(type==='branch'){
        const rows=window.HansTalents.alternatives(jobId,s.item.s);
@@ -247,7 +248,7 @@ const HansLab=(()=>{
      function evaluate({title,changes:c,info}){
        const opts={...s.opts},extra={...s.context},o=copy(base);
        if(c.delta)extra.delta=c.delta;
-       if(c.level)opts.affinity=HansModel.elementHit(api.elements,s.item.s,{...s.matchInput,forgeLevel:c.level})?.multiplier;
+       if(c.step)opts.affinity=HansModel.elementHit(api.elements,s.item.s,{...s.matchInput,...c.step})?.multiplier;
        if(c.talent)extra.talent=c.talent;
        if(type!=='stats'&&type!=='branch'){
          if(c.remove)o.cards.picks=o.cards.picks.filter(p=>p.id!==c.remove);
@@ -261,7 +262,7 @@ const HansLab=(()=>{
          const newSets=preview.set.rows.filter(r=>r.active&&!s.item.setup?.set.rows.some(old=>old.id===r.id&&old.active));
          if(newSets.length)info+=' · 啟動 '+newSets.map(r=>r.name).join('、');
          extra.preview=preview;
-         if(s.matchInput)opts.affinity=HansModel.elementHit(api.elements,s.item.s,{...s.matchInput,weapon:preview.parts.element||s.manualWeapon})?.multiplier;
+         if(s.matchInput)opts.affinity=HansModel.elementHit(api.elements,s.item.s,HansModel.withHands(s.matchInput,preview.parts))?.multiplier;
        }
        const item=api.calculate(s.link,s.boss,extra);
        const long=HansProjection.predict(item,opts);
@@ -283,7 +284,7 @@ const HansLab=(()=>{
        }
        results.sort((a,b)=>b.gain-a.gain);
        note.textContent=s.item.s.name+' · '+s.target+' · '+metrics[metric]+' '+fmt(baseline)+'。'+
-        (type==='stats'?'各項獨立試加，沿用目前溢出設定。'+(s.next?'鍛造列出成功後增幅。':'無適用的下一級主手鍛造。'):
+        (type==='stats'?'各項獨立試加，沿用目前溢出設定。'+(s.next||s.nextOff?'鍛造列出成功後增幅。':'無適用的下一級鍛造。'):
          type==='worn'?'各列獨立移除再裝回，含失去的套裝加成，不可相加。':
          '依目前孔位規則，沿用面板和鍛造。套裝按補齊名單比較，缺卡依登記等級或原卡。')+
         ' 未計卡片觸發傷害及市價。'+(skipped?' 條件待確認 '+skipped+' 筆。':'');
@@ -354,15 +355,22 @@ const HansLab=(()=>{
          const v=transfer.values,r=transfer.rule;
          const slot=equip(o,gear,c.job,item,v,item.slot==='武器'?(r?.forgeSlot==='offhand'?'盾牌':'武器'):undefined);
          if(r&&HansGear.modes.some(m=>m.id===r.mode))c.battle=r.mode;
-         if(slot==='武器'){
+         if(item.slot==='武器'){
            const t=c.projection.target;
-           Object.assign(t,{forge:v?.forge||'',forgeLevel:String(v?.forgeLevel||0),forgeSlot:'main'});
-           if(r&&r.mode==='normal'){
-             Object.assign(t,{targetMode:'custom',active:'on',converter:r.converter,defense:r.defense,level:String(r.level)});c.battle='normal';
+           if(slot==='盾牌'){
+             Object.assign(t,{offForge:v?.forge||'',offLevel:String(v?.forgeLevel||0)});
+             if(r?.otherForge)Object.assign(t,{forge:r.otherForge,forgeLevel:String(r.otherLevel||0)});
+           }else{
+             Object.assign(t,{forge:v?.forge||'',forgeLevel:String(v?.forgeLevel||0)});
+             if(r?.forgeSlot==='dual')Object.assign(t,{offForge:r.otherForge||'',offLevel:String(r.otherLevel||0)});
+           }
+           if(r&&['normal','chapter'].includes(r.mode)){
+             Object.assign(t,{targetMode:r.mode==='chapter'?'normal':'custom',active:'on',
+               converter:r.converter,defense:r.defense,level:String(r.level)});c.battle='normal';
            }
          }
        }
-       apply(b,'已帶入「'+transfer.name+'」。'+(transfer.rule?'沿用鍛造頁的模式，一般模式主手採自訂屬性目標，副手不提供鍛造增傷。':transfer.cards?'同一卡片保留張數，等級依選擇更新。':'以基礎裝備試配，請確認強化和孔位。'));
+       apply(b,'已帶入「'+transfer.name+'」。'+(transfer.rule?'持武依目前配裝判定。雙刀須裝上兩把武器，另一把只帶入鍛造設定。':transfer.cards?'同一卡片保留張數，等級依選擇更新。':'以基礎裝備試配，請確認強化和孔位。'));
      }catch(e){say(e.message)}
      lab.scrollIntoView({block:'center'});
    }

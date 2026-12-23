@@ -73,7 +73,9 @@ export default function createMyths(data,model){
 // Render verified scenarios at build time. The reading page ships no calculator or data tables.
 export function fillExamples(html,guide,model){
   const {burn,skill,adoramus,mammoth,overflow,kiel}=createMyths(guide,model);
-  const fire={damage:10000,ifrit:0,sealed:0,event:1,rate:100};
+  const baseline=guide.tiers.indexOf('改⁵');
+  if(baseline!==5)throw Error('迷思基準卡等需要核對');
+  const fire={damage:10000,ifrit:baseline,sealed:baseline,event:1,rate:100};
   const pair=burn(fire),world=burn({...fire,mode:2}),cool=burn({...fire,event:2});
   const sealedOnly=burn({...fire,ifrit:-1}),stronger=burn({...fire,damage:11000});
   const dotGain=burn({...fire,dot:10}).added-pair.added;
@@ -82,16 +84,66 @@ export function fillExamples(html,guide,model){
   const normal={skillId:'jupitel_thunder',base:10000,crit:100,critical:160,repeat:100,pierce:75,
     castHaste:0,dex:100,kd:1,kp:1,kc:.4,cap:0,ov:1};
   const full={...normal,crit:110,repeat:110,pierce:80,castHaste:25};
-  const kill={tier:0,restricted:0,minor:0,big:1,jobLeft:10,cardLeft:5};
+  const kill={tier:baseline,restricted:0,minor:0,big:1,jobLeft:10,cardLeft:5};
   const fmt=n=>{
     if(!Number.isFinite(n))throw Error('範例數值待確認');
     return n.toLocaleString('zh-TW',{maximumFractionDigits:2});
   };
+  // Compare opposite upgrades from a common starting pair. Keep actual crit
+  // damage constant so card stats already in that hit are not applied twice.
+  function outcome(ifrit,sealed){
+    const r=burn({...fire,ifrit,sealed});
+    return {burn:r.added,pillar:r.pillar,total:r.added+r.pillar};
+  }
+  function mixed(high,low){
+    const hi=guide.tiers.indexOf(high),lo=guide.tiers.indexOf(low);
+    if(lo<0||hi<=lo)throw Error('焰王卡等待確認');
+    const base=outcome(lo,lo),a=outcome(hi,lo),b=outcome(lo,hi);
+    const row=(left,right,r)=>'<tr><th scope="row">'+left.replace('改⁵+','+')+'／'+right.replace('改⁵+','+')+'</th>'+
+      '<td>'+fmt(r.burn)+'</td><td>'+fmt(r.pillar)+'</td><td>'+fmt(r.total)+'</td></tr>';
+    const lead=100*(b.total/a.total-1),cost=(b.total-base.total)/(a.total-base.total);
+    if(lead<=0||cost<=1)throw Error('焰王的高階卡推薦需重新核對');
+    return '<div class="myth-pair"><table class="myth-compare" aria-label="'+high+' 與 '+low+' 的焰王配卡">'+
+      '<thead><tr><th scope="col">火／封火</th><th scope="col">新增燃燒</th><th scope="col">火柱直傷</th><th scope="col">追加合計</th></tr></thead>'+
+      '<tbody>'+row(low,low,base)+row(high,low,a)+row(low,high,b)+'</tbody></table>'+
+      '<p>由兩張'+low+'起步。先升封火的追加合計比先升火高 <b>'+fmt(lead)+'%</b>。封火升級費用低於火的 <b>'+fmt(cost)+' 倍</b>時，先升封火較划算。</p></div>';
+  }
+  const tierPairs=[['改⁵+1','改⁵'],['改⁵+2','改⁵+1']];
+  const fee=[0,80,100]; // units of 10,000 Kafra points, V0.18.7 announcement
+  const fuse=n=>n===0?{cards:1,cost:0}:(p=>({cards:3*p.cards,cost:3*p.cost+fee[n]}))(fuse(n-1));
+  const fusion=[[0,0],[1,0],[1,1],[2,1]].map(([i,j])=>{
+    const a=fuse(i),b=fuse(j);
+    const tag=n=>n?'+'+n:'改⁵';
+    return '<tr><th scope="row">'+tag(i)+'／'+tag(j)+'</th><td>'+a.cards+'</td><td>'+b.cards+'</td><td>'+
+      (a.cost+b.cost?fmt(a.cost+b.cost)+' 萬':'0')+'</td></tr>';
+  }).join('');
+  for(const [id,body] of [['pair-plus',tierPairs.map(args=>mixed(...args)).join('')],['fusion',fusion]]){
+    const block=new RegExp('<!-- '+id+' -->[\\s\\S]*?<!-- /'+id+' -->');
+    if(!block.test(html))throw Error('缺少焰王配卡比較 '+id);
+    html=html.replace(block,()=>'<!-- '+id+' -->'+body+'<!-- /'+id+' -->');
+  }
   const branch=adRepeat=>{
     const answer=adoramus({adRepeat});
     return answer.winner==='tie'?'相同':(answer.winner==='left'?'左線':'右線')+'領先 '+fmt(answer.lead)+'%';
   };
+  // The two builds have different panel repeat rates. Apply the same baseline
+  // damage, critical chance, haste and first-hit mark condition to each.
+  const {left}=adoramus({adRepeat:0}),{right}=adoramus({adRepeat:100});
+  const strike=input=>fmt(10000*model.elementHit(guide.elements,{id:'weapon_attack',element:'neutral'},input).multiplier);
+  const trial={chapter:true,forge:'fire',forgeLevel:10};
+  const boundless={region:true,forge:'water',defense:'fire',level:3};
+  const plusOne=guide.tiers.indexOf('改⁵+1'),plusTwo=guide.tiers.indexOf('改⁵+2');
+  const current=outcome(plusOne,baseline).total;
+  const raiseSeal=outcome(plusOne,plusOne).total-current;
+  const raiseFire=outcome(plusTwo,baseline).total-current;
+  if(!(raiseSeal>raiseFire&&raiseFire>0))throw Error('持有 +1 火時的升級推薦需重新核對');
   const results={
+    raiseSeal:fmt(raiseSeal),raiseFire:fmt(raiseFire),
+    forgeTen:strike(trial),forgePair:strike({...trial,grip:'dual',offForge:'fire',offLevel:10}),
+    cappedNine:strike({...boundless,forgeLevel:9}),cappedTen:strike({...boundless,forgeLevel:10}),
+    leftCd:fmt(left.cd),rightCd:fmt(right.cd),leftCast:fmt(left.total),rightCast:fmt(right.total),
+    leftDps:fmt(left.dps),rightDps:fmt(right.dps),splitLead:fmt(100*(right.dps/left.dps-1)),
+    threeNormal:fmt(bolt.hit*3),threeMixed:fmt(2*bolt.hit+bolt.critical),threeCrit:fmt(3*bolt.critical),
     cross:fmt(adoramus().cross),noMark:fmt(adoramus({adMark:0}).cross),marked:fmt(adoramus({adMark:2}).cross),
     sealedPillar:fmt(sealedOnly.pillar),sealedTotal:fmt(sealedOnly.added+sealedOnly.pillar),
     pairTotal:fmt(pair.added+pair.pillar),mainGain:fmt(mainGain),priceLimit:fmt(mainGain/dotGain),
@@ -102,7 +154,7 @@ export function fillExamples(html,guide,model){
     world:fmt(world.added),worldPillar:fmt(world.pillar),
     low:branch(7.5),mid:branch(50),high:branch(100),
     hit:fmt(bolt.hit),crit:fmt(bolt.critical),all:fmt(bolt.all),allCrit:fmt(bolt.allCritical),
-    stomp:fmt(mammoth({avg:10000,last:20000,hp:28,tier:0}).normal),
+    stomp:fmt(mammoth({avg:10000,last:20000,hp:28,tier:baseline}).normal),
     overCrit:fmt(overflow({...normal,crit:110}).critical),
     overDouble:fmt(overflow({...normal,repeat:110}).critical),
     overPierce:fmt(overflow({...normal,pierce:80}).critical),

@@ -27,9 +27,11 @@ export function fingerprints({world:w,skills:s,equipment:e,talents:t}){
   const model=names=>names.map(k=>readFileSync(resolve(site,k+'.js'),'utf8').replaceAll('\r\n','\n'));
   const mechanics=model(['combat','skill-model']);
   const skill=[s.skills,s.jobs,t,mechanics];
+  const skillTopic=(id,job)=>hash([s.skills.find(x=>x.id===id),s.jobs.find(x=>x.id===job),t[job],mechanics]);
   return {burn:hash([cards([4430,4487,4276]),mechanics]),mammoth:hash([cards([4462]),mechanics]),
-    skill:hash(skill),overflow:hash([skill,model(['attributes'])]),kiel:hash([cards([4403,4973]),s.skills]),
-    forge:hash([s.elements,e.frontier?.forge,model(['skill-model'])]),
+    skill:skillTopic('adoramus','arch_bishop'),firebolt:skillTopic('firebolt','mage'),
+    overflow:hash([skill,model(['attributes'])]),kiel:hash([cards([4403,4973]),s.skills]),
+    forge:hash([s.elements,e.frontier?.forge,w.forgeAreas,model(['skill-model','gear-bonus','forge'])]),
     gear:hash([e,w.sets,model(['gear-bonus','set-bonus'])]),build:hash([skill,model(['attributes'])]),
     world:hash([w.frontier,s.jobs,w.sets,cards([4430,4487,4462]),mechanics,model(['gear-bonus','set-bonus'])])};
 }
@@ -39,7 +41,9 @@ export function stamp(html,data,review){
   return html.replace(/data-myth="([^"]+)"|<small class="myth-proof">[^<]*<\/small>/g,(m,k)=>{
     if(k){topic=k;return m}
     const checked=!!marks[topic]&&marks[topic]===review?.marks?.[topic];
-    const label=checked?('V'+review.version+' · '+(['burn','skill','mammoth','overflow','build','world'].includes(topic)?'條件式推估':'已核對規則')):
+    const status=review?.pending?.includes(topic)?'舊版範例 · 新版適用性待確認':
+      ['burn','skill','firebolt','mammoth','overflow','build','world'].includes(topic)?'條件式推估':'已核對規則';
+    const label=checked?('V'+review.version+' · '+status):
       '待重新核對 · 前版結論適用性待確認';
     return '<small class="myth-proof">結論與推薦 · '+label+'</small>';
   });
@@ -113,7 +117,7 @@ function cardRows(w){
   const {cards,tiers}=Cards.extract(w,{all:true});
   return new Map(cards.map(c=>[c.id,{...c,historyTiers:tiers[c.tier]}]));
 }
-function append(db,x,before){
+export function append(db,x,before){
   const {skills:s,world:w}=x;
   for(const data of [s,w,x.cards,x.equipment].filter(Boolean))if(data.source!==source||data.version!==w.version)throw Error('資料來源或版本待確認');
   const previous=db.versions.at(-1);

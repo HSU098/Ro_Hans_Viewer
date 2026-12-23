@@ -18,8 +18,8 @@ const db=json('skills'),w=json('world'),catalog=embed('skills','encounter-data')
 const {guide:examples,myths,offline}=compile();
 const compare=createMyths(examples,model);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
-test('九個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
-  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,9);
+test('十個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
+  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,10);
   const value=key=>Number(myths.split('data-example="'+key+'">')[1].split('</b>')[0].replaceAll(',',''));
   for(const [adMark,key] of ['noMark','cross','marked'].entries()){
     assert.equal(value(key),Number(compare.adoramus({adMark}).cross.toFixed(2)));
@@ -27,10 +27,10 @@ test('九個迷思都有結論，讚頌依烙印狀態標明分界，焰王分�
     assert.equal(compare.adoramus({adRepeat:value(key)+.01,adMark}).winner,'right');
   }
   assert.equal(value('sealedTotal'),value('sealed')+value('sealedPillar'));
-  assert.equal(value('pairTotal'),value('burn')+value('pillar'));
+  near(value('pairTotal'),value('burn')+value('pillar'));
   assert.equal(value('dotBoost'),value('fullBoost'));
-  assert.equal(value('mainGain'),2646.55);
-  assert.equal(value('priceLimit'),3.68);
+  assert.equal(value('mainGain'),3767.49);
+  assert.equal(value('priceLimit'),2.94);
 });
 test('實際天賦模型與讚頌迷思範例相符，首擊不重複吃烙印，試配不改動原本點數',()=>{
   const planner=createPlanner(json('talents'),db.jobs,db.version);
@@ -101,6 +101,9 @@ test('全站搜尋沿用精準卡號、多詞及正規化規則，涵蓋職業�
   const rows=guide.buildIndex(w,embed('equipment','equipment-data'),db,embed('updates','updates-data'),json('talents'),embed('atlas','card-history'));
   assert.deepEqual(guide.search(rows,'#4487','card').map(x=>x.name),['封印伊夫利特卡片']);
   assert.equal(guide.search(rows,'大主教 讚頌','skill')[0].id,'adoramus');
+  for(const [q,id] of [['主教 讚頌','skill'],['法師 火箭','firebolt'],['特殊效果 燃燒','burn']]){
+    assert.deepEqual(guide.search(rows,q,'myth').map(r=>r.id),[id]);
+  }
   assert.ok(guide.search(rows,'焰王','set').length);
   assert.ok(guide.search(rows,'長劍','gear').length);
   assert.ok(guide.search(rows,'０.３１.３','news').length);
@@ -113,6 +116,10 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
   const window={localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>{if(fail&&k.endsWith(':last')){fail=false;throw Error('quota')}m.set(k,v)},removeItem:k=>m.delete(k)}};
   const create=runInNewContext(String(read('progress.js'))+'\ncreateProgress',{window,URL,URLSearchParams});
   const p=create(new URL('https://example.invalid/project/'),['skills','atlas']);
+  for(const id of ['skill','firebolt','burn']){
+    const url=new URL('https://example.invalid/project/myths.html#myths/'+id);
+    assert.equal(p.route('myths',url),url.hash);
+  }
   p.write('skills',{route:'#calculator',list:'#calculator',top:555,parts:{skills:{stats:{crit:50}}}});
   const data=p.backup(),before=[...m];
   assert.equal(JSON.stringify(data).includes('unchanged'),false);

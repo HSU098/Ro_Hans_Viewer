@@ -27,8 +27,8 @@ function mountEquipment(){
  const guide=data.frontier;
  const forge=guide?.forge;
  function forgeBonus(){
-   return forge?'<p><b class="gear-trigger">主手鍛造 +'+forge.maxLevel+' · 同屬性傷害最高 +'+forge.maxBonus+'%</b>'+
-     '無際篇章中，跟隨武器屬性的攻擊若與主手鍛造同屬性，才套用增傷。副手只計戰力。固定屬性技能會比較原屬性與轉換器，取傷害較高者，不套用鍛造增傷。</p>':'';
+   return forge?'<p><b class="gear-trigger">主手鍛造 +'+forge.maxLevel+' · 基礎增傷 +'+forge.maxBonus+'%</b>'+
+     '第一至五章與無際篇章符合條件時，單持、配盾或雙手武器 +10 增傷 105%，同屬雙刀各 +10 合計 120%。固定屬性技能及異屬雙刀待確認。</p>':'';
  }
  function materialList(materials){
    const regions=[...new Set(materials.map(m=>m.region))];
@@ -39,7 +39,7 @@ function mountEquipment(){
  }
  function forgeGuide(){
    if(!forge)return '';
-   return forgeBonus()+'<p>轉換器改成其他屬性時，跟隨武器的攻擊會失去鍛造增傷。選「無屬性」花費 0 點，回到武器原本屬性。</p>'+
+   return forgeBonus()+'<p>第一至五章不套用轉換器及相剋。無際篇章轉換器改成其他屬性時，跟隨武器的攻擊會失去鍛造增傷。選「無屬性」花費 0 點，回到武器原本屬性。</p>'+
      '<p>聖、暗、念每一級都要兩種屬性石。聖用水與風、暗用火與地、念用風與地，兩種各消耗表列顆數。<a href="#equipment?simulate=1">查看 +1～+10 成功率、費用、增傷與戰力 →</a></p>'+
      '<h3>背包材料 · 屬性石與屬性材料</h3><p>屬性石可鍛造或兌換。用 '+forge.exchange+' 顆可換 1 顆指定屬性石，能混用，但不能含目標屬性。手續費與每日兌換上限待確認。其餘六種屬性材料目前沒有消耗用途。</p>'+
      materialList(forge.materials)+'<p>聖骸遺跡與幽冥幻境也會掉落屬性石，種類待確認。每日達上限後掉率降低，各區實際掉率及上限待確認。可在遊戲背包「材料」查看交易方式。</p>';
@@ -341,7 +341,7 @@ function mountAffinity({by,data,esc,item,prior}){
    if(x.element)return '<p>'+link+'</p>';
    let text=shields[x.id];
    if(x.slot==='盔甲')text='未插轉屬卡時，鎧甲為無屬性 Lv.1。多張轉屬卡以最後一張有效卡為準，精煉與升星不改變防禦屬性。';
-   if(x.slot==='武器')text='跟隨武器屬性的技能依序採用有效轉換器、主手鍛造、武器原始屬性。固定屬性技能會與轉換器擇優，沒有鍛造增傷。';
+   if(x.slot==='武器')text='第一至五章不套用轉換器及相剋。無際篇章跟隨武器屬性的技能依序採用有效轉換器、主手鍛造、武器原始屬性。固定屬性技能會與轉換器擇優，鍛造增傷待確認。';
    if(!text)return '';
    return '<h3>無際篇章 · '+(x.slot==='武器'?'攻擊屬性':'防禦屬性')+'</h3><p>'+text+
     '　'+link+'</p>';
@@ -367,7 +367,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
  function archive(){
    const pack=side=>{const values=read(side);return fields.map(field=>values[field])};
    const run=trial?.count?[trial.level,trial.count,trial.stones,trial.kafra,trial.success]:null;
-   builds.set(current.id,[pack('a'),pack('b'),node('hand').value,node('source').value==='custom',run]);
+   builds.set(current.id,[pack('a'),pack('b'),node('hand').value,node('source').value==='custom',run,node('other').value,node('other-level').value]);
  }
  function switchItem(x){
    if(x===current)return;
@@ -376,9 +376,9 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    builds.delete(x.id);
    let state;
    if(saved){
-     const [a,b,forgeSlot,custom,run]=saved;
+     const [a,b,forgeSlot,custom,run,otherForge,otherLevel]=saved;
      node('source').value=custom?'custom':'library';
-     state={before:unpack(a),after:unpack(b),settings:{forgeSlot}};
+     state={before:unpack(a),after:unpack(b),settings:{forgeSlot,otherForge,otherLevel}};
      if(Array.isArray(run)){
        const [level,count,stones,kafra,success]=run;
        state.trial={level,count,stones,kafra,success};
@@ -445,25 +445,31 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    get('gs').textContent='+'+(step?.gs??0)+'%';
  }
  function settings(){
-   return {mode:node('mode').value,forgeSlot:node('hand').value,defense:node('defense').value,
+   return {mode:node('mode').value,forgeSlot:node('hand').value,otherForge:node('other').value,
+     otherLevel:node('other').value?Number(node('other-level').value):0,defense:node('defense').value,
      level:Number(node('level').value),converter:node('converter').value};
  }
  function calculate(){
    const rule=settings();
-   const compareHit=isWeapon()&&rule.mode==='normal'&&rule.forgeSlot==='main';
-   node('target').hidden=!compareHit;
+   const compareHit=isWeapon()&&['chapter','normal'].includes(rule.mode);
+   const pair=['dual','offhand'].includes(rule.forgeSlot);
+   node('target').hidden=!compareHit||rule.mode==='chapter';
+   node('pair').hidden=!compareHit||!pair;
+   node('other-label').textContent=rule.forgeSlot==='offhand'?'主手鍛造屬性':'副手鍛造屬性';
+   node('other-level').disabled=!rule.otherForge;
    const {before,after,rows,gain}=sim.compare(current,read('a'),read('b'),rule);
+   if(isWeapon())showRates(rule);
    const change=rows.map(r=>'<tr><th scope="row">'+esc(r.label)+'</th><td>'+display(r.before,r.unit)+
      '</td><td>'+display(r.after,r.unit)+'</td><td>'+signed(r.delta,r.unit)+'</td></tr>').join('');
    let result=change&&!current.starter?'<table><thead><tr><th>單件能力</th><th>目前</th><th>目標</th><th>差值</th></tr></thead><tbody>'+change+'</tbody></table>':'';
    if(compareHit){
      const hit=(which,h)=>'<div><small>'+which+' · '+esc(h?sim.names[h.attack]+'屬性':'待確認')+'</small>'+
        '<strong>'+(h?'×'+text(h.multiplier):'待確認')+'</strong>'+
-       (h?'<small>剋制 ×'+text(h.chart)+' · 增傷 '+text(h.forgeBonus)+'%'+
+       (h?'<small>'+(h.plain?'不套用相剋':'剋制 ×'+text(h.chart))+' · '+(h.pending?'增傷待確認':'增傷 '+text(h.forgeBonus)+'%')+
           (h.chart*(1+h.forgeBonus/100)>h.cap?' · 已達倍率上限':'')+'</small>':'')+'</div>';
      const zero=before.hit?.multiplier===0;
      result+='<h3>跟隨武器的攻擊 · 屬性倍率</h3><div class="forge-hits">'+hit('目前',before.hit)+hit('目標',after.hit)+'</div>'+
-       '<p>屬性倍率變化 '+(zero?'原倍率為 0，無法計算增幅':signed(gain,'%'))+'。未計入上方攻擊力差值。</p>';
+       '<p>屬性倍率變化 '+(before.hit?.pending||after.hit?.pending?'待確認':zero?'原倍率為 0，無法計算增幅':signed(gain,'%'))+'。未計入上方攻擊力差值。</p>';
    }
    const notes=new Set([before.reason,after.reason,...before.notes,...after.notes].filter(Boolean));
    const unknown=(current.stars||[]).filter(s=>!rows.some(r=>r.label===s.name));
@@ -541,17 +547,23 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    node('log').textContent=(trial.count?'上次'+(trial.success?'成功':'失敗')+' · ':'')+'目前 +'+trial.level+
      ' · 累計 '+trial.count+' 次 · '+total(trial)+(done?'。已達目標。':'');
  }
+ function showRates(rule){
+   const {start,target,kind}=plan(),available=target>start&&!!kind;
+   const targetItem=read('b');
+   node('steps').innerHTML=Object.entries(sim.levels).map(([n,r])=>{
+     const cls=!available?'':+n===target?'goal':+n>start&&+n<target?'range':'';
+     const h=kind?sim.evaluate(current,{...targetItem,forgeLevel:+n},rule).hit:null;
+     const applied=!kind?'未指定':h?.pending?'待確認':h?'+'+text(h.forgeBonus)+'%':'不適用';
+     return '<tr class="'+cls+'"><th scope="row">+'+n+'</th><td>'+r.rate+'%</td><td>'+r.stones+' 顆</td><td>'+text(r.kafra)+
+       '</td><td>+'+r.dmg+'%</td><td><b>'+applied+'</b></td><td>+'+r.gs+'%</td></tr>';
+   }).join('');
+ }
  function costForm(saved){
    const {start,target,kind,change,table,names,custom}=plan();
    const key=[kind,start,target,change,custom].join('.');
    if(key===priceKey)return;
    priceKey=key;
    const available=isWeapon()&&target>start&&!!kind;
-   node('steps').innerHTML=Object.entries(sim.levels).map(([n,r])=>{
-     const cls=!available?'':+n===target?'goal':+n>start&&+n<target?'range':'';
-     return '<tr class="'+cls+'"><th scope="row">+'+n+'</th><td>'+r.rate+'%</td><td>'+r.stones+' 顆</td><td>'+text(r.kafra)+
-       '</td><td>+'+r.dmg+'%</td><td>+'+r.gs+'%</td></tr>';
-   }).join('');
    node('roll').hidden=node('restart').hidden=!available;
    node('prices').hidden=!available||!custom;
    if(!available){
@@ -559,7 +571,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
      node('prices').innerHTML=node('budget').innerHTML=node('log').textContent='';
      trial=null;return;
    }
-   node('cost-note').textContent=(change?'換屬性，成本從 +0 算起。':'')+(custom?'自訂費用 · ':'')+sim.names[kind]+'屬性　+'+start+' → +'+target+
+   node('cost-note').textContent=(change?'換屬性，成本從 +0 算起。是否保留等級待確認。':'')+(custom?'自訂費用 · ':'')+sim.names[kind]+'屬性　+'+start+' → +'+target+
      '　'+(names.length>1?'兩種石頭各一份 · ':'')+names.join('、');
    let html='';
    if(custom){
@@ -606,10 +618,13 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    configure('a',saved?.before||{});
    configure('b',saved?.after||(isWeapon()?{forge:'fire',forgeLevel:10}:{refine:1,star:1}));
    constraints('a');constraints('b');
-   const canOff=isWeapon()&&['短劍','單手劍'].includes(sim.gear.weaponType(x));
-   options('hand',canOff?[['main','主手'],['offhand','副手（刺客系）']]:[['main','主手']],saved?.settings?.forgeSlot);
+   const hands=sim.gear.isTwoHanded(x)?[['main','雙手武器']]:[['main','單手・空副手'],['shield','單手配盾']];
+   if(sim.canDual(x))hands.push(['dual','雙刀・比較主手'],['offhand','雙刀・比較副手']);
+   options('hand',hands,saved?.settings?.forgeSlot);
+   options('other',[['','未鍛造'],...types.map(k=>[k,sim.names[k]+'屬性'])],saved?.settings?.otherForge);
+   options('other-level',levels,saved?.settings?.otherLevel);
    node('hand-wrap').hidden=!isWeapon();
-   node('hand').disabled=!canOff;
+   node('hand').disabled=hands.length===1;
    node('weapon').hidden=node('costs').hidden=!isWeapon();
    node('copy').disabled=!!x.starter;
    const rules=[];
@@ -652,7 +667,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    const elements=Object.entries(sim.names);
    options('slot',[['','全部部位'],...slots.map(k=>[k,k])],prior?.slot);
    node('q').value=typeof prior?.q==='string'?prior.q.slice(0,80):'';
-   options('mode',Object.entries({...equipmentModes,normal:'一般（無際篇章）'}),prior?.settings?.mode);
+   options('mode',Object.entries({...equipmentModes,normal:'無際篇章',chapter:'第一至五章・試煉洞窟'}),prior?.settings?.mode);
    options('defense',elements,prior?.settings?.defense||'earth');
    options('converter',[['','不使用'],...elements.map(([key,name])=>[key,key==='neutral'?'無（還原）':name])],prior?.settings?.converter);
    options('level',[1,2,3,4].map(i=>[i,'Lv.'+i]),prior?.settings?.level);
@@ -688,7 +703,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
        input(side,key).onchange=()=>{constraints(side,key);calculate();costForm()};
      }
    }
-   for(const key of ['mode','hand','defense','level','converter'])node(key).onchange=calculate;
+   for(const key of ['mode','hand','other','other-level','defense','level','converter'])node(key).onchange=calculate;
  }
  function show(active,id){
    if(active&&!sim)setup();

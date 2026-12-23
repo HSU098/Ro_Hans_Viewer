@@ -151,7 +151,7 @@ test('職業、欄位、代碼或強化數值無效時排除該件且不修改�
   assert.deepEqual(stats,{atk:32});
   assert.equal(entries.filter(e=>!e.reason).length,1);
   assert.equal(entries.at(-1).reason,'此部位已有裝備');
-  assert.deepEqual(g.compute(),{stats:{},sets:[],entries:[],notes:[],element:''});
+  assert.deepEqual(g.compute(),{stats:{},sets:[],entries:[],notes:[],hands:null,element:''});
 });
 
 test('裝備圖鑑與試算的四種模式及六個取得周目採用相同的參考倍率',()=>{

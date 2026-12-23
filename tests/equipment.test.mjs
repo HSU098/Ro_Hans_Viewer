@@ -158,7 +158,7 @@ test('無際裝備說明區分鍛造等級、主副手與轉換器',()=>{
  const {maxLevel,maxBonus,exchange}=data.frontier.forge;
  assert.deepEqual([maxLevel,maxBonus,exchange],[10,60,3]);
  for(const content of [e.guide.innerHTML,e.detail.innerHTML]){
-   assert.match(content,/主手鍛造 \+10.*最高 \+60%.*跟隨武器.*副手只計戰力.*固定屬性技能.*不套用鍛造增傷/);
+   assert.match(content,/主手鍛造 \+10.*基礎增傷 \+60%.*105%.*同屬雙刀.*120%.*固定屬性技能.*待確認/);
    assert.match(content,/失敗只消耗材料.*不降級.*不損壞.*回到 \+1/);
    assert.doesNotMatch(content,/成功率 100%|每次消耗 1 顆/);
  }
@@ -215,17 +215,20 @@ test('裝備詳情帶入鍛造模擬，支援全部裝備、主副手與轉換�
  assert.equal(e['forge-item'].value,'1104');
  assert.match(e['forge-preview'].innerHTML,/圓月刀.*單手劍/);
  const output=()=>e['forge-output'].innerHTML;
- assert.match(output(),/物理攻擊.*32.*×2\.4.*增傷 60%.*\+140%/);
+ assert.match(output(),/物理攻擊.*32.*×3.*增傷 105%.*已達倍率上限.*\+200%/);
  edit(e,'b-forgeLevel',6);
  assert.equal(e['forge-b-gs'].textContent,'+25%');
- assert.match(output(),/×1\.875.*增傷 25%/);
+ assert.match(output(),/×2\.1563.*增傷 43\.75%/);
  edit(e,'converter','wind');
  assert.match(output(),/轉換後攻擊與鍛造屬性不同/);
  edit(e,'hand','offhand');
- assert.match(output(),/副手鍛造不增傷/);
+ assert.match(output(),/僅單邊鍛造.*待確認/);
+ assert.equal(e['forge-pair'].hidden,false);
+ edit(e,'mode','chapter');edit(e,'other','fire');edit(e,'other-level',10);
  assert.equal(e['forge-target'].hidden,true);
+ assert.match(output(),/增傷 85%/);
  edit(e,'mode','worldBoss');
- assert.match(output(),/無際篇章外不計/);
+ assert.match(output(),/此模式不套用本次鍛造增傷/);
  e['gear-list-tab'].onclick();
  assert.equal(e['gear-list'].hidden,false);
  assert.equal(e.q.value,'圓月刀');

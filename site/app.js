@@ -65,6 +65,8 @@
  views.set(start,active);
  for(const node of document.querySelectorAll('head link[rel="stylesheet"],head script[src]')){
    const style=node.tagName==='LINK',src=node.getAttribute(style?'href':'src');
+   // Only the relative, versioned dependencies owned by this app belong in the route cache.
+   if(!src?.startsWith('./'))continue;
    const file=asset(src,style?'css':'js');
    resources.set(file,{node,src,loaded:Promise.resolve()});
    if(style)active.css.add(file);
@@ -333,10 +335,14 @@
    const view=createView(name,doc),wait=[];
    for(const link of doc.head.querySelectorAll('link[rel="stylesheet"]')){
      const src=link.getAttribute('href');
+     if(!src?.startsWith('./'))continue;
      view.css.add(asset(src,'css'));
      wait.push(resource(src,'css',background));
    }
-   for(const script of doc.head.querySelectorAll('script[src]'))wait.push(resource(script.getAttribute('src'),'js',background));
+   for(const script of doc.head.querySelectorAll('script[src]')){
+     const src=script.getAttribute('src');
+     if(src?.startsWith('./'))wait.push(resource(src,'js',background));
+   }
    await Promise.all(wait);
    if(!initializers.has(name))throw Error('沒有可用的頁面程式');
    for(const el of [...doc.body.children])if(el.tagName!=='HEADER')view.fragment.append(el);

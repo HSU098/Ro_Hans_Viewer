@@ -299,8 +299,8 @@ function openSkill(s,prior){
  title.prepend(window.HansTalents.skillIcon(s.id,40));
  const attack=elementLabel(data,s);
  box.append(title,e('div',[s.id,s.stat,attack?'相剋開啟時 · '+attack:'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
- if(attack==='隨武器屬性')box.append(e('p','依序採用有效轉換器、主手鍛造、主手原有屬性。無際篇章中，攻擊與主手鍛造同屬性才加傷，+10 增傷 60%。','mini'));
- else if(attack&&attack!=='無屬性'&&!s.support)box.append(e('p','無際篇章會比較'+attack+'與轉換器的相剋倍率，取較高者。相同時保留'+attack+'。固定屬性技能不計鍛造增傷。','mini'));
+ if(attack==='隨武器屬性')box.append(e('p','第一至五章與無際篇章同屬攻擊可增傷。雙手、單持或配盾 +10 為 +105%，同屬雙刀各 +10 為 +120%。第一至五章不套用相剋或轉換器。','mini'));
+ else if(attack&&attack!=='無屬性'&&!s.support)box.append(e('p','無際篇章會比較'+attack+'與轉換器的相剋倍率，取較高者。相同時保留'+attack+'。固定屬性技能同屬增傷待確認，試算預設不計。','mini'));
  const stats=e('div',null,'stats');
  for(const [name,v] of [[s.support?'技能性質':(s.unit||'傷害')+'基值',message(s)],['基礎冷卻',sec(s.cd)],['基礎詠唱',sec(s.cast)]]){
   const cell=e('div',name);cell.append(e('b',v));stats.append(cell);
@@ -308,7 +308,7 @@ function openSkill(s,prior){
  box.append(stats);
  if(s.id==='firebolt'){
    const guide=e('a','火箭術單發與全中傷害範例 →','myth-ref');
-   guide.href='./myths.html#myths/skill';
+   guide.href='./myths.html#myths/firebolt';
    box.append(guide);
  }
  if(s.id==='adoramus'){

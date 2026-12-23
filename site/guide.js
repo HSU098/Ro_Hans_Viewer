@@ -209,7 +209,12 @@ const HansGuide=(()=>{
      }
    }
    for(const x of u.news)add('news',x,[x.type,x.summary],x.version);
-   for(const [id,name] of [['burn','伊夫燃燒、焰王與增傷 CP 值'],['skill','讚頌左右線與雙重、火箭術'],['mammoth','猛瑪卡片（猛馬）'],['overflow','爆擊、雙重、穿透、詠唱溢出'],['kiel','齊爾與卡片技能冷卻'],['forge','鍛造、停損與屬性轉換器'],['gear','GS、雙手武器、盾牌與卡片疊加'],['build','六維、爆傷與雙重取捨'],['world','世界王、主戰場與對人差異']])add('myth',{id,name},[]);
+   for(const [group,topics] of [
+     ['特殊效果',[['burn','伊夫燃燒、焰王與增傷 CP 值','伊夫利特 封印伊夫利特 雙伊夫 +1火 封火 +2火 +1封火 改⁵+1 改⁵+2 火柱 混搭 升級'],['mammoth','硬石猛瑪卡片（猛馬）與冰原踐踏'],['kiel','齊爾與卡片技能冷卻']]],
+     ['魔法師',[['firebolt','火箭術單發與全中傷害']]],
+     ['大主教',[['skill','讚頌左右分支與雙重', '左線 0% 右線 100% 烙印 讚頌之雨 輝煌讚頌']]],
+     ['共通機制',[['overflow','爆擊、雙重、穿透、詠唱溢出'],['forge','鍛造、停損與屬性轉換器'],['gear','GS、雙手武器、盾牌與卡片疊加'],['build','六維、爆傷與雙重取捨'],['world','世界王、主戰場與對人差異']]]
+   ])for(const [id,name,keywords=''] of topics)add('myth',{id,name},[keywords],group);
    return result;
  }
  function search(rows,q,kind){
@@ -453,7 +458,7 @@ const HansGuide=(()=>{
      const list=[...info.versions].reverse().filter(v=>v.from);
      const intersects=x=>x.scope==='卡片'?cards.has(+x.id):x.scope==='裝備'?gear.has(+x.id):
        x.cards?.some(id=>cards.has(id))||x.jobs?.some(id=>jobs.has(id))||x.gear?.some(id=>gear.has(id))||
-       (x.scope==='鍛造'&&gear.size>0);
+       (x.scope==='鍛造'&&gear.size>0)||(x.scope==='規則'&&x.id==='elements'&&(gear.size>0||jobs.size>0));
      const current=list[0]?.changes.filter(intersects)||[];
      el(feed,'p','本次比對 '+(list[0]?.label||'')+' · 收藏、已擁有與試算可能受影響 '+current.length+' 項。','hg-note');
      for(const v of list){

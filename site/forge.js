@@ -84,7 +84,9 @@ const HansForge=(()=>{
       return {names,prices};
     }
     const weaponSkill={id:'weapon_attack',element:'neutral'};
-    function evaluate(item,state,{mode='normal',forgeSlot='main',converter='',defense='fire',level=3}){
+    const offhands=new Set(gear.options('盾牌','assassin').filter(x=>x.slot==='武器'&&!x.starter).map(x=>x.id));
+    const canDual=item=>offhands.has(item.id);
+    function evaluate(item,state,{otherForge='',otherLevel=0,mode='normal',forgeSlot='main',converter='',defense='fire',level=3}){
       const {tier=1,quality=0,star=0,refine=0,lap=0,forge='',forgeLevel=0}=state;
       const row={id:item.id,tier,quality,refine,star,lap};
       const equipment=gear.compute([row],undefined,{mode});
@@ -106,22 +108,33 @@ const HansForge=(()=>{
         notes.push('屬性鍛造僅適用武器。');
         return result;
       }
-      if(mode!=='normal'){
-        notes.push('無際篇章外不計鍛造屬性傷害加成。');
+      const chapter=mode==='chapter';
+      if(!chapter&&mode!=='normal'){
+        notes.push('此模式不套用本次鍛造增傷。');
         return result;
       }
-      if(forgeSlot==='offhand'){
-        notes.push('副手鍛造不增傷，攻擊倍率需由主手判定。');
+      const swap=forgeSlot==='offhand',dual=swap||forgeSlot==='dual',two=gear.isTwoHanded(item);
+      if(!['main','shield','dual','offhand'].includes(forgeSlot)||dual&&!canDual(item)||two&&forgeSlot!=='main'){
+        notes.push('此武器無法使用指定持武方式。');
         return result;
       }
-      if(!levelOK(forgeLevel)||forgeLevel>0&&!Object.hasOwn(recipes,forge)){
+      if(!levelOK(forgeLevel)||forgeLevel>0&&!Object.hasOwn(recipes,forge)||
+           dual&&(!levelOK(otherLevel)||otherLevel>0&&!Object.hasOwn(recipes,otherForge))){
         notes.push('鍛造屬性或等級待確認。');
         return result;
       }
-      result.hit=model.elementHit(elements,weaponSkill,{weapon:element,forge:forgeLevel?forge:'',
-        forgeLevel,forgeSlot,converter,defense,level,region:true});
+      const grip=dual?'dual':two?'two':forgeSlot==='shield'?'shield':'single';
+      const primary=swap?otherForge:forge,secondary=swap?forge:otherForge;
+      const first=swap?otherLevel:forgeLevel,second=swap?forgeLevel:otherLevel;
+      if(swap&&!first)notes.push('未指定主手鍛造，暫用無屬性主手作為比較基準。');
+      result.hit=model.elementHit(elements,weaponSkill,{weapon:swap?'neutral':element,
+        forge:first?primary:'',forgeLevel:first,grip,offForge:second?secondary:'',offLevel:second,
+        converter,defense,level,chapter,region:!chapter});
       if(!result.hit)notes.push('此級鍛造增傷待確認。');
-      else if(forgeLevel&&result.hit.attack!==forge)notes.push('轉換後攻擊與鍛造屬性不同，不計鍛造增傷。');
+      else if(result.hit.pending)notes.push('雙刀異屬或僅單邊鍛造的增傷待確認，顯示未加算鍛造的倍率。');
+      else if(first&&result.hit.attack!==primary)notes.push('轉換後攻擊與鍛造屬性不同，不計鍛造增傷。');
+      notes.push(chapter?'第一至五章不套用相剋與轉換器。':'無際篇章倍率上限按 ×3 推估，實際上限待確認。');
+      notes.push(dual?'雙刀同屬時合計兩把的基礎增傷。':'同屬攻擊的基礎鍛造增傷 ×'+elements.forge.combat.singleRate+'。');
       return result;
     }
     function compare(item,before={},after={},settings={}){
@@ -134,10 +147,10 @@ const HansForge=(()=>{
         rows.push({key,label:labels[key]||key.toUpperCase(),unit:flat.has(key)?'':'%',
           before:previous,after:next,delta:round(next-previous)});
       }
-      const gain=a.hit?.multiplier>0&&b.hit?round((b.hit.multiplier/a.hit.multiplier-1)*100):null;
+      const gain=a.hit?.multiplier>0&&b.hit&&!a.hit.pending&&!b.hit.pending?round((b.hit.multiplier/a.hit.multiplier-1)*100):null;
       return {before:a,after:b,rows,gain};
     }
-    return {gear,names:elements.names,levels,recipes,supplies,compare,cost,distribution,tryForge};
+    return {gear,canDual,names:elements.names,levels,recipes,supplies,evaluate,compare,cost,distribution,tryForge};
   }
   return {create,cost,distribution,tryForge};
 })();

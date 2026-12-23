@@ -99,7 +99,7 @@ export function combatData(world){
     flameK:ifrit.effect[2],pillarK:sealed.effect[5],bankRate:sealed.effect[6]};
 }
 export function encounterData(world,gear){
-  const stages=world.stages.map(({id,name,mode,region,bosses})=>({id,name,mode,region,bosses}));
+  const stages=world.stages.map(({id,name,chapter,mode,region,bosses})=>({id,name,chapter,mode,region,bosses}));
   const ids=new Set(stages.flatMap(s=>s.bosses));
   const bosses=world.monsters.filter(m=>ids.has(m.id)).map(({id,name,type,hp,race,element,elementLv})=>({id,name,type,hp,race,element,elementLv}));
   return {stages,bosses,cards:HansCards.extract(world,{all:true}),gear,combat:combatData(world)};
@@ -164,6 +164,8 @@ export function compile(){
   if(!setsBlock.test(setsSheet))throw Error('卡片套裝頁缺少內嵌資料');
   const sets=setsSheet.replace(setsBlock,(_,open,end)=>open+JSON.stringify(setCatalog(world)).replaceAll('<','\\u003c')+end);
   const database=JSON.parse(readFileSync(site('skills.json'),'utf8'));
+  if(world.stages.some(s=>world.forgeAreas?.[s.id]!==HansModel.forgeArea(s,database.elements.forge.combat)))
+    throw Error('關卡鍛造範圍與職業技能不一致');
   const gear=JSON.parse(readFileSync(site('equipment.json'),'utf8'));
   const gearSheet=readFileSync(site('equipment.html'),'utf8').replaceAll('\r\n','\n');
   const gearBlock=/(<script type="application\/json" id="equipment-data">)[\s\S]*?(<\/script>)/;
@@ -255,7 +257,7 @@ export function compile(){
   const info={version:world.version,verified:world.verified,news};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
   const jobs=new Map(database.jobs.map(j=>[j.id,j.name]));
-  const guide={...encounters.combat,
+  const guide={...encounters.combat,elements:database.elements,
     skills:database.skills.filter(s=>s.model).map(({id,name,job,type,cast,castKind})=>
       ({id,name,job:jobs.get(job),type,cast,castKind})),
     adoramus:database.skills.find(s=>s.id==='adoramus'),

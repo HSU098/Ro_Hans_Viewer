@@ -1,11 +1,12 @@
 {
-  "version": "0.31.3",
+  "version": "0.33.1",
   "verified": "2026-12-23",
   "source": "https://ro.hans-webgametw.com/",
   "elements": {
     "names": {"neutral":"無","water":"水","earth":"地","fire":"火","wind":"風","poison":"毒","holy":"聖","shadow":"暗","ghost":"念","undead":"不死"},
     "raids": ["raid_r4","raid_r6"],
     "forge": {
+      "combat": {"version":"0.33.0","singleRate":1.75,"dual":"same-element-sum","differentConverter":"cancel-in-boundless","chapters":[1,2,3,4,5],"trials":["solo_dg","solo_dg4","solo_dg5"]},
       "source": "HANS 遊戲圖書館・裝備強化・屬性鍛造",
       "verified": "2026-12-23",
       "recipes": {

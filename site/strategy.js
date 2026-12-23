@@ -159,6 +159,8 @@ const HansStrategy=(()=>{
      if(s.item.setup.plan.extras.length)warnings.push('檢查孔位。'+(s.item.setup.plan.strict?'超過容量的卡片已排除。':'目前為自由試配，可能無法實際穿戴。'));
      if(![p.ifrit,p.sealed,p.stomp].some(n=>n>=0))warnings.push('目前未套用伊夫、封印伊夫或猛瑪，只有技能直擊。');
      if(p.duplicates.length)warnings.push(p.duplicates.join('、')+'的同名觸發是否疊加待確認，只啟用一份機制。');
+     if(s.match?.conditional||s.match?.pending)warnings.push('鍛造適用性待確認，沿用上方直擊設定。');
+     if(s.match?.forgeBonus)warnings.push('直擊已計鍛造，卡片觸發依該次傷害推估，沒有再加一次鍛造。');
      if(p.pending.length)warnings.push('其他機制待確認或未計入，包括 '+p.pending.join('、')+'。保留可核對的常駐及已勾選條件。');
      if(p.mode!=='normal'||s.context.region)warnings.push('場次特有減傷、其他機制及無際特殊縮放待確認。');
      if(p.ifrit>=0||p.sealed>=0)warnings.push('燃燒依公開流程採 10 秒，每 0.5 秒一跳。伊夫卡面寫 3 秒，實際時長與續燒跳點待確認。');
@@ -169,7 +171,7 @@ const HansStrategy=(()=>{
         '雙重追加假設延後 0.2 秒。未計齊爾擊殺退還、猛瑪餘震與其他獨立追擊。');
    }
    // Re-evaluate candidates without touching the shared stat controls or the skill tree.
-   function forecast(s,{outfit,delta,level,old,talent}={}){
+   function forecast(s,{outfit,delta,level,offLevel,old,talent}={}){
      const {link,boss}=s;
      const context={...s.context,delta,talent};
      const opts={...s.opts};
@@ -179,9 +181,13 @@ const HansStrategy=(()=>{
        context.preview=preview;
      }
      if(s.matchInput){
-       const input={...s.matchInput};
-       if(outfit)input.weapon=context.preview.parts.element||s.manualWeapon;
+       const input=outfit?HansModel.withHands(s.matchInput,context.preview.parts):{...s.matchInput};
        if(level!==undefined)input.forgeLevel=level;
+       if(offLevel!==undefined)input.offLevel=offLevel;
+       if(old){
+         input.legacy=!old.version.startsWith('0.33.');
+         if(/^0\.2\d\./.test(old.version)){input.forge='';input.forgeLevel=0}
+       }
        const hit=HansModel.elementHit(api.elements,s.item.s,input);
        if(!hit)return;
        opts.affinity=hit.multiplier;
@@ -389,20 +395,21 @@ const HansStrategy=(()=>{
    const budget=control(money,'money','總預算',1e12,0);
    const aim=control(money,'aim','目標傷害',1e30,0);
    const focus=control(money,'focus','指標',[['dps','直擊 DPS'],['normalHit','單段一般'],['criticalHit','單段爆擊'],['criticalFull','全中爆擊']]);
-   const choices=[['atk',100,'物攻'],['matk',100,'魔攻'],['general',10,'全域傷害'],['crit',5,'爆率'],['critical',10,'爆傷'],['repeat',5,'雙重'],['castHaste',5,'詠唱加速'],['haste',5,'急速'],['forge',1,'主手鍛造']];
+   const choices=[['atk',100,'物攻'],['matk',100,'魔攻'],['general',10,'全域傷害'],['crit',5,'爆率'],['critical',10,'爆傷'],['repeat',5,'雙重'],['castHaste',5,'詠唱加速'],['haste',5,'急速'],['forge',1,'主手鍛造'],['offForge',1,'副手鍛造']];
    note(invest,'每種升級最多選一次。請填入相同單位的成本，0 表示不比較。鍛造填下一級成功所需的預期總成本。此區比較職業技能本身，未加獨立追擊。');
    const prices=el(invest,'div',null,'hs-prices');
    const offers=choices.map(([key,n,label])=>{
-     const title=label+' +'+n+(['atk','matk','forge'].includes(key)?'':'%');
+     const title=label+' +'+n+(['atk','matk','forge','offForge'].includes(key)?'':'%');
      const input=control(prices,'price-'+key,title,1e12,0);
      return {key,n,title,input};
    });
    const forgeNote=note(invest,'');
    const useFee=btn(invest,'帶入鍛造預期點數',()=>{
-     const next=projection.current()?.next;
-     const price=api.elements.forge.levels[next];
-     if(!price?.rate)return;
-     offers.find(x=>x.key==='forge').input.value=Number((price.kafra*100/price.rate).toFixed(2));
+     const s=projection.current();
+     for(const [key,n] of [['forge',s?.next],['offForge',s?.nextOff]]){
+       const price=api.elements.forge.levels[n];
+       if(price?.rate)offers.find(x=>x.key===key).input.value=Number((price.kafra*100/price.rate).toFixed(2));
+     }
      advice.replaceChildren();
    });
    const calc=btn(invest,'分析投資',analyse);
@@ -414,10 +421,10 @@ const HansStrategy=(()=>{
      const start=value(s);
      const score=list=>{
        const delta={},opts={delta};
-       for(const {key,n} of list)if(key==='forge')opts.level=s.next;else delta[key]=n;
+       for(const {key,n} of list)if(key==='forge')opts.level=s.next;else if(key==='offForge')opts.offLevel=s.nextOff;else delta[key]=n;
        return value(forecast(s,opts));
      };
-     const items=offers.filter(r=>r.key!=='forge'||s.next).map(r=>({...r,cost:+r.input.value}));
+     const items=offers.filter(r=>r.key==='forge'?s.next:r.key==='offForge'?s.nextOff:true).map(r=>({...r,cost:+r.input.value}));
      const best=portfolios(items,+budget.value,score);
      report(advice,'目前 '+focus.selectedOptions[0].textContent,num(start));
      if(best.list.length){
@@ -431,7 +438,7 @@ const HansStrategy=(()=>{
        const baseline=HansBattle.simulate(scenario(s),rules,HansModel,96)?.dps;
        const rows=[];
        for(const {key,n,title,cost} of priced){
-         const next=forecast(s,key==='forge'?{level:s.next}:{delta:{[key]:n}});
+         const next=forecast(s,key==='forge'?{level:s.next}:key==='offForge'?{offLevel:s.nextOff}:{delta:{[key]:n}});
          if(!next)continue;
          const dps=HansBattle.simulate(scenario(next),rules,HansModel,96)?.dps;
          if(dps>baseline)rows.push({title,cost,dps,gain:(dps-baseline)/cost});
@@ -490,7 +497,7 @@ const HansStrategy=(()=>{
           skill[6]!==current.model||skill[7]!==current.job)throw Error();
        const cards=new Map();
        for(const ver of versions.slice(i+1).reverse())for(const [id,row] of ver.reverse)cards.set(id,row);
-       const outfit=api.outfit.snapshot(),prev=forecast(s,{outfit,old:{skill,job,cards}});
+       const outfit=api.outfit.snapshot(),prev=forecast(s,{outfit,old:{skill,job,cards,version:v.version}});
        if(!prev)throw Error();
        el(changed,'h3',v.label+' → '+versions.at(-1).label+' · '+s.item.s.name);
        for(const [k,title] of [['normalHit','單段一般'],['criticalFull','全中爆擊'],['dps','直擊 DPS']]){
@@ -503,7 +510,7 @@ const HansStrategy=(()=>{
            report(changed,title,num(aa)+' → '+num(bb)+(aa>0?' · '+pct(bb,aa):''));
          }
        }else note(changed,'舊版卡片觸發待確認。');
-       note(changed,'比較收錄的技能倍率、詠唱、冷卻、職業倍率、卡片常駐加成及伊夫與焰王係數。其餘依現行天賦、段數、配裝、鍛造、目標、觸發時序和模式。舊版完整實戰待確認。');
+       note(changed,'比較技能、職業、卡片及焰王係數。V0.31.x 僅無際篇章的隨武器攻擊計主手基礎鍛造，V0.29.x 以前不加算鍛造。其餘沿用現行天賦、配裝與目標，舊版完整實戰待確認。');
      }catch{note(changed,'舊版技能、卡片等級或相容性待確認。請檢查快照版本與配裝。')}
      finally{compare.disabled=false}
    }
@@ -512,10 +519,16 @@ const HansStrategy=(()=>{
      generation++;run.disabled=false;ranking.replaceChildren();advice.replaceChildren();changed.replaceChildren();
      const s=projection.current();
      intro.textContent=s?s.item.c.name+' · '+s.item.s.name+' · '+s.target+' · 採用目前天賦與配裝。':'請先選擇技能。';
-     const fee=s?.next&&api.elements.forge.levels[s.next];
-     useFee.hidden=!fee;
-     offers.find(x=>x.key==='forge').input.disabled=!fee;
-     forgeNote.textContent=fee?'主手下一級 +'+s.next+' · 成功率 '+fee.rate+'% · 平均 '+num(fee.kafra*100/fee.rate)+' 卡普拉點數，不含屬性石成本。可另行填入含材料的總成本。':'此目標沒有可算的下一級主手鍛造，已排除鍛造投資。';
+     const fees=[];
+     for(const [key,hand,n] of [['forge','主手',s?.next],['offForge','副手',s?.nextOff]]){
+       const input=offers.find(x=>x.key===key).input;
+       const fee=api.elements.forge.levels[n];
+       input.disabled=!fee;
+       if(key==='offForge')input.parentElement.hidden=!fee;
+       if(fee)fees.push(hand+'下一級 +'+n+' · 成功率 '+fee.rate+'% · 平均 '+num(fee.kafra*100/fee.rate)+' 卡普拉點數');
+     }
+     useFee.hidden=!fees.length;
+     forgeNote.textContent=fees.length?fees.join('。')+'。未含屬性石成本，可另填含材料的總成本。':'此目標沒有可算的下一級鍛造，已排除鍛造投資。';
      between.parentElement.hidden=delay.parentElement.hidden=['adoramus','signum_crucis'].includes(s?.item.s.id);
      clearTimeout(timer);outcome.replaceChildren();
      if(battle.open)timer=setTimeout(renderBattle,160);
