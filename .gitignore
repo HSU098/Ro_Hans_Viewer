@@ -45,6 +45,8 @@
 !/site/raid.js
 !/site/loadout.js
 !/site/gear-bonus.js
+!/site/forge.js
+!/site/forge-defense.js
 !/site/set-bonus.js
 !/site/outfit.js
 !/site/loadout.css
@@ -98,6 +100,8 @@
 !/tests/skills.test.mjs
 !/tests/loadout.test.mjs
 !/tests/gear-bonus.test.mjs
+!/tests/forge.test.mjs
+!/tests/forge-defense.test.mjs
 !/tests/set-bonus.test.mjs
 !/tests/outfit.test.mjs
 !/tests/raid.test.mjs

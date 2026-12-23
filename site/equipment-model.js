@@ -110,7 +110,15 @@ function createEquipmentIndex(data){
    });
    return result.map(row=>row.x);
  }
- return {find,monster,stage,item,sets};
+ // 材料在背包另列，不併入裝備筆數，也不當作裝備掉落。
+ function findMaterials(q){
+   const words=terms(q);
+   return (data.frontier?.forge?.materials||[]).filter(m=>{
+     const text=norm([m.id,m.name,m.region,m.type].join(' '));
+     return words.every(t=>/^#\d+$/.test(t)?t==='#'+m.id:text.includes(t));
+   });
+ }
+ return {find,findMaterials,monster,stage,item,sets};
 }
 
 if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode};

@@ -4,7 +4,7 @@ const HansModel=(()=>{
  const pierceIds=new Set(('throw_stone shuriken kunai triple_action rapid_shower jupitel_thunder beast_strafing kunai_splash vulcan_arm aimed_bolt round_trip triangle_shot knuckle_arrow arrow_vulcan finger_offensive venom_knife acid_terror').split(' '));
  const cards=[[20,25,30,40],[6,7.5,9,12]];
  const clamp=v=>Math.min(1,Math.max(0,v));
- // V0.29.0 direct hits have a separate attack-element table. The original
+ // Direct hits have a separate attack-element table. The original
  // skill tag still describes the template in modes without this system.
  function elementType(elements,skill){
    if(/pet|summon|falcon|homun/i.test(skill.id))return 'neutral';
@@ -12,19 +12,40 @@ const HansModel=(()=>{
    if(!Object.hasOwn(elements.names,skill.element))return null;
    return skill.element==='neutral'?'weapon':skill.element;
  }
- function elementHit(elements,skill,{weapon='neutral',forge='',converter='',defense,level,boss=false,
-   floor=0,floorScope='neutral',cap=elements.cap}={}){
+ function elementHit(elements,skill,{weapon='neutral',forge='',forgeSlot='main',forgeLevel=0,forgeBonus=null,
+   converter='',defense,level,boss=false,region=false,floor=0,floorScope='neutral',cap=elements.cap}={}){
    const rule=elementType(elements,skill);
    if(!rule||!Object.hasOwn(elements.names,defense)||!Number.isInteger(level)||level<1||level>4||
      !Number.isFinite(floor)||floor<0||floor>1||!['neutral','all'].includes(floorScope)||
      !Number.isFinite(cap)||cap<1||cap>elements.cap)return null;
-   const source=rule!=='weapon'?'技能':converter?'轉換器':forge?'鍛造':'武器';
-   const attack=rule==='weapon'?(converter||forge||weapon):rule;
-   const chart=elements.chart[attack]?.[defense]?.[level-1];
-   if(!Object.hasOwn(elements.names,attack)||!Number.isFinite(chart))return null;
-   const minimum=boss&&(attack==='neutral'||floorScope==='all')?floor:0;
-   const multiplier=Math.min(cap,Math.max(0,chart,minimum));
-   return {attack,source,defense,level,chart,multiplier,cap};
+   // The zero-cost neutral option cancels a converter, leaving the weapon intact.
+   const converted=converter==='neutral'?'':converter;
+   function hit(attack,source,bonus=0){
+     const chart=elements.chart[attack]?.[defense]?.[level-1];
+     if(!Object.hasOwn(elements.names,attack)||!Number.isFinite(chart))return null;
+     const minimum=boss&&(attack==='neutral'||floorScope==='all')?floor:0;
+     const multiplier=Math.min(cap,Math.max(0,chart*(1+bonus/100),minimum));
+     return {attack,source,defense,level,chart,multiplier,cap,forgeBonus:bonus};
+   }
+   if(rule!=='weapon'){
+     const own=hit(rule,'技能');
+     if(!own||!region||rule==='neutral'||!converted||converted===rule)return own;
+     // Fixed skills compare the final multipliers for this target, without forge damage.
+     const other=hit(converted,'轉換器');
+     if(!other)return null;
+     return {...(other.multiplier>own.multiplier?other:own),comparison:{own,other}};
+   }
+   if(!['main','offhand'].includes(forgeSlot))return null;
+   const main=forgeSlot==='main'?forge:'';
+   const attack=converted||main||weapon;
+   let bonus=0;
+   if(region&&main&&attack===main){
+     if(main==='neutral'||!Number.isInteger(forgeLevel)||forgeLevel<0||forgeLevel>10)return null;
+     // +0 is a comparison baseline. The public table omits +1 through +9.
+     bonus=forgeLevel===0?0:forgeLevel===10?60:forgeBonus;
+     if(!Number.isFinite(bonus)||bonus<0||bonus>60)return null;
+   }
+   return hit(attack,converted?'轉換器':main?'鍛造':'武器',bonus);
  }
  const defaults={crit:3,critical:160,repeat:0,pierce:0,dex:0,agi:0,luk:0,haste:0,castHaste:0,atk:0,matk:0,stat2:false,
    general:0,elite:0,undead:0,area:0,hybrid:0,melee:0,derive:false,ov:false,pvp:false,kd:1,kp:1,kc:0.4,cap:0};

@@ -6,7 +6,7 @@ function createProgress(root,pages,header){
  const allowed={
    atlas:'chapter type q region categories slot tag rarity sort job lap difficulty view saved page',
    boss:'chapter type q region categories slot tag rarity sort job lap difficulty view saved page',
-   sets:'q slot scope kind',equipment:'q type sort set group chapter slot source region element page',
+   sets:'q slot scope kind',equipment:'q type sort set group chapter slot source region element page simulate affinity',
    myths:'',updates:'series type q page',skills:'v job branch lv p active stage1 stage2'
  };
  const sections={

@@ -5,11 +5,11 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {crc32} from 'node:zlib';
-const version='0.29.0';
+const version='0.31.1';
 const host='https://ro.hans-webgametw.com/';
 const expected=[
-  ['build/main-BNOcv2PN.hz471496ad.js','47cfaa90fa67baeb7ca3e4631cbc2da7361ab132b3106b90f876d66388f3ad91'],
-  ['build/soul_linker-DllBVIRO.hz3c862a37.js','de1f771edd59c1b9ccfd208ebc72666cc289228e29d0194eee743ba7a0088583'],
+  ['build/main-BNOcv2PN.hz7c7c5ca1.js','aa3bd74562a21e2a36c7653ac458f9d8cfcf282ab2c3b56ae76270e881ec1b59'],
+  ['build/soul_linker-DllBVIRO.hzf2e49e6f.js','27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196'],
   ['assets/manifest.json?v=1b3ae686','f22f5aeec6dc2cb6146c06b010b258bf9009137a86509e6f89c211b1ba017762']
 ];
 // The manifest metadata and the actual image files can be released independently.
@@ -32,16 +32,74 @@ function readPublic(path){
   }
   return proc.stdout.subarray(0,-3);
 }
-function checkRelease(news,notice){
-  // The embedded title in main still says V0.28.42. Only the news feed has a release number.
-  const latest=news?.news?.[0];
-  check(latest?.ver==='V'+version,'遊戲更新紀錄首筆版號與 V'+version+' 不符');
-  const release='無際篇章 · 其一 正式開放';
-  check(latest.title?.includes(release),'遊戲更新紀錄標題已變更');
-  check(latest.highlights?.some(line=>line.includes('59 張新卡片')),'公告的新增卡片數或說明有變動');
-  check(notice?.title?.includes(release)&&Array.isArray(notice.lines)&&notice.lines.length,
-    '首頁公告未能佐證本次開放內容');
-  console.log('更新紀錄',latest.ver,'與首頁公告的開放主題相符');
+export function checkRelease(news,{baseline=false}={}){
+  // The homepage notice is not a release feed and may still describe a prior chapter.
+  const feed=Array.isArray(news)?news:news?.news;
+  check(Array.isArray(feed)&&feed.length,'找不到遊戲更新紀錄');
+  const offset=baseline?feed.findIndex(row=>row.ver==='V'+version):0;
+  check(offset>=0,'遊戲公告已無 V'+version);
+  const rows=feed.slice(offset);
+  if(!baseline)check(rows[0]?.ver==='V'+version,'公告最新為 '+rows[0]?.ver+'，圖鑑核對基準為 V'+version);
+  const rules=[
+    ['V'+version,'材料','屬性石','主手'],
+    ['V0.31.0','74 張','轉換器','傷害較高'],
+    ['V0.30.1','鍛造','戰力','副手'],
+    ['V0.30.0','+10','60%','暴擊系 6 張','馬來亞']
+  ];
+  for(const [i,[ver,...terms]] of rules.entries()){
+    const entry=rows?.[i];
+    check(entry?.ver===ver&&entry.date==='2026-12-23','遊戲更新紀錄版號或日期不符，預期 '+ver);
+    check(Array.isArray(entry.highlights)&&terms.every(term=>entry.highlights.some(x=>x.includes(term))),
+      ver+' 公告內容已變動');
+  }
+}
+const columns={
+  4147:['pct','xK'],4430:['pct','xK'],
+  4485:['dmg','bounce','pct','setDmg','xK','ov'],
+  4487:['pct','burn','setPct','setSoul','xK','ov'],
+  4993:['per','max','pct','setPer','setMax','xK','ov'],
+  4997:['bounce','mult','xK','ov']
+};
+export function checkCoreCards(main,world){
+  // Read only flat JSON tables. Never import or evaluate a remote script.
+  const slots=[0,1,2,3,4,5,7,8,9,10,11];
+  for(const [id,keys] of Object.entries(columns)){
+    const start=main.indexOf('"'+id+'":[{');
+    check(start>=0,'找不到爆擊卡效果表，卡號 '+id);
+    const rows=JSON.parse(main.slice(main.indexOf('[',start),main.indexOf(']',start)+1));
+    const local=world.levels.rows[id]?.effect;
+    check(rows.length===22&&local?.length===keys.length+1,'卡片階級或欄位數量改變，卡號 '+id);
+    for(const [col,key] of keys.entries()){
+      const scale=key==='bounce'||key==='mult'?1:100;
+      const values=local[col+1];
+      check(values.length===slots.length&&slots.every((slot,i)=>{
+        const n=rows[slot]?.[key];
+        return Number.isFinite(n)&&Number.isFinite(values[i])&&Math.abs(n*scale-values[i])<1e-8;
+      }),'卡片效果不符，卡號 '+id+' 欄位 '+key);
+    }
+  }
+}
+export function checkElements(main,soul,world){
+  const names={earth:'地',wind:'風',water:'水',fire:'火',shadow:'暗',neutral:'無',holy:'聖',ghost:'念',poison:'毒',undead:'不死'};
+  const monsters=new Map(world.monsters.map(row=>[row.id,row]));
+  const matched=new Set();
+  for(const [,id,key,lv] of soul.matchAll(/\bbe\(\{id:"(\w+)",name:[^;]+?ele:\["(\w+)",(\d)\]/g)){
+    const row=monsters.get(id);
+    check(names[key]&&row?.element===names[key]&&row.elementLv===Number(lv),'無際怪物屬性或等級不符，編號 '+id);
+    matched.add(id);
+  }
+  check(matched.size===89,'無際怪物屬性登錄應為 89 筆');
+  const table=main.match(/"ehS":(\{.+?\}),"intrNote"/);
+  check(table,'無際關卡建議屬性表遺失');
+  const entries=Object.entries(JSON.parse(table[1]));
+  check(entries.length===13,'無際關卡建議屬性應為 13 關');
+  for(const [id,groups] of entries){
+    const stage=world.stages.find(row=>row.id===id);
+    const list=stage?.recommendations;
+    check(list?.length===groups.length&&groups.every(({d,atk},i)=>names[d]===list[i].against&&
+      list[i].attack.length===atk.length&&atk.every((key,j)=>names[key]===list[i].attack[j])),
+      '無際關卡建議屬性不符，關卡 '+id);
+  }
 }
 export function checkCardArt(bytes,id){
   const message='原卡圖不是完整的 300 × 400 PNG，卡號 '+id;
@@ -145,12 +203,17 @@ function checkData(main,soul,manifest,world,catalog){
   check([...monsterIds].every(id=>localMonsters.has(id)),'世界圖鑑缺少已登錄怪物');
 }
 function run(){
+  const baseline=process.argv[2]==='--baseline';
+  check(process.argv.length===2||baseline&&process.argv.length===3,'僅支援無參數或 --baseline');
   const catalog=JSON.parse(readFileSync(new URL('../site/cards.json',import.meta.url),'utf8'));
   const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
-  checkRelease(JSON.parse(readPublic('hans-news.json')),JSON.parse(readPublic('hans-notice.json')));
-  const homepage=readPublic('').toString('utf8');
-  for(const [path] of expected.slice(0,2)){
-    check(homepage.includes(path),'首頁資源已變更，需重新核對版本');
+  checkRelease(JSON.parse(readPublic('hans-news.json')),{baseline});
+  console.log('V0.30.0 至 V0.31.1 四則公告的版號、日期與更新項目相符。');
+  if(!baseline){
+    const homepage=readPublic('').toString('utf8');
+    for(const [path] of expected.slice(0,2)){
+      check(homepage.includes(path),'首頁資源已變更，需重新核對版本');
+    }
   }
   const [main,soul,manifest]=expected.map(([path,wanted])=>{
     const bytes=readPublic(path);
@@ -162,10 +225,14 @@ function run(){
   check(main.includes('四件機制不觸發、無際裝備周目加成減半（套裝能力值不減半）'),
     '無際裝備的四件套機制或周目加成說明有變動');
   console.log('無際裝備的四件機制、周目額外加成與套裝能力值說明相符。');
+  checkCoreCards(main,world);
+  checkElements(main,soul,world);
+  console.log('6 張爆擊卡共 66 個卡級、89 筆無際怪物屬性及 13 關攻擊建議均相符。');
   checkData(main,soul,JSON.parse(manifest),world,catalog);
   for(const id of restored)checkCardArt(readPublic('assets/cards/'+id+'.png'),id);
   console.log('馬來亞區補齊的 16 張原卡圖均可讀取，PNG 結構、校驗值與 300 × 400 尺寸相符。');
-  console.log('HANS V'+version+' 與核對版本相符，未更新任何檔案。');
+  console.log(baseline?'HANS V'+version+' 指定版核對通過。此結果僅適用於指定版。':
+    'HANS V'+version+' 與核對版本相符，未更新任何檔案。');
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   try{

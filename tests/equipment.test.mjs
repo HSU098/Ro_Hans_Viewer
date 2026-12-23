@@ -67,7 +67,7 @@ test('世界圖鑑的裝備候選連向裝備詳情，寵物蛋不混入裝備',
 function launch(hash,prior){
  const nodes={},events={};
  for(const match of html.matchAll(/\bid="([\w-]+)"/g)){
-   nodes[match[1]]={value:'',focus(){},scrollIntoView(){},querySelectorAll:()=>[]};
+   nodes[match[1]]={value:'',focus(){},scrollIntoView(){},querySelectorAll:()=>[],setAttribute(k,v){this[k]=v}};
  }
  for(const id of ['prev','next','clear','star-tier','star-values','guide-mode','gear-grades','gear-set-mode','gear-perks'])nodes[id]={};
  for(const id of ['chapter','slot','source','region','element']){
@@ -77,6 +77,8 @@ function launch(hash,prior){
      ([,value])=>({value,checked:false}));
  }
  nodes['equipment-data'].textContent=embedded;
+ nodes['forge-data'].textContent=html.match(/id="forge-data">([\s\S]*?)<\/script>/)[1];
+ for(let level=1;level<=10;level++)for(const key of ['rate','stones','kafra'])nodes['forge-'+level+'-'+key]={};
  nodes.panel.showModal=()=>{nodes.panel.open=true};
  nodes.panel.close=()=>{nodes.panel.open=false};
  nodes.pictures.checked=true;
@@ -88,7 +90,7 @@ function launch(hash,prior){
    saved(key){assert.equal(key,'equipment');return prior},
    persist(key,snapshot){assert.equal(key,'equipment');events.snapshot=()=>JSON.parse(JSON.stringify(snapshot()))}
  };
- runInNewContext(['gs.js','equipment-model.js','equipment.js'].map(read).join('\n'),ctx);
+ runInNewContext(['gs.js','skill-model.js','gear-bonus.js','forge-defense.js','forge.js','equipment-model.js','equipment.js'].map(read).join('\n'),ctx);
  return {nodes,location,events};
 }
 test('裝備圖鑑重開後保留圖片、模式及固有加成等級，捨棄超界資料',()=>{
@@ -135,6 +137,195 @@ test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設�
  assert.match(e.results.innerHTML,/基礎能力待確認/);
 });
 
+test('無際裝備說明區分鍛造等級、主副手與轉換器',()=>{
+ const {nodes:e}=launch('#equipment/1534');
+ const {maxLevel,maxBonus,exchange}=data.frontier.forge;
+ assert.deepEqual([maxLevel,maxBonus,exchange],[10,60,3]);
+ for(const content of [e.guide.innerHTML,e.detail.innerHTML]){
+   assert.match(content,/主手鍛造 \+10.*最高 \+60%.*跟隨武器.*副手只計戰力.*固定屬性技能.*不套用鍛造增傷/);
+   assert.match(content,/失敗只消耗材料.*不降級.*不損壞.*回到 \+1/);
+   assert.doesNotMatch(content,/成功率 100%|每次消耗 1 顆/);
+ }
+ assert.match(e.guide.innerHTML,/無屬性.*0 點.*聖、暗、念.*兩種屬性石.*\+1 至 \+9.*待確認/);
+ assert.match(e.guide.innerHTML,/3 顆可換 1 顆.*不能含目標屬性.*六種屬性材料目前沒有消耗用途/);
+});
+
+test('四種屬性石與六種屬性材料可反查來源，未計入 900 件裝備',()=>{
+ const {nodes:e}=launch('#equipment');
+ const {findMaterials}=model.createEquipmentIndex(data);
+ const entries=data.frontier.forge.materials;
+ assert.equal(entries.length,10);
+ assert.equal(new Set(entries.map(x=>x.id)).size,10);
+ assert.equal(entries.filter(x=>x.type.startsWith('屬性石')).length,4);
+ for(const x of entries){
+   assert.ok(world.frontier.zones[x.region].drops.includes(x.name));
+   assert.ok(e.guide.innerHTML.includes(x.name));
+   assert.deepEqual(findMaterials('#'+x.id),[x]);
+   assert.ok(!data.items.some(item=>item.id===x.id));
+ }
+ e.q.value='火焰之心';e.q.oninput();
+ assert.match(e.results.innerHTML,/符合關鍵字的背包材料.*#stages\?chapter=6&amp;type=.*熔岩谷.*火焰之心.*#994.*屬性石（火屬性）/);
+ e.q.value='#7306';e.q.oninput();
+ assert.match(e.results.innerHTML,/幽冥幻境.*靈魂的碎片.*屬性材料（念屬性）/);
+ e.clear.onclick();
+ assert.match(e.count.textContent,/共 900 件/);
+});
+
+const edit=(e,key,value)=>{
+ const n=e['forge-'+key];n.value=String(value);(n.oninput||n.onchange)();
+};
+test('900 件裝備都能帶入模擬，武器、其他裝備、初始裝備依適用條件顯示',()=>{
+ const {nodes:e}=launch('#equipment?simulate=1',{});
+ const ids=Array.from(e['forge-item'].innerHTML.matchAll(/<option value="(\d+)"/g),m=>Number(m[1]));
+ assert.deepEqual(ids,data.items.map(x=>x.id));
+ for(const x of data.items){
+   edit(e,'item',x.id);
+   assert.ok(e['forge-preview'].innerHTML.includes('#'+x.id+' · '));
+   assert.doesNotMatch(e['forge-output'].innerHTML,/NaN|undefined|Infinity/);
+   const weapon=x.slot==='武器'&&!x.starter;
+   assert.equal(e['forge-weapon'].hidden,!weapon);
+   assert.equal(e['forge-costs'].hidden,!weapon);
+   assert.equal(e['forge-output'].innerHTML.includes('跟隨武器的攻擊'),weapon);
+ }
+});
+
+test('裝備詳情帶入鍛造模擬，支援全部裝備、主副手與轉換器，返回保留原清單',()=>{
+ const {nodes:e,location}=launch('#equipment/1104?q=圓月刀');
+ e['forge-import'].onclick();
+ assert.equal(e.panel.open,false);
+ assert.ok(location.hash.includes('simulate=1'));
+ assert.equal(e['gear-list'].hidden,true);
+ assert.equal(e['forge-found'].textContent,'（900 件）');
+ assert.equal(e['forge-item'].value,'1104');
+ assert.match(e['forge-preview'].innerHTML,/圓月刀.*單手劍/);
+ const output=()=>e['forge-output'].innerHTML;
+ assert.match(output(),/物理攻擊.*32.*×2\.4.*增傷 60%.*\+140%/);
+ edit(e,'b-forgeLevel',6);
+ assert.match(output(),/此級鍛造增傷待確認/);
+ edit(e,'b-forgeBonus',30);
+ assert.match(output(),/×1\.95.*增傷 30%/);
+ edit(e,'converter','wind');
+ assert.match(output(),/轉換後攻擊與鍛造屬性不同/);
+ edit(e,'hand','offhand');
+ assert.match(output(),/副手鍛造不增傷/);
+ assert.equal(e['forge-target'].hidden,true);
+ edit(e,'mode','worldBoss');
+ assert.match(output(),/無際篇章外不計/);
+ e['gear-list-tab'].onclick();
+ assert.equal(e['gear-list'].hidden,false);
+ assert.equal(e.q.value,'圓月刀');
+ assert.ok(!location.hash.includes('simulate=1'));
+ e['forge-tab'].onclick();
+ assert.equal(e['forge-b-forgeBonus'].value,'30');
+});
+
+test('模擬武器與護甲的強化前後差異，非武器不套鍛造，新手裝備不顯示虛構加成',()=>{
+ const {nodes:e}=launch('#equipment?simulate=1');
+ const output=()=>e['forge-output'].innerHTML;
+ edit(e,'slot','盔甲');
+ edit(e,'q','毛皮大衣');
+ assert.equal(e['forge-item'].value,'2311');
+ assert.equal(e['forge-weapon'].hidden,true);
+ assert.equal(e['forge-costs'].hidden,true);
+ assert.match(output(),/防禦 DEF.*4\.4.*最大 HP.*65\.52.*屬性鍛造僅適用武器/);
+ edit(e,'b-tier',12);
+ edit(e,'b-quality',4);
+ edit(e,'b-lap',6);
+ assert.match(output(),/卡槽上限.*\+2.*第 6 周目/);
+ e['forge-copy'].onclick();
+ assert.equal(e['forge-b-tier'].value,'1');
+ assert.equal(e['forge-b-lap'].disabled,true);
+ edit(e,'slot','');
+ edit(e,'q','#2614');
+ assert.equal(e['forge-a-refine'].disabled,true);
+ assert.match(output(),/暴擊率.*最大 HP/);
+ edit(e,'q','#1729');
+ assert.equal(e['forge-hand'].disabled,true);
+ assert.match(e['forge-rule'].textContent,/固定屬性武器.*待確認/);
+ edit(e,'q','#1101');
+ assert.equal(e['forge-weapon'].hidden,true);
+ assert.equal(e['forge-b-quality'].disabled,true);
+ assert.match(output(),/新手裝備.*待確認/);
+ assert.doesNotMatch(output(),/卡槽上限/);
+});
+
+test('期望成本、逐級試敲及本機進度，換屬性重新起算且分開保存費用',()=>{
+ const {nodes:e,location,events}=launch('#equipment?simulate=1',{});
+ e['forge-costs'].open=true;
+ edit(e,'b-forgeLevel',2);
+ edit(e,'b-forgeBonus',12);
+ assert.equal(e['forge-roll'].disabled,true);
+ for(const [n,rate] of [[1,100],[2,50]]){
+   edit(e,n+'-rate',rate);
+   edit(e,n+'-stones',2);
+   edit(e,n+'-kafra',100);
+ }
+ assert.match(e['forge-budget'].innerHTML,/3 次.*6 顆.*300 點/);
+ e['forge-roll'].onclick();
+ assert.match(e['forge-log'].textContent,/上次成功.*目前 \+1.*1 次.*2 顆.*100 點/);
+ const reload=launch(location.hash,events.snapshot()).nodes;
+ assert.equal(reload['forge-costs'].open,true);
+ assert.equal(reload['forge-b-forgeLevel'].value,'2');
+ assert.match(reload['forge-log'].textContent,/目前 \+1.*1 次.*2 顆.*100 點/);
+ reload['forge-restart'].onclick();
+ assert.match(reload['forge-log'].textContent,/目前 \+0.*0 次/);
+ edit(reload,'a-forge','fire');
+ assert.match(reload['forge-budget'].innerHTML,/2 次.*4 顆.*200 點/);
+ edit(reload,'b-forge','holy');
+ assert.match(reload['forge-cost-note'].textContent,/換屬性.*\+0.*兩種石頭/);
+ assert.equal(reload['forge-roll'].disabled,true);
+ assert.match(reload['forge-budget'].innerHTML,/待確認/);
+ edit(reload,'b-forge','fire');
+ assert.match(reload['forge-budget'].innerHTML,/2 次.*4 顆.*200 點/);
+});
+
+test('裝備屬性說明從相剋表帶出所有防禦等級、24 把武器與卡片，重開後保留選擇',()=>{
+ const {nodes:e,location,events}=launch('#equipment?group=weapon',{});
+ e['affinity-tab'].onclick();
+ assert.equal(location.hash,'#equipment?group=weapon&affinity=1');
+ assert.equal(e['gear-list'].hidden,true);
+ assert.equal(e['forge-simulator'].hidden,true);
+ const chart=JSON.parse(read('skills.json')).elements;
+ const output=()=>e['affinity-output'].innerHTML;
+ const choose=(field,v)=>{const el=e['affinity-'+field];el.value=v;el.onchange()};
+ for(const [key,name] of Object.entries(chart.names)){
+   choose('type',key);
+   for(let lv=1;lv<=4;lv++){
+     choose('level',String(lv));
+     assert.ok(output().includes(name+'防禦 Lv.'+lv));
+     assert.equal(output().match(/#equipment\//g).length,24);
+     for(const [k,n] of Object.entries(chart.names)){
+       const row=output().split('<tr><th scope="row">'+n+'</th>')[1].split('</tr>')[0];
+       assert.ok(row.includes('>×'+chart.chart[k][key][lv-1]+'<')||chart.chart[k][key][lv-1]===0&&row.includes('×0 免疫'));
+     }
+   }
+ }
+ assert.match(output(),/#equipment\/1522\?group=weapon&amp;affinity=1/);
+ choose('type','holy');choose('mode','defend');
+ assert.equal(e['affinity-rank'].hidden,true);
+ assert.match(output(),/聖攻擊.*×0.*接觸傷害.*0\.5.*天使波利卡片/);
+ assert.equal(output().match(/#cards\//g).length,9);
+ assert.match(output(),/×0<\/td><td>×0\.5<\/td><td>.*天使波利/);
+ assert.equal(e['affinity-resist'].innerHTML.match(/#cards\//g).length,7);
+ assert.equal(e['affinity-resist'].innerHTML.match(/#equipment\//g).length,5);
+ choose('region','4');
+ assert.match(e['affinity-armor'].innerHTML,/念、無.*沒有建議/);
+ const back=launch(location.hash,events.snapshot()).nodes;
+ assert.equal(back['affinity-output'].innerHTML,output());
+ assert.equal(back['affinity-region'].value,'4');
+ back['gear-list-tab'].onclick();
+ assert.equal(back['group'].value,'weapon');
+ assert.equal(back['gear-list'].hidden,false);
+});
+test('武器、防具、屬性盾的詳情分別列出適用規則，屬性說明可往返',()=>{
+ const {nodes,location}=launch('#equipment/2159?affinity=1');
+ assert.match(nodes.detail.innerHTML,/火抗 10%.*惡魔族.*5%/);
+ nodes.close.onclick();assert.equal(location.hash,'#equipment?affinity=1');
+ location.replace('#equipment/2311');
+ assert.match(nodes.detail.innerHTML,/鎧甲為無屬性 Lv.1.*最後一張有效卡/);
+ location.replace('#equipment/1104');
+ assert.match(nodes.detail.innerHTML,/有效轉換器、主手鍛造、武器原始屬性/);
+});
 test('無際武器篩選、圖示缺值與固有加成詳情',()=>{
  const {nodes:e,location}=launch('#equipment?group=weapon&region=馬來亞');
  assert.match(e.count.textContent,/共 9 件/);

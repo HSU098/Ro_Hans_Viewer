@@ -7,25 +7,33 @@ function createMyths(data,model){
     [3.266,.8165],[3.45,.8625],[3.611,.9028],[3.749,.9373],[3.887,.9718],[3.979,.9948],
     [7.958,1.9896],[13.5286,3.3823],[20.2929,5.0735],[26.3808,6.5955],[31.6728,7.9186]
   ];
-  // One surviving target. On the original target, a ready area critical can
-  // ignite twice at the same instant. Both amounts use the original hit.
-  function burn({damage,ifrit,sealed,event,dot,remaining=0,burnCrit=0,rate=0,mult=160}){
+  // Both ignites use the triggering critical hit. Only the pillar consumes the cooldown bank.
+  function burn({damage,ifrit,sealed,event,dot=0,remaining=0,burnCrit=0,rate=100,mult=160,mode=0,bank=0,age=0}){
     const pair=ifrit>=0&&sealed>=0;
     const pillarReady=sealed>=0&&event===1;
+    const legacy=mode===2;
+    const weight=mode===1?.5:1;
+    const chance=legacy?0:Math.min(20,Math.max(0,rate/100*weight));
     const soulRate=ifrit<0||event===3?0:pair?data.pairFlame[sealed]:data.flame[ifrit];
     const fireRate=pillarReady?data.ignite[sealed]:0;
     const pillarRate=pillarReady?(pair?data.pairPillar:data.pillar)[sealed]:0;
-    const pillar=pillarReady?Math.max(1,Math.round(damage*(pillarRate/100))):0;
-    const soul=damage*(soulRate/100)*(1+dot/100);
-    const fire=damage*(fireRate/100)*(1+dot/100);
+    const soulLink=ifrit<0?1:Math.max(1,weight*(1+chance*data.flameK[ifrit]/100));
+    const activeBank=sealed>=0&&!legacy&&age<=2?bank:0;
+    const nextBank=pillarReady?0:activeBank+(sealed>=0&&!legacy&&event===2?damage:0);
+    const carry=pillarReady?activeBank*Math.min(1,data.bankRate[sealed]/100):0;
+    const pillarLink=pillarReady?weight*(1+chance*data.pillarK[sealed]/100):1;
+    const base=pillarReady?Math.max(damage,(damage+carry)*pillarLink):0;
+    const pillar=pillarReady?Math.max(1,Math.round(base*(pillarRate/100))):0;
+    const soul=damage*(soulRate/100)*soulLink*(1+dot/100);
+    const fire=base*(fireRate/100)*(1+dot/100);
     const added=soul+fire;
-    // A missed trigger leaves the old timer alone, it doesn't restart a 10 s burn.
+    // A missed trigger leaves the old timer alone.
     const total=added>0?remaining+added:null;
     const tick=total===null?null:total/20;
-    const critical=burnCrit?mult/100+model.critOverflow(rate/100,burnCrit===2):1;
+    const critical=burnCrit?mult/100+model.critOverflow(rate/100,mode===1):1;
     const expected=total===null?null:total*(1+Math.min(1,rate/100)*(critical-1));
     return {pair,pillarReady,soulRate,fireRate,pillarRate,pillar,soul,fire,added,total,tick,
-      second:total===null?null:total/10,critical,expected};
+      chance,soulLink,activeBank,nextBank,carry,pillarLink,base,second:total===null?null:total/10,critical,expected};
   }
   function overflow(x){
     const skill=data.skills.find(s=>s.id===x.skillId);
@@ -57,6 +65,36 @@ function createMyths(data,model){
     const critical=hit*crit/100;
     return {power,hit,critical,all:hit*shots,allCritical:critical*shots};
   }
+  // Each branch spends 12 points after learning the skill. Adoramus uses one
+  // shared repeat roll. The repeat fires after 0.2 s without starting another CD.
+  function adoramus({adBase=1000,adRepeat=7.5,adCrit=8,adCritical=190,adHaste=10,
+    adBonus=0,adHits=0,adMark=1,adOv=0,adK=1,adCap=0}={}){
+    const common={crit:adCrit,critical:adCritical,haste:adHaste,bonus:adBonus,
+      shots:model.hits.adoramus+adHits,ov:!!adOv,kd:adOv?adK:1,cap:adOv?adCap:0};
+    const rain={hits:2,cd:.18,echo:1},radiant={dmg:1.34,critical:.3,cd:.12};
+    function branch(talent,repeat){
+      const s=model.simulate(data.adoramus,{...common,repeat},talent);
+      const {twice,hit,extra}=s.odds;
+      const unit=adBase*s.basePerHit*hit;
+      // Damage resolves before the mark is applied. If the first burst starts
+      // unmarked, only that first hit is excluded, even when volleys overlap.
+      const marked=talent===radiant&&adMark!==0;
+      const second=unit*s.count*(marked?1.15:1);
+      const first=second-(marked&&adMark===1?unit*.15:0);
+      const total=first+twice*second;
+      return {count:s.count,hits:s.count*(1+twice),twice,extra,cd:s.before,
+        first,second,total,dps:total/s.before};
+    }
+    const left=branch(rain,adRepeat),right=branch(radiant,adRepeat);
+    // On [0,100] the left side is constant, and only the right repeat can vary.
+    // Above 100% overflow may change the result, so never extrapolate this line.
+    const min=branch(radiant,0),target=branch(rain,0).dps;
+    const cross=100*(target*min.cd-min.first)/min.second;
+    const winner=Math.abs(left.dps-right.dps)<1e-10*Math.max(left.dps,right.dps)?'tie':
+      left.dps>right.dps?'left':'right';
+    const lead=(Math.max(left.dps,right.dps)/Math.min(left.dps,right.dps)-1)*100;
+    return {left,right,cross,winner,lead};
+  }
   function stomp({bursts,casts,targets,prior,actual}){
     const hits=casts===0?actual:bursts*casts*targets;
     const carry=(prior+hits)%8;
@@ -75,7 +113,7 @@ function createMyths(data,model){
     const name=hash.split('/')[1];
     return ['skill','mammoth','overflow','kiel'].includes(name)&&hash==='#myths/'+name?name:'burn';
   }
-  return {burn,skill,mammoth,stomp,overflow,kiel,topic,factors};
+  return {burn,skill,adoramus,mammoth,stomp,overflow,kiel,topic,factors};
 }
 if(typeof module==='object'&&module.exports)module.exports=createMyths;
 
@@ -110,16 +148,23 @@ function mountMyths(){
   function explain(name,x){
     if(name==='burn'){
       const y=calc.burn(x);
+      const bank=x.sealed<0||x.mode===2?'':(x.bank>0&&x.age>2?hint('距首筆累積已超過 2 秒，舊累積失效。'):'')+
+        (y.pillarReady?step('冷卻併入',num(y.activeBank)+' × '+num(data.bankRate[x.sealed])+'% ＝ '+num(y.carry)):
+          step('留待下次火柱',num(y.nextBank)+' 點範圍爆擊傷害'));
       if(!y.added){
         const why=x.ifrit<0&&x.sealed<0?'兩張卡都未裝備。':x.event===3?'這次未爆擊。':
           x.event===2?'地獄火柱還在冷卻。':'封印伊夫需要範圍技能爆擊。';
-        return hint(why+'這次新增燃燒 0，原有的 '+num(x.remaining)+' 點仍按原時間結算。');
+        return bank+hint(why+'這次新增燃燒 0，原有的 '+num(x.remaining)+' 點仍按原時間結算。');
       }
-      const part=(rate,n)=>num(x.damage)+' × '+num(rate)+'% × '+num(1+x.dot/100,5)+' ＝ '+num(n);
-      return step('裝備效果',y.pair?'焰王 · 採封印伊夫卡等':x.ifrit>=0?'伊夫利特單卡':'封印伊夫單卡')+
-        step('烈焰之魂',y.soulRate?part(y.soulRate,y.soul):'未裝備伊夫利特')+
-        step('火柱燃燒',y.pillarReady?part(y.fireRate,y.fire):x.sealed<0?'未裝備封印伊夫':x.event===2?'冷卻中':'非範圍技能')+
-        (y.pillarReady?step('火柱直傷',num(x.damage)+' × '+num(y.pillarRate)+'% ＝ '+num(y.pillar)+'（另計）'):'')+
+      const part=(base,rate,n)=>num(base)+' × '+num(rate)+'% × '+num(1+x.dot/100,5)+' ＝ '+num(n);
+      return step('裝備效果',y.pair?'雙伊夫 · 焰王':x.ifrit>=0?'伊夫利特單卡':'封印伊夫單卡')+
+        step('連動爆率',x.mode===2?'世界王不套用強化及累積':num(y.chance*100)+'%'+(x.mode===1?' · 增強後折半，保留原傷下限':''))+
+        (y.soulRate?step('伊夫爆率加成','係數 '+num(data.flameK[x.ifrit])+'% → ×'+num(y.soulLink,5)):'')+
+        step('烈焰之魂',y.soulRate?part(x.damage*y.soulLink,y.soulRate,y.soul):'未裝備伊夫利特')+bank+
+        (y.pillarReady?step('火柱基數','('+num(x.damage)+' ＋ '+num(y.carry)+') × '+num(y.pillarLink,5)+
+          (y.pillarLink<1?'（保底 '+num(x.damage)+'）':'')+' → '+num(y.base)):'')+
+        step('火柱燃燒',y.pillarReady?part(y.base,y.fireRate,y.fire):x.sealed<0?'未裝備封印伊夫':x.event===2?'冷卻中':'非範圍技能')+
+        (y.pillarReady?step('火柱直傷',num(y.base)+' × '+num(y.pillarRate)+'% ＝ '+num(y.pillar)+'（另計）'):'')+
         step('剩餘 ＋ 新增',num(x.remaining)+' ＋ '+num(y.added)+' ＝ '+num(y.total))+
         '<dl class="myth-pairs">'+metric('本次新增燃燒',y.added)+metric('10 秒燃燒總量',y.total)+
         metric('每秒燃燒',y.second)+metric('每 0.5 秒平均',y.tick)+'</dl>'+
@@ -152,6 +197,26 @@ function mountMyths(){
         '<dl class="myth-pairs">'+metric('職業技能剩餘',y.job,' 秒',4)+metric('卡片效果剩餘',y.card,' 秒',4)+'</dl>'+
         hint('本次職業技能實際扣除 '+num(x.jobLeft-y.job,4)+' 秒，卡片獨立冷卻扣除 0 秒。');
     }
+    if(name==='adoramus'){
+      const {left,right,cross,winner,lead}=calc.adoramus(x);
+      const verdict=winner==='tie'?'兩線的預估 DPS 相同':
+        (winner==='left'?'左線「讚頌之雨」':'右線「輝煌讚頌」')+'的預估 DPS 高 '+(lead<.01?'不到 0.01':num(lead))+'%';
+      const edge=cross<-1e-8?'右線全程較高。':
+        cross>100+1e-8?'左線全程較高。':
+        Math.abs(cross)<1e-8?'0% 時兩線持平，有雙重時右線較高。':
+        Math.abs(cross-100)<1e-8?'100% 時兩線持平，未滿時左線較高。':
+        '約 '+num(cross,3)+'% 時持平，低於此值左線較高，高於此值右線較高。';
+      const row=(label,show)=>'<tr><th scope="row">'+label+'</th><td>'+show(left)+'</td><td>'+show(right)+'</td></tr>';
+      return '<strong class="ad-verdict">'+verdict+'</strong>'+
+        '<table class="myth-table ad-compare" aria-label="左右線全段命中單一目標比較">'+
+        '<thead><tr><th scope="col">每次施放</th><th scope="col">左 · 讚頌之雨</th><th scope="col">右 · 輝煌讚頌</th></tr></thead><tbody>'+
+        row('持續 DPS',b=>num(b.dps))+row('含雙重期望傷害',b=>num(b.total))+
+        row('首輪全中傷害',b=>num(b.first))+row('每輪段數',b=>b.count)+
+        row('雙重機率',b=>num(b.twice*100)+'%')+row('期望命中段數',b=>num(b.hits,3))+
+        row('冷卻時間',b=>num(b.cd,3)+' 秒')+'</tbody></table>'+
+        hint('面板雙重 0% 至 100% · '+edge)+
+        (x.adRepeat>100?hint('兩線都只追加一次。'+(x.adOv?'本次雙重溢出讓兩線單段倍率各加 '+num(left.extra,4)+'，上方分界只適用於未溢出時。':'目前未計雙重溢出增傷。')):'');
+    }
     if(name==='skill'){
       const y=calc.skill(x);
       return step('攻擊倍率','× '+num(y.power,5))+
@@ -172,6 +237,11 @@ function mountMyths(){
       '<dl class="myth-pairs">'+metric('一般踐踏',y.normal)+metric('減半情境',y.reduced)+'</dl>';
   }
   function render(section){
+    const bank=section.querySelector('[data-bank]');
+    if(bank){
+      bank.hidden=section.querySelector('[name="sealed"]').value==='-1'||section.querySelector('[name="mode"]').value==='2';
+      for(const f of fields(bank))f.disabled=bank.hidden;
+    }
     for(const block of section.querySelectorAll('[data-gate]')){
       const enabled=section.querySelector('[name="'+block.dataset.gate+'"]').value!=='0';
       const on=block.hasAttribute('data-inverse')?!enabled:enabled;
@@ -199,7 +269,7 @@ function mountMyths(){
     burn:{path:'cards/4430.png',size:[300,400],card:true},
     kiel:{path:'cards/4403.png',size:[300,400],card:true},
     overflow:{path:'icons/wz_jupitel.png',size:[24,24],icon:true},
-    skill:{path:'icons/mg_firebolt.png',size:[24,24],icon:true},
+    skill:{path:'icons/ab_adoramus.png',size:[24,24],icon:true},
     mammoth:{path:'cards/4462.png',size:[300,400],card:true}
   };
   function show(){
@@ -213,6 +283,10 @@ function mountMyths(){
       if(section.hidden)continue;
       const holder=section.querySelector('.myth-image');
       if(!HansPortraits.mount(holder,{...icons[name],alt:''},48,60,false))holder.hidden=true;
+      if(name==='skill'){
+        const bolt=section.querySelector('.myth-firebolt');
+        if(!HansPortraits.mount(bolt,{...icons.skill,path:'icons/mg_firebolt.png',alt:''},48,60,false))bolt.hidden=true;
+      }
       if(name==='burn'){
         const sealed=section.querySelector('.myth-sealed');
         if(!HansPortraits.mount(sealed,{...icons.burn,path:'cards/4487.png',alt:''},48,60,false))sealed.hidden=true;
@@ -221,6 +295,10 @@ function mountMyths(){
     }
   }
   for(const section of sections){
+    for(const jump of section.querySelectorAll('[data-myth-jump]'))jump.onclick=()=>{
+      const target=section.querySelector('#'+jump.getAttribute('aria-controls'));
+      target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+    };
     section.addEventListener('input',()=>render(section));
     section.addEventListener('change',()=>render(section));
     for(const panel of section.querySelectorAll('.myth-sim'))panel.querySelector('[data-reset]').onclick=()=>{
@@ -242,8 +320,13 @@ function mountMyths(){
       const state=saved[section.dataset.myth];
       // Previous releases stored a mage talent here; never reuse it as a card loadout.
       if(section.dataset.myth==='burn'&&state?.inputs?.points!=null)continue;
+      let inputs=state?.inputs;
+      if(section.dataset.myth==='burn'&&inputs&&inputs.mode==null){
+        // Former burnCrit=2 combined the toggle with PvP, and rate was hidden when off.
+        inputs={...inputs,mode:inputs.burnCrit===2?1:0,burnCrit:inputs.burnCrit?1:0,rate:inputs.burnCrit?inputs.rate:100};
+      }
       for(const f of fields(section)){
-        const n=state?.inputs?.[f.name];
+        const n=inputs?.[f.name];
         if(f.name==='skillId'?!data.skills.some(s=>s.id===n):!Number.isFinite(n))continue;
         const previous=f.value;
         f.value=String(n);

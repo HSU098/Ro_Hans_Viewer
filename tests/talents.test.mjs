@@ -357,10 +357,11 @@ test('舊版低等級連結先驗證原點數，再套用固定上限，重新�
  assert.equal(params.get('stage2'),'1:50:1.0.1');
  assert.ok(p.restore(hash.replace('0:1:0.1.1','0:1:0.1.2')).error);
 });
-test('V0.29.0 可讀回 V0.28.42 的配點，保留節點及前置驗證，重新分享採本版',()=>{
+test('V0.31.1 可讀回 V0.28.42 及 V0.29.0 的配點，保留節點及前置驗證，重新分享採本版',()=>{
  const old='#talents?v=0.28.42&job=arch_bishop&branch=0&lv=70&p=0.0.1&active=acolyte&stage1=0:50:0.1.1&stage2=1:50:1.0.1';
  const prior=p.restore(old);
  assert.deepEqual(prior,p.restore(old.replace('0.28.42',version)));
+ assert.deepEqual(prior,p.restore(old.replace('0.28.42','0.29.0')));
  assert.equal(prior.active,'acolyte');
  assert.equal(new URLSearchParams(p.share(prior.plans,prior.job).split('?')[1]).get('v'),version);
  assert.ok(p.restore(old.replace('0.28.42','0.28.41')).error);

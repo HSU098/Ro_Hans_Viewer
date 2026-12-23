@@ -12,7 +12,7 @@ const HansSetBonus=(()=>{
 
   function evaluate(sets,entries,settings={}){
     const {toggles={},region=false,stageId='',regionName=''}=settings;
-    const {limited,boss,name:modeName}=gear.battle(settings);
+    const {id:mode,limited,boss,name:modeName}=gear.battle(settings);
     const selected=new Map();
     for(const {card,index=0} of entries){
       if(!selected.has(card.id)||index>selected.get(card.id).index)selected.set(card.id,{card,index});
@@ -59,6 +59,13 @@ const HansSetBonus=(()=>{
             case 4485:
               if(boss)condition(id,'頭目帶有永夜標記（7 秒）',value(main));
               else notes.push('永夜僅標記頭目或菁英。請選擇指定頭目。');
+              notes.push('永夜擴散與回打屬於卡片傷害，未計入技能傷害。');
+              if(mode==='worldBoss')notes.push('世界王沿用原擴散效果，不累積暴擊傷害或回打。');
+              break;
+            case 4487:
+              notes.push('地獄火柱直傷與兩筆燃燒另計，未計入技能傷害。');
+              if(mode==='worldBoss')notes.push('世界王保留焰王的基礎比例，不套用暴擊率加成與冷卻累積。');
+              else if(s.note)notes.push(s.note);
               break;
             case 4490:
               condition(id,'閃避後 4 秒內',value(main));
@@ -66,10 +73,14 @@ const HansSetBonus=(()=>{
             case 4993:
               condition(id,'晝長已累積至上限',value(main)*k);
               if(limited)notes.push(modeName+'的晝長增傷上限減半。');
+              notes.push(mode==='worldBoss'?'世界王須晝長疊滿才能觸發冰暴。':'開場即可觸發冰暴，威力從 80% 起，第 5 層達 100%。');
+              notes.push('冰暴屬於卡片傷害，未計入技能傷害。');
               break;
             case 4997:
               for(let n=1;n<=3;n++)condition(id+'-'+n,'大吉供品 '+n+' 層（8 秒）',value(4376)*n*2*k,id);
               notes.push('依嗒妮小姐卡片的等級計算，供品增傷加倍。'+(limited?modeName+'再減半。':''));
+              notes.push('火山爆竹屬於卡片傷害，未計入技能傷害。');
+              if(mode==='worldBoss')notes.push('世界王爆竹傷害減半，不套用暴擊率加成、累積或回打。');
               break;
             case 27328:
               condition(id,'假設英靈交替已開放且在 6 秒增傷期',value(main)*1.3*k);

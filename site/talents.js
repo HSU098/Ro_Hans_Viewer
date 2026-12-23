@@ -2,8 +2,8 @@
 // Each stage keeps its own branch. Legacy levels are validated only when importing links.
 function createPlanner(trees,jobs,version){
  const rules=(typeof module==='object'&&module.exports?require('./talent-rules.js'):createTalentRules)(trees,jobs);
- // Node order and rules match between these two releases only.
- const compatible=v=>v===version||version==='0.29.0'&&v==='0.28.42';
+ // Only import releases with verified identical node order and prerequisites.
+ const compatible=v=>v===version||version==='0.31.1'&&['0.28.42','0.29.0'].includes(v);
  const legacyExtended=new Set(['ninja','gunslinger','super_novice']);
  const empty=job=>({job,branch:0,budget:rules.cap(job),points:{}});
  function key(branch,node){return branch+':'+node.id}

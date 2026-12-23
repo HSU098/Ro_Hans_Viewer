@@ -18,6 +18,56 @@ const byId=list=>new Set(ids(list));
 const monsterIds=byId(monsters);
 const appearances=s=>new Set([...s.monsters,...s.bosses,...s.intruders,...s.summons]);
 
+test('無際怪物屬性包含馬來亞區與五隻隱藏王，同名世界王不沿用隱藏王數值',()=>{
+ const residents=new Set(stages.filter(s=>s.chapter===6).flatMap(s=>[...appearances(s)]));
+ const frontier=monsters.filter(x=>residents.has(x.id));
+ assert.equal(frontier.length,89);
+ assert.ok(frontier.every(x=>x.element&&Number.isInteger(x.elementLv)&&x.elementLv>=1&&x.elementLv<=4));
+ assert.equal(monsters.filter(x=>x.element&&x.elementLv).length,182);
+ for(const [id,ele,lv] of [['tikbalang','風',3],['bakonawa','水',4],['leak','暗',2],
+   ['lost_dragon','暗',3],['lady_tanee','風',3],['skogul_b1','暗',3],['torturous_redeemer','地',3]]){
+   const x=frontier.find(m=>m.id===id),label=ele+'屬性 Lv.'+lv;
+   assert.ok(a.tile('monsters',x).includes(label));
+   assert.ok(a.detail('monsters',x).includes(label));
+   assert.ok(a.find('monsters',{q:label}).includes(x));
+ }
+ assert.equal(monsters.find(x=>x.id==='wb_lost_dragon').element,undefined);
+});
+
+test('無際 13 關分別列出攻擊建議，保留區域材料與待確認項目',()=>{
+ const entries=stages.filter(s=>s.chapter===6);
+ assert.equal(entries.length,13);
+ assert.equal(entries.flatMap(s=>s.recommendations).length,25);
+ for(const s of entries){
+   const detail=a.detail('stages',s),z=world.frontier.zones[s.region];
+   assert.equal(z.drops.length,2);
+   for(const drop of z.drops){
+     assert.ok(detail.includes(drop));
+     assert.ok(a.find('stages',{q:drop}).includes(s));
+   }
+   for(const {against,attack} of s.recommendations){
+     assert.ok(detail.includes(attack.join('／')+'攻 → '+against+'屬性怪'));
+     assert.ok([...appearances(s)].some(id=>monsters.find(m=>m.id===id).element===against));
+   }
+   assert.equal(detail.includes('本區也掉落屬性石，種類待確認'),['聖骸遺跡','幽冥幻境'].includes(s.region));
+ }
+ assert.match(a.detail('stages',stage('bd1_ma_lake')),/馬來亞怪物的攻擊.*冰之心.*暗水.*讓特.*暗屬性 Lv\.2.*巴科納瓦.*水屬性 Lv\.4/s);
+ assert.match(a.tile('stages',stage('bd1_ma_hosp')),/建議攻擊屬性.*聖/);
+ assert.deepEqual(ids(a.find('stages',{q:'念攻'})),['bd1_phant_f1','bd1_phant_b']);
+ assert.match(a.detail('stages',stage('bd1_relic_f1')),/火／聖攻 → 不死屬性怪/);
+ assert.doesNotMatch(a.detail('stages',stage('bd1_relic_b')),/火／聖攻/);
+});
+
+test('卡片回收員新增 74 張區域卡，世界王卡另計',()=>{
+ const pool=a.find('cards',{q:'回收員'});
+ assert.equal(pool.length,74);
+ for(const c of pool){
+   assert.ok(c.region);
+   assert.match(a.detail('cards',c),/卡片回收員的一至六周目.*MVP 總機率不變.*待確認/);
+ }
+ assert.doesNotMatch(a.detail('cards',card(300251)),/回收員/);
+});
+
 test('世界圖鑑卡片可勾選來源並搭配部位，其他圖鑑不受影響',()=>{
  assert.equal(a.find('cards',{categories:'一般卡'}).length,228);
  assert.equal(a.find('cards',{categories:'副本卡,英雄卡'}).length,56);

@@ -3,10 +3,11 @@
 function createSets({sets=[],cards=[]}={}){
   const members=new Map(cards.map(c=>[c.id,c]));
   const byId=new Map(sets.map(s=>[s.id,s]));
-  const normalize=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\s・·●]/gu,'');
+  const normalize=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\s・·●]/gu,'')
+    .replace(/[暴爆]擊?率/gu,'爆擊率').replaceAll('暴擊','爆擊');
   const indexes=sets.map(s=>{
     const group=s.cards.map(id=>members.get(id));
-    const text=[s.name,s.id,s.kind,s.effect,s.note,...s.tiers.map(t=>t.effect),
+    const text=[s.name,s.id,s.kind,s.effect,s.note,...s.tiers.map(t=>t.effect),...(s.levels||[]).map(l=>l.effect),
       ...group.flatMap(c=>[c.name,'#'+c.id,c.slot,c.source,c.region])].filter(Boolean).map(normalize).join(' ');
     const recent=group.some(c=>c.region);
     return {s,group,text,recent,photos:group.filter(c=>c.image).length};
@@ -53,7 +54,7 @@ function mountSetList(){
   const by=id=>document.getElementById(id);
   const data=JSON.parse(by('set-data').textContent),app=createSets(data);
   const esc=v=>String(v??'待確認').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-  const fmt=v=>esc(v).replace(/([+−-]?\d+(?:\.\d+)?%|×\d+(?:\.\d+)?)/gu,'<strong>$1</strong>');
+  const fmt=v=>esc(v).replace(/([+−-]?\d+(?:\.\d+)?%|×\s*\d+(?:\.\d+)?)/gu,'<strong>$1</strong>');
   const grid=by('sets-grid'),panel=by('panel'),detail=by('detail');
   const kinds=['','卡片套裝','雙卡組合'],picks=new Map(),grades=new Map();
   const slots=[...new Set(data.cards.map(c=>c.slot))];

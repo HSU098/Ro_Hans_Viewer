@@ -103,6 +103,8 @@ function mountUpdates(){
     by('meta').append(item.version+'　·　'+item.date);
     by('title').textContent=item.name;
     by('description').textContent=item.summary;
+    by('forge-links').hidden=!['0.30.0','0.30.1','0.31.0','0.31.1'].includes(item.id);
+    by('crit-links').hidden=item.id!=='0.30.0';
     by('card-audit').hidden=item.id!=='0.29.0';
     by('revision-links').hidden=item.id!=='0.29.0-revision-1222';
     by('origin-note').textContent=item.type==='同版修正'?'圖鑑依同版遊戲公開資料比對整理，日期為核對日。實際生效時間待確認。':'歷史公告摘要，後續版本可能另有調整。';

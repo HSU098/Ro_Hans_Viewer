@@ -296,7 +296,8 @@ function openSkill(s,prior){
  title.prepend(window.HansTalents.skillIcon(s.id,40));
  const attack=elementLabel(data,s);
  box.append(title,e('div',[s.id,s.stat,attack?'相剋開啟時 · '+attack:'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
- if(attack==='隨武器屬性')box.append(e('p','有效轉換器優先，其次是鍛造屬性，再取武器原有屬性。','mini'));
+ if(attack==='隨武器屬性')box.append(e('p','依序採用有效轉換器、主手鍛造、主手原有屬性。無際篇章中，攻擊與主手鍛造同屬性才加傷，+10 增傷 60%。','mini'));
+ else if(attack&&attack!=='無屬性'&&!s.support)box.append(e('p','無際篇章會比較'+attack+'與轉換器的相剋倍率，取較高者。相同時保留'+attack+'。固定屬性技能不計鍛造增傷。','mini'));
  const stats=e('div',null,'stats');
  for(const [name,v] of [[s.support?'技能性質':(s.unit||'傷害')+'基值',message(s)],['基礎冷卻',sec(s.cd)],['基礎詠唱',sec(s.cast)]]){
   const cell=e('div',name);cell.append(e('b',v));stats.append(cell);
@@ -308,6 +309,9 @@ function openSkill(s,prior){
    box.append(guide);
  }
  if(s.id==='adoramus'){
+   const compare=e('a','左右分支怎麼點？比較雙重施放與烙印傷害 →','myth-ref');
+   compare.href='./myths.html#myths/skill';
+   box.append(compare);
    const guide=e('a','讚頌打中 8 下能觸發猛瑪嗎？ →','myth-ref');
    guide.href='./myths.html#myths/mammoth';
    box.append(guide);

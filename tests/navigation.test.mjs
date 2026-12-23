@@ -97,7 +97,7 @@ test('首頁和七個入口共用單一主畫面 App，首次啟動與普通圖�
 test('七頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
  const firstTool={
    'atlas.html':'id="tabs"','boss.html':'id="filters"','sets.html':'id="search"',
-   'skills.html':'class="skill-sections"','equipment.html':'id="search"','myths.html':'id="myth-topics"','updates.html':'id="search"'
+   'skills.html':'class="skill-sections"','equipment.html':'class="forge-tabs"','myths.html':'id="myth-topics"','updates.html':'id="search"'
  };
  let header;
  for(const [file,title] of Object.entries(pages)){

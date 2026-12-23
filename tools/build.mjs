@@ -120,6 +120,7 @@ export function compile(){
   const setsBlock=/(<script type="application\/json" id="set-data">)[\s\S]*?(<\/script>)/;
   if(!setsBlock.test(setsSheet))throw Error('卡片套裝頁缺少內嵌資料');
   const sets=setsSheet.replace(setsBlock,(_,open,end)=>open+JSON.stringify(setCatalog(world)).replaceAll('<','\\u003c')+end);
+  const database=JSON.parse(readFileSync(site('skills.json'),'utf8'));
   const gear=JSON.parse(readFileSync(site('equipment.json'),'utf8'));
   const gearSheet=readFileSync(site('equipment.html'),'utf8').replaceAll('\r\n','\n');
   const gearBlock=/(<script type="application\/json" id="equipment-data">)[\s\S]*?(<\/script>)/;
@@ -127,7 +128,13 @@ export function compile(){
   const gearData=EquipmentModel.buildEquipment(world,gear.items,gear.frontier);
   if(gearData.items.length!==gear.items.length||gearData.items.some(x=>(x.icon&&!/^items\/[1-9]\d*\.png$/.test(x.icon))||
     (x.art&&!/^items\/[1-9]\d*_art\.png$/.test(x.art))))throw Error('裝備清單或圖片路徑有誤');
-  const equipment=gearSheet.replace(gearBlock,(_,open,end)=>open+JSON.stringify(gearData).replaceAll('<','\\u003c')+end);
+  const forgeBlock=/(<script type="application\/json" id="forge-data">)[\s\S]*?(<\/script>)/;
+  if(!forgeBlock.test(gearSheet))throw Error('裝備頁缺少鍛造屬性資料區塊');
+  const {names,chart,cap}=database.elements;
+  const rules=world.cards.filter(c=>c.elementRule).map(({id,name,slot,elementRule})=>({id,name,slot,elementRule}));
+  const regions=Object.entries(world.frontier.zones).map(([region,{armor,elements,boss}])=>({region,armor,elements,boss}));
+  const equipment=gearSheet.replace(forgeBlock,(_,open,end)=>open+JSON.stringify({names,chart,cap,skills:{},rules,regions}).replaceAll('<','\\u003c')+end)
+    .replace(gearBlock,(_,open,end)=>open+JSON.stringify(gearData).replaceAll('<','\\u003c')+end);
   const catalog=bossCatalog(world);
   const template=readFileSync(site('boss.html'),'utf8').replaceAll('\r\n','\n');
   const block=/(<script type="application\/json" id="catalog">)[\s\S]*?(<\/script>)/;
@@ -150,7 +157,6 @@ export function compile(){
     return '"'+s.replaceAll('"','""')+'"';
   };
   const csv='\ufeff'+rows.map(r=>r.map(field).join(',')).join('\r\n')+'\r\n';
-  const database=JSON.parse(readFileSync(site('skills.json'),'utf8'));
   const sheet=readFileSync(site('skills.html'),'utf8').replaceAll('\r\n','\n');
   const slot=/(<script type="application\/json" id="skill-data">)[\s\S]*?(<\/script>)/;
   if(!slot.test(sheet))throw new Error('技能頁缺少內嵌資料區塊');
@@ -205,10 +211,13 @@ export function compile(){
   const guide={tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],
     flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],
     pairPillar:sealed.effect[3],pairFlame:sealed.effect[4],
+    flameK:ifrit.effect[2],pillarK:sealed.effect[5],bankRate:sealed.effect[6],
     skills:database.skills.filter(s=>s.model).map(({id,name,job,type,cast,castKind})=>
       ({id,name,job:jobs.get(job),type,cast,castKind})),
+    adoramus:database.skills.find(s=>s.id==='adoramus'),
     firebolt:database.skills.find(s=>s.id==='firebolt').value};
   const myths=readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
+    .replace(/<p class="section-meta">HANS [^<]*<\/p>/,'<p class="section-meta">HANS V'+world.version+'　·　'+world.verified+' 核對</p>')
     .replace(/(<script type="application\/json" id="myth-data">)[\s\S]*?(<\/script>)/,
       (_,open,end)=>open+JSON.stringify(guide).replaceAll('<','\\u003c')+end);
   const pages=priorityAssets({

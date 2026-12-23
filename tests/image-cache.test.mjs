@@ -7,6 +7,8 @@ import portraits from '../site/portraits.js';
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
 const source=read('image-cache.js');
 const world=JSON.parse(read('world.json'));
+// V0.31.1 still uses the V0.29.0 manifest. Reuse existing local pictures.
+const artVersion='0.29.0';
 const icons=JSON.parse(read('skill-icons.json'));
 const equipment=JSON.parse(read('equipment.json'));
 const itemPaths=[...new Set(equipment.items.flatMap(x=>[x.icon,x.art]).filter(Boolean))];
@@ -24,7 +26,7 @@ const remote='https://ro.hans-webgametw.com/assets/';
 const sample='cards/4419.png';
 function worker({scope=base,blocked=false,quota=false,reject=false,free,slowWrite,download,disk={stored:new Map()}}={}){
   const events={},stored=disk.stored,calls=[],removed=[];
-  const root=scope+'_art/'+world.version+'/';
+  const root=scope+'_art/'+artVersion+'/';
   const prefix='hans-pictures:'+scope+':';
   let claimed=false,waiting=true,scans=0,puts=0;
   const cache={
@@ -52,11 +54,11 @@ function worker({scope=base,blocked=false,quota=false,reject=false,free,slowWrit
       clients:{claim:async()=>{claimed=true}}
     },
     caches:{
-      open:async name=>{assert.equal(name,prefix+world.version);if(blocked)throw Error('storage disabled');return cache},
-      keys:async()=>[prefix+'old',prefix+world.version,'unrelated','hans-pictures:other:old'],
+      open:async name=>{assert.equal(name,prefix+artVersion);if(blocked)throw Error('storage disabled');return cache},
+      keys:async()=>[prefix+'old',prefix+artVersion,'unrelated','hans-pictures:other:old'],
       delete:async name=>{
         removed.push(name);
-        if(name===prefix+world.version){stored.clear();delete disk.order}
+        if(name===prefix+artVersion){stored.clear();delete disk.order}
       }
     },
     fetch:async(url,opts)=>{
@@ -159,7 +161,7 @@ test('舊版圖片服務升至 v7，裝備使用本機快取網址及匿名備�
   assert.deepEqual(registrations,[[base+'image-cache.js?v=7',base]]);
   const box=holder.children[0],img=box.children[0];
   assert.equal(box.style.width,'100%');assert.equal(box.style.height,'100%');
-  assert.equal(img.src,base+'_art/'+world.version+'/'+x.icon);
+  assert.equal(img.src,base+'_art/'+artVersion+'/'+x.icon);
   assert.equal(img.loading,'lazy');assert.equal(img.alt,x.name);
   assert.equal(img.referrerPolicy,'no-referrer');
   assert.match(img.style.cssText,/object-fit:contain;object-position:center/);
@@ -286,7 +288,7 @@ test('快速切換時已移到背景的縮圖只掛載一次，讀到快取不�
   art.mount(holder,info,64,82,true);
   await new Promise(resolve=>setImmediate(resolve));
   const img=holder.firstElementChild.firstElementChild;
-  assert.equal(img.src,base+'_art/'+world.version+'/'+sample);
+  assert.equal(img.src,base+'_art/'+artVersion+'/'+sample);
   img.onload();
   holder.isConnected=true;
   art.mount(holder,info,64,82,true);
@@ -355,7 +357,7 @@ test('僅本站可清除指定版本的圖片，清除時在途的舊回應不�
   const late=w.image(iconPaths[0]);
   await start.promise;
   assert.deepEqual(await w.message('clear-images'),{cards:0,sprites:0,icons:0,items:0,limited:false});
-  assert.deepEqual(w.removed,[w.prefix+world.version]);
+  assert.deepEqual(w.removed,[w.prefix+artVersion]);
   assert.equal(w.disk.order,undefined);
   wait.resolve();
   assert.equal((await late.response).type,'opaque');
@@ -384,7 +386,7 @@ test('v6 控制器更新失敗仍可顯示本機圖，稍後新請求可重試�
     const holder=createElement('span');
     art.mount(holder,{card:true,path:sample,size:[300,400]},64,82,true);
     await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(holder.child.child.src,base+'_art/'+world.version+'/'+sample);
+    assert.equal(holder.child.child.src,base+'_art/'+artVersion+'/'+sample);
   }
   assert.equal(await art.cacheInfo(),null);
   assert.equal(attempts,1);

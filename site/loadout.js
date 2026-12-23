@@ -25,7 +25,11 @@ const HansCards=(()=>{
       const card={id,name,slot,tier,category:cardCategory(source)};
       if(all){
         if([4590,4376,27328,4684].includes(id))card.setValues=row.effect[1];
-        if([4367,4485,4490,4993].includes(id))card.setValues=row.effect.at(-1);
+        if([4367,4490].includes(id))card.setValues=row.effect.at(-1);
+        // V0.31.1 appends critical scaling and stored damage to these effects.
+        // Only the marked-target bonus and the daylight cap boost skill hits.
+        if(id===4485)card.setValues=row.effect[4];
+        if(id===4993)card.setValues=row.effect[5];
         if(source.region)card.region=source.region;
         if(source.sets?.length)card.sets=source.sets;
       }

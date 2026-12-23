@@ -147,6 +147,30 @@ test('裝備攻擊、同池增傷、對王兩池及爆傷只各帶入一次，�
   assert.deepEqual(first,second);assert.equal(panel.atk,1000);
   assert.equal(Outfit.apply(panel,setup([],[])),panel);
 });
+test('V0.31.1 夢魘標記和晝長上限逐級套用，擴散與冰暴的爆擊及冷卻累積另計',()=>{
+  const fresh=Cards.extract(world,{all:true});
+  const card=id=>fresh.cards.find(c=>c.id===id);
+  for(const id of [4367,4490])assert.deepEqual(card(id).setValues,world.levels.rows[id].effect.at(-1));
+  for(const [id,partner,column,original] of [[4485,4407,4,35],[4993,4992,5,42.6]]){
+    const effect=world.levels.rows[id].effect;
+    assert.equal(effect[column][0],original);
+    assert.notEqual(effect.at(-1)[0],original);
+    assert.deepEqual(card(id).setValues,effect[column]);
+    assert.equal(effect[column].length,11);
+    for(const [index,bonus] of effect[column].entries()){
+      const entries=[{card:card(id),index,copies:1},{card:card(partner),index:0,copies:1}];
+      const run=active=>{
+        const ctx={boss:true,toggles:{['pair-'+id]:active}};
+        const cfg=Outfit.evaluate(gear,gear.compute([],'swordsman'),entries,fresh.sets,ctx);
+        return calc(cfg,{boss:true,skill:'double_strafe'});
+      };
+      const start=run(false),boosted=run(true);
+      for(const key of ['normalHit','criticalHit','normalFull','criticalFull']){
+        near(boosted[key]/start[key],1+bonus/100);
+      }
+    }
+  }
+});
 test('九尾配對主卡等級改變增傷，重複卡只增加面板，移除或孔位不足取消效果',()=>{
   const both=[pick(4490,5),pick(4263,0,2)];
   const weapon={id:1104,quality:1};

@@ -36,6 +36,8 @@ function createAtlas(data,history){
  const timing=(s,id)=>s.intruders.includes(id)?s.intruderAt:s.bossTimes[s.bosses.indexOf(id)];
  const equipmentLinks=ids=>pills((ids||[]).map(id=>'<a class="pill" href="./equipment.html#equipment/'+id+'">'+esc(gear[id])+'</a>'));
  const items=ids=>(ids||[]).map(n=>gear[n]??'待確認');
+ const elementText=x=>x?.element?x.element+'屬性'+(x.elementLv?' Lv.'+x.elementLv:''):'';
+ const attacks=s=>unique((s.recommendations||[]).flatMap(r=>r.attack));
  const stageTitle=s=>{
    const zone=data.frontier?.zones[s.region];
    return [s.name,s.place,s.region,s.mode,chapter(s.chapter),s.id,zone?.key,zone?.inKey];
@@ -45,9 +47,11 @@ function createAtlas(data,history){
    let chapters=[],classes=[],fields=[];
    if(kind==='stages'){
      chapters=[x.chapter];classes=[x.mode,x.region,x.bossType].filter(Boolean);
+     const zone=data.frontier?.zones[x.region];
      fields=[...stageTitle(x),x.duoName,x.combat,x.note,...(x.zones||[]),...items(x.gear),...(x.ores||[]),
+       ...(zone?.drops||[]),zone?'屬性石':'',...attacks(x).flatMap(t=>[t+'攻',t+'屬性攻擊']),
        ...(x.heroMids||[]).concat(x.heroMidExtra,x.heroPre).filter(Boolean).map(e=>name(monster.get(e.id))),
-       ...residents(x).flatMap(id=>[name(monster.get(id)),id,role(x,id)]),...available.get(x.id).flatMap(c=>[c.id,c.name])];
+       ...residents(x).flatMap(id=>[name(monster.get(id)),id,role(x,id),elementText(monster.get(id))]),...available.get(x.id).flatMap(c=>[c.id,c.name])];
    }else if(kind==='cards'){
      chapters=[...x.chapters];
      if(x.raidStage)chapters.push('raid');
@@ -55,11 +59,12 @@ function createAtlas(data,history){
      classes=[x.rarity,...x.sources,...(x.sets.length?['套裝組合']:[]),...(x.effect?['特殊效果']:[])];
      const v=gs.preview(x);
      fields=[gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
+     if(x.region)fields.push('卡片回收員');
    }else{
      const routes=where.get(x.id);
      chapters=unique(routes.map(s=>s.chapter));
      classes=unique([x.type,...routes.flatMap(s=>[s.region,s.mode==='一般'?'一般關卡':s.mode,role(s,x.id)]),...(x.egg?['寵物蛋']:[]),...(x.achievement?['擊殺成就']:[])].filter(Boolean));
-     fields=[x.level,x.race,x.size,x.element,x.achievement?.name,...items(x.gear),gear[x.egg],...routes.flatMap(stageTitle),...mapped.get(x.id).flatMap(c=>[c.id,c.name])];
+     fields=[x.level,x.race,x.size,elementText(x),x.achievement?.name,...items(x.gear),gear[x.egg],...routes.flatMap(stageTitle),...mapped.get(x.id).flatMap(c=>[c.id,c.name])];
    }
    const haystack=[x.name,x.id,x.region,x.note,...fields,...classes,...chapters.map(chapter)].filter(v=>v!=null&&v!=='').map(norm).join(' ');
    return {x,classes,chapters,haystack,effects:kind==='cards'?gs.effectTags(x):[]};
@@ -130,6 +135,7 @@ function createAtlas(data,history){
      picture=media(preview(x));
      top=tag(x.mode,x.hero?'rare':'')+' '+(x.levels?'Lv. '+esc(x.levels):'');
      sub=[x.place,x.gsMin!=null?'戰力 '+number(x.gsMin):'',x.runLength?'基準 '+time(x.runLength):''].filter(Boolean).join(' · ');
+     if(x.recommendations?.length)effect=cta('建議攻擊屬性',attacks(x).join('、'));
      bottom=cta(x.bossType||(x.mode==='每日王'?'輪替候選':'關卡首領'),name(preview(x))+(x.duo.length?' · 雙王':'')+(x.intruders.length?' · 闖入 '+name(monster.get(x.intruders[0])):''));
    }else if(kind==='cards'){
      const c=ui.atGrade(x,gs);
@@ -139,7 +145,7 @@ function createAtlas(data,history){
      return ui.card(c,{...view,art,gs,href:'#cards/'+x.id+suffix});
    }else{
      picture=media(x);
-     top=rank(x.type)+(x.egg?' '+tag('蛋','special'):'');
+     top=rank(x.type)+(x.element?' '+tag(elementText(x),'special'):'')+(x.egg?' '+tag('蛋','special'):'');
      sub=listNames(where.get(x.id));
      const list=mapped.get(x.id);
      bottom=list.length?cta('關聯卡片',listNames(list)):cta('裝備',items(x.gear).slice(0,2).join('、'));
@@ -157,8 +163,12 @@ function createAtlas(data,history){
    if(s.region){
      const f=data.frontier,z=f.zones[s.region];
      body+=group('無際篇章 · '+s.bossType,para(f.required+'。建議戰力 '+number(f.recommended)+' 以上。下一周目需先擊敗前一周目的五區區域王。'));
+     body+=group('本關建議攻擊屬性',chips((s.recommendations||[]).map(({against,attack})=>attack.join('／')+'攻 → '+against+'屬性怪')));
+     if(s.region==='馬來亞區')body+=para('馬來亞怪物的攻擊也會帶屬性，請搭配對應的屬性鎧甲。');
+     body+=group('區域掉落 · 屬性石與材料',chips(z.drops||[]))+
+       para((z.additionalStones?'本區也掉落屬性石，種類待確認。':'')+'達每日上限後掉率降低。上限、各關掉率與個別怪物來源待確認。');
      body+=group('周目 ・ 門檻戰力與建議減傷',chips(s.gates.map((v,i)=>(i+1)+' 周目　'+number(v)+' / '+f.reduction[i]+'%')))+para('六個周目基礎裝備階級均為 T10。實際開放與掉落倍率待確認。');
-     body+=group('區域屬性 · '+z.elements.join('、'),para('本區的「'+z.key+'」可減輕'+z.helps+'的機制。挑戰本區時可使用來自'+z.from+'的「'+z.inKey+'」，組隊依隊長持有的鑰匙。'));
+     body+=group('區域參考屬性 · '+z.elements.join('、'),para('本區的「'+z.key+'」可減輕'+z.helps+'的機制。挑戰本區時可使用來自'+z.from+'的「'+z.inKey+'」，組隊依隊長持有的鑰匙。'));
      if(s.id!==z.boss)body+=route('stages',stages.find(r=>r.id===z.boss),'區域王','查看關卡');
      else body+=para('各周目首次擊敗本區區域王可取得屬性轉換器券。');
      const defenses=ids=>pills(ids.map(id=>pill('cards',card.get(id),card.get(id).elementRule)));
@@ -167,7 +177,10 @@ function createAtlas(data,history){
      body+=group('特殊機制卡宿主',pills(s.hosts.map(id=>pill('monsters',monster.get(id),listNames(mapped.get(id))))));
    }else if(s.gates?.length)body+=group('周目 ・ 戰力與裝備',chips(s.gates.map((v,i)=>(i+1)+' 周目　'+number(v)+(s.tiers?.[i]?' / T'+s.tiers[i]:''))))+para('表列基礎值，實際入場門檻及高階裝備依遊戲調整。');
    const times=[...s.bosses,...s.intruders].map(id=>({id,t:timing(s,id)})).sort((a,b)=>(a.t??Infinity)-(b.t??Infinity));
-   body+=group('BOSS 出現順序'+(s.duoName?' ・ '+s.duoName:''),times.map(({id,t})=>route('monsters',monster.get(id),time(t),role(s,id)+' · '+monster.get(id).type)).join(''));
+   body+=group('BOSS 出現順序'+(s.duoName?' ・ '+s.duoName:''),times.map(({id,t})=>{
+     const boss=monster.get(id);
+     return route('monsters',boss,time(t),[role(s,id),boss.type,elementText(boss)].filter(Boolean).join(' · '));
+   }).join(''));
    if(s.heroMids){
      const extra=[...s.heroMids,s.heroMidExtra,s.heroPre].filter(Boolean);
      body+=group('英雄壓力追加敵人',extra.map(e=>route('monsters',monster.get(e.id),time(e.t),e===s.heroPre?'前哨 MVP，'+time(e.leave)+' 撤離':e===s.heroMidExtra?'壓力 3 以上':'英雄中王')).join(''));
@@ -188,7 +201,7 @@ function createAtlas(data,history){
    return body;
  }
  function monsterDetail(x){
-   const props=[['基礎等級',x.level],['HP',number(x.hp)],['傷害',number(x.damage)],['移速',number(x.speed)],['經驗',number(x.exp)],['種族',x.race],['屬性',x.element?x.element+' '+(x.elementLv??''):null],['體型',x.size]];
+   const props=[['基礎等級',x.level],['HP',number(x.hp)],['傷害',number(x.damage)],['移速',number(x.speed)],['經驗',number(x.exp)],['種族',x.race],['屬性',elementText(x)||null],['體型',x.size]];
    if(x.ranged)props.push(['遠程距離',x.ranged.range],['遠程冷卻',x.ranged.cd+' 秒']);
    let body=tags([rank(x.type),tag(x.id)])+'<h2 id="title">'+esc(name(x))+'</h2>'+screen([media(x)])+
    stats(props)+para('表列基礎值。難度、周目、英雄強化與隊伍調整後的數值待確認。');
@@ -228,6 +241,7 @@ function createAtlas(data,history){
    let method=c.id===300251?'世界王 · 週四、週日':c.id===94441?'V0.18.1 公告的信件補償，非擊殺掉落。':npcOnly(c)?'僅限節慶 NPC 抽獎':routes.map(s=>route('stages',s,s.mode,
     s.mode==='遠征副本'?'副本卡 #'+(6000000+c.id):x?role(s,x.id)+(timing(s,x.id)==null?'':' · '+time(timing(s,x.id))):'英雄精英')).join('');
    body+=group('取得來源',tags(c.sources.map(t=>tag(t,'special')))+(method||pending));
+   if(c.region)body+=para('卡片回收員的一至六周目卡池也有這張卡。單張機率低於第一至五章卡片，MVP 總機率不變，單張機率待確認。');
    body+=para((c.dropRate.startsWith('V')?'歷史公告　':'個別掉率　')+c.dropRate+(c.dropRate.startsWith('V')?'。現行個人機率待確認。':''),'focus');
    for(const t of c.notes)body+=para(t);
    if(c.raidStage)body+=para(raidRule);
@@ -261,7 +275,7 @@ function mountAtlas(){
  const imagesOK=HansPortraits.supported();
  let kind='stages',page=1,back='',origin=null;
  const hints={
-   stages:['搜尋關卡、怪物、卡片或副本裝備','時間從開場算起。每日王為輪替候選，特殊關卡開放狀態待確認。'],
+   stages:['搜尋關卡、怪物、卡片、裝備或材料','時間從開場算起。無際篇章可搜「火攻」查看建議用火屬性攻擊的關卡。每日王為輪替候選，特殊關卡開放狀態待確認。'],
    monsters:['搜尋怪物、地圖、卡片、裝備或蛋','含副本機關。點選怪物可查出現關卡、裝備候選、卡片與寵物蛋。'],
    bosses:['搜尋 BOSS、關卡、卡片或裝備','包含 MVP、小王與副本首領。可用分類找雙王、闖入者或有擊殺成就的首領。'],
    cards:['卡名、編號、效果、套裝或關卡','點卡片可比較各階 GS 與效果。']

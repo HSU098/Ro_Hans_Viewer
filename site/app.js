@@ -2,7 +2,7 @@
 // Keep all HTML entry points usable by bookmarks, new tabs and local file downloads.
 (function(){
  const pages=['atlas','boss','sets','skills','equipment','myths','updates'];
- const scripts=new Set(('home theme progress app portraits gs card-ui atlas catalog sets equipment-model equipment myths updates attributes '+
+ const scripts=new Set(('home theme progress app portraits gs card-ui atlas catalog sets equipment-model equipment forge-defense forge myths updates attributes '+
    'loadout gear-bonus set-bonus outfit raid projection skill-model calculator talent-rules talents skills').split(' '));
  const styles='site atlas card-ui card-tools equipment sets loadout attributes talents skills calculator theme myths updates navigation'.split(' ');
  function pageOf(url,root){

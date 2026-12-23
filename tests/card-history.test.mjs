@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {compareWorlds,fingerprint,historyFor,releases,validateHistory} from '../tools/card-history.mjs';
 import ui from '../site/card-ui.js';
 import atlas from '../site/atlas.js';
+import createCardGS from '../site/gs.js';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const world=JSON.parse(read('site/world.json')),boss=JSON.parse(read('site/cards.json'));
@@ -24,6 +25,64 @@ test('世界與王卡共用相同的版本紀錄，補償卡、世界王與副�
   assert.deepEqual(entries(all,300251).map(([v])=>v),['0.29.0-revision-1222','0.29.0']);
   assert.match(ui.cardHistory(all,4534,'地獄Ⅴ'),/地獄 V/);
   assert.ok(all.events.every(e=>news.some(x=>x.id===e.id&&x.date===e.date&&x.type!=='預告')));
+});
+
+test('V0.30.0 六張暴擊卡的 66 個卡級，各自顯示暴擊率加成與冷卻累積紀錄',()=>{
+  const gs=createCardGS(world.gs.groups,world);
+  // 卡號、暴擊率係數欄、原卡與最高卡等的加成、原卡的冷卻累積比例。
+  const expected=[
+    [4430,2,95.1,1135.49],[4147,2,95.1,1135.49],
+    [4487,5,15.9,189.85,53.4],[4485,5,346,4131.24,66.7],
+    [4997,3,11.33,111.2,53.56],[4993,6,49.7,487.55,81.08]
+  ];
+  const release=all.events.find(e=>e.id==='0.30.0');
+  assert.equal(release.date,'12/23');
+  assert.deepEqual(release.entries.filter(e=>!e.rule).flatMap(e=>e.ids).sort(),expected.map(([id])=>id).sort());
+  for(const [id,index,base,max,carry] of expected){
+    const c=card(id),b=boss.cards.find(x=>x.id===id),{effect}=world.levels.rows[id];
+    const labels=gs.level(c).labels;
+    assert.equal(labels.length,11);
+    assert.equal(c.effect,'【'+b.skill+'】'+b.effect);
+    assert.equal(c.effect,gs.level(c).effect);
+    assert.deepEqual([effect[index][0],effect[index].at(-1)],[base,max]);
+    assert.equal(effect[index+1]?.[0],carry);
+    const changes=entries(royal,id).find(([v,rule])=>v==='0.30.0'&&!rule)[2];
+    assert.ok(changes.some(c=>c.type==='formula'));
+    assert.ok(!changes.some(c=>c.label.includes('GS')));
+    for(const [i,grade] of labels.entries()){
+      const rows=changes.filter(c=>c.grade===grade);
+      const rendered=gs.level(c,i).effect;
+      assert.doesNotMatch(rendered,/#|undefined|NaN|待確認/);
+      assert.ok(rendered.includes('暴擊率 × '+effect[index][i]+'%'));
+      assert.equal(rows.length,carry?2:1);
+      assert.deepEqual([rows[0].from,rows[0].to,rows[0].unit],[0,effect[index][i],'%']);
+      if(carry){
+        assert.equal(rows[1].type,'add');
+        assert.equal(rows[1].to,effect[index+1][i]);
+        assert.ok(rows[1].to<=100&&rendered.includes(rows[1].to+'%'));
+      }
+    }
+  }
+  assert.match(gs.level(card(4997)).effect,/1\.9596 倍/);
+  assert.doesNotMatch(card(4993).effect,/滿了之後/);
+  assert.match(card(4993).effect,/開場.*80%.*100%/);
+  assert.match(card(4430).notes.join(''),/3 秒.*10 秒.*待確認/);
+  const current=text(ui.cardHistory(royal,4487,'改⁵').split('class="ch-more"')[0]);
+  assert.match(current,/12\/23 V0\.30\.0 ↑ 提升/);
+  assert.match(current,/0% → 23\.85%/);
+  assert.match(current,/冷卻中暴擊傷害併入比例 80\.1% 新增/);
+});
+
+test('四組套裝與 V0.31.0 回收員卡池列為共通規則，排除無際世界王',()=>{
+  for(const name of ['焰王','夢魘','冬至長夜','新春賀歲']){
+    const set=world.sets.find(s=>s.name===name);
+    for(const id of set.cards)assert.ok(entries(all,id).some(([v,rule,changes])=>
+      v==='0.30.0'&&rule&&changes.some(c=>c.label.includes(name))));
+  }
+  const pool=all.events.find(e=>e.id==='0.31.0').entries.filter(e=>e.rule).flatMap(e=>e.ids);
+  assert.equal(pool.length,74);
+  assert.deepEqual(pool.sort(),world.cards.filter(c=>c.chapters.includes(6)).map(c=>c.id).sort());
+  assert.ok(!pool.includes(300251));
 });
 
 test('卡級切換只比較同一等級，並將全部其他級別保留在展開區',()=>{

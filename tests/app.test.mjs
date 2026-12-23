@@ -745,6 +745,18 @@ test('主畫面先還原上次所在的裝備頁，之後才預載王卡，清�
   assert.equal(b.location.hash,'#equipment?page=3');
 });
 
+test('裝備頁重開後保留鍛造模擬分頁與原搜尋條件',async()=>{
+  const storage=memory();
+  const start=href('equipment.html#equipment?q=1104&simulate=1');
+  const setup=browser({storage,start});
+  savePanel(setup,'equipment');
+  setup.events.pagehide();
+  const b=browser({storage,ios:true});
+  b.window.HansApp.register('equipment',()=>{});
+  savePanel(b);
+  await settle();
+  assert.equal(b.location.hash,'#equipment?q=1104&simulate=1');
+});
 test('每個入口只列出王卡與技能缺少的帶版本資源，清單本身不觸發下載',()=>{
   const files=html=>[...html.matchAll(/(?:src|href)="(\.\/[a-z-]+\.(?:js|css)\?v=[a-f0-9]{12})"/g)].map(m=>m[1]);
   for(const [name,html] of Object.entries(pages)){

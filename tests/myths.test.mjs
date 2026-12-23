@@ -30,8 +30,47 @@ test('迷思專區對應當版遊戲資料，五個主題可直接開啟，未�
     assert.equal(subject.topic(raw),'burn');
   }
 });
-const pair={damage:10000,ifrit:0,sealed:0,event:1,dot:0};
-test('焰王以原爆擊分別算兩筆燃燒，火柱直傷另計，單體與火柱冷卻不影響烈焰之魂',()=>{
+const normal={damage:10000,ifrit:0,sealed:0,event:1,dot:0,rate:100};
+const pair={...normal,mode:2};
+test('焰王一般模式按兩張原卡各自的爆率係數計算，無需逐跳爆擊',()=>{
+  const y=subject.burn(normal);
+  near(y.soul,4877.5); near(y.fire,2318); near(y.total,7195.5); near(y.tick,359.775);
+  assert.equal(y.pillar,9272);near(y.expected,y.total);
+  for(const event of [0,2])near(subject.burn({...normal,event}).added,y.soul);
+  near(subject.burn({...normal,sealed:-1}).soul,2341.2);
+  near(subject.burn({...normal,ifrit:-1}).fire,y.fire);
+  near(subject.burn({...normal,dot:20,remaining:1000}).total,1000+7195.5*1.2);
+  for(const i of Array.from({length:11},(_,i)=>i)){
+    const j=10-i;
+    const v=subject.burn({...normal,ifrit:j,sealed:i,bank:1500});
+    const a=world.levels.rows[4430].effect,b=world.levels.rows[4487].effect;
+    near(v.soul,100*b[4][i]*(1+a[2][j]/100));
+    near(v.base,(10000+1500*b[6][i]/100)*(1+b[5][i]/100));
+    near(v.fire,v.base*b[2][i]/100);
+    assert.equal(v.pillar,Math.round(v.base*(b[3][i]/100)));
+  }
+});
+test('只併入有效的火柱冷卻範圍爆擊，過期、消耗、單體及未爆擊分開',()=>{
+  const during=subject.burn({...normal,event:2,bank:4000,age:.2,ifrit:-1});
+  assert.equal(during.total,null);assert.equal(during.nextBank,14000);
+  const use=subject.burn({...normal,bank:during.nextBank,age:2});
+  near(use.carry,7476);near(use.base,17476*1.159);assert.equal(use.nextBank,0);
+  near(use.soul,4877.5);
+  near(subject.burn({...normal,bank:4000,age:2.01}).added,7195.5);
+  for(const event of [0,3])assert.equal(subject.burn({...normal,event,bank:1000}).nextBank,1000);
+  assert.equal(subject.burn({...normal,event:2,bank:1000,age:2.01}).nextBank,10000);
+  assert.equal(subject.burn({...normal,event:2,sealed:-1}).nextBank,0);
+});
+test('對人連動先減爆率再折半並保底，世界王不用連動和累積，連動上限 2000%',()=>{
+  near(subject.burn({...normal,mode:1}).added,4500);
+  const p=subject.burn({...normal,mode:1,rate:400,bank:20000});
+  near(p.soul,2500*(1+2*.951)*.5);near(p.base,20680*(1+2*.159)*.5);
+  assert.equal(subject.burn({...pair,event:2}).nextBank,0);
+  near(subject.burn({...pair,bank:80000,rate:300}).total,4500);
+  near(subject.burn({...normal,rate:0}).total,4500);
+  for(const mode of [0,1])near(subject.burn({...normal,mode,rate:7000}).chance,20);
+});
+test('世界王焰王以原爆擊分別算兩筆燃燒，火柱直傷另計，單體與火柱冷卻不影響烈焰之魂',()=>{
   const y=subject.burn(pair);
   assert.equal(y.pillar,8000);
   assert.equal(y.soul,2500);
@@ -64,7 +103,7 @@ test('伊夫單卡與封印單卡可獨立試算，續燒保留餘額且只對�
 test('兩張伊夫分別選等級，焰王三個參數只取封印卡等',()=>{
   const {4430:base,4487:seal}=world.levels.rows;
   assert.deepEqual(data.flame,base.effect[1]);
-  assert.deepEqual([data.pillar,data.ignite,data.pairPillar,data.pairFlame],seal.effect.slice(1));
+  assert.deepEqual([data.pillar,data.ignite,data.pairPillar,data.pairFlame],seal.effect.slice(1,5));
   for(let i=0;i<11;i++){
     near(subject.burn({...pair,ifrit:i,sealed:-1}).added,100*base.effect[1][i]);
     const y=subject.burn({...pair,ifrit:10-i,sealed:i});
@@ -78,7 +117,7 @@ test('逐跳爆擊另行啟用，含角色爆率溢出及對人折半，期望�
   const input={...pair,rate:110,mult:160};
   near(subject.burn(input).expected,4500);
   near(subject.burn({...input,burnCrit:1}).expected,9450);
-  near(subject.burn({...input,burnCrit:2}).critical,1.85);
+  near(subject.burn({...input,burnCrit:1,mode:1}).critical,1.85);
   near(subject.burn({...input,burnCrit:1,rate:50}).expected,5850);
 });
 const demo={skillId:'jupitel_thunder',base:10000,crit:110,critical:160,repeat:110,pierce:80,
@@ -121,6 +160,60 @@ test('齊爾普通擊殺只扣至每秒上限，菁英獨立退還，卡片計�
     near(round(per),ref[1][tier]);near(round(cap),hero?.5:ref[2][tier]);
     near(round(elite),ref[hero?2:3][tier]);
   }
+});
+test('讚頌兩線各 12 點，沿用職業技能數值，技能傷害頁保留火箭術獨立欄位',()=>{
+  const source=JSON.parse(read('skills.json')).skills.find(s=>s.id==='adoramus');
+  assert.deepEqual(data.adoramus,source);
+  assert.equal(icons.skills.adoramus,'ab_adoramus');
+  const tree=JSON.parse(read('talents.json')).arch_bishop[0];
+  const both=['adoramus.a','adoramus.b'].map(path=>{
+    const nodes=tree.nodes.filter(n=>n.path===path);
+    assert.ok(myths.includes(nodes.map(n=>n.name+' '+n.max+' 點').join(' → ')));
+    return key=>nodes.reduce((sum,n)=>sum+n.max*(key?(n[key]??0):1),0);
+  });
+  const [left,right]=both;
+  assert.equal(left(),12);assert.equal(right(),12);
+  near(left('hits'),2);near(left('echo'),1);near(left('cd'),.18);
+  near(right('dmg'),1.34);near(right('critical'),.3);near(right('cd'),.12);
+  const section=myths.match(/<section data-myth="skill"[\s\S]*?<\/section>/)[0];
+  const names=[...section.matchAll(/\bname="(\w+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(names).size,names.length);
+  assert.ok(section.indexOf('data-case="adoramus"')<section.indexOf('name="matk"'));
+  for(const key of ['matk','shots','bonus','global','crit','element','adRepeat','adCrit','adMark','adOv'])assert.ok(names.includes(key));
+  for(const name of ['adoramus','firebolt'])assert.ok(section.includes('aria-controls="myth-'+name+'"')&&section.includes('id="myth-'+name+'"'));
+});
+test('讚頌預設值及翻轉點，右線只有首擊不吃烙印，左線保證雙重不再疊加',()=>{
+  const {left,right,winner,cross}=subject.adoramus();
+  assert.equal(winner,'left');
+  near(left.hits,12);near(left.cd,9/1.28);near(left.first,6*1000*1.072);near(left.total,12864);
+  near(right.hits,4.3);near(right.cd,9/1.22);
+  near(right.first,1000*2.34*1.096*(1+3*1.15));near(right.second,1000*2.34*1.096*4*1.15);
+  near(right.total,right.first+.075*right.second);
+  near(left.dps,1829.5466666667);near(right.dps,1666.987504);near(cross,17.66505865816);
+  const tied=subject.adoramus({adRepeat:cross});
+  assert.equal(tied.winner,'tie');
+  const full=subject.adoramus({adRepeat:100});
+  assert.equal(full.winner,'right');near(full.lead,71.9684672341);
+  near(full.right.hits,8);near(full.left.hits,12);
+  near(subject.adoramus({adRepeat:0}).right.hits,4);
+  const noMark=subject.adoramus({adMark:0});
+  near(noMark.right.first,noMark.right.second);near(noMark.cross,31.56481745688);
+  near(subject.adoramus({adMark:2}).right.first,right.second);
+  assert.ok(subject.adoramus({adBonus:300}).cross>100);
+  assert.ok(subject.adoramus({adCrit:100,adCritical:100,adMark:2}).cross<0);
+});
+test('讚頌額外段數兩輪共用，技能專屬雙重不算溢出，改基準不改交叉點',()=>{
+  const x={adRepeat:150,adBase:250,adOv:1,adK:.5,adCap:20,adHits:2};
+  const {left,right,cross}=subject.adoramus(x);
+  for(const side of [left,right]){
+    near(side.twice,1);near(side.extra,1);
+  }
+  near(left.hits,16);near(right.hits,12);
+  near(left.total,250*16*(1.072+1));near(right.total,250*2.34*(1.096+1)*(1+11*1.15));
+  near(subject.adoramus({...x,adBase:500}).cross,cross);
+  near(subject.adoramus({...x,adRepeat:100}).left.extra,0);
+  near(subject.adoramus({...x,adOv:0}).right.extra,0);
+  near(subject.adoramus({...x,adCap:0}).left.extra,1.25);
 });
 test('讚頌每道逐目標計數，可跨輪與先前累計，觸發後保留餘數',()=>{
   const count=(bursts,casts,targets,prior=0)=>subject.stomp({bursts,casts,targets,prior});

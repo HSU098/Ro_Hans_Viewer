@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import createSets from '../site/sets.js';
 import createAtlas from '../site/atlas.js';
+import loadout from '../site/loadout.js';
+import setBonus from '../site/set-bonus.js';
 import {compile,setCatalog} from '../tools/build.mjs';
 
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8').replaceAll('\r\n','\n');
@@ -46,7 +48,7 @@ test('試配卡片與主卡等級在重開後還原，失效卡號與越界等�
 test('獨立卡片套裝頁和兩個圖鑑的所有組合、圖片及成員連結一致',()=>{
   assert.equal(html,compile().sets);
   assert.deepEqual(catalog,JSON.parse(JSON.stringify(setCatalog(world))));
-  assert.equal(catalog.version,'0.29.0');
+  assert.equal(catalog.version,'0.31.1');
   assert.equal(catalog.cards.length,129);
   assert.equal(catalog.sets.length,32);
   assert.equal(catalog.sets.flatMap(s=>s.tiers).length,49);
@@ -111,5 +113,55 @@ test('15 組雙卡依主卡逐級取值，隱藏王限定配對只增強指定�
     const s=app.byId.get('pair-'+id);
     assert.deepEqual(s.cards,[id,partner]);
     assert.ok(s.levels.every(l=>l.effect.includes('×1.3')));
+  }
+});
+
+test('暴擊率連動的四組雙卡逐級顯示主卡係數與冷卻累積比例',()=>{
+  for(const [id,name,column] of [[4487,'焰王',5],[4485,'夢魘',5],[4997,'新春賀歲',3],[4993,'冬至長夜',6]]){
+    const set=app.byId.get('pair-'+id),row=world.levels.rows[id],{nodes}=launchSet('#sets/'+set.id);
+    assert.equal(set.name,name);
+    assert.equal(set.levels.length,11);
+    for(const [i,{level,effect}] of set.levels.entries()){
+      const at=n=>row.effect[n][i];
+      const k=Number((at(column)/100).toFixed(4)),carry=at(column+1);
+      assert.equal(level,world.levels.tiers[row.levels][i]);
+      assert.ok(effect.includes('角色爆率 × '+k+'）'),name+' '+level);
+      assert.ok(effect.includes(carry+'%'),name+' '+level);
+      if(id===4487)assert.ok(effect.includes('基礎直傷 '+at(3)+'%、燃燒 '+at(2)+'%')&&effect.includes('基礎燃燒 '+at(4)+'%'));
+      if(id===4485)assert.ok(effect.includes('對標記目標傷害 +'+at(4)+'%'));
+      if(id===4997)assert.match(effect,/大吉.*加成 ×2/);
+      if(id===4993)assert.ok(effect.includes('每 60 秒傷害 +'+at(4)+'%，上限 +'+at(5)+'%'));
+      nodes.grade.onchange({target:{value:String(i)}});
+      assert.ok(nodes.conditions.innerHTML.includes('<strong>× '+k+'</strong>'));
+      assert.ok(nodes.conditions.innerHTML.includes('<strong>'+carry+'%</strong>'));
+      assert.ok(app.find({q:name+' 暴擊率 '+k}).includes(set));
+    }
+  }
+  assert.match(app.byId.get('pair-4487').note,/烈焰之魂另用伊夫利特自己的爆率係數/);
+  assert.match(app.byId.get('pair-4993').note,/開場.*80%.*100%.*世界王.*累積至滿/);
+  assert.match(app.byId.get('pair-4997').note,/彈跳目標不足時會回打原目標/);
+  assert.match(app.byId.get('pair-4485').note,/附近目標不足時會回打原目標/);
+});
+
+test('技能試算只採標記、晝長和供品的技能增傷，不把冷卻累積比例或卡片追擊加入技能倍率',()=>{
+  const load=loadout.extract(world,{all:true});
+  for(const id of [4487,4485,4997,4993]){
+    const set=app.byId.get('pair-'+id);
+    const toggles={[set.id]:true,[set.id+'-1']:true};
+    for(const [i,level] of set.levels.entries()){
+      const entries=set.cards.map(key=>({card:load.cards.find(c=>c.id===key),index:key===id?i:0}));
+      const {effect}=world.levels.rows[id];
+      for(const mode of ['normal','worldBoss']){
+        const result=setBonus.evaluate([set],entries,{boss:true,mode,toggles});
+        const half=mode==='worldBoss'?0.5:1;
+        const pct=({4485:()=>effect[4][i],4487:()=>0,4997:()=>9.8*2*half,4993:()=>effect[5][i]*half})[id]();
+        assert.ok(Math.abs(result.multiplier-(1+pct/100))<1e-10,set.name+' '+level.level+' '+mode);
+        const row=result.rows[0];
+        assert.equal(row.tiers[0].effect,level.effect);
+        assert.match(row.note,/未計入技能傷害/);
+        if(mode==='worldBoss')assert.match(row.note,/世界王/);
+        if(id===4993)assert.match(row.note,mode==='worldBoss'?/疊滿才能觸發冰暴/:/開場即可觸發冰暴/);
+      }
+    }
   }
 });

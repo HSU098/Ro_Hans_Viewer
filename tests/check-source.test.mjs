@@ -2,10 +2,42 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {crc32,deflateSync} from 'node:zlib';
-import {checkCardArt,checkManifest} from '../tools/check-source.mjs';
+import {checkCardArt,checkManifest,checkRelease,checkCoreCards,checkElements} from '../tools/check-source.mjs';
 
 // Only use local catalog data and synthetic public records. CI never contacts HANS.
 const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
+test('指定版本可獨立核對，正常更新檢查仍須通報新版、缺筆與內容異動',()=>{
+  const news=['材料 屬性石 主手','74 張 轉換器 傷害較高','鍛造 戰力 副手','+10 60% 暴擊系 6 張 馬來亞']
+    .map((text,i)=>({ver:['V0.31.1','V0.31.0','V0.30.1','V0.30.0'][i],date:'2026-12-23',highlights:[text]}));
+  checkRelease({news});
+  const newer=[{ver:'V0.31.2'},...news];
+  assert.throws(()=>checkRelease(newer),/最新為 V0.31.2/);
+  checkRelease(newer,{baseline:true});
+  assert.throws(()=>checkRelease(news.slice(1),{baseline:true}),/已無/);
+  news[1].highlights=['74 張'];
+  assert.throws(()=>checkRelease(news),/公告內容/);
+});
+test('逐級核對六張爆擊卡，排除非玩家階級，拒絕混用欄位與缺少卡號',()=>{
+  const keys={4147:'pct xK',4430:'pct xK',4485:'dmg bounce pct setDmg xK ov',
+    4487:'pct burn setPct setSoul xK ov',4993:'per max pct setPer setMax xK ov',4997:'bounce mult xK ov'};
+  const table={};
+  for(const [id,list] of Object.entries(keys)){
+    const effect=world.levels.rows[id].effect;
+    table[id]=Array.from({length:22},(_,j)=>j===6||j>11?{skip:1}:
+      Object.fromEntries(list.split(' ').map((key,k)=>[key,effect[k+1][j>6?j-1:j]/(['mult','bounce'].includes(key)?1:100)])));
+  }
+  const verify=()=>checkCoreCards(JSON.stringify(table),world);
+  verify();
+  table[4487][11].ov=.45;
+  assert.throws(verify,/4487.*ov/);
+  delete table[4430];
+  assert.throws(verify,/4430/);
+});
+test('無際怪物與關卡屬性資料缺漏即提示重新核對',()=>{
+  assert.throws(()=>checkElements('','',world),/89 筆/);
+  const sample='be({id:"torturous_redeemer",name:"Sample",ele:["earth",4]});';
+  assert.throws(()=>checkElements('',sample,world),/torturous_redeemer/);
+});
 function fixture(){
   const registered=new Set(world.cards.filter(c=>c.id!==94441).map(c=>c.id));
   const regionalIds=new Set(world.cards.filter(c=>c.region).map(c=>c.id));

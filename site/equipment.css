@@ -2,6 +2,103 @@
  background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift,0 8px 24px #05081b38);
  padding:12px;margin:0 0 12px;border-radius:14px
 }
+.forge-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:14px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift,0 8px 24px #05081b38)}
+.forge-tabs button{border:0;background:transparent;color:var(--dim);font-weight:700;min-height:46px;scroll-margin-top:12px}
+.forge-tabs button[aria-pressed=true],#forge-roll:enabled,#forge-import{background:var(--gold);color:#39251d;border-color:transparent;font-weight:700;box-shadow:inset 0 -3px #d3a35f}
+html[data-theme="light"] :is(.forge-tabs button[aria-pressed=true],#forge-roll:enabled,#forge-import){background:#214e91;color:#fff;box-shadow:inset 0 -3px #15386b}
+#forge-import{padding-inline:10px;font-size:14px}
+#affinity-guide{font-size:14px;line-height:1.65;font-variant-numeric:tabular-nums}
+#affinity-guide .forge-layout{align-items:stretch}
+#affinity-guide a{color:var(--mint);text-underline-offset:3px;text-decoration:underline}
+#affinity-guide :is(p,details){font-size:14px;margin:9px 0}
+#affinity-guide strong{color:var(--gold)}
+#affinity-guide details{padding-top:9px;border-top:1px solid var(--line)}
+#affinity-guide details p{font-size:13px}
+#affinity-guide [hidden]{display:none}
+.affinity-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.affinity-best,.affinity-links{display:flex;align-items:center;justify-content:space-between;gap:5px 14px;flex-wrap:wrap}
+.affinity-best{background:var(--field);padding:9px 12px;border-radius:10px}
+.affinity-best b{font-size:17px;color:var(--mint)}
+#affinity-output table{width:100%;border-collapse:collapse}
+#affinity-output :is(td,th){padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+#affinity-output tr>:is(th,td):nth-child(-n+2){width:12%;white-space:nowrap;font-weight:700}
+#affinity-output tr>:is(th,td):nth-child(2){text-align:right;padding-right:20px}
+#affinity-output tr>:nth-child(3):not(:last-child){white-space:nowrap;text-align:right;width:14%;padding-right:10px}
+#affinity-output tr:last-child :is(td,th){border-bottom:0}
+#affinity-output a{display:inline-block}
+#affinity-output thead{color:var(--dim);font-size:13px}
+#affinity-resist p{border-top:1px solid var(--line);padding-top:7px}
+@media(max-width:600px){
+  .forge-tabs button{padding-inline:2px;font-size:14px}
+  #affinity-guide .forge-heading{flex-wrap:wrap}
+  .affinity-pick{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .affinity-pick #affinity-rank{grid-column:1/-1}
+  #affinity-output table{font-size:13px}
+  #affinity-output :is(td,th){padding:7px 3px}
+  #affinity-output tr>:is(th,td):nth-child(2){padding-right:8px}
+  #affinity-output a{padding:3px 0}
+}
+#forge-simulator{font-size:14px;font-variant-numeric:tabular-nums}
+.forge-panel{min-width:0;border:1px solid var(--line);margin:0 0 10px;background:var(--panel);border-radius:13px;padding:14px;overflow-wrap:anywhere}
+.forge-panel h2,.forge-panel h3{font-size:17px;margin:0;font-weight:700;line-height:1.4}
+.forge-panel h3{font-size:15px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px;color:var(--mint)}
+.forge-panel p{margin:6px 0;color:var(--dim);font-size:13px}
+.forge-panel summary{cursor:pointer;font-weight:700;color:var(--mint)}
+.forge-panel small{font-size:12px;color:var(--dim)}
+.forge-panel button{font-size:14px;min-height:38px}
+.forge-panel :is(button,select,input):disabled{opacity:.55;cursor:default}
+.forge-panel label,.forge-pair>span{font-size:13px;color:var(--dim);min-width:0}
+.forge-panel :is(input,select){font:inherit;font-size:15px;margin:0;min-width:0;width:100%;color:var(--ink,#f5f7ff);background:var(--field,#10182c);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-height:38px}
+.forge-panel :is(input,select):focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+.forge-panel input::placeholder{color:var(--dim);font-size:13px}
+.forge-panel label :is(input,select){display:block;margin-top:4px}
+.forge-heading,.forge-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.forge-picker,.forge-layout,.forge-options,.forge-pair,.forge-hits,#forge-prices{display:grid;align-items:center;gap:7px}
+.forge-layout{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}
+.forge-picker{grid-template-columns:minmax(110px,1fr) minmax(0,2fr) minmax(0,3fr)}
+#forge-preview{margin-top:11px}
+#forge-preview>div{min-width:0}
+#forge-preview strong{font-size:17px;margin-right:6px}
+.forge-base{font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--dim)}
+.forge-base .gear-stats{margin:0}
+.forge-pair{grid-template-columns:72px repeat(2,minmax(0,1fr));margin:6px 0}
+.forge-pair strong{color:var(--gold);text-align:center}
+.forge-options{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+#forge-target{grid-template-columns:repeat(3,minmax(0,1fr))}
+.forge-wide{display:block;width:100%;margin-top:10px}
+#forge-output table{width:100%;margin-top:12px;border-collapse:collapse;font-size:14px}
+#forge-output :is(td,th){padding:6px 3px;text-align:right;border-bottom:1px solid var(--line)}
+#forge-output th:first-child{text-align:left}
+#forge-output thead{color:var(--dim);font-size:13px}
+.forge-hits{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0;align-items:stretch}
+.forge-hits>div{background:var(--field,#10182c);border-radius:9px;padding:9px}
+.forge-hits strong{display:block;font-size:22px;line-height:1.4}
+.forge-hits div:last-child strong,.forge-up{color:var(--mint)}
+.forge-down{color:#ff9e9e}
+html[data-theme="light"] .forge-down{color:#a02a3a}
+.forge-note{margin-top:10px}
+#forge-costs summary{font-size:16px}
+#forge-cost-note{font-weight:600;color:var(--gold)}
+#forge-prices{grid-template-columns:44px repeat(3,minmax(0,1fr));font-size:13px;margin-top:10px}
+#forge-budget{margin:10px 0}
+.forge-actions{justify-content:flex-start}
+@media(max-width:790px){
+ .forge-layout{display:block}
+ .forge-picker{grid-template-columns:minmax(100px,1fr) minmax(0,2fr)}
+ .forge-picker label:last-child{grid-column:1/-1}
+ .forge-panel{padding:10px}
+ .forge-panel :is(input,select){font-size:16px;padding-inline:5px;min-height:42px}
+ .forge-panel button{min-height:42px}
+}
+@media(max-width:450px){
+ .forge-pair{grid-template-columns:59px repeat(2,minmax(0,1fr))}
+ .forge-pair,.forge-options,#forge-prices{gap:5px}
+ #forge-prices{grid-template-columns:32px repeat(3,minmax(0,1fr))}
+ #forge-target{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #forge-target label:last-child{grid-column:1/-1}
+ #forge-output table,.forge-panel label,.forge-pair>span{font-size:13px}
+ .forge-tabs button{min-height:42px;font-size:15px}
+}
 #search .card-groups{flex-basis:100%;border-top:1px solid var(--line);padding-top:6px}
 #search .filter-options button[aria-pressed=true]{color:var(--chip-on);background:var(--chip-active);border-color:var(--chip-edge)}
 .gear-guide{background:var(--panel);border:1px solid var(--line);border-radius:11px;margin-bottom:10px;font-size:14px}
@@ -16,6 +113,12 @@
 .gear-mode select{width:auto;min-width:8em;min-height:40px}
 .gear-trigger{display:block;color:var(--mint);margin-top:4px;font-size:14px}
 .gear-trigger.inactive{color:var(--dim)}
+.gear-materials{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:6px;margin:8px 0;text-align:left}
+.gear-materials section{background:var(--field);border:1px solid var(--line);border-radius:9px;padding:0 9px;font-size:14px}
+.gear-materials a{display:block;font-weight:700;color:var(--mint);padding:8px 0}
+.gear-materials section div{border-top:1px solid var(--line);padding:6px 0}
+.gear-materials small{color:var(--dim);font-size:12px}
+.gear-materials small:last-child{display:block}
 .gear-badges,.gear-parts,.gear-star{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .gear-badges{font-size:12px;font-weight:600}
 .gear-badges>*{color:var(--violet);background:var(--field,#263256);padding:1px 6px;border-radius:5px}
