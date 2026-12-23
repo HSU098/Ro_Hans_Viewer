@@ -1,6 +1,6 @@
 'use strict';
 
-function buildEquipment(world,items=[],frontier){
+function buildEquipment(world,items=[],frontier,jobs){
  const {source,version,verified}=world;
  // The stage album calls the same region 馬來亞區, the set list calls it 馬來亞.
  const stages=world.stages.map(({id,name,mode,chapter,region})=>({id,name,mode,chapter,
@@ -43,7 +43,8 @@ function buildEquipment(world,items=[],frontier){
      ...links,stages:routes.map(s=>s.id),chapters});
  }
  equipment.sort((a,b)=>a.id-b.id);
- return {source,version,verified,items:equipment,monsters,stages,...(frontier?{frontier}:{})};
+ return {source,version,verified,items:equipment,monsters,stages,...(frontier?{frontier}:{}),
+   ...(jobs?{jobs:jobs.map(({id,name,stage})=>({id,name,stage}))}:{})};
 }
 
 // The star bonus uses the effective item tier before refinement and other multipliers.
@@ -61,18 +62,23 @@ function equipmentMode(frontier,mode){
  return {key,name:equipmentModes[key],limited,factors};
 }
 
+const equipmentBossTypes=new Set(['MINI','MVP','副本首領','副本小王','區域王','副王','野外王','小王','隱藏王','世界王']);
+function equipmentMonsterSource(m){return equipmentBossTypes.has(m.type)?'BOSS':'一般怪物'}
+
 function createEquipmentIndex(data){
  const index=list=>new Map(list.map(x=>[x.id,x]));
  const monster=index(data.monsters),stage=index(data.stages),item=index(data.items);
  const sets=index(data.frontier?.sets||[]);
- const bosses=new Set(['MINI','MVP','副本首領','副本小王','區域王','副王','野外王','小王','隱藏王','世界王']);
+ const jobs=index(data.jobs||[]);
+ const gear=jobs.size&&(typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear);
+ const jobsFor=x=>[...jobs.values()].filter(job=>gear.canEquip(x,job.id));
  const search=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
  const {normalize:norm,terms}=search;
  const rows=data.items.map(x=>{
    const mobs=x.monsters.map(id=>monster.get(id)),routes=x.stages.map(id=>stage.get(id));
    const set=sets.get(x.set);
    const regions=new Set([x.region,...routes.filter(s=>s.chapter===6).map(s=>s.region)].filter(Boolean));
-   const sources=new Set(mobs.map(m=>bosses.has(m.type)?'BOSS':'一般怪物'));
+   const sources=new Set(mobs.map(equipmentMonsterSource));
    for(const id of x.direct)sources.add(stage.get(id).mode);
    // Explicit item flags are filters, not monster or stage drop candidates.
    if(x.starter===true)sources.add('新手裝備');
@@ -90,11 +96,12 @@ function createEquipmentIndex(data){
    const text=fields.flat().filter(v=>v!=null).map(norm).join(' ');
    return {x,sources,regions,text,count:x.monsters.length+x.direct.length};
  });
- function find({q='',chapter='',slot='',type='',source='',sort='id',region='',element='',group='',set=''}={}){
+ function find({q='',chapter='',slot='',type='',source='',sort='id',region='',element='',group='',set='',job=''}={}){
    const words=terms(q);
    const [chapters,slots,types,sources,regions,elements]=[chapter,slot,type,source,region,element].map(value=>
      new Set(String(value).split(/[,，、]/u).map(v=>v.trim()).filter(Boolean)));
    const result=rows.filter(({x,text,sources:origin,regions:areas})=>
+     (!jobs.has(job)||gear.canEquip(x,job))&&
      (!group||(group==='new'&&(x.region||x.worldBoss))||(group==='weapon'&&x.element)||
        (group==='shield'&&x.region&&x.slot==='盾牌')||(group==='set'&&x.set))&&
      (!set||set===x.set)&&(!elements.size||elements.has(x.element))&&
@@ -118,7 +125,7 @@ function createEquipmentIndex(data){
      return search.matches(words,text,m.id);
    });
  }
- return {find,findMaterials,monster,stage,item,sets};
+ return {find,findMaterials,monster,stage,item,sets,jobsFor};
 }
 
 if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode};

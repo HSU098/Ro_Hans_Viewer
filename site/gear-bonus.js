@@ -252,6 +252,6 @@ const HansGear=(()=>{
     }
     return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all};
   }
-  return {create,battle,modes};
+  return {create,battle,modes,canEquip:allowed};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;

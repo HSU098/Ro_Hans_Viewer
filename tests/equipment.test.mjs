@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm';
 import {compile} from '../tools/build.mjs';
 import createAtlas from '../site/atlas.js';
 import model from '../site/equipment-model.js';
+import HansGear from '../site/gear-bonus.js';
 
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n');
 const html=read('equipment.html');
@@ -17,7 +18,7 @@ test('建置裝備頁、圖片清單與編號對應一致，屬性缺值與零�
  const {equipment,worker}=compile();
  assert.equal(html,equipment);
  assert.equal(read('image-cache.js'),worker);
- assert.deepEqual(data,model.buildEquipment(world,gear.items,gear.frontier));
+ assert.deepEqual(data,model.buildEquipment(world,gear.items,gear.frontier,JSON.parse(read('skills.json')).jobs));
  assert.equal(gear.source,world.source);
  assert.equal(gear.version,world.version);
  assert.equal(gear.verified,world.verified);
@@ -93,6 +94,7 @@ function launch(hash,prior){
      ([,value])=>({value,checked:false}));
  }
  nodes['equipment-data'].textContent=embedded;
+ nodes['gear-filters'].hidden=/<div id="gear-filters" hidden>/.test(html);
  nodes['forge-data'].textContent=html.match(/id="forge-data">([\s\S]*?)<\/script>/)[1];
  for(let level=1;level<=10;level++)for(const key of ['rate','stones','kafra'])nodes['forge-'+level+'-'+key]={};
  nodes.panel.showModal=()=>{nodes.panel.open=true};
@@ -126,6 +128,52 @@ test('裝備圖鑑重開後保留檢視、模式及固有加成等級，捨棄�
  assert.match(bad.nodes.guide.innerHTML,/value="normal" selected/);
  assert.equal(bad.events.snapshot().tier,undefined);
 });
+test('裝備職業篩選與配裝試算在全部職業及 900 件裝備上一致',()=>{
+ const ix=model.createEquipmentIndex(data),fitting=HansGear.create(gear);
+ assert.equal(data.jobs.length,40);
+ const matching=new Map(data.items.map(x=>[x.id,new Set(ix.jobsFor(x).map(job=>job.id))]));
+ for(const {id} of data.jobs){
+   const expected=new Set(fitting.slots.flatMap(slot=>fitting.options(slot,id).map(x=>x.id)));
+   assert.deepEqual(new Set(ix.find({job:id}).map(x=>x.id)),expected,id);
+   for(const x of data.items)assert.equal(matching.get(x.id).has(id),expected.has(x.id),id+' #'+x.id);
+ }
+ assert.deepEqual([...matching.get(1624)],['mage','acolyte','super_novice','wizard','sage','priest','monk',
+   'soul_linker','arch_bishop','sorcerer','soul_reaper','sura','warlock']);
+ assert.equal(matching.get(1616).has('arch_bishop'),false);
+ assert.equal(matching.get(1616).has('warlock'),true);
+ assert.equal(matching.get(2277).has('ranger'),false);
+ assert.equal(ix.find({job:'unknown'}).length,900);
+});
+
+test('裝備篩選可收合、即時顯示件數，詳情標示轉職及所選職業，換頁與重設不殘留舊條件',()=>{
+ const {nodes:e,location}=launch('#equipment?page=2');
+ const toggle=e['gear-filter-toggle'];
+ assert.equal((e.job.innerHTML.match(/<option /g)||[]).length,41);
+ toggle.onclick();
+ assert.equal(toggle['aria-expanded'],'true');
+ e.slot.boxes.find(b=>b.value==='武器').checked=true;e.slot.onchange();
+ assert.match(e['gear-show-results'].textContent,/499 件/);
+ assert.equal(e['gear-applied'].textContent,'武器');
+ e.job.value='arch_bishop';e.job.onchange();
+ e.q.value='#1624';e.q.oninput();
+ assert.match(e['gear-show-results'].textContent,/（1 件）/);
+ e['gear-show-results'].onclick();
+ assert.equal(toggle['aria-expanded'],'false');
+ assert.match(location.hash,/job=arch_bishop/);
+ assert.doesNotMatch(location.hash,/page=2/);
+ const back=location.hash;
+ location.replace(e.results.innerHTML.match(/href="([^"]+)"/)[1]);
+ assert.match(e.detail.innerHTML,/里奇的骷髏魔杖.*可裝備職業.*一轉.*魔法師.*二轉.*祭司.*三轉.*gear-match">大主教/s);
+ e.close.onclick();
+ assert.equal(location.hash,back);
+ e.job.value='swordsman';e.job.onchange();
+ assert.match(e.count.textContent,/找不到/);
+ e.clear.onclick();
+ assert.equal(e.job.value,'');
+ assert.ok(e['gear-applied'].hidden);
+ assert.match(e.count.textContent,/共 900 件/);
+});
+
 test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設恢復全部裝備',()=>{
  const {nodes:e,location}=launch('#equipment?source=遠征副本');
  assert.match(e.count.textContent,/1–24 件，共 299 件/);
@@ -149,6 +197,48 @@ test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設�
  e.clear.onclick();
  assert.match(e.count.textContent,/共 900 件/);
  assert.match(e.results.innerHTML,/基礎能力待確認/);
+});
+
+test('清單來源只摘要勾選的怪物與直接副本，詳情保留全部候選',()=>{
+ const {nodes:e,location}=launch('#equipment?q=%231111&source=一般怪物');
+ const source=()=>e.results.innerHTML.match(/<div class="gear-source">([^<]*)<\/div>/)?.[1];
+ assert.equal(source(),'食屍鬼 等 5 種怪物');
+ location.replace('#equipment?q=%231158&source=BOSS');
+ assert.equal(source(),'貝思波 等 7 種怪物');
+ location.replace(e.results.innerHTML.match(/href="([^"]+)"/)[1]);
+ assert.match(e.detail.innerHTML,/驚駭森靈之巢.*幽靈劍士.*貝思波/s);
+ assert.doesNotMatch(e.detail.innerHTML,/同名裝備/);
+ e.close.onclick();
+ assert.equal(source(),'貝思波 等 7 種怪物');
+ location.replace('#equipment?q=%231158&source=BOSS,遠征副本');
+ assert.equal(source(),'貝思波 等 7 種怪物 · 驚駭森靈之巢 等 2 個副本');
+ location.replace('#equipment?q=%231104&source=遠征副本');
+ assert.equal(source(),'章魚洞穴');
+ location.replace('#equipment?q=%231104');
+ assert.equal(source(),'邪骸海盜 · 章魚洞穴');
+});
+
+test('裝備 ID 與篩選後的跨頁序位分開，同名裝備可從詳情互相切換並保留查詢',()=>{
+ const {nodes:e,location}=launch('#equipment');
+ const positions=()=>[...e.results.innerHTML.matchAll(/class="gear-index" aria-label="第 (\d+) 件">(\d+)<\/span>/g)]
+   .map(([,label,n])=>{assert.equal(label,n);return +n});
+ assert.deepEqual(positions(),Array.from({length:24},(_,i)=>i+1));
+ e.next.onclick();
+ assert.deepEqual(positions(),Array.from({length:24},(_,i)=>i+25));
+ e.q.value='#1104';e.q.oninput();
+ assert.deepEqual(positions(),[1]);
+ assert.match(e.results.innerHTML,/裝備 ID #1104.*圓月刀 <span class="gear-same">同名<\/span>/);
+ assert.doesNotMatch(e.results.innerHTML,/裝備 ID #1105/);
+ const back=location.hash;
+ location.replace(e.results.innerHTML.match(/href="([^"]+)"/)[1]);
+ assert.match(e.detail.innerHTML,/裝備 ID #1104.*同名裝備.*裝備 ID #1105/);
+ const other=e.detail.innerHTML.match(/href="(#equipment\/1105[^"]*)"/)[1];
+ assert.equal(other,'#equipment/1105?q=%231104');
+ location.replace(other);
+ assert.match(e.detail.innerHTML,/裝備 ID #1105.*同名裝備.*裝備 ID #1104/);
+ e.close.onclick();
+ assert.equal(location.hash,back);
+ assert.deepEqual(positions(),[1]);
 });
 
 test('無際裝備說明區分鍛造等級、主副手與轉換器',()=>{

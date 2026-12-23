@@ -3,7 +3,7 @@ function mountEquipment(){
  const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
  const by=id=>document.getElementById(id);
  const data=JSON.parse(by('equipment-data').textContent);
- const {item,monster,stage,sets,find,findMaterials}=createEquipmentIndex(data);
+ const {item,monster,stage,sets,find,findMaterials,jobsFor}=createEquipmentIndex(data);
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const chapter=n=>n===6?'無際篇章':n?'第'+'一二三四五'[n-1]+'章':'跨章／其他';
  const chapters=[1,2,3,4,5,6,0].map(n=>[String(n),chapter(n)]);
@@ -24,6 +24,11 @@ function mountEquipment(){
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
  by('type').innerHTML='<option value="">全部類型</option>'+types.map(t=>'<option>'+esc(t)+'</option>').join('');
  by('set').innerHTML='<option value="">不限套裝</option>'+[...sets.values()].map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+ const jobStages=['一轉','二轉','三轉'];
+ by('job').innerHTML='<option value="">全部職業</option>'+jobStages.map((label,i)=>
+   '<optgroup label="'+label+'">'+data.jobs.filter(j=>j.stage===i+1).map(j=>
+     '<option value="'+esc(j.id)+'">'+esc(j.name)+'</option>').join('')+'</optgroup>').join('');
+ const tabTotal=document.querySelector?.('#tabs a[aria-current] small');
  const guide=data.frontier;
  const forge=guide?.forge;
  function forgeBonus(){
@@ -68,15 +73,46 @@ function mountEquipment(){
    by('guide-mode').onchange=event=>switchMode(event.target.value);
  }
  const controls={
-   q:by('q'),type:by('type'),sort:by('sort'),set:by('set'),group:by('group'),
+   q:by('q'),job:by('job'),type:by('type'),sort:by('sort'),set:by('set'),group:by('group'),
    chapter:createCardGS.checks(by('chapter'),'章節',chapters,refresh),
    slot:createCardGS.checks(by('slot'),'部位',slots,refresh),
    source:createCardGS.checks(by('source'),'來源',origins,refresh),
    region:createCardGS.checks(by('region'),'區域',areas,refresh),
    element:createCardGS.checks(by('element'),'屬性',elements,refresh)
  };
+ const facets=by('gear-filters'),toggle=by('gear-filter-toggle');
+ function openFacets(open){
+   facets.hidden=!open;
+   toggle.setAttribute('aria-expanded',String(open));
+   if(open){
+     facets.querySelector?.('.gear-facets')?.scrollTo(0,0);
+     firstRow();
+   }
+ }
+ function filterSummary(params,count){
+   const labels=[];
+   for(const key of ['group','type','set','slot','chapter','source','region','element']){
+     const value=params.get(key);
+     if(!value)continue;
+     if(key==='chapter')labels.push(...value.split(',').map(x=>chapter(Number(x))));
+     else if(controls[key].selectedOptions)labels.push(controls[key].selectedOptions[0].textContent);
+     else labels.push(...value.split(','));
+   }
+   const summary=by('gear-applied');
+   summary.hidden=!labels.length;
+   summary.textContent=labels.join(' · ');
+   summary.title=summary.textContent;
+   toggle.textContent='篩選'+(labels.length?' · '+labels.length:'');
+   by('gear-show-results').textContent='查看結果（'+count+' 件）';
+   if(tabTotal){
+     const all=data.items.length;
+     tabTotal.textContent=count===all?String(all):count+'/'+all;
+     tabTotal.title='符合 '+count+' 件，共 '+all+' 件';
+   }
+ }
  const affinity=mountAffinity({by,data,esc,item,prior:prior?.affinity});
  function displayTool(active,id){
+   if(active)openFacets(false);
    const showGuide=active==='affinity';
    simulator.show(active===true,id);
    affinity.show(showGuide);
@@ -119,11 +155,22 @@ function mountEquipment(){
      if(!HansPortraits.mount(holder,{path,alt:x.name,item:true},size,size,mini))holder.textContent='無圖';
    }
  }
- function tile(x){
+ // A name may refer to several distinct items, even if a filter leaves only one.
+ const idsByName=new Map();
+ for(const x of data.items){
+   if(!idsByName.has(x.name))idsByName.set(x.name,[]);
+   idsByName.get(x.name).push(x.id);
+ }
+ const identity=x=>'<small>'+esc(category(x))+'　裝備 ID #'+x.id+'</small>';
+ function tile(x,position,selected){
    const names=(ids,map,unit)=>esc(map.get(ids[0]).name)+(ids.length>1?' 等 '+ids.length+unit:'');
-   const sources=[x.monsters.length&&names(x.monsters,monster,' 種怪物'),x.direct.length&&names(x.direct,stage,' 個副本')].filter(Boolean);
+   const mobs=selected.size?x.monsters.filter(id=>selected.has(equipmentMonsterSource(monster.get(id)))):x.monsters;
+   const raids=selected.size?x.direct.filter(id=>selected.has(stage.get(id).mode)):x.direct;
+   const sources=[mobs.length&&names(mobs,monster,' 種怪物'),raids.length&&names(raids,stage,' 個副本')].filter(Boolean);
+   const same=idsByName.get(x.name).length>1?' <span class="gear-same">同名</span>':'';
    return '<a class="tile" href="#equipment/'+x.id+query+'" aria-haspopup="dialog">'+
-     '<div class="lead">'+image(x)+'<div><small>'+esc(category(x))+'　#'+x.id+'</small><h2>'+esc(x.name)+'</h2></div></div>'+
+     '<div class="lead"><span class="gear-index" aria-label="第 '+position+' 件">'+position+'</span>'+
+     image(x)+'<div>'+identity(x)+'<h2>'+esc(x.name)+same+'</h2></div></div>'+
      badges(x)+stats(x)+'<div class="gear-source">'+(sources.join(' · ')||origin(x))+'</div></a>';
  }
  function starInfo(x){
@@ -155,6 +202,20 @@ function mountEquipment(){
      '<div class="gear-perks" id="gear-perks" aria-live="polite">'+setPerks(s)+'</div><h3>'+esc(s.region)+' · 套裝取得</h3><p>'+esc(s.drop)+'</p>'+
      '<p class="sub">機率按套裝部件計算。指定部位與個人取得率待確認。</p>'+stages(s.stages.filter(id=>stage.has(id)));
  }
+ function jobInfo(x){
+   const matches=jobsFor(x);
+   const all=matches.length===data.jobs.length;
+   let content=all?'<p>不限職業</p>':'';
+   if(!all)jobStages.forEach((label,i)=>{
+     const group=matches.filter(j=>j.stage===i+1);
+     if(!group.length)return;
+     content+='<div><b>'+label+'</b><span>'+group.map(j=>
+       '<span'+(controls.job.value===j.id?' class="gear-match"':'')+'>'+esc(j.name)+'</span>').join('')+'</span></div>';
+   });
+   return '<section class="gear-jobs"><h3>可裝備職業'+(matches.length?' <small>'+matches.length+' 職</small>':'')+'</h3>'+
+     (content||'<p>待確認</p>')+'<small>僅列職業資格，性別及持武限制另計。'+
+     (x.slot==='盾牌'?'使用盾牌時須保留副手空位。':'')+'</small></section>';
+ }
  function detail(x){
    const link=(kind,id,text)=>'<a class="pill" href="./atlas.html#'+kind+'/'+encodeURIComponent(id)+'">'+esc(text)+'</a>';
    const stages=ids=>'<div class="pills">'+ids.map(id=>{
@@ -162,8 +223,11 @@ function mountEquipment(){
      const noDrop=['劇情','無限之塔'].includes(s.mode);
      return link('stages',id,s.name+' · '+s.mode+(noDrop?'（不掉落裝備）':''));
    }).join('')+'</div>';
-   let html='<div class="lead">'+image(x)+'<div><small>'+esc(category(x))+'　#'+x.id+'</small><h2 id="title">'+esc(x.name)+'</h2>'+
-     badges(x)+stats(x)+'</div></div>'+starInfo(x);
+   const others=idsByName.get(x.name).filter(id=>id!==x.id);
+   const related=others.length?'<div class="pills">同名裝備'+others.map(id=>
+     '<a class="pill" href="#equipment/'+id+query+'">裝備 ID #'+id+'</a>').join('')+'</div>':'';
+   let html='<div class="lead">'+image(x)+'<div>'+identity(x)+'<h2 id="title">'+esc(x.name)+'</h2>'+
+     badges(x)+stats(x)+'</div></div>'+related+jobInfo(x)+starInfo(x);
    if(x.element){
      html+='<h3>武器原始屬性 · '+esc(x.element)+'屬性</h3><p>'+
        (x.defaultElement?'遊戲的固定屬性表未列此武器，未鍛造時按預設無屬性處理。':'遊戲的固定屬性表列為'+esc(x.element)+'屬性。')+
@@ -218,6 +282,7 @@ function mountEquipment(){
    if(affinity.active)params.set('affinity','1');
    query=params.size?'?'+params:'';
    if(affinity.active)affinity.links(query);
+   filterSummary(params,simulator.active||affinity.active?data.items.length:rows.length);
    if(simulator.active||affinity.active)return;
    const key=query+':'+grid;
    results.classList?.toggle('book-list',!grid);
@@ -228,7 +293,8 @@ function mountEquipment(){
    const offset=(page-1)*pageSize,visible=rows.slice(offset,offset+pageSize);
    by('count').textContent=rows.length?'顯示 '+(offset+1)+'–'+(offset+visible.length)+' 件，共 '+rows.length+' 件':'找不到符合條件的裝備';
    const materials=!rows.length&&controls.q.value.trim()?findMaterials(controls.q.value):[];
-   results.innerHTML=visible.map(tile).join('')||'<div class="empty">'+
+   const selectedSources=new Set(controls.source.value.split(',').filter(Boolean));
+   results.innerHTML=visible.map((x,i)=>tile(x,offset+i+1,selectedSources)).join('')||'<div class="empty">'+
      (materials.length?'符合關鍵字的背包材料 · 點選區域查看關卡'+materialList(materials):'請試試其他關鍵字或放寬篩選條件。')+
      '<button id="clear">清除篩選</button></div>';
    if(!rows.length)by('clear').onclick=reset;
@@ -244,9 +310,13 @@ function mountEquipment(){
    const hash='#equipment'+query;
    try{history.replaceState(null,'',hash);window.HansApp?.remember()}catch{location.replace(hash)}
  }
- function refresh(){page=1;update()}
- function turn(delta){page+=delta;update();by('count').scrollIntoView({block:'start'})}
- function reset(){load(new URLSearchParams());refresh();by('q').focus()}
+ function firstRow(){by('gear-browse').scrollIntoView({block:'start',behavior:'instant'})}
+ function refresh(){
+   page=1;update();
+   if(facets.hidden&&by('gear-browse').getBoundingClientRect?.().top<by('search').getBoundingClientRect?.().top)firstRow();
+ }
+ function turn(delta){page+=delta;openFacets(false);update();firstRow()}
+ function reset(){load(new URLSearchParams());refresh();if(facets.hidden)by('q').focus()}
  function visit({resumeList=false}={}){
    if(location.hash==='#search'){displayTool(false);by('q').focus();if(lastList!==null)return}
    const [key,search]=location.hash.slice(1).split('?');
@@ -262,10 +332,17 @@ function mountEquipment(){
    else if(panel.open)panel.close();
  }
  function close(){location.replace('#equipment'+query)}
- by('search').onsubmit=e=>{e.preventDefault();refresh()};
+ toggle.onclick=()=>openFacets(facets.hidden);
+ by('gear-show-results').onclick=()=>{
+   openFacets(false);toggle.focus({preventScroll:true});firstRow();
+ };
+ by('search').onkeydown=e=>{
+   if(e.key==='Escape'&&!facets.hidden){e.preventDefault();openFacets(false);toggle.focus()}
+ };
+ by('search').onsubmit=e=>{e.preventDefault();openFacets(false);refresh();firstRow()};
  by('search').onreset=e=>{e.preventDefault();reset()};
  controls.q.oninput=refresh;
- controls.sort.onchange=controls.type.onchange=controls.group.onchange=controls.set.onchange=refresh;
+ controls.job.onchange=controls.sort.onchange=controls.type.onchange=controls.group.onchange=controls.set.onchange=refresh;
  by('gear-view').onclick=()=>{grid=!grid;update()};
  by('close').onclick=close;
  panel.oncancel=e=>{e.preventDefault();close()};

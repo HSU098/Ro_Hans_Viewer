@@ -122,6 +122,8 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
   const window={localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>{if(fail&&k.endsWith(':last')){fail=false;throw Error('quota')}m.set(k,v)},removeItem:k=>m.delete(k)}};
   const create=runInNewContext(String(read('progress.js'))+'\ncreateProgress',{window,URL,URLSearchParams});
   const p=create(new URL('https://example.invalid/project/'),['skills','atlas']);
+  const equipment=new URL('https://example.invalid/project/equipment.html#equipment?job=arch_bishop&slot=武器&page=2');
+  assert.equal(p.route('equipment',equipment),equipment.hash);
   for(const id of ['skill','firebolt','burn','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross']){
     const url=new URL('https://example.invalid/project/myths.html#myths/'+id);
     assert.equal(p.route('myths',url),url.hash);
