@@ -512,7 +512,8 @@ test('八座遠征的七種難度都列出對應區域、怪物、實際卡等�
    assert.ok(html.includes('副本裝備池 · T'+s.tier+' · '+(j===6?'地獄 IV':label)+' · '+s.gear.length+' 件'));
    const minutes=j?[15,15,15,20,20,25,25,25][i]:s.runLength/60;
    assert.ok(html.includes('通關時限</dt><dd>'+minutes+' 分鐘'));
-   assert.deepEqual(Array.from(html.matchAll(/href="\.\/equipment.html#equipment\/(\d+)"/g),m=>Number(m[1])),s.gear);
+   const gearLinks=Array.from(html.matchAll(/href="\.\/equipment\.html#equipment\/([^"]+)"/g),m=>m[1]);
+   assert.deepEqual(gearLinks,s.gear.map(id=>id+'?raid='+s.id+'&amp;difficulty='+key));
    const links=Array.from(html.matchAll(/href="#cards\/(\d+)\?grade=([^"]+)"/g));
    assert.deepEqual(links.map(m=>6000000+Number(m[1])),s.cards);
    for(const [,id,grade] of links){

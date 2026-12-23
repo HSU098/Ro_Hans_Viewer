@@ -33,7 +33,7 @@ function createAtlas(data,history){
  const role=(s,id)=>s.hosts?.includes(id)?'宿主':s.intruders.includes(id)?'闖入':s.duo.includes(id)?'雙王':
    s.bossType&&s.bosses.at(-1)===id?s.bossType:s.bosses.includes(id)?'BOSS':s.summons.includes(id)?'召喚':monster.get(id).type;
  const timing=(s,id)=>s.intruders.includes(id)?s.intruderAt:s.bossTimes[s.bosses.indexOf(id)];
- const equipmentLinks=ids=>pills((ids||[]).map(id=>'<a class="pill" href="./equipment.html#equipment/'+id+'">'+esc(gear[id])+'</a>'));
+ const equipmentLinks=(ids,suffix='')=>pills((ids||[]).map(id=>'<a class="pill" href="./equipment.html#equipment/'+id+esc(suffix)+'">'+esc(gear[id])+'</a>'));
  const items=ids=>(ids||[]).map(n=>gear[n]??'待確認');
  const elementText=x=>x?.element?x.element+'屬性'+(x.elementLv?' Lv.'+x.elementLv:''):'';
  const attacks=s=>unique((s.recommendations||[]).flatMap(r=>r.attack));
@@ -230,6 +230,14 @@ function createAtlas(data,history){
    {id:'hell4',grade:'地獄Ⅳ',min:6,hp:6.5,damage:3.75,downs:1.25,card:14,gear:1.13,affix:2.3,first:'傳說'},
    {id:'hell5',grade:'地獄Ⅴ',min:6,hp:7.5,damage:4.25,downs:1,card:16.8,gear:1.13,affix:2.3,first:'傳說',gearGrade:'地獄Ⅳ'}
  ].map((d,i)=>({...d,i,label:i?gs.gradeName(d.grade):'普通'}));
+ // Embed only the public equipment rules in the equipment tab. Raid V uses
+ // the IV pool for ordinary rolls and has a separate server-controlled drop.
+ const raidGearGuide={
+   levels:raidLevels.map(d=>({id:d.id,label:d.label,grade:d.gearGrade?gs.gradeName(d.gearGrade):d.label,
+     gear:d.gear||1,affix:d.affix||0,first:d.first||'',
+     ...(d.id==='hell5'?{special:{name:'T11・地獄 V',gear:1.25,affix:2.7}}:{})})),
+   perTen:Object.fromEntries(Object.entries(raidMaps).map(([id,m])=>[id,m.perTen]))
+ };
  function raidLevel(s,key){
    if(s?.mode!=='遠征副本'||!Object.hasOwn(raidMaps,s.id))return null;
    return raidLevels.find(d=>d.id===key)||raidLevels[0];
@@ -283,8 +291,8 @@ function createAtlas(data,history){
    if(d.id==='hell5')body+=para('地獄 V 擲骰沿用地獄 IV 難度裝。BOSS 掉落的每件裝備另有機會換成 T11・地獄 V，現行機率依伺服器設定，待確認。','focus');
    body+=para('BOSS 每 10 人約掉落 '+map.perTen+' 件，按隊伍人數計算並無條件進位，精英另計。'+
      (d.i?'惡夢以上品質提高。首通、兌換及場內小怪掉落的裝備不帶難度加成。':''));
-   body+=group('副本裝備池 · '+label+' · '+s.gear.length+' 件',equipmentLinks(s.gear))+
-     para('點選裝備查看基礎資料。副本一般怪拾取上限按隊伍人數乘 100 件。個別裝備與素材的實際機率待確認。');
+   body+=group('副本裝備池 · '+label+' · '+s.gear.length+' 件',equipmentLinks(s.gear,'?raid='+s.id+'&difficulty='+d.id))+
+     para('點選裝備查看此難度的數值與詞綴。副本一般怪拾取上限按隊伍人數乘 100 件。個別裝備與素材的實際機率待確認。');
    return group('裝備掉落 · '+d.label,body);
  }
  function raidDetail(s,d){
@@ -517,7 +525,7 @@ function createAtlas(data,history){
    if(kind==='cards')return cardDetail(x,scoresFor,v);
    return monsterDetail(x);
  }
- return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs,cardDrops,stageVariants,raidLevel,raidLevels};
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs,cardDrops,stageVariants,raidLevel,raidLevels,raidGearGuide};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;

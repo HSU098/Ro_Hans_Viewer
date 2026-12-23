@@ -20,7 +20,7 @@ const HansDefense=(()=>{
   const steps=[.04,.04,.04,.04,.06,.06,.06,.12,.12,.12];
   const limited=new Set(['pvp','worldBoss','battlefield']);
   const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
-  function stats(item,row={},frontier,mode='normal'){
+  function stats(item,row={},frontier,mode='normal',raidFactor=1){
     const stats={},notes=[];
     const result={stats,notes};
     if(!item||!Object.hasOwn(baseDef,item.slot)){
@@ -44,7 +44,7 @@ const HansDefense=(()=>{
     const refinable=baseDef[item.slot]>0||item.slot==='武器';
     if(refine&&!refinable)notes.push('此部位不可精煉，已忽略精煉值。');
     const enhance=refinable?1+steps.slice(0,refine).reduce((a,b)=>a+b,0):1;
-    let scale=1.05**star*(enhanced?1.08:1);
+    let scale=1.05**star*(enhanced?1.08:raidFactor);
     if(lap){
       const rate=frontier?.gradeFactors?.[lap-1];
       if(![9,10,12].includes(tier))notes.push('周目倍率限無際 T9、T10，未套用。');

@@ -18,6 +18,7 @@ function mountEquipment(){
  if(guideBox)guideBox.open=prior?.guide===true;
  if(help)help.open=prior?.help===true;
  let grid=prior?.grid===true;
+ let raidQuality=Number.isInteger(prior?.raidQuality)&&equipmentQualities[prior.raidQuality]?prior.raidQuality:4;
  let lastTier;
  if(item.get(prior?.tier?.id)?.stars&&Number.isInteger(prior.tier.value)&&prior.tier.value>=1&&prior.tier.value<=12)
    lastTier={id:prior.tier.id,value:prior.tier.value};
@@ -194,6 +195,98 @@ function mountEquipment(){
  }
  const stageLink=(s,label=s.name)=>'<a class="pill" href="./atlas.html#stages/'+encodeURIComponent(s.id)+
    '" aria-label="'+esc(s.name+' · '+s.mode)+'">'+esc(label)+'</a>';
+ function raidPanel(x,params){
+   const bar=by('stage-switch');
+   const raids=x.direct.map(id=>stage.get(id)).filter(s=>s?.mode==='遠征副本'&&s.perTen);
+   bar.hidden=!raids.length;
+   bar.onclick=null;
+   bar.innerHTML='';
+   if(!raids.length)return null;
+   const levels=data.raidLevels;
+   let source=raids.find(s=>s.id===params.get('raid'))||raids[0];
+   let level=levels.find(d=>d.id===params.get('difficulty'))||levels[0];
+   const weapon=x.slot==='武器';
+   // Hold quality constant across difficulties. A boss's first-piece guarantee
+   // does not determine the quality of every other item in the roll.
+   if(weapon&&/^[0-4]$/.test(params.get('quality')))raidQuality=Number(params.get('quality'));
+   const fields='<div class="gear-raid-fields">'+(raids.length===1?'<strong>'+esc(source.name)+' · T'+source.tier+'</strong>':
+     '<label>來源副本<select id="gear-raid-source">'+raids.map(s=>'<option value="'+esc(s.id)+'"'+(s===source?' selected':'')+'>'+
+       esc(s.name)+' · T'+s.tier+'</option>').join('')+'</select></label>')+
+     (weapon?'<label>試看品質<select id="gear-raid-quality">'+equipmentQualities.map((q,i)=>
+       '<option value="'+i+'"'+(raidQuality===i?' selected':'')+'>'+q+'</option>').join('')+'</select></label>':'')+'</div>';
+   function preview(){
+     const {stats,affix}=raidEquipmentPreview(x,source,level,raidQuality);
+     const {gear,grade,first,special}=level;
+     const boss=monster.get(source.boss)?.name||'待確認';
+     const tag='T'+source.tier+' · '+(special?level.label+' 掉 '+grade+' 裝':grade);
+     const lines=stats.map(({name,base,value,unit})=>'<div><dt>'+esc(name)+'</dt><dd>'+
+       (level.affix?'<small>'+base+esc(unit)+' → </small>':'')+'<b>'+value+esc(unit)+'</b></dd></div>').join('');
+     const extra=affix?'<div class="gear-raid-extra"><strong>難度詞綴範例 · 隨機 1 條 ×'+level.affix+'</strong>'+
+       '<div class="gear-raid-rolls"><span>主屬性 <b>+'+affix.main+'</b></span><span>暴擊率 <b>+'+affix.percent+'%</b></span>'+
+       '<span>最大 HP <b>+'+affix.hp+'</b></span></div>'+
+       '<details><summary>查看抽取規則</summary>以上是 T'+(source.tier+1)+' 詞綴表換算的範例，尚未乘整件倍率。'+
+       '只從此裝備可出的非技能詞綴抽一條，50% 主屬性、25% 攻擊類、25% 生存或移動類。掉落時固定，洗鍊、刻印都不會改變。</details></div>':
+       '<div class="gear-raid-extra"><strong>難度詞綴 · 無</strong></div>';
+     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'</strong><b>整件 ×'+gear+'</b></div>'+
+       (lines?'<dl class="gear-raid-stats">'+lines+'</dl><div class="sub">'+
+       (level.affix?'普通 → '+esc(level.label)+'，同品質。':'普通難度。')+'不含精煉、升星或詞綴。</div>':
+       '<div class="sub">可比較的基礎數值待確認。</div>')+extra+
+       '<div class="gear-raid-drop"><a href="./atlas.html#stages/'+encodeURIComponent(source.id)+'?difficulty='+level.id+'">'+
+       esc(source.name+' · '+level.label)+' →</a> <span>'+esc(boss)+' · 首件保底'+(first||'待確認')+'</span></div>'+
+       '<div class="sub">BOSS 每 10 人約 '+source.perTen+' 件，依隊伍人數無條件進位。精英另計，單件取得率待確認。</div>'+
+       (special?'<div class="gear-raid-special">BOSS 每件裝備另有機會換成 <b>'+esc(special.name)+
+         '</b>（整件 ×'+special.gear+'、詞綴 ×'+special.affix+'），機率依伺服器設定，待確認。</div>':'')+
+       (level.affix?'<div class="sub">惡夢以上品質提高。首通、兌換及場內小怪掉落不帶難度加成。</div>':'');
+   }
+   const pools=()=>raids.map(s=>'<a class="pill"'+(s===source?' aria-current="true"':'')+
+     ' href="./atlas.html#stages/'+encodeURIComponent(s.id)+'?difficulty='+level.id+'">'+
+     esc(s.name)+'<span>T'+s.tier+' · '+esc(level.label)+'</span></a>').join('');
+   function refreshRaid(){
+     const params=new URLSearchParams(query);
+     params.set('raid',source.id);
+     params.set('difficulty',level.id);
+     if(weapon)params.set('quality',raidQuality);
+     const hash='#equipment/'+x.id+'?'+params;
+     try{history.replaceState(history.state,'',hash)}catch{location.replace(hash);return}
+     for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.stageDifficulty===level.id));
+     const area=by('gear-raid-preview'),expanded=area.querySelector?.('details')?.open;
+     const poolsNode=by('gear-raid-pools');
+     // Keep a reader at the drops in place when the affix or the V notice
+     // changes height above them. Short lists can already be at the bottom.
+     const atEnd=panel.scrollTop>0&&panel.scrollHeight-panel.scrollTop-panel.clientHeight<=1;
+     const offset=poolsNode.getBoundingClientRect?.().top;
+     const below=panel.scrollTop>0&&area.getBoundingClientRect?.().top<bar.getBoundingClientRect?.().bottom&&
+       offset<panel.getBoundingClientRect?.().bottom;
+     area.innerHTML=preview();
+     if(expanded&&area.querySelector('details'))area.querySelector('details').open=true;
+     poolsNode.innerHTML=pools();
+     if(atEnd)panel.scrollTop=panel.scrollHeight;
+     else if(below)panel.scrollTop+=poolsNode.getBoundingClientRect().top-offset;
+     window.HansApp?.remember();
+   }
+   function mount(){
+     bar.innerHTML=levels.map(({id,label})=>'<button type="button" data-stage-difficulty="'+esc(id)+
+       '" aria-controls="gear-raid-preview" aria-pressed="'+(id===level.id)+'">'+
+       esc(label).replace(/ (I+|IV|V)$/,' <span>$1</span>')+'</button>').join('');
+     bar.onclick=e=>{
+       const id=e.target.closest('button[data-stage-difficulty]')?.dataset.stageDifficulty;
+       const next=levels.find(d=>d.id===id);
+       if(!next||next===level)return;
+       level=next;refreshRaid();
+     };
+     if(raids.length>1)by('gear-raid-source').onchange=e=>{
+       const next=raids.find(s=>s.id===e.target.value);
+       if(!next||next===source)return;
+       source=next;refreshRaid();
+     };
+     if(weapon)by('gear-raid-quality').onchange=e=>{
+       if(!/^[0-4]$/.test(e.target.value))return;
+       raidQuality=Number(e.target.value);refreshRaid();
+     };
+   }
+   return {mount,pools,html:'<section class="gear-raid" aria-label="副本裝備預覽">'+fields+
+     '<div id="gear-raid-preview" aria-live="polite">'+preview()+'</div></section>'};
+ }
  const monsterLink=m=>'<a href="./atlas.html#monsters/'+encodeURIComponent(m.id)+'">'+esc(m.name+' · '+m.type)+'</a>';
  const areaTitle=(label,area)=>'<h4><span>'+esc(label)+'</span>'+esc(area||'')+'</h4>';
  function routeList(rows){
@@ -208,10 +301,10 @@ function mountEquipment(){
        '<div class="drop-places"><small>關卡</small><div class="pills">'+links.join('')+'</div></div></li>';
    }).join('')+'</ul>';
  }
- function dropInfo(x){
+ function dropInfo(x,raid){
    const {candidates,instances,excluded,unknown}=dropRoutes(x);
    let html='<section class="drop-areas"><h3>掉落區域</h3>';
-   if(x.direct.length)html+='<h4>遠征副本裝備池</h4><div class="pills">'+x.direct.map(id=>stageLink(stage.get(id))).join('')+'</div>';
+   if(raid)html+='<h4>遠征副本裝備池</h4><div id="gear-raid-pools" class="pills">'+raid.pools()+'</div>';
    if(candidates.length)html+='<p class="sub">依章節列出候選怪物與出現關卡，實際掉率待確認。</p>'+routeList(candidates);
    if(unknown.length)html+='<h4>出現關卡待確認</h4><div class="drop-residents">'+unknown.map(monsterLink).join('')+'</div>';
    if(instances.length)html+='<details><summary>副本怪物出沒地點 · 僅供查找</summary>'+
@@ -231,14 +324,17 @@ function mountEquipment(){
      '<p class="sub">機率按套裝部件計算。指定部位與個人取得率待確認。</p>'+
      '<div class="pills">'+s.stages.filter(id=>stage.has(id)).map(id=>stageLink(stage.get(id))).join('')+'</div></section>';
  }
- function detail(x){
+ function detail(x,params){
+   const raid=raidPanel(x,params);
    const others=idsByName.get(x.name).filter(id=>id!==x.id);
    const related=others.length?'<div class="pills">同名裝備'+others.map(id=>
      '<a class="pill" href="#equipment/'+id+query+'">裝備 ID #'+id+'</a>').join('')+'</div>':'';
    const jobs=listedJobsFor(x);
    const caption=jobs.length?'<span class="gear-jobs" title="可裝備職業">'+esc(jobs.join(', '))+'</span>':'';
    let html='<div class="lead">'+image(x)+'<div class="gear-heading"><div>'+identity(x)+'<h2 id="title">'+esc(x.name)+'</h2>'+
-     badges(x)+stats(x)+'</div>'+caption+'</div></div>'+related+starInfo(x);
+     badges(x)+(raid?'':stats(x))+'</div>'+caption+'</div></div>'+related+
+     (raid?raid.html+'<details class="gear-original"><summary>圖鑑原始數值與自訂 T 值</summary>'+
+       stats(x)+starInfo(x)+'</details>':starInfo(x));
    if(x.element){
      html+='<h3>武器原始屬性 · '+esc(x.element)+'屬性</h3><p>'+
        (x.defaultElement?'遊戲的固定屬性表未列此武器，未鍛造時按預設無屬性處理。':'遊戲的固定屬性表列為'+esc(x.element)+'屬性。')+
@@ -248,11 +344,12 @@ function mountEquipment(){
    if(x.set)html+=setInfo(x,sets.get(x.set));
    if(x.worldBoss)html+='<h3>世界王限定頭飾</h3><p><a href="./atlas.html#monsters/wb_lost_dragon">'+esc(x.worldBoss)+'</a> · 每週四、週日出現。實際取得條件與機率待確認。</p>';
    if(x.appearance)html+='<p>同一世界王另有外觀「'+esc(x.appearance.name)+'」 #'+x.appearance.id+'。本頁能力值屬於頭飾「'+esc(x.name)+'」。</p>';
-   if(x.direct.length||x.monsters.length)html+=dropInfo(x);
+   if(x.direct.length||x.monsters.length)html+=dropInfo(x,raid);
    else if(!x.set&&!x.worldBoss){
      html+='<h3>取得來源</h3><p>'+origin(x)+(x.unavailableDrop?'，取得方式待確認':'')+'</p>';
    }
    by('detail').innerHTML=html;
+   raid?.mount();
    window.HansGuide?.item(by('detail'),'gear',x);
    if(x.set)by('gear-set-mode').onchange=event=>{
      switchMode(event.target.value);
@@ -326,13 +423,13 @@ function mountEquipment(){
    const [key,search]=location.hash.slice(1).split('?');
    const id=key.match(/^equipment\/(\d+)$/)?.[1];
    const target=id&&item.get(Number(id));
+   const params=new URLSearchParams(search??location.search);
    if(!target||!resumeList){
-     const params=new URLSearchParams(search??location.search);
      displayTool(params.get('affinity')==='1'?'affinity':!target&&params.get('simulate')==='1');
      load(params);
      render();
    }
-   if(target)detail(target);
+   if(target)detail(target,params);
    else if(panel.open)panel.close();
  }
  function close(){location.replace('#equipment'+query)}
@@ -353,7 +450,7 @@ function mountEquipment(){
  listen('hashchange',visit);
  visit();
  window.HansApp?.persist?.('equipment',()=>({
-   grid,mode:mode?.key,tier:lastTier,guide:guideBox?.open,help:help?.open,forge:simulator.snapshot(),affinity:affinity.snapshot()
+   grid,mode:mode?.key,tier:lastTier,raidQuality,guide:guideBox?.open,help:help?.open,forge:simulator.snapshot(),affinity:affinity.snapshot()
  }));
 }
 // Use the same chart as skills and forge. Player armor always uses column 1.
@@ -486,7 +583,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
  };
  const levels=Array.from({length:11},(_,i)=>[i,'+'+i]);
  const tiers=Array.from({length:12},(_,i)=>[i+1,i<10?'T'+(i+1):i===10?'T10・第五章':'T10・無際']);
- const qualities=['普通','優良','稀有','史詩','傳說'].map((v,i)=>[i,v]);
+ const qualities=equipmentQualities.map((v,i)=>[i,v]);
  const laps=['不計','一周目','二周目','三周目','四周目','五周目','六周目'].map((v,i)=>[i,v]);
  let types;
  const input=(side,key)=>node(side+'-'+key);

@@ -192,7 +192,8 @@ export function compile(){
       open+entries.replace(/(關卡|怪物|卡片|裝備)<small>\d+<\/small>/g,(_,key)=>key+'<small>'+counts[key]+'</small>')+end);
   const gearBlock=/(<script type="application\/json" id="equipment-data">)[\s\S]*?(<\/script>)/;
   if(!gearBlock.test(gearSheet)||gear.source!==world.source||gear.version!==world.version)throw Error('裝備頁缺少內嵌區塊或資料版本不一致');
-  const gearData=EquipmentModel.buildEquipment(world,gear.items,gear.frontier,database.jobs);
+  const sourceIndex=createAtlas(world);
+  const gearData=EquipmentModel.buildEquipment(world,gear.items,gear.frontier,database.jobs,sourceIndex.raidGearGuide);
   if(gearData.items.length!==gear.items.length||gearData.items.some(x=>(x.icon&&!/^items\/[1-9]\d*\.png$/.test(x.icon))||
     (x.art&&!/^items\/[1-9]\d*_art\.png$/.test(x.art))))throw Error('裝備清單或圖片路徑有誤');
   const forgeBlock=/(<script type="application\/json" id="forge-data">)[\s\S]*?(<\/script>)/;
@@ -207,7 +208,6 @@ export function compile(){
   const regions=Object.entries(world.frontier.zones).map(([region,{armor,elements,boss}])=>({region,armor,elements,boss}));
   const equipment=gearSheet.replace(forgeBlock,(_,open,end)=>open+JSON.stringify({names,chart,cap,forge,skills:{},rules,regions}).replaceAll('<','\\u003c')+end)
     .replace(gearBlock,(_,open,end)=>open+JSON.stringify(gearData).replaceAll('<','\\u003c')+end);
-  const sourceIndex=createAtlas(world);
   const catalog=bossCatalog(world,sourceIndex);
   const template=readFileSync(site('boss.html'),'utf8').replaceAll('\r\n','\n');
   const block=/(<script type="application\/json" id="catalog">)[\s\S]*?(<\/script>)/;

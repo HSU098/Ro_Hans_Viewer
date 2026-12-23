@@ -1,9 +1,10 @@
 'use strict';
 
-function buildEquipment(world,items=[],frontier,jobs){
+function buildEquipment(world,items=[],frontier,jobs,raidGuide){
  const {source,version,verified}=world;
  // The stage album calls the same region 馬來亞區, the set list calls it 馬來亞.
- const stages=world.stages.map(({id,name,mode,chapter,region,place})=>({id,name,mode,chapter,
+ const stages=world.stages.map(({id,name,mode,chapter,region,place,tier,bosses})=>({id,name,mode,chapter,
+   ...(mode==='遠征副本'&&raidGuide?.perTen[id]?{tier,boss:bosses[0],perTen:raidGuide.perTen[id]}:{}),
    ...(place?{place}:{}),
    ...(region?{region:region==='馬來亞區'?'馬來亞':region}:{})}));
  const monsters=world.monsters.map(({id,name,type})=>({id,name,type,stages:[]}));
@@ -45,6 +46,7 @@ function buildEquipment(world,items=[],frontier,jobs){
  }
  equipment.sort((a,b)=>a.id-b.id);
  return {source,version,verified,items:equipment,monsters,stages,...(frontier?{frontier}:{}),
+   ...(raidGuide?{raidLevels:raidGuide.levels}:{}),
    ...(jobs?{jobs:jobs.map(({id,name,stage})=>({id,name,stage}))}:{})};
 }
 
@@ -52,6 +54,40 @@ function buildEquipment(world,items=[],frontier,jobs){
 function equipmentStars(item,tier=1){
  if(!Number.isInteger(tier)||tier<1||tier>12)return [];
  return (item.stars||[]).map(({name,value,unit=''})=>name+' +'+Number((value*tier).toFixed(2))+unit);
+}
+
+const equipmentQualities=['普通','優良','稀有','史詩','傳說'];
+// Compare only the same pool, T and quality. The catalogue's base is a
+// description. The public library gives examples for ONE random affix, shown
+// on the item before the whole-piece multiplier, not three extra bonuses.
+function raidEquipmentPreview(item,stage,level,quality=0){
+ if(!item.direct.includes(stage?.id)||stage.mode!=='遠征副本'||!Number.isInteger(stage.tier)||
+    stage.tier<1||stage.tier>10||!level||!Number.isFinite(level.gear))return null;
+ const gear=typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear;
+ const defense=typeof module==='object'&&module.exports?require('./forge-defense.js'):HansDefense;
+ const {tier}=stage;
+ if(!Number.isInteger(quality)||!equipmentQualities[quality]||item.slot!=='武器')quality=0;
+ const round=n=>Number(n.toFixed(3));
+ function values(scale){
+   const base=item.slot==='武器'?gear.weaponStats(item,tier,quality,scale):
+     {def:defense.stats(item,{tier},undefined,'normal',scale).stats.def};
+   const stats=[];
+   for(const [key,value] of Object.entries(base||{})){
+     if(value)stats.push({name:key.toUpperCase(),value,unit:''});
+   }
+   // Keep utility bonuses too, including those outside the damage simulator.
+   for(const {name,value,unit=''} of item.stars||[]){
+     const raw=value*tier*scale;
+     stats.push({name,value:/^(STR|AGI|VIT|INT|DEX|LUK)$/.test(name)?Math.round(raw):round(raw),unit});
+   }
+   return stats;
+ }
+ const ordinary=values(1);
+ const stats=values(level.gear).map((line,i)=>({...line,base:ordinary[i].value}));
+ const roll=(tier+1)*level.affix;
+ const affix=roll?{main:Math.max(1,Math.round(roll)),percent:Math.round(roll*10)/10,
+   hp:Math.round(5*(tier+1)*level.affix)}:null;
+ return {stats,affix,quality};
 }
 
 // The multiplier includes the base 1. Only the additional lap bonus is halved.
@@ -157,4 +193,4 @@ function createEquipmentIndex(data){
  return {find,findMaterials,monster,stage,item,sets,listedJobsFor,dropRoutes};
 }
 
-if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode};
+if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview};

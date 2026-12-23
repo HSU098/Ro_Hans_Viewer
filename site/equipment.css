@@ -23,9 +23,49 @@ html[data-theme="light"] #search :is(#gear-filter-toggle[aria-expanded=true],#ge
 .gear-heading{display:flex;flex:1;gap:12px 20px;align-items:center}
 .gear-heading>div{min-width:0}
 .gear-jobs{margin-left:auto;max-width:40%;font-weight:600;color:var(--mint);word-break:keep-all;text-wrap:balance}
+.equipment-page .dialogbar{flex-wrap:wrap;row-gap:0}
+.equipment-page #stage-switch.raid-switch{flex:1 0 100%;margin:4px 0 6px}
+.equipment-page #panel:has(#stage-switch:not([hidden])){scroll-padding-top:108px}
+.gear-raid{border:1px solid var(--line);background:var(--field,#10182c);border-radius:12px;padding:11px 13px;margin:12px 0 5px;font-size:14px}
+.gear-raid-fields,.gear-raid-title,.gear-raid-drop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
+.gear-raid-fields label{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:13px}
+.gear-raid-fields select{min-width:0;padding-inline:6px;min-height:36px;font-weight:600;color:inherit}
+.gear-raid-fields strong,.gear-raid-title strong,.gear-raid-drop a{color:var(--gold)}
+.gear-raid-title{margin-top:8px}
+.gear-raid-title b,.gear-raid-stats b{color:var(--mint);font-size:16px}
+.gear-raid-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:5px;margin:5px 0}
+.gear-raid-stats>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+.gear-raid-stats dt{font-size:13px}
+.gear-raid-stats small{color:var(--dim);font-weight:400;font-size:13px}
+.gear-raid-extra{margin:8px 0;padding-block:7px;border-block:1px solid var(--line)}
+.gear-raid-extra strong,.gear-raid-special b{color:var(--violet)}
+.gear-raid-rolls{display:flex;gap:3px 15px;flex-wrap:wrap;margin-top:4px;font-size:13px}
+.gear-raid-rolls b{color:var(--mint);font-size:14px}
+.gear-raid-special{border-left:3px solid var(--violet);margin:7px 0;background:var(--panel);padding:6px 10px}
+.gear-raid .sub,.gear-raid details{color:var(--dim);font-size:13px}
+.gear-raid summary,.gear-original summary{color:var(--mint);padding:4px 0;font-size:13px}
+.gear-raid-drop a{font-weight:650;padding:4px 0}
+.gear-raid-drop a:hover{text-decoration:underline}
+#gear-raid-pools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:6px;align-items:stretch}
+#gear-raid-pools .pill{flex-direction:column;align-items:start;justify-content:center;line-height:1.4;padding:7px 9px}
+#gear-raid-pools .pill span{font-size:12px;color:var(--dim)}
+#gear-raid-pools .pill[aria-current=true]{color:var(--mint);border-color:currentColor;font-weight:650}
+.gear-original{margin:4px 0 10px}
 @media(max-width:620px){
  .gear-heading{flex-direction:column;align-items:flex-start;gap:5px}
  .gear-jobs{margin-left:0;max-width:100%;font-size:13px}
+ .gear-raid{padding:9px}
+ .gear-raid-fields{align-items:end;flex-wrap:nowrap;gap:6px}
+ .gear-raid-fields label{display:grid;gap:1px;min-width:0}
+ .gear-raid-fields label:first-child{flex:1}
+ .gear-raid-fields label:last-child:not(:first-child){flex:0 0 76px}
+ .gear-raid-fields select{width:100%;min-height:42px}
+ .gear-raid-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gear-raid-stats>div:only-child{grid-column:1/-1}
+ .gear-raid-stats>div{padding-inline:6px}
+ #gear-raid-pools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #gear-raid-pools .pill:only-child{grid-column:1/-1}
+ .gear-raid summary,.gear-original summary,.gear-raid-drop a{padding:7px 0}
 }
 .forge-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:14px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift,0 8px 24px #05081b38)}
 .forge-tabs button{border:0;background:transparent;color:var(--dim);font-weight:700;min-height:46px;scroll-margin-top:12px}

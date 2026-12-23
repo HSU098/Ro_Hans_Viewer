@@ -455,6 +455,22 @@ test('技能頁依序還原配點、面板、試算；模組未載入時不破�
   c.events.DOMContentLoaded();
   assert.deepEqual(order,['talents','skills','calculator','ready']);
 });
+test('裝備詳情進度保留遠征來源、難度與武器品質，清單篩選獨立還原',()=>{
+  const window={localStorage:memory()};
+  const create=runInNewContext(read('progress.js')+'\ncreateProgress',{window,URL,URLSearchParams});
+  const progress=create(root,names);
+  const list='#equipment?group=weapon&page=2';
+  for(const quality of [0,4]){
+    const expected='#equipment/1143?group=weapon&page=2&raid=raid_r8&difficulty=hell5&quality='+quality;
+    const route=progress.route('equipment',new URL('equipment.html'+expected+'&unrelated=ignored',root));
+    assert.equal(route,expected);
+    progress.write('equipment',{route,list,parts:{},inside:128});
+    const saved=create(root,names).read('equipment');
+    assert.equal(saved.route,expected);
+    assert.equal(saved.list,list);
+    assert.equal(saved.inside,128);
+  }
+});
 test('只儲存允許的圖鑑欄位，阻擋任意導向與壞資料，無儲存權限仍可切頁',async()=>{
   const storage=memory();
   const b=browser({storage,start:href('atlas.html?unrelated=ignored#cards?q=波利&other=hidden')});

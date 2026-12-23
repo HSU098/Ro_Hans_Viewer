@@ -6,6 +6,7 @@ import {compile} from '../tools/build.mjs';
 import createAtlas from '../site/atlas.js';
 import model from '../site/equipment-model.js';
 import HansGear from '../site/gear-bonus.js';
+import HansDefense from '../site/forge-defense.js';
 
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n');
 const html=read('equipment.html');
@@ -18,7 +19,7 @@ test('建置裝備頁、圖片清單與編號對應一致，屬性缺值與零�
  const {equipment,worker}=compile();
  assert.equal(html,equipment);
  assert.equal(read('image-cache.js'),worker);
- assert.deepEqual(data,model.buildEquipment(world,gear.items,gear.frontier,JSON.parse(read('skills.json')).jobs));
+ assert.deepEqual(data,model.buildEquipment(world,gear.items,gear.frontier,JSON.parse(read('skills.json')).jobs,createAtlas(world).raidGearGuide));
  assert.equal(gear.source,world.source);
  assert.equal(gear.version,world.version);
  assert.equal(gear.verified,world.verified);
@@ -63,7 +64,7 @@ test('世界圖鑑的裝備候選連向裝備詳情，寵物蛋不混入裝備',
  for(const [kind,rows] of [['monsters',world.monsters],['stages',world.stages]]){
    for(const row of rows){
      const detail=app.detail(kind,row);
-     for(const [,id] of detail.matchAll(/href="\.\/equipment\.html#equipment\/(\d+)"/g)){
+     for(const [,id] of detail.matchAll(/href="\.\/equipment\.html#equipment\/(\d+)(?:\?raid=raid_r\d+&amp;difficulty=normal)?"/g)){
        assert.ok(target.has(Number(id)));
        if(row.id==='wb_lost_dragon'){
          assert.equal(data.items.find(x=>x.id===Number(id)).worldBoss,row.name);
@@ -87,6 +88,7 @@ function launch(hash,prior){
    nodes[match[1]]={value:'',focus(){},scrollIntoView(){},querySelectorAll:()=>[],setAttribute(k,v){this[k]=v}};
  }
  for(const id of ['prev','next','clear','star-tier','star-values','guide-mode','gear-grades','gear-set-mode','gear-perks'])nodes[id]={};
+ for(const id of ['gear-raid-source','gear-raid-quality','gear-raid-preview','gear-raid-pools'])nodes[id]={};
  for(const id of ['chapter','slot','source','region','element']){
    const row=nodes[id];
    row.querySelector=()=>({setAttribute(){}});
@@ -110,6 +112,95 @@ function launch(hash,prior){
  runInNewContext(['search.js','gs.js','skill-model.js','gear-bonus.js','forge-defense.js','forge.js','equipment-model.js','equipment.js'].map(read).join('\n'),ctx);
  return {nodes,location,events};
 }
+test('遠征擲骰裝備依副本 T 與難度換算，每件普通基準符合現有試算',()=>{
+ const {item,stage}=model.createEquipmentIndex(data);
+ const raids=world.stages.filter(s=>s.mode==='遠征副本'),ids=new Set();
+ const sim=HansGear.create(gear);
+ assert.deepEqual(data.raidLevels.map(d=>[d.id,d.gear,d.affix,d.first]),[
+   ['normal',1,0,''],['nightmare',1.05,0.7,''],['hell1',1.07,1.1,'史詩'],['hell2',1.09,1.5,'史詩'],
+   ['hell3',1.11,1.9,'史詩'],['hell4',1.13,2.3,'傳說'],['hell5',1.13,2.3,'傳說']
+ ]);
+ for(const s of raids){
+   const pool=stage.get(s.id);
+   assert.equal(pool.tier,s.tier);
+   assert.equal(pool.boss,s.bosses[0]);
+   assert.equal(pool.perTen,s.id==='raid_r8'?7.5:6);
+   for(const id of s.gear){
+     ids.add(id);
+     const x=item.get(id);
+     for(const quality of x.slot==='武器'?[0,1,2,3,4]:[0]){
+       const row={id,tier:s.tier,quality};
+       const base={...sim.compute([row]).entries[0].stats,...HansDefense.stats(x,row).stats};
+       const previews=data.raidLevels.map(d=>model.raidEquipmentPreview(x,pool,d,quality));
+       const lines=previews[0].stats;
+       for(const key of ['atk','matk','def','str','agi','int','vit','dex','luk']){
+         assert.equal(lines.find(a=>a.name===key.toUpperCase())?.value,base[key],id+' '+key);
+       }
+       assert.equal(previews[0].affix,null);
+       for(const [i,p] of previews.entries()){
+         if(i)assert.ok(p.affix.main>0&&p.affix.percent>0&&p.affix.hp>0);
+         for(const [k,line] of p.stats.entries()){
+           assert.equal(line.base,lines[k].value);
+           assert.ok(Number.isFinite(line.value)&&line.value>=(previews[i-1]?.stats[k].value??0));
+         }
+       }
+       assert.deepEqual(previews[6],previews[5]);
+     }
+   }
+ }
+ assert.equal(ids.size,299);
+ const preview=(id,raid,i)=>model.raidEquipmentPreview(item.get(id),stage.get('raid_r'+raid),data.raidLevels[i]);
+ assert.equal(preview(1401,1,1).stats[0].value,51); // 48.3153 × 1.05, not 48 × 1.05
+ assert.equal(preview(2501,1,4).stats[0].value,11.1);
+ assert.deepEqual(preview(1104,2,5).stats[1],{name:'範圍',value:6.78,unit:'%',base:6});
+ assert.deepEqual(preview(1401,1,1).affix,{main:4,percent:4.2,hp:21});
+ assert.deepEqual(preview(2604,1,2).stats,[]);
+ assert.equal(preview(2604,8,2),null);
+ assert.equal(preview(1624,1,6),null);
+});
+test('裝備詳情切換七種難度與來源，連結、首件、詞綴、品質與返回清單同步',()=>{
+ const {nodes:e,location,events}=launch('#equipment/1143?q=%231143&raid=raid_r8&difficulty=hell5&quality=0',{});
+ const bar=e['stage-switch'],body=()=>e['gear-raid-preview'].innerHTML;
+ const choose=id=>bar.onclick({target:{closest:()=>({dataset:{stageDifficulty:id}})}});
+ assert.equal(bar.hidden,false);
+ assert.equal(bar.innerHTML.match(/data-stage-difficulty=/g).length,7);
+ assert.match(bar.innerHTML,/hell5"[^>]*aria-pressed="true"/);
+ assert.match(e.detail.innerHTML,/封印神殿 · T10.*地獄 V 掉 地獄 IV 裝.*別西卜.*首件保底傳說.*7\.5 件.*T11・地獄 V.*×1\.25.*×2\.7/);
+ assert.equal(events.snapshot().raidQuality,0);
+ const viaStage=launch('#equipment/1143?raid=raid_r8&difficulty=hell3',events.snapshot());
+ assert.match(viaStage.nodes.detail.innerHTML,/75 → .*84/);
+ for(const d of data.raidLevels){
+   choose(d.id);
+   assert.ok(body().includes('整件 ×'+d.gear));
+   assert.ok(body().includes('首件保底'+(d.first||'待確認')));
+   assert.equal(body().includes('T11・地獄 V'),d.id==='hell5');
+   if(d.affix)assert.ok(body().includes('隨機 1 條 ×'+d.affix));
+   else assert.match(body(),/難度詞綴 · 無/);
+   assert.equal((e['gear-raid-pools'].innerHTML.match(new RegExp('difficulty='+d.id,'g'))||[]).length,5);
+   assert.equal(location.hash,'#equipment/1143?q=%231143&raid=raid_r8&difficulty='+d.id+'&quality=0');
+ }
+ e['gear-raid-source'].onchange({target:{value:'raid_r4'}});
+ assert.match(body(),/T8.*62 → .*70.*尼德霍格之巢 · 地獄 V.*尼德霍格之影.*6 件/);
+ assert.match(e['gear-raid-pools'].innerHTML,/aria-current="true" href="\.\/atlas\.html#stages\/raid_r4\?difficulty=hell5"/);
+ e['gear-raid-quality'].onchange({target:{value:'4'}});
+ assert.match(body(),/75 → .*85/);
+ const saved=location.hash;
+ choose('invalid');
+ e['gear-raid-source'].onchange({target:{value:'raid_r3'}});
+ e['gear-raid-quality'].onchange({target:{value:'20'}});
+ assert.equal(location.hash,saved);
+ assert.equal(e.return.href,'#equipment?q=%231143');
+ const reopened=launch(saved,events.snapshot());
+ assert.ok(reopened.nodes.detail.innerHTML.includes(body()));
+ e.close.onclick();
+ assert.equal(location.hash,e.return.href);
+ location.replace('#equipment/1624?raid=raid_r8&difficulty=hell5');
+ assert.ok(bar.hidden);
+ assert.doesNotMatch(e.detail.innerHTML,/gear-raid|難度詞綴/);
+ location.replace('#equipment/2604?raid=raid_r8&difficulty=bad');
+ assert.match(e.detail.innerHTML,/獸人的記憶 · T5.*基礎數值待確認.*難度詞綴 · 無/);
+ assert.doesNotMatch(e.detail.innerHTML,/gear-raid-source|gear-raid-quality/);
+});
 test('裝備圖鑑重開後保留檢視、模式及固有加成等級，捨棄超界資料',()=>{
  const {nodes:e,location,events}=launch('#equipment/1729',{});
  e['star-tier'].value='10';e['star-tier'].onchange();

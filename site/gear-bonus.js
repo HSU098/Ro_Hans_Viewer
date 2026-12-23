@@ -102,6 +102,18 @@ const HansGear=(()=>{
   function merge(stats,source){
     for(const [key,value] of Object.entries(source))add(stats,key,value);
   }
+  // Attack is rounded once, after the weapon, quality and item multipliers.
+  // Applying raid difficulty to an already rounded ATK gives different results.
+  function weaponStats(item,grade,quality,factor){
+    const type=weaponType(item),attack=weapons[type]?.[0];
+    if(!attack)return null;
+    const level=secret.has(item.id)&&grade<=10?Math.min(grade+1,grade<=3?3:grade<=8?8:10):grade;
+    const power=attack*(1.1**(level-1))*qualityFactors[quality];
+    const magic=type==='法杖'||type==='書';
+    const stats={atk:Math.round((magic?power*.4:power)*factor)};
+    if(magic||item.base?.matk)stats.matk=Math.round(power*factor);
+    return stats;
+  }
   function statsOf(entry,frontier,combat){
     const {item,tier,quality,refine,star,lap,stats,notes}=entry;
     if(item.starter)return;
@@ -122,13 +134,9 @@ const HansGear=(()=>{
     }
     factor*=refineFactor;
     if(type){
-      const attack=weapons[type]?.[0];
+      const attack=weaponStats(item,grade,quality,factor);
       if(!attack){entry.reason='武器類型待確認';return;}
-      const level=secret.has(item.id)&&grade<=10?Math.min(grade+1,grade<=3?3:grade<=8?8:10):grade;
-      const power=attack*(1.1**(level-1))*qualityFactors[quality];
-      const magic=type==='法杖'||type==='書';
-      add(stats,'atk',Math.round((magic?power*.4:power)*factor));
-      if(magic||item.base?.matk)add(stats,'matk',Math.round(power*factor));
+      merge(stats,attack);
       if(item.type==='拳刃'&&type==='短劍')notes.push('戰鬥登錄為短劍，依短劍計算。');
       if(item.type==='雙手杖')notes.push('戰鬥登錄為法杖，可搭配盾牌。');
       if(type==='樂器'||type==='鞭子')notes.push((type==='樂器'?'男性':'女性')+'角色限定。雙手武器強化開關待確認，採原始攻擊係數。');
@@ -257,6 +265,6 @@ const HansGear=(()=>{
     }
     return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all};
   }
-  return {create,battle,modes,listedJobs,canEquip:allowed};
+  return {create,battle,modes,listedJobs,canEquip:allowed,weaponStats};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;
