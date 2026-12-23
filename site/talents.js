@@ -304,13 +304,14 @@ function mountPlanner(){
        plans.set(id,old);selectStage(id);if(rebuild)buildBoard(id);render();sync();
      };
      clear.onclick=()=>{if(active!==id)selectStage(id);assign({...get(id),points:{}})};
-     header.append(make('strong',stages[j.stage]+' · '+j.name),left,back,clear);
+     const heading=make('strong');
+     header.append(heading,left,back,clear);
      const branches=make('div',null,'tal-branches'),board=make('div',null,'tal-board');
      panel.setAttribute('role','group');panel.setAttribute('aria-label',j.name+'天賦樹');
      branches.setAttribute('role','group');branches.setAttribute('aria-label',j.name+'天賦分支');
      trees[id].forEach((b,i)=>{
        const button=make('button');
-       button.append(icon(icons.trees[id][i].icon,22),make('span',b.name),make('small'));
+       button.append(icon(icons.trees[id][i].icon,18),make('span',b.name),make('small'));
        button.onclick=()=>{
          if(get(id).branch!==i){plans.set(id,{...get(id),branch:i});buildBoard(id)}
          selectStage(id);render();sync();
@@ -318,7 +319,7 @@ function mountPlanner(){
        branches.append(button);
      });
      panel.append(header,branches,board);el('panels').append(panel);
-     const part={j,card,tab,spent,bar,panel,branches,board,back,clear,left,buttons:new Map()};
+     const part={j,card,tab,spent,bar,panel,branches,board,heading,back,clear,left,buttons:new Map()};
      panels.set(id,part);buildBoard(id);
      boardObserver?.observe(board);
    }
@@ -350,22 +351,26 @@ function mountPlanner(){
      part.left.textContent='剩 '+left+' 點';
      part.back.disabled=!historyOf(id).length;part.clear.disabled=!spent;
      if(part.panel.hidden)continue;
+     part.heading.textContent=(overview?part.j.name+' · ':'')+branchOf(plan).name;
      trees[id].forEach((b,i)=>{
-       const button=part.branches.children[i];
-       button.lastChild.textContent=b.nodes.reduce((sum,n)=>sum+amount(plan,n,i),0)+' 點';
+       const button=part.branches.children[i],used=b.nodes.reduce((sum,n)=>sum+amount(plan,n,i),0);
+       const locked=part.j.stage>=2&&spent>0&&!used;
+       button.lastChild.textContent=String(used);
+       button.setAttribute('aria-label',b.name+' '+used+' 點'+(locked?'，已鎖定，仍可查看':''));
        button.setAttribute('aria-pressed',String(i===plan.branch));
+       if(i===plan.branch){
+         part.panel.dataset.spec=locked?'locked':used&&part.j.stage>=2?'active':'none';
+       }
      });
      for(const n of branchOf(plan).nodes){
-       const {node,select,minus,rank,plus}=part.buttons.get(n.id),v=amount(plan,n);
-       const stop=problem(plan,n),remove=v?change(plan,n,-1).error:'尚未配點';
+       const {node,select,rank}=part.buttons.get(n.id),v=amount(plan,n);
+       const stop=v===n.max?'已滿':problem(plan,n);
        node.dataset.state=v===n.max?'full':v?'spent':stop?'locked':'available';
        node.dataset.selected=String(selected===n);
        select.setAttribute('aria-pressed',String(selected===n));
-       rank.textContent=v+' / '+n.max;
-       select.setAttribute('aria-label',n.name+' '+rank.textContent);
-       select.title=n.name+' · '+(v===n.max?'已滿':stop||'可配點');
-       minus.disabled=!!remove;minus.title=remove||'退 1 點';
-       plus.disabled=!!stop;plus.title=stop||'加 1 點';
+       rank.textContent=v+'/'+n.max;
+       select.title=n.name+' '+rank.textContent+' · '+(stop||'可配點');
+       select.setAttribute('aria-label',select.title);
      }
    }
    el('total').textContent='合計 '+total+' / '+cap+' 點';
@@ -388,7 +393,14 @@ function mountPlanner(){
    if(name){el('skill').href='#skill-'+n.skill;el('skill').textContent='查看'+name+'與試算 →'}
    el('calc').textContent=name?'估算'+name+'單段傷害 →':defaultCalcText;
    el('calc').onclick=name?()=>{window.HansCalc?.requestStrike?.(calculator,n.skill)}:null;
-   const stop=problem(plan,n),remove=count?change(plan,n,-1).error:'';
+   const stop=count===n.max?'已點滿':problem(plan,n),remove=count?change(plan,n,-1).error:'';
+   el('minus').disabled=!count||!!remove;
+   el('minus').title=remove||(!count?'尚未配點':'退 1 點');
+   el('plus').disabled=!!stop;
+   el('plus').title=stop||'加 1 點';
+   el('minus').setAttribute('aria-label',n.name+' 退 1 點');
+   el('plus').setAttribute('aria-label',n.name+' 加 1 點');
+   el('max').setAttribute('aria-label',n.name+' 點滿');
    el('max').disabled=!!stop||n.max-count>left;
    el('reason').textContent=remove?'無法退點 · '+remove:count===n.max?'已點滿':stop||'可再投入 '+Math.min(left,n.max-count)+' 點';
    window.HansSkills?.preview(get(calculator),n);
@@ -402,33 +414,39 @@ function mountPlanner(){
    board.style.setProperty('--tal-cols',String(Math.max(...nodes.map(n=>n.col))+1));
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
    svg.setAttribute('aria-hidden','true');board.append(svg);
+   const defs=document.createElementNS(svg.namespaceURI,'defs');
+   svg.append(defs);
+   for(const state of ['off','on']){
+     const marker=document.createElementNS(svg.namespaceURI,'marker');
+     marker.id='tal-arrow-'+id+'-'+state;
+     marker.setAttribute('orient','auto');
+     marker.setAttribute('markerUnits','userSpaceOnUse');
+     marker.setAttribute('markerWidth','8');marker.setAttribute('markerHeight','8');
+     marker.setAttribute('refX','7');marker.setAttribute('refY','4');
+     const tip=document.createElementNS(svg.namespaceURI,'path');
+     tip.setAttribute('d','M0 0 L7 4 L0 8 Z');tip.setAttribute('class','tal-arrow '+state);
+     marker.append(tip);defs.append(marker);
+   }
    for(let row=0;row<=Math.max(...nodes.map(n=>n.row));row++){
      const need=rules.gate(id,plan.branch,row),label=make('span',String(need),'tal-gate');
      label.title='第 '+(row+1)+' 排 · 前排需 '+need+' 點';
-     label.style.gridArea=(row+1)+' / 1';board.append(label);
+     label.style.gridArea=(row+1)+' / 1 / auto / -1';board.append(label);
    }
    for(const n of nodes){
      const node=make('div',null,'tal-node'),select=make('button',null,'tal-select');
      node.style.gridArea=(n.row+1)+' / '+(n.col+2);
      node.dataset.learn=n.learn?'1':'0';
      node.setAttribute('role','group');node.setAttribute('aria-label',n.name+' 配點');
-     select.append(icon(art.nodes[n.id],30),make('span',n.name,'tal-name'));
+     const rank=make('b',null,'tal-rank');
+     select.append(icon(art.nodes[n.id],24),rank);
      select.onclick=()=>{selectStage(id,n);render();sync()};
-     const controls=make('div',null,'tal-step'),rank=make('b');
-     const minus=make('button','−'),plus=make('button','＋');
-     minus.setAttribute('aria-label',n.name+' 退 1 點');
-     plus.setAttribute('aria-label',n.name+' 加 1 點');
-     minus.onclick=()=>{selectStage(id,n);spend(-1)};
-     plus.onclick=()=>{selectStage(id,n);spend(1)};
-     rank.className='tal-rank';
-     select.append(rank);
-     controls.append(plus,minus);node.append(select,controls);
-     buttons.set(n.id,{node,select,minus,rank,plus});board.append(node);
+     node.append(select);
+     buttons.set(n.id,{node,select,rank});board.append(node);
    }
    part.edges=connections(branch).map(({from,to,kind})=>{
      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
      path.setAttribute('data-kind',kind);svg.append(path);
-     return {from:buttons.get(from).node,to:buttons.get(to).node,path};
+     return {from:buttons.get(from).node,to:buttons.get(to).node,path,id};
    });
  }
  function drawAll(){
@@ -440,17 +458,23 @@ function mountPlanner(){
      if(part.panel.hidden||!part.board.clientWidth)continue;
      for(const edge of part.edges){
        const {from:a,to:b}=edge;
-       const y=a.offsetTop+a.offsetHeight,same=a.offsetTop===b.offsetTop;
-       const end=same?b.offsetTop+b.offsetHeight:b.offsetTop;
-       const mid=same?y+7:(y+end)/2;
-       const d='M'+cx(a)+' '+y+' V'+mid+' H'+cx(b)+' V'+end;
+       const ax=cx(a),bx=cx(b),y=a.offsetTop+a.offsetHeight/2;
+       const dir=Math.sign(bx-ax);
+       // Leave a side edge for a fork, then turn down the destination column.
+       // Same-row prerequisites join the two facing edges directly.
+       const start=dir?'M'+(ax+dir*a.offsetWidth/2)+' '+y:'M'+ax+' '+(a.offsetTop+a.offsetHeight);
+       const d=start+(a.offsetTop===b.offsetTop?' H'+(bx-dir*b.offsetWidth/2):
+         (dir?' H'+bx:'')+' V'+b.offsetTop);
        const open=['spent','full'].includes(a.dataset.state);
        if(edge.d!==d||edge.open!==open)changes.push({edge,d,open});
      }
    }
    for(const {edge,d,open} of changes){
      if(edge.d!==d)edge.path.setAttribute('d',d);
-     if(edge.open!==open)edge.path.classList.toggle('open',open);
+     if(edge.open!==open){
+       edge.path.classList.toggle('open',open);
+       edge.path.setAttribute('marker-end','url(#tal-arrow-'+edge.id+'-'+(open?'on':'off')+')');
+     }
      edge.d=d;edge.open=open;
    }
  }
@@ -459,7 +483,6 @@ function mountPlanner(){
    el('scale').textContent=scales[scale]+'%';
    el('out').disabled=scale===0;el('in').disabled=scale===scales.length-1;
    el('panels').style.setProperty('--zoom',String(scales[scale]/100));
-   el('panels').dataset.mini=String(scale===0);
    drawAll();
  }
  el('out').onclick=()=>zoom(scale-1);
@@ -477,7 +500,16 @@ function mountPlanner(){
    if(result.error){el('reason').textContent=result.error;return}
    assign(result.plan);
  }
+ el('minus').onclick=()=>spend(-1);
+ el('plus').onclick=()=>spend(1);
  el('max').onclick=()=>spend(selected.max-amount(current(),selected));
+ el('more').onclick=()=>{
+   const box=el('info').parentElement,expanded=box.dataset.expanded!=='true';
+   box.dataset.expanded=String(expanded);
+   el('more').setAttribute('aria-expanded',String(expanded));
+   el('more').textContent=expanded?'收合':'詳細';
+   box.scrollTop=0;
+ };
  el('share').onclick=async()=>{
    const url=new URL(link(),new URL('skills.html',location.href));
    const text=location.protocol==='file:'?url.hash:url.href;

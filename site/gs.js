@@ -158,15 +158,6 @@ createCardGS.checks=function(root,title,names,onChange){
   const clear=root.querySelector('button');
   const update=()=>clear?.setAttribute('aria-pressed',String(!boxes.some(b=>b.checked)));
   const filter={
-    limit(allowed){
-      for(const box of boxes){
-        const hidden=!!allowed&&!allowed.has(box.value);
-        if(hidden)box.checked=false;
-        box.disabled=hidden;
-        if(box.parentElement)box.parentElement.hidden=hidden;
-      }
-      update();
-    },
     get value(){return boxes.filter(b=>b.checked).map(b=>b.value).join(',')},
     set value(raw){
       const selected=new Set((raw||'').split(','));

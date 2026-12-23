@@ -106,11 +106,17 @@ function talentPage(hash='#talents',small=false,local){
  const node=(i,name)=>{
    const target=board(i).children.find(e=>e['aria-label']===name+' 配點');
    assert.ok(target,name);
-   const [select,controls]=target.children,[plus,minus]=controls.children,rank=select.lastChild;
+   assert.equal(target.children.length,1);
+   const [select]=target.children,rank=select.lastChild;
    assert.equal(rank.className,'tal-rank');
-   assert.equal(plus['aria-label'],name+' 加 1 點');
-   assert.equal(minus['aria-label'],name+' 退 1 點');
-   return {target,select,minus,rank,plus};
+   const add=()=>{
+     select.onclick();
+     assert.equal(by('plus')['aria-label'],name+' 加 1 點');
+     assert.equal(by('minus')['aria-label'],name+' 退 1 點');
+     assert.equal(by('plus').disabled,false);
+     by('plus').onclick();
+   };
+   return {target,select,rank,add};
  };
  return {by,api,ctx,choose,stage,panel,board,node};
 }
@@ -154,7 +160,7 @@ test('烈焰十字標明天使之光每跳傷害，未配點也能比較下一�
  assert.equal(by('calc').href,'#calculator');
  assert.equal(by('calc').onclick(),undefined);
  assert.deepEqual(calls,[['arch_bishop','signum_crucis']]);
- crucis.plus.onclick();
+ crucis.add();
  assert.equal(bonus(),'天賦累計 · 傷害 +6% → 下一點 +12% → 點滿 +30%');
  by('max').onclick();
  assert.equal(bonus(),'天賦累計 · 傷害 +30%');
@@ -198,14 +204,24 @@ test('聖化大地只將已核對的法陣持續時間加成傳給天使之光�
  assert.ok(field.applied.includes('聖化大地 3 點'));
  assert.equal(p.effects(plans,'arch_bishop',get('aqua_benedicta')).fieldDuration,undefined);
 });
-test('最小縮放只隱藏技能名稱，不隱藏圖示容器內的圖片',()=>{
+test('各種縮放均用圖示與角標，選取不加點，詳細說明可展開及收合',()=>{
  const {by,node}=talentPage();
- by('out').onclick();by('out').onclick();
- const [image,name]=node(2,'讚頌').select.children;
- assert.equal(image.className,'tal-icon');
- assert.equal(name.className,'tal-name');
- const mini=read('talents.css').split('\n').filter(s=>s.includes('[data-mini=true]'));
- assert.deepEqual(mini,['#tal-panels[data-mini=true] .tal-name{display:none}']);
+ const box=by('info').parentElement;
+ box.dataset={};
+ for(const zoom of ['scale','out','out','in','in','in','in']){
+   by(zoom).onclick();
+   const {select,rank}=node(2,'讚頌');
+   assert.deepEqual(select.children.map(el=>el.className),['tal-icon','tal-rank']);
+   assert.match(select['aria-label'],/^讚頌 0\/1/);
+   select.onclick();
+   assert.equal(rank.textContent,'0/1');
+ }
+ by('more').onclick();
+ assert.equal(box.dataset.expanded,'true');
+ assert.equal(by('more')['aria-expanded'],'true');
+ by('more').onclick();
+ assert.equal(box.dataset.expanded,'false');
+ assert.equal(by('more')['aria-expanded'],'false');
 });
 test('三轉選單只列 16 職，保留各轉進度，取消等級選單並固定 50、50、70 點',()=>{
  const {by,choose,panel,stage,api,ctx,node}=talentPage();
@@ -238,8 +254,8 @@ test('三轉選單只列 16 職，保留各轉進度，取消等級選單並固�
  assert.equal(by('total').textContent,'合計 0 / 50 點');
  for(const name of ['初心者韌性','破格收尾']){
    const talent=node(0,name);
-   assert.equal(talent.plus.disabled,true);
    talent.select.onclick();
+   assert.equal(by('plus').disabled,true);
    assert.match(by('reason').textContent,/前排需先投入 5[05] 點，本轉固定 50 點/);
    assert.equal(by('max').disabled,true);
  }
@@ -247,32 +263,35 @@ test('三轉選單只列 16 職，保留各轉進度，取消等級選單並固�
 test('各轉獨立加減點與復原，檢查前置及重置，更新不重建節點',()=>{
  const {by,choose,panel,node,stage}=talentPage();
  choose(by('job'),'arch_bishop');
- const {target,select,minus,rank,plus}=node(0,'神聖療癒');
+ const {target,select,rank}=node(0,'神聖療癒');
+ const minus=by('minus'),plus=by('plus');
  const next=node(0,'廣域脈衝');
  assert.equal(select.tag,'button');
  assert.match(select.children[0].image,/^icons\/[a-z0-9_-]+\.png$/);
- assert.equal(plus.disabled,false);assert.equal(minus.disabled,true);
  assert.equal(select['aria-pressed'],'false');
- assert.equal(next.plus.disabled,true);
+ next.select.onclick();assert.equal(plus.disabled,true);
+ select.onclick();
+ assert.equal(plus.disabled,false);assert.equal(minus.disabled,true);
  plus.onclick();plus.onclick();minus.onclick();
- assert.equal(rank.textContent,'1 / 5');assert.equal(select['aria-pressed'],'true');
+ assert.equal(rank.textContent,'1/5');assert.equal(select['aria-pressed'],'true');
  assert.equal(by('balance').textContent,'剩餘 49 點');
  by('max').onclick();assert.equal(plus.disabled,true);
- assert.equal(next.plus.disabled,false);next.plus.onclick();
+ next.add();
+ select.onclick();
  assert.equal(minus.disabled,true);
  assert.equal(stage(0).children[0].lastChild.value,6);
- node(1,'光耀之堂').plus.onclick();
+ node(1,'光耀之堂').add();
  assert.equal(by('balance').textContent,'剩餘 49 點');
- node(2,'讚頌').plus.onclick();
+ node(2,'讚頌').add();
  assert.equal(by('balance').textContent,'剩餘 69 點');
  assert.equal(by('total').textContent,'合計 8 / 170 點');
  const action=(i,label)=>panel(i).children[0].children.find(e=>e['aria-label']===label).onclick();
  action(0,'服事 復原');
- assert.equal(minus.disabled,false);assert.equal(rank.textContent,'5 / 5');
- assert.ok(node(0,'神聖療癒').target===target&&node(0,'神聖療癒').plus===plus);
+ assert.equal(minus.disabled,false);assert.equal(rank.textContent,'5/5');
+ assert.ok(node(0,'神聖療癒').target===target&&by('plus')===plus);
  action(1,'祭司 重置');
- assert.equal(node(1,'光耀之堂').rank.textContent,'0 / 1');
- assert.equal(node(2,'讚頌').rank.textContent,'1 / 1');
+ assert.equal(node(1,'光耀之堂').rank.textContent,'0/1');
+ assert.equal(node(2,'讚頌').rank.textContent,'1/1');
  assert.equal(by('total').textContent,'合計 6 / 170 點');
  action(1,'祭司 復原');
  assert.equal(by('total').textContent,'合計 7 / 170 點');
@@ -282,19 +301,19 @@ test('窄螢幕可切換單轉與全轉，縮放有上下限且不改變配點',
  const visible=()=>[0,1,2].filter(i=>!panel(i).hidden);
  assert.deepEqual(visible(),[2]);
  stage(1).children[0].onclick();assert.deepEqual(visible(),[1]);
- node(1,'光耀之堂').plus.onclick();
+ node(1,'光耀之堂').add();
  by('all').onclick();assert.deepEqual(visible(),[0,1,2]);
  const before=api.link();
  by('out').onclick();by('out').onclick();
  assert.equal(by('scale').textContent,'75%');
  assert.equal(by('out').disabled,true);
- assert.equal(by('panels').dataset.mini,'true');
+ assert.equal(by('panels').style['--zoom'],'0.75');
  for(let i=0;i<4;i++)by('in').onclick();
  assert.equal(by('panels').style['--zoom'],'1.3');
  assert.equal(by('in').disabled,true);
  by('scale').onclick();
  assert.equal(by('scale').textContent,'100%');
- assert.equal(by('panels').dataset.mini,'false');
+ assert.equal(by('panels').style['--zoom'],'1');
  assert.equal(api.link(),before);
 });
 test('所有分支共 525 條前置線及 1288 條路線，SVG 反映配點與退點',()=>{
@@ -314,24 +333,60 @@ test('所有分支共 525 條前置線及 1288 條路線，SVG 反映配點與�
    }
  }
  assert.deepEqual(counts,{required:525,route:1288});
- const {board,node}=talentPage();
- const paths=board(2).children.find(e=>e.tag==='svg').children;
+ const {board,node,by}=talentPage();
+ const svg=board(2).children.find(e=>e.tag==='svg');
+ const paths=svg.children.filter(e=>e.tag==='path');
  const edges=p.connections(trees.arch_bishop[0]);
  assert.deepEqual(paths.map(el=>el['data-kind']),edges.map(e=>e.kind));
- assert.ok(paths.every(el=>/^M[\d.]+ [\d.]+ V[\d.]+ H[\d.]+ V[\d.]+$/.test(el.d)));
+ assert.ok(paths.every(el=>/^M[\d.]+ [\d.]+(?: H[\d.]+)? V[\d.]+$/.test(el.d)));
  const edge=paths[edges.findIndex(e=>e.from==='s1'&&e.to==='s1a1')];
  assert.equal(edge.classList.contains('open'),false);
  const skill=node(2,'讚頌');
- skill.plus.onclick();assert.equal(edge.classList.contains('open'),true);
- skill.minus.onclick();assert.equal(edge.classList.contains('open'),false);
+ assert.equal(edge['marker-end'],'url(#tal-arrow-arch_bishop-off)');
+ skill.add();assert.equal(edge.classList.contains('open'),true);
+ assert.equal(edge['marker-end'],'url(#tal-arrow-arch_bishop-on)');
+ by('minus').onclick();assert.equal(edge.classList.contains('open'),false);
+});
+test('同排前置從相向的兩側直連，跨欄分支由右側轉向下一排',()=>{
+ const {api,panel,board,ctx}=talentPage();
+ function paths(i){
+   return board(i).children.find(e=>e.tag==='svg').children.filter(e=>e.tag==='path');
+ }
+ const fork=paths(2)[p.connections(trees.arch_bishop[0]).findIndex(e=>e.from==='s1'&&e.to==='s1b1')];
+ assert.match(fork.d,/^M[\d.]+ [\d.]+ H[\d.]+ V[\d.]+$/);
+ for(const [job,index,from,dir] of [['acolyte',2,'fervor',-1],['merchant',1,'rush_knock',1]]){
+   ctx.location.hash='#talents';api.useJob(job);api.activate();
+   panel(0).children.find(e=>e.className==='tal-branches').children[index].onclick();
+   const branch=trees[job][index],source=branch.nodes.find(n=>n.id===from);
+   const path=paths(0)[p.connections(branch).findIndex(e=>e.from===from&&branch.nodes.find(n=>n.id===e.to).row===source.row)];
+   const [,x,end]=path.d.match(/^M([\d.]+) [\d.]+ H([\d.]+)$/);
+   assert.equal(Math.sign(Number(end)-Number(x)),dir);
+ }
+});
+test('專精後仍可查看另一棵樹，但不能從共用按鈕跨樹加點',()=>{
+ const {by,panel,node}=talentPage('#talents',true);
+ const tree=panel(2),branches=tree.children.find(e=>e.className==='tal-branches');
+ node(2,'讚頌').add();
+ assert.equal(tree.dataset.spec,'active');
+ branches.children[1].onclick();
+ assert.equal(tree.dataset.spec,'locked');
+ assert.equal(by('plus').disabled,true);
+ assert.equal(by('max').disabled,true);
+ assert.match(by('reason').textContent,/專精/);
+ branches.children[0].onclick();
+ assert.equal(node(2,'讚頌').rank.textContent,'1/1');
+ by('minus').onclick();
+ branches.children[1].onclick();
+ assert.equal(tree.dataset.spec,'none');
+ assert.equal(by('plus').disabled,false);
 });
 test('複製並開啟完整網址，還原各轉分支、配點及目前選擇的轉職，使用固定上限',async()=>{
  const {by,choose,panel,node,ctx,api}=talentPage();
  choose(by('job'),'arch_bishop');
- node(0,'神聖療癒').plus.onclick();
- node(2,'讚頌').plus.onclick();
+ node(0,'神聖療癒').add();
+ node(2,'讚頌').add();
  panel(1).children.find(e=>e.className==='tal-branches').children[1].onclick();
- node(1,'聖之祈福').plus.onclick();
+ node(1,'聖之祈福').add();
  await by('share').onclick();
  assert.equal(ctx.copied,ctx.location.href);
  const hash=new URL(ctx.copied).hash;
@@ -343,16 +398,16 @@ test('複製並開啟完整網址，還原各轉分支、配點及目前選擇�
  assert.equal(reopened.api.link(),hash);
  assert.equal(reopened.by('total').textContent,'合計 3 / 170 點');
  assert.equal(reopened.panel(1).dataset.active,'true');
- assert.equal(reopened.node(0,'神聖療癒').rank.textContent,'1 / 5');
- assert.equal(reopened.node(1,'聖之祈福').rank.textContent,'1 / 1');
- assert.equal(reopened.node(2,'讚頌').rank.textContent,'1 / 1');
+ assert.equal(reopened.node(0,'神聖療癒').rank.textContent,'1/5');
+ assert.equal(reopened.node(1,'聖之祈福').rank.textContent,'1/1');
+ assert.equal(reopened.node(2,'讚頌').rank.textContent,'1/1');
 });
 test('舊版低等級連結先驗證原點數，再套用固定上限，重新分享不含舊限制',()=>{
  const hash='#talents?v='+version+'&job=arch_bishop&branch=0&lv=42&p=0.0.1&active=acolyte&stage1=0:1:0.1.1&stage2=1:15:1.0.1';
  const page=talentPage(hash);
  assert.equal(page.by('total').textContent,'合計 3 / 170 點');
  assert.equal(page.by('balance').textContent,'剩餘 49 點');
- page.node(0,'神聖療癒').plus.onclick();
+ page.node(0,'神聖療癒').add();
  assert.equal(page.by('balance').textContent,'剩餘 48 點');
  const params=new URLSearchParams(page.api.link().split('?')[1]);
  assert.equal(params.get('lv'),'70');
@@ -383,7 +438,8 @@ test('擴充一轉舊版 51～70 級連結最多保留 50 點，超額時整條�
  const page=talentPage(link);
  assert.equal(page.by('total').textContent,'合計 50 / 120 點');
  assert.equal(page.by('balance').textContent,'剩餘 0 點');
- assert.equal(page.node(0,'放電').plus.disabled,true);
+ page.node(0,'放電').select.onclick();
+ assert.equal(page.by('plus').disabled,true);
  const before=page.api.link(),invalid=link+'-1.2.1';
  const rejected=p.restore(invalid);
  assert.match(rejected.error,/忍者.*51.*50.*未套用/);
@@ -570,15 +626,15 @@ test('技能試算離線資料涵蓋全部關卡與首領，所有可估技能�
 test('重開技能頁沿用跨轉職配點、目前分支和縮放，另開分享連結優先使用連結配點',()=>{
  const a=talentPage();
  a.choose(a.by('job'),'arch_bishop');
- a.node(0,'神聖療癒').plus.onclick();
- a.node(2,'讚頌').plus.onclick();
+ a.node(0,'神聖療癒').add();
+ a.node(2,'讚頌').add();
  a.by('in').onclick();
  const local=JSON.parse(JSON.stringify(a.ctx.snapshot()));
  const b=talentPage('#talents',false,local);
  assert.equal(b.api.link(),a.api.link());
  assert.equal(b.by('scale').textContent,'115%');
  assert.equal(b.by('total').textContent,'合計 2 / 170 點');
- assert.equal(b.node(0,'神聖療癒').rank.textContent,'1 / 5');
+ assert.equal(b.node(0,'神聖療癒').rank.textContent,'1/5');
  const shared=talentPage();
  shared.choose(shared.by('job'),'arch_bishop');
  const c=talentPage(shared.api.link(),false,local);

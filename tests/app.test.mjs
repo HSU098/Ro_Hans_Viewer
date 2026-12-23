@@ -586,7 +586,7 @@ test('主畫面將舊王卡進度和分享網址移入冒險圖鑑，保留原�
     const b=browser({storage,start,ios:true});
     savePanel(b);
     await settle();
-    assert.equal(b.location.href,href('atlas.html?app=atlas#cards?scope=boss&chapter=2&page=3'));
+    assert.equal(b.location.href,href('atlas.html?app=atlas#cards?chapter=2&page=3'));
     assert.equal(b.field().name,'atlas');
     assert.equal(b.window.scrollY,489);
     assert.equal(b.requests.length,0);
@@ -599,6 +599,24 @@ test('主畫面將舊王卡進度和分享網址移入冒險圖鑑，保留原�
   assert.equal(link.field().name,'atlas');
   assert.equal(decodeURI(link.location.hash),'#cards?q=波利');
   assert.equal(link.requests.length,0);
+});
+test('冒險圖鑑的舊版範圍不會留在進度中，原有條件和位置仍可復原',()=>{
+  for(const [old,canonical] of [
+    ['#bosses?chapter=2&scope=boss&page=2','#monsters?chapter=2&page=2'],
+    ['#cards?scope=boss&lap=6&saved=1','#cards?lap=6&saved=1']
+  ]){
+    const storage=memory();
+    storage.setItem(key('atlas'),JSON.stringify({route:old,list:old,top:548,parts:{atlas:{text:'保留'}}}));
+    const b=browser({storage,start:href('atlas.html')});
+    savePanel(b);
+    assert.equal(b.location.hash,canonical);
+    assert.equal(b.window.scrollY,548);
+    assert.equal(b.field().value,'保留');
+    b.events.pagehide();
+    const record=JSON.parse(storage.getItem(key('atlas')));
+    assert.equal(record.route,canonical);
+    assert.equal(record.list,canonical);
+  }
 });
 test('App 中的站內詳情與新分頁連結留在啟動頁，外部和下載連結不攔截',async()=>{
   const b=browser({ios:true,start:href('skills.html#calculator')});

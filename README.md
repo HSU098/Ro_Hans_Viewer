@@ -28,7 +28,7 @@
 
 **[冒險圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/)** · **[卡片套裝](https://hsu098.github.io/Ro_Hans_Viewer/sets.html)** · **[職業技能](https://hsu098.github.io/Ro_Hans_Viewer/skills.html)** · **[迷思專區](https://hsu098.github.io/Ro_Hans_Viewer/myths.html)** · **[版本記錄](https://hsu098.github.io/Ro_Hans_Viewer/updates.html)**
 
-首次開啟首頁會進入冒險圖鑑。下次從首頁進入時，會回到上次瀏覽的頁面。指定分頁、篩選或配點的連結仍會優先開啟連結內容。手機與電腦都可從頁首切換五個主項目，並選擇淺色或深色背景。首次依系統設定顯示，之後沿用本機偏好。全站共用書本圖示，方便在瀏覽器分頁與書籤中辨認。舊版王卡連結會轉到「卡片」並啟用「只看王卡」。
+首次開啟首頁會進入冒險圖鑑。下次從首頁進入時，會回到上次瀏覽的頁面。指定分頁、篩選或配點的連結仍會優先開啟連結內容。手機與電腦都可從頁首切換五個主項目，並選擇淺色或深色背景。首次依系統設定顯示，之後沿用本機偏好。全站共用書本圖示，方便在瀏覽器分頁與書籤中辨認。舊版王卡與 BOSS 連結會開啟「卡片」或「怪物」的同一份清單，保留指定的詳情及其他篩選條件。
 
 開啟網站時，先顯示你要看的頁面，再趁瀏覽器閒置時優先準備冒險圖鑑、職業技能和裝備，接著準備其他圖鑑。這會多用一些流量，但不會預先下載尚未開啟的圖鑑圖片。瀏覽器回報省流量或 2G 連線時，改為點選才載入。
 
@@ -65,7 +65,7 @@
 
 ## 冒險圖鑑
 
-[關卡與掉落](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#stages) · [怪物](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#monsters) · [只看 BOSS](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#monsters?scope=boss) · [卡片與升級](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards) · [只看王卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?scope=boss) · [裝備](https://hsu098.github.io/Ro_Hans_Viewer/equipment.html)
+[關卡與掉落](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#stages) · [怪物](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#monsters) · [卡片與升級](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards) · [裝備](https://hsu098.github.io/Ro_Hans_Viewer/equipment.html)
 
 核對 HANS V0.33.1，收錄第一至五章 58 筆關卡配置、無際篇章 5 區 13 關，另有遠征、個人副本、每日王候選與無限之塔，共 109 筆。可查 500 筆怪物與機關（含 215 筆 BOSS）、467 張原卡與 1 張補償卡。卡片詳情可切換等級，查看屬性、特效、套裝及來源。
 
@@ -73,9 +73,9 @@
 
 [收錄範圍與判讀](docs/ATLAS.md) · [冒險圖鑑 JSON](site/world.json)
 
-### 卡片與王卡
+### 卡片
 
-開啟「冒險圖鑑 → 卡片」，選擇[只看王卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?scope=boss)。共 239 張王卡，含 74 張 MVP、15 張隱藏王及 150 張小王卡。卡冊分類與實際取得條件分開。英雄、節慶與副本來源見各卡詳情，個人掉率待確認。
+[冒險圖鑑的卡片清單](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards)收錄 468 張卡片，其中 239 張為王卡，含 74 張 MVP、15 張隱藏王及 150 張小王卡。可依卡冊或分類縮小範圍。卡冊分類與實際取得條件分開。英雄、節慶與副本來源見各卡詳情，個人掉率待確認。
 
 1. 輸入「護盾」、「水晶龍」或「深淵」，也可以空白分隔多個詞。搜尋同時比對屬性、特效、頭目、關卡、章節、部位及卡片 ID。
 2. 可複選章節、分類、部位與效果。同一列符合任一項即可，不同列須同時符合。按該列「全部」可清除該列條件。效果對應 33 個卡面屬性。「暴擊率」與「暴擊傷害」分開篩選，「只看加成」排除所選屬性的負值。用「特效原文」查「暴擊時」或「燃燒」。
@@ -110,12 +110,9 @@ V0.29.0 增加 54 件裝備。可比對無際武器的原始屬性、鍛造、�
 
 ## 切換周目、副本難度與 GS 排序
 
-| 依 GS 由高到低 | 全部卡片 | 只看王卡 |
-| --- | --- | --- |
-| 六周目 | [所有卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?lap=6&sort=gs-desc) | [所有王卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?scope=boss&lap=6&sort=gs-desc) |
-| 地獄 V | [只看副本卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?categories=副本卡&difficulty=hell5&sort=gs-desc) | [只看副本王卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?scope=boss&categories=副本卡&difficulty=hell5&sort=gs-desc) |
+按 GS 由高到低瀏覽[六周目卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?lap=6&sort=gs-desc)或[地獄 V 副本卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?categories=副本卡&difficulty=hell5&sort=gs-desc)。
 
-冒險圖鑑的四個分頁預設清單檢視，也可改為格狀。卡片和王卡共用篩選與收藏。「我的收藏」旁有一般周目、副本難度、GS 類型與排序四個下拉方塊，顯示目前值。收合上方篩選後仍可使用，手機版排在收藏與檢視按鈕下方。冒險圖鑑的卡片詳情可單獨比較各階級。
+冒險圖鑑的四個分頁預設清單檢視，也可改為格狀。一般卡與王卡共用同一份卡片清單、篩選及收藏。「我的收藏」旁有一般周目、副本難度、GS 類型與排序四個下拉方塊，顯示目前值。收合上方篩選後仍可使用，手機版排在收藏與檢視按鈕下方。冒險圖鑑的卡片詳情可單獨比較各階級。
 
 1. 分類選「全部」時，同時顯示一般周目與副本難度。只選一般 BOSS 卡等非副本分類時只顯示周目。選「六周目」可查看改⁵ 的屬性、效果和單卡戰力（GS）。
 2. 只勾選「副本卡」時只顯示副本難度，可選惡夢或地獄 I～V。勾選副本卡時若尚未指定難度，先顯示惡夢。混選副本卡與其他分類時，兩個方塊都會顯示，副本卡依難度計算，其餘卡片依周目計算。
@@ -130,7 +127,7 @@ V0.29.0 增加 54 件裝備。可比對無際武器的原始屬性、鍛造、�
 
 天賦樹可選擇 16 個三轉職業。各轉點數固定，選「大主教」可分別配置服事 50 點、祭司 50 點、大主教 70 點。桌機可並排比較各轉，手機可切換單棵樹或展開全轉總覽。支線隨加點從虛線改為實線，顯示比例可在 75% 至 130% 間調整。
 
-按技能右側的「＋」加點、「−」退點，點圖示可查看效果或點滿。復原和重置各轉獨立。按「複製整條配點」可分享各轉的分支和配點。輸出試算保留 40 個職業。
+點選技能圖示可查看名稱與效果，圖示右下角顯示目前點數與上限。在配點區按「＋」「−」或「點滿」調整該技能。手機可展開「詳細」查看完整說明與試算。復原和重置各轉獨立。按「複製整條配點」可分享各轉的分支和配點。輸出試算保留 40 個職業。
 
 可用[劍士進階狂擊 5 點示例](https://hsu098.github.io/Ro_Hans_Viewer/skills.html#talents?v=0.31.3&job=swordsman&branch=0&lv=50&p=0.2.5)試操作。切回「輸出試算」，狂擊會帶入傷害 +30%。原占比若為 40%，選「配點前數據」會得到配點後占比 46.43%。實戰數字若已有這套配點，請選「已含天賦」，避免重複加算。
 

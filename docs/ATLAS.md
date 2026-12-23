@@ -8,7 +8,7 @@
 
 ## 從哪裡開始
 
-[首頁](https://hsu098.github.io/Ro_Hans_Viewer/)預設開啟冒險圖鑑，分成關卡、怪物、卡片和裝備。怪物包含 215 筆 BOSS，卡片包含 239 張王卡。各分頁可直接切換範圍。舊版王卡連結如 [#card-4419](https://hsu098.github.io/Ro_Hans_Viewer/#card-4419) 會開啟「卡片」中的王卡詳情。
+[首頁](https://hsu098.github.io/Ro_Hans_Viewer/)預設開啟冒險圖鑑，分成關卡、怪物、卡片和裝備。怪物包含 215 筆 BOSS，卡片包含 239 張王卡。BOSS 與一般怪物一起列出，王卡與一般卡也共用清單。需要縮小範圍時可直接使用分類等篩選。舊版王卡連結如 [#card-4419](https://hsu098.github.io/Ro_Hans_Viewer/#card-4419) 會開啟「卡片」中的王卡詳情。
 
 - [深淵之湖](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#stages/c2_abyss)可查看首領、同時出現的雙王和 8 分鐘的闖入者。點[水晶龍](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#monsters/ktullanux)可回查出現關卡與[水晶龍卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards/4419)。
 - [獸人英雄卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards/4143)有第一章與副本兩個來源。選單可比較原卡、改造及難度專屬卡。遊戲當版可取得的途徑與實際強化上限須看活動和模式。
@@ -86,7 +86,7 @@ V0.33.0 起，火、水、風、地、聖、暗、念鍛造同屬增傷適用於
 
 ## 勾選卡片篩選條件
 
-[全部卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards)與[只看王卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?scope=boss)共用章節、分類、部位、效果等篩選條件。勾選無際篇章可再按區域篩選。每列可以複選，符合其中一項即可。跨列則須同時符合。未勾選的列不限制結果，按「全部」只清除該列條件。
+[卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards)可用章節、分類、部位、效果等條件篩選一般卡與王卡。勾選無際篇章可再按區域篩選。每列可以複選，符合其中一項即可。跨列則須同時符合。未勾選的列不限制結果，按「全部」只清除該列條件。
 
 效果依卡面列出 33 項數值，4,428 筆卡等資料逐項對照。「詠唱速度」23 張，勾選「只看加成」剩 22 張。「最大 HP」98 張，只看加成剩 94 張。技能或觸發條件可在「特效原文」輸入「燃燒」或「暴擊時」。舊版下載資料的 tags 保留原分類，網頁使用目前所選卡等的 stats。
 
@@ -150,7 +150,7 @@ V0.31.3 補充說明，第三章起的卡片也在回收員卡池內。已能查
 
 ## 周目、副本難度與單卡戰力（GS）
 
-冒險圖鑑的四個分頁預設清單檢視，也可改為格狀。卡片和王卡共用篩選與收藏。「我的收藏」旁有一般周目、副本難度、GS 類型與排序四個下拉方塊，顯示目前值。收合上方篩選後仍可使用，手機版排在收藏與檢視按鈕下方。冒險圖鑑的卡片詳情可單獨比較各階級。
+冒險圖鑑的四個分頁預設清單檢視，也可改為格狀。一般卡與王卡共用同一份卡片清單、篩選及收藏。「我的收藏」旁有一般周目、副本難度、GS 類型與排序四個下拉方塊，顯示目前值。收合上方篩選後仍可使用，手機版排在收藏與檢視按鈕下方。冒險圖鑑的卡片詳情可單獨比較各階級。
 
 | 卡片分類 | 可調整的數值 |
 | --- | --- |
@@ -172,13 +172,13 @@ V0.31.3 補充說明，第三章起的卡片也在回收員卡池內。已能查
 | 獸人英雄 GS | 378 | 504 | 630 | 756 | 840 | 1,008 |
 | 網址參數 `difficulty` | `nightmare` | `hell1` | `hell2` | `hell3` | `hell4` | `hell5` |
 
-在「分類」只勾選「副本卡」即可查看 15 張副本卡。可直接開啟[冒險圖鑑的地獄 V 副本卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?categories=副本卡&difficulty=hell5&sort=gs-desc)或[只看王卡的地獄 V 副本卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?scope=boss&categories=副本卡&difficulty=hell5&sort=gs-desc)。
+在「分類」只勾選「副本卡」即可查看 15 張副本卡。可直接開啟[冒險圖鑑的地獄 V 副本卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?categories=副本卡&difficulty=hell5&sort=gs-desc)。
 
 卡片的「GS 類型」依序為全部、近戰、魔法、遠程。選「全部」時顯示三組分數的最低值與最高值，按最高值排序。選定類型時依該類與當前階級的 GS 排序。兩種排序都把「待確認」排最後，0 分仍參與排序。
 
 分享網址的 `job` 參數可用 `all`、`近戰`、`魔法`、`遠程`。舊連結或上次偏好中的中文職業名稱會自動對應到類型。職業技能試算仍可選擇 40 個職業。
 
-[六周目全部卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?lap=6&sort=gs-desc)和[六周目王卡](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?scope=boss&lap=6&sort=gs-desc)都按 GS 由高到低排列。將 `sort=gs-desc` 改成 `sort=gs-asc` 便可由低到高排列。
+[六周目卡片](https://hsu098.github.io/Ro_Hans_Viewer/atlas.html#cards?lap=6&sort=gs-desc)按 GS 由高到低排列。將 `sort=gs-desc` 改成 `sort=gs-asc` 便可由低到高排列。
 
 單卡 GS 依 HANS 公開公式推算。分數可用來比較同類型的卡片，不能直接換算成傷害增幅。角色換裝後的實際戰力變化待確認。
 

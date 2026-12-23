@@ -141,14 +141,13 @@
    const src=!entry.hash&&!entry.search&&oldList?new URL(oldList,entry):entry;
    const card=/^#card-(\d+)$/.exec(src.hash);
    const params=new URLSearchParams();
-   params.set('scope','boss');
    const chapters=['其他','第一章','第二章','第三章','第四章','第五章','無際篇章'];
    for(const [key,value] of src.searchParams){
      if(!['q','slot','chapter','region','categories','rarity','tag','job','difficulty','lap','sort','saved','view','page'].includes(key))continue;
      params.set(key,key==='chapter'?value.split(',').map(c=>chapters.includes(c)?chapters.indexOf(c):c==='遠征副本'?'raid':c).join(','):value);
    }
    entry.pathname=root.pathname+'atlas.html';entry.search='';
-   entry.hash='#cards'+(card?'/'+card[1]:'')+'?'+params;
+   entry.hash='#cards'+(card?'/'+card[1]:'')+(params.size?'?'+params:'');
  }
  let opening=pageOf(entry,root)!==start;
  if(opening)main.classList.add('app-opening');

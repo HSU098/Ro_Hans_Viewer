@@ -156,24 +156,56 @@ function launchAtlas(hash,stored=new Map(),prior,mobile=false){
  runInNewContext(['search.js','gs.js','card-ui.js','atlas.js'].map(read).join('\n'),ctx);
  return {elements,location,stored,events,window:ctx.window,links};
 }
-test('冒險圖鑑合併王卡及 BOSS，子集合與原卡號、怪物編號完全相同',()=>{
+test('怪物和卡片各一張清單，舊網址不會套用隱藏的王卡或 BOSS 條件',()=>{
  const expected=JSON.parse(read('cards.json')).cards;
- const bosses=a.find('monsters',{scope:'boss'}),royal=a.find('cards',{scope:'boss'});
- assert.deepEqual(byId(bosses),byId(a.find('bosses')));
+ const royal=a.find('cards',{rarity:'MVP,小王,隱藏王'});
  assert.deepEqual(byId(royal),byId(expected));
- assert.deepEqual([bosses.length,royal.length],[215,239]);
+ assert.equal(royal.length,239);
+ assert.deepEqual(byId(a.find('monsters',{scope:'boss'})),monsterIds);
+ assert.deepEqual(byId(a.find('cards',{scope:'boss'})),byId(cards));
+ assert.doesNotMatch(html,/atlas-scope|scope-boss|scope-all|scope=boss/);
  const {elements:e,location}=launchAtlas('#bosses?chapter=2');
- assert.equal(e['scope-boss']['aria-pressed'],'true');
+ assert.equal(location.hash,'#monsters?chapter=2');
  assert.equal(e['book-view']['aria-pressed'],'false');
- assert.match(e.count.textContent,/24 \/ 500/);
- e['scope-all'].onclick();assert.equal(location.hash,'#monsters?chapter=2');
  assert.match(e.count.textContent,/57 \/ 500/);
  e['book-view'].onclick();assert.match(location.hash,/view=grid/);
- location.replace('#cards?rarity=一般');
+ location.replace('#monsters?scope=boss');
+ assert.equal(location.hash,'#monsters');
+ assert.match(e.count.textContent,/500 \/ 500/);
+ location.replace('#cards?scope=boss');
+ assert.equal(location.hash,'#cards');
  assert.equal(e.list['aria-pressed'],'true');
- e['scope-boss'].onclick();assert.equal(e.total.textContent,239);
- assert.deepEqual(e.rarity.boxes.filter(x=>!x.disabled).map(x=>x.value),['MVP','小王','隱藏王']);
- e['scope-all'].onclick();assert.equal(e.total.textContent,468);
+ assert.equal(e.total.textContent,468);
+ assert.deepEqual(e.rarity.boxes.filter(x=>!x.disabled).map(x=>x.value),['一般','MVP','小王','隱藏王','補償卡']);
+ location.replace('#cards?scope=boss&rarity=一般');
+ assert.equal(e.total.textContent,228);
+ assert.ok(e.rarity.boxes.find(x=>x.value==='一般').checked);
+});
+test('舊怪物詳情、卡片收藏和暫存分頁保留篩選與檢視，只移除舊範圍',()=>{
+ const prior={tabs:{
+   bosses:{query:'?scope=boss&chapter=2&view=grid',top:424},
+   cards:{query:'?scope=boss&saved=1&lap=6&sort=gs-asc'}
+ }};
+ const gift=94441;
+ const stored=new Map([['hans-boss-cards-v1',JSON.stringify([gift,4430])]]);
+ const {elements:e,location,links,events}=launchAtlas('#stages',stored,prior);
+ assert.equal(links[1].hash,'#monsters?chapter=2&view=grid');
+ assert.equal(links[2].hash,'#cards?saved=1&lap=6&sort=gs-asc');
+ assert.equal(events.snapshot().tabs.monsters.top,424);
+ location.replace(links[2].hash);
+ assert.equal(e.starred['aria-pressed'],'true');
+ assert.equal(e.total.textContent,468);
+ assert.equal(e.saved.textContent,2);
+ assert.equal(e.lap.value,'6');
+ assert.equal(e.sort.value,'gs-asc');
+ assert.match(e.results.innerHTML,/漢斯先生的禮物/);
+ location.replace('#bosses/ktullanux?scope=boss&chapter=2');
+ assert.equal(location.hash,'#monsters/ktullanux?chapter=2');
+ assert.match(e.detail.innerHTML,/水晶龍/);
+ e.close.onclick();
+ assert.equal(location.hash,'#monsters?chapter=2');
+ assert.match(e.count.textContent,/57 \/ 500/);
+ assert.doesNotMatch(JSON.stringify(events.snapshot()),/scope|bosses/);
 });
 test('卡面 33 個屬性逐級匹配，傷害、暴擊率和特效原文不混用',()=>{
  const labels=new Set();
@@ -221,6 +253,8 @@ test('分享單卡的改⁵強化階級不改動清單周目',()=>{
  const labels=a.level(card(4430)).labels;
  e.grade={value:'0'};
  location.replace('#cards/4430?scope=boss&lap=1&grade='+encodeURIComponent(labels.at(-1)));
+ assert.doesNotMatch(location.hash,/scope/);
+ assert.doesNotMatch(e['return'].href,/scope/);
  assert.equal(e.grade.value,String(labels.length-1));
  assert.equal(e.lap.value,'1');
  assert.match(e.detail.innerHTML,/複製卡片連結/);
@@ -496,7 +530,7 @@ test('五章、英雄與副本的成員、雙王、闖入、召喚、時間和�
  assert.deepEqual([1,2,3,4,5].map(i=>main.filter(s=>s.chapter===i).length),[13,5,4,18,18]);
  assert.deepEqual([...chapterModes,'遠征副本','個人副本','每日王','無限之塔'].map(t=>a.find('stages',{type:t}).length),[26,2,6,24,8,3,26,1]);
  assert.equal(monsters.length,500);
- assert.equal(a.roster.bosses.length,215);
+ assert.equal(a.roster.monsters.filter(x=>['MINI','MVP','副本首領','副本小王'].includes(x.type)).length,215);
  assert.equal(monsters.filter(x=>x.name==='待確認').length,2);
  assert.equal(monsters.filter(x=>x.race&&x.element&&x.size).length,93);
  for(const s of stages){
@@ -512,8 +546,8 @@ test('五章、英雄與副本的成員、雙王、闖入、召喚、時間和�
  assert.ok(a.where.get('kraken_leg').some(s=>s.summons.includes('kraken_leg')));
  assert.deepEqual(stage('c2_abyss').intruders,['ktullanux']);
  assert.match(a.detail('stages',stage('c2_abyss')),/>8:00<.*水晶龍.*闖入/);
- assert.ok(a.find('bosses',{type:'雙王',chapter:4}).some(m=>m.id==='assassin_cross_eremes'));
- assert.deepEqual(ids(a.find('bosses',{type:'闖入',q:'水晶龍',chapter:2})),['ktullanux']);
+ assert.ok(a.find('monsters',{type:'雙王',chapter:4}).some(m=>m.id==='assassin_cross_eremes'));
+ assert.deepEqual(ids(a.find('monsters',{type:'闖入',q:'水晶龍',chapter:2})),['ktullanux']);
  assert.ok(a.find('monsters',{type:'一般'}).every(m=>m.type==='一般'));
 });
 test('卡池依模式分開，限制節慶抽獎、英雄及副本，保留特殊補償卡',()=>{

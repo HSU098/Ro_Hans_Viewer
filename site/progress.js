@@ -4,7 +4,7 @@
 function createProgress(root,pages,header){
  const prefix='hans-progress-v1:'+root.pathname+':';
  const allowed={
-   atlas:'scope positive proc chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page',
+   atlas:'positive proc chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page',
    boss:'chapter type q region categories slot tag rarity sort job lap difficulty view saved page',
    sets:'q slot scope kind',equipment:'view q type sort set group chapter slot source region element page simulate affinity',
    myths:'',updates:'series type q page',skills:'v job branch lv p active stage1 stage2'
@@ -15,8 +15,10 @@ function createProgress(root,pages,header){
    skills:/^(?:calculator|talents|library|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/,
    myths:/^myths(?:\/(?:burn|skill|firebolt|mammoth|overflow|kiel|forge|gear|build|world))?$/
  };
- function route(name,url){
+ function route(name,url,legacy=false){
    const keys=allowed[name].split(' ');
+   // Accept the retired scope only when validating an existing record or backup.
+   if(legacy&&name==='atlas')keys.push('scope');
    function clean(raw){
      const params=new URLSearchParams(raw),out=new URLSearchParams();
      for(const [key,value] of params){
@@ -31,11 +33,12 @@ function createProgress(root,pages,header){
    const search=name==='boss'||name==='equipment'?clean(url.search):'';
    if(!sections[name].test(path))return search;
    const params=name==='myths'||name==='boss'||name==='skills'&&path!=='talents'?'':clean(query);
-   return search+'#'+path+params;
+   const section=name==='atlas'&&!legacy?path.replace(/^bosses/,'monsters'):path;
+   return search+'#'+section+params;
  }
  function validRoute(name,suffix){
    if(typeof suffix!=='string'||suffix.length>8000||suffix&&!/^[?#]/.test(suffix))return false;
-   return route(name,new URL(name+'.html'+suffix,root))===suffix;
+   return route(name,new URL(name+'.html'+suffix,root),true)===suffix;
  }
  const offset=n=>Number.isFinite(n)&&n>=0&&n<1e7?n:0;
  const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -57,6 +60,9 @@ function createProgress(root,pages,header){
    try{
      const data=JSON.parse(raw);
      if(!record(data)||!validRoute(name,data.route)||!validRoute(name,data.list)||!record(data.parts))return;
+     if(name==='atlas'){
+       for(const key of ['route','list'])data[key]=route(name,new URL('atlas.html'+data[key],root));
+     }
      return {...data,top:offset(data.top),inside:offset(data.inside)};
    }catch{ /* Ignore a damaged entry without touching other pages. */ }
  }

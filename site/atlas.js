@@ -15,9 +15,7 @@ function createAtlas(data,history){
  const chapter=n=>n===6?'無際篇章':n==='raid'?'遠征副本':n?'第'+'一二三四五'[n-1]+'章':'跨章／其他';
  const time=t=>t==null?'待確認':Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
  const number=n=>n==null?'待確認':n.toLocaleString('zh-TW');
- const isBoss=x=>['MINI','MVP','副本首領','副本小王'].includes(x.type);
- const bossList=monsters.filter(isBoss);
- const roster={stages,monsters,bosses:bossList,cards};
+ const roster={stages,monsters,cards};
  const name=x=>x?.name==='待確認'?'待確認 · '+x.id:x?.name??'待確認';
  const residents=s=>unique([...s.monsters,...s.bosses,...s.intruders,...s.summons]);
  const where=new Map(monsters.map(x=>[x.id,stages.filter(s=>residents(s).includes(x.id))]));
@@ -76,10 +74,7 @@ function createAtlas(data,history){
  };
  for(const [k,list] of Object.entries(roster))index[k]=list.map(x=>catalog(k,x));
  let indexedGrade=gs.summary;
- const bossRanks=new Set(['MVP','小王','隱藏王']);
- const bossCard=x=>bossRanks.has(x.rarity);
- const bossCards=cards.filter(bossCard);
- function find(kind,{chapter:ch='',region='',type='',slot='',q='',sort='',categories='',tag='',rarity='',scope='',proc='',positive=''}={}){
+ function find(kind,{chapter:ch='',region='',type='',slot='',q='',sort='',categories='',tag='',rarity='',proc='',positive=''}={}){
    if(kind==='cards'&&indexedGrade!==gs.summary){
      index.cards=cards.map(x=>catalog('cards',x));indexedGrade=gs.summary;
    }
@@ -87,8 +82,7 @@ function createAtlas(data,history){
    const chapters=ch===''?null:new Set(String(ch).split(',').map(v=>v==='raid'?v:Number(v)));
    const [groups,slots,effects,ranks]=[categories,slot,tag,rarity].map(v=>kind==='cards'&&v?new Set(v.split(',')):null);
    const regions=region?new Set(region.split(',')):null;
-   const matches=index[kind].filter(row=>(scope!=='boss'||(kind==='cards'?bossCard(row.x):isBoss(row.x)))&&
-    (!phrase||row.effectText.includes(phrase))&&
+   const matches=index[kind].filter(row=>(!phrase||row.effectText.includes(phrase))&&
     (!regions||regions.has(row.x.region))&&(!groups||groups.has(gs.category(row.x)))&&(!ranks||ranks.has(row.x.rarity))&&
     (!chapters||row.chapters.some(n=>chapters.has(n)))&&(!type||row.classes.includes(type))&&
     (!slots||slots.has(row.x.slot))&&(!effects||(positive==='1'?row.gains:row.effects).some(t=>effects.has(t)))&&
@@ -270,8 +264,7 @@ function createAtlas(data,history){
    if(kind==='cards')return cardDetail(x,scoresFor);
    return monsterDetail(x);
  }
- return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available,gs,
-   bossCount:bossCards.length,bossRanks,bossGroups:new Set(bossCards.map(gs.category))};
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available,gs};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;
@@ -290,8 +283,7 @@ function mountAtlas(){
  let kind='stages',page=1,back='',origin=null;
  const hints={
    stages:['搜尋關卡、怪物、卡片、裝備或材料','時間從開場算起。無際篇章可搜「火攻」查看建議用火屬性攻擊的關卡。每日王為輪替候選，特殊關卡開放狀態待確認。'],
-   monsters:['搜尋怪物、地圖、卡片、裝備或蛋','含副本機關。點選怪物可查出現關卡、裝備候選、卡片與寵物蛋。'],
-   bosses:['搜尋 BOSS、關卡、卡片或裝備','包含 MVP、小王與副本首領。可用分類找雙王、闖入者或有擊殺成就的首領。'],
+   monsters:['搜尋怪物、地圖、卡片、裝備或蛋','可依分類找 MVP、MINI、雙王或闖入者。點選怪物可查出現關卡、裝備候選、卡片與寵物蛋。'],
    cards:['卡名、編號、效果、套裝或關卡','點卡片可比較各階 GS 與效果。']
  };
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
@@ -350,12 +342,10 @@ function mountAtlas(){
  // Save only list filters and offsets. Build fragment links from the known tab
  // names; a stored value can never supply a target URL or an item to open.
  for(const [key,link] of links){
-   const oldBoss=key==='monsters'&&!prior?.tabs?.monsters&&prior?.tabs?.bosses;
-   const tab=oldBoss||prior?.tabs?.[key];
+   const tab=prior?.tabs?.[key]??(key==='monsters'?prior?.tabs?.bosses:undefined);
    if(typeof tab?.query!=='string'||tab.query.length>4096)continue;
-   const allowed=key==='cards'?[...Object.keys(cardUI.controls),...Object.keys(app.gs.params),'type','view','saved','page','positive','proc','scope']:[...fields,'page','view','scope'];
+   const allowed=key==='cards'?[...Object.keys(cardUI.controls),...Object.keys(app.gs.params),'type','view','saved','page','positive','proc']:[...fields,'page','view'];
    const params=new URLSearchParams();
-   if(oldBoss)params.set('scope','boss');
    for(const [name,value] of new URLSearchParams(tab.query)){
      if(allowed.includes(name)&&value&&value.length<=(name==='tag'?512:100))params.set(name,value);
    }
@@ -364,43 +354,13 @@ function mountAtlas(){
    views.set(key,{hash,top});
    link.href=hash;
  }
- let list=true,starred=false,legacyType='',scope='';
- const bossTypes=new Set(app.options('bosses').type.map(([value])=>value));
- function scopeBar(){
-   const cards=kind==='cards';
-   if(cards){
-     cardUI.controls.rarity.limit(scope&&app.bossRanks);
-     cardUI.controls.categories.limit(scope&&app.bossGroups);
-   }else if(kind==='monsters'){
-     const type=by('type'),guide=hints[scope?'bosses':'monsters'];
-     if(scope&&!bossTypes.has(type.value))type.value='';
-     for(const option of type.options||[]){
-       option.hidden=option.disabled=!!(scope&&option.value&&!bossTypes.has(option.value));
-     }
-     by('q').placeholder=guide[0];by('tip').textContent=guide[1];
-   }
-   by('atlas-scope').hidden=kind==='stages';
-   by('scope-all').textContent=(cards?'全部卡片 ':'全部怪物 ')+roster[kind].length;
-   by('scope-boss').textContent=cards?'只看王卡 '+app.bossCount:'只看 BOSS '+roster.bosses.length;
-   by('scope-all').setAttribute('aria-pressed',String(!scope));
-   by('scope-boss').setAttribute('aria-pressed',String(!!scope));
-   by('book-view').hidden=cards;
-   by('book-view').textContent=list?'格狀檢視':'清單檢視';
-   by('book-view').setAttribute('aria-pressed',String(!list));
- }
- function changeScope(next){
-   scope=next;
-   if(scope&&kind==='cards'&&['一般','補償卡','補償'].includes(legacyType))legacyType='';
-   updateCardList();
- }
- by('scope-all').onclick=()=>changeScope('');
- by('scope-boss').onclick=()=>changeScope('boss');
+ let list=true,starred=false,legacyType='';
  by('book-view').onclick=()=>{list=!list;render(true)};
  const state=()=>kind==='cards'?{
    ...Object.fromEntries(Object.entries(cardUI.controls).map(([key,f])=>[key,f.value])),
-   ...app.gs.params,type:legacyType,scope,view:list?'list':'grid',saved:starred?'1':'',
+   ...app.gs.params,type:legacyType,view:list?'list':'grid',saved:starred?'1':'',
    positive:by('positive').checked?'1':'',proc:by('proc-text').value
- }:{...Object.fromEntries(fields.map(id=>[id,by(id).value])),scope,view:list?'':'grid'};
+ }:{...Object.fromEntries(fields.map(id=>[id,by(id).value])),view:list?'':'grid'};
  const suffix=()=>{
    const params=new URLSearchParams();
    for(const [k,v] of Object.entries(state()))if(v)params.set(k,v);
@@ -408,8 +368,10 @@ function mountAtlas(){
    return params.size?'?'+esc(params.toString()):'';
  };
  function render(sync){
-   scopeBar();
    const isCard=kind==='cards',summary=isCard?cardUI.sync():'';
+   by('book-view').hidden=isCard;
+   by('book-view').textContent=list?'格狀檢視':'清單檢視';
+   by('book-view').setAttribute('aria-pressed',String(!list));
    const signature=JSON.stringify([state(),isCard?[...saved.stars]:[]]);
    let view=views.get(kind);
    const results=by('results');
@@ -463,7 +425,6 @@ function mountAtlas(){
      for(const [key,f] of Object.entries(cardUI.controls))f.value=key==='sort'?CardUI.defaultSort:'';
      legacyType='';starred=false;by('positive').checked=false;by('proc-text').value='';moreEffects(false);
    }
-   scope='';
    updateCardList();by(kind==='cards'?'card-q':'q').focus();
  }
  function visit({resumeList=false,restoring=false,parkedTop,restoreTop}={}){
@@ -474,8 +435,13 @@ function mountAtlas(){
    const params=new URLSearchParams(i<0?'':raw.slice(i+1));
    const old=visible?.kind;
    kind=section==='bosses'?'monsters':Object.hasOwn(tabs,section)?section:'stages';
-   if(section==='bosses')params.set('scope','boss');
    const row=roster[kind].find(x=>String(x.id)===id);
+   // Retire the old scope without losing explicit filters or shared details.
+   if(section==='bosses'||params.has('scope')){
+     params.delete('scope');
+     const hash='#'+kind+(row?'/'+row.id:'')+(params.size?'?'+params:'');
+     try{history.replaceState(history.state,'',hash);window.HansApp?.remember()}catch{ /* Local file */ }
+   }
    if(row&&resumeList&&visible){
      back=visible.hash;
    }else if(!dialog.open||!row){
@@ -490,7 +456,6 @@ function mountAtlas(){
      by('search').hidden=isCard;
      by('filters').hidden=by('card-bar').hidden=!isCard;
      list=params.get('view')!=='grid';
-     scope=kind!=='stages'&&params.get('scope')==='boss'?'boss':'';
      if(isCard){
        cardUI.load(params);
        by('positive').checked=params.get('positive')==='1';
@@ -568,7 +533,6 @@ function mountAtlas(){
          const i=grade(),level=gs.level(row,i),label=level.labels[i];
          const link=new URL('atlas.html',location.href);
          const fields=new URLSearchParams({...gs.params,grade:label});
-         if(scope&&app.bossRanks.has(row.rarity))fields.set('scope','boss');
          link.hash='cards/'+row.id+'?'+fields;
          const value=offline?[row.name,label,row.slot,gs.job||'全部',gs.label(data.gs.rows[row.id]?.[i])+'（推算）',level.stats,level.effect].filter(Boolean).join(' · '):link.href;
          try{await navigator.clipboard.writeText(value);copy.textContent='已複製'}

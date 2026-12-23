@@ -175,19 +175,13 @@ iframe{max-width:100%;border:0;display:block;pointer-events:none}
 #detail .pill{min-width:0;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;gap:2px 8px}
 @media(max-width:540px){.frontier-links{gap:4px 12px}.frontier strong{flex-basis:100%}}
 
-/* Adventure atlas uses the same type selector for monsters and cards. */
-.atlas-scope{display:flex;gap:5px;margin:10px 0;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.atlas-scope[hidden],.book-view[hidden]{display:none}
-#filters .filter-options label[hidden]{display:none}
+.book-view[hidden]{display:none}
 #filter-chips button[data-filter="proc-text"]{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.atlas-scope button,.book-view,.card-extra button{
+.book-view,.card-extra button{
   font:inherit;font-size:14px;color:inherit;border:1px solid var(--line);border-radius:8px;
   padding:6px 12px;min-height:38px;background:var(--panel);cursor:pointer
 }
-.atlas-scope button{flex:1;font-weight:650;border-color:transparent}
-.atlas-scope button[aria-pressed="true"]{background:var(--gold);color:#39251d}
-html[data-theme="light"] .atlas-scope button[aria-pressed="true"]{background:var(--blue);color:white}
-.atlas-scope button:hover,.book-view:hover,.card-extra button:hover{border-color:var(--gold)}
+.book-view:hover,.card-extra button:hover{border-color:var(--gold)}
 .book-view{font-size:13px;padding:4px 10px;white-space:nowrap}
 #tabs+.forge-tabs{margin:12px 0}
 #filters .card-extra{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;grid-column:1/-1;padding:6px 0}
@@ -211,7 +205,7 @@ html[data-theme="light"] .atlas-scope button[aria-pressed="true"]{background:var
  .equipment-page #results.book-list :is(.gear-stats,.gear-badges){grid-column:2}
 }
 @media(max-width:760px){
- .atlas-scope button,.book-view{min-height:40px}
+ .book-view{min-height:40px}
  #results.book-list .tile{padding:10px}
  #results.book-list .tiletop{gap:4px}
  #results.book-list .lead{gap:8px}

@@ -2,7 +2,7 @@
 const HansGuide=(()=>{
  const searchRules=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
  const mainPages=['atlas','sets','skills','myths','updates'];
- const titles={atlas:'冒險圖鑑',boss:'王卡清單',sets:'卡片套裝',skills:'職業技能',equipment:'裝備清單',myths:'迷思專區',updates:'版本記錄'};
+ const titles={atlas:'冒險圖鑑',boss:'卡片清單',sets:'卡片套裝',skills:'職業技能',equipment:'裝備清單',myths:'迷思專區',updates:'版本記錄'};
  const routes={stage:['關卡','atlas.html#stages/'],monster:['怪物與 BOSS','atlas.html#monsters/'],card:['卡片','atlas.html#cards/'],
    gear:['裝備','equipment.html#equipment/'],set:['套裝','sets.html#sets/'],skill:['技能','skills.html#skill-'],
    job:['職業','skills.html#talents'],talent:['天賦','skills.html#talents'],
@@ -252,7 +252,7 @@ const HansGuide=(()=>{
  }
  async function compare(host){
    el(host,'p','在卡片詳情加入最多 4 張，可比較同卡的不同等級。GS 為近戰、魔法、遠程推算值。','hg-note');
-   if(!state.compare.length){anchor(host,'前往王卡清單','atlas.html#cards?scope=boss');return}
+   if(!state.compare.length){anchor(host,'前往卡片清單','atlas.html#cards');return}
    const w=await atlas(),gs=createCardGS(w.gs.groups,w),grid=el(host,'div',null,'hg-compare');
    const picks=[];
    for(const p of state.compare){
@@ -375,7 +375,7 @@ const HansGuide=(()=>{
      const link=el(dock,'a',titles[name].slice(0,2));link.href='#hans-'+name;
      link.dataset.guideLink='1';
      link.onclick=e=>{e.preventDefault();if(mainPages.includes(name))env.header.querySelectorAll('#site-menu nav a')[mainPages.indexOf(name)]?.click();
-       else env.navigate(name==='boss'?'atlas.html#cards?scope=boss':'equipment.html')};
+       else env.navigate(name==='boss'?'atlas.html#cards':'equipment.html')};
      link.setAttribute('aria-label',titles[name]);
      const path=env.current().pathname;
      if(path.endsWith('/'+name+'.html')||name==='atlas'&&path.endsWith('/equipment.html')&&!state.nav.includes('equipment'))link.setAttribute('aria-current','page');
