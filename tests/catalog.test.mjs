@@ -358,6 +358,7 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.match(frames.at(-1).srcdoc,/cards\/4640\.png/);
  assert.doesNotMatch(elements.body.innerHTML,/<select|id="detail-job"|id="copy"|cd-tools|加入比較|複製連結|放大原卡/);
  assert.match(elements.body.innerHTML,/卡片素質.*特殊能力.*套裝效果/);
+ assert.match(elements.body.innerHTML,/掉落區域.*第四章.*朱諾遺跡.*\.\/atlas\.html#monsters\/dame_of_sentinel.*\.\/atlas\.html#stages\/c4h1_juperos.*英雄改\+1.*英雄改\+2/);
  assert.match(elements.body.innerHTML,/近戰 GS <b>93.*魔法 GS <b>108.*class="chosen">遠程 GS <b>116/);
  assert.match(elements.body.innerHTML,/改版紀錄/);
  assert.match(elements.body.innerHTML,/GS ↑ 提升/);

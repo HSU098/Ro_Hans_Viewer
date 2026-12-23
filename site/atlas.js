@@ -228,23 +228,48 @@ function createAtlas(data,history){
    if(x.achievement)body+=group('擊殺成就',para('擊殺 '+x.achievement.need+' 次可解鎖「'+x.achievement.name+'」頭飾外觀。','focus'));
    return body;
  }
+ // Start with the card pool, never all maps where the same monster appears.
+ // A hero map has one link per eligible difficulty, even when the place is shared.
+ function cardDrops(c){
+   const x=monster.get(c.monsterId),groups=new Map(),methods=[];
+   for(const s of sources.get(c.id)){
+     const raid=s.mode==='遠征副本';
+     const area=s.region==='馬來亞區'?'馬來亞':s.region||s.place||'';
+     const title=s.hero?s.name.slice(0,s.name.lastIndexOf('・')):s.name;
+     const difficulty=s.hero?(s.hero===1?'英雄':'英雄改+'+(s.hero-1)):
+       originals(s)?s.mode:'';
+     const t=x?timing(s,x.id):null;
+     const kind=x?role(s,x.id):'';
+     const hint=kind==='宿主'?'特殊機制卡，擊敗宿主有機會取得':kind==='召喚'?'召喚出現，掉落待確認':
+       kind==='闖入'?'可能闖入':kind===x?.type||kind==='BOSS'?'':kind;
+     const note=[c.sources.includes('節慶關卡')?'節慶關卡':'',c.sources.includes('隱藏王')?'隱藏王':'',
+       hint,t==null?'':'開場後 '+time(t),s.region&&s.gates?.length===6?'關卡周目 1～6':''].filter(Boolean).join(' · ');
+     // Frontier maps in the same area can share a row only if their conditions match.
+     const key=JSON.stringify([s.chapter,area,s.region?'':title,s.mode,note]);
+     if(!groups.has(key))groups.set(key,{chapter:raid?s.mode:chapter(s.chapter),area,note,
+       ...(raid?{raidId:6000000+c.id}:{}),stages:[]});
+     groups.get(key).stages.push({id:s.id,title,difficulty});
+   }
+   if(c.id===94441)methods.push('V0.18.1 公告的信件補償，非擊殺掉落。');
+   if(c.sources.includes('節慶 NPC'))methods.push(npcOnly(c)?'僅限節慶 NPC 抽獎，對應怪物不會直接掉落。':'也可透過節慶 NPC 抽獎取得。');
+   if(c.sources.includes('世界王'))methods.push(c.id===300251?'世界王 · 週四、週日，取得條件待確認。':'另列為世界王卡，實際取得條件待確認。');
+   if(c.region)methods.push('能查看無際篇章時，卡片回收員的一至六周目卡池也有這張卡。MVP 總機率不變。單張機率與保底待確認，請以遊戲內機率表為準。');
+   if(!x&&c.sources.includes('英雄'))methods.push(...c.notes.filter(t=>t.includes('帶英雄詞綴的精英')));
+   return {rows:[...groups.values()],methods,
+     monster:x?{id:x.id,label:name(x)+' · '+x.type}:c.sources.includes('英雄')?{label:'帶英雄詞綴的精英'}:null};
+ }
  function cardDetail(c,scoresFor=gs,v=scoresFor.preview(c)){
-   const x=monster.get(c.monsterId),picture=media(c,true);
+   const picture=media(c,true);
    const meta=[c.rarity,c.slot,...c.chapters.map(chapter),c.region];
    const art=picture?'<div class="frame card" data-image="'+esc(picture.key)+'" data-mini="0"></div>':'原卡圖待確認';
    let body=ui.profile(c,scoresFor,v,art,meta);
    if(picture?.shared)body+=para('與「'+picture.alt+'」共用卡圖');
    if(v.fallback)body+=para(v.raid?'可在清單的「副本難度」選擇惡夢或地獄 I～V。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。');
    body+=ui.setEffects(c,scoresFor,v,sets,id=>card.get(id)?.name);
-   body+='<h3>取得方式</h3>';
-   if(x)body+=pill('monsters',x,x.type);
-   const routes=sources.get(c.id);
-   let method=c.id===300251?'世界王 · 週四、週日':c.id===94441?'V0.18.1 公告的信件補償，非擊殺掉落。':npcOnly(c)?'僅限節慶 NPC 抽獎':routes.map(s=>route('stages',s,s.mode,
-    s.mode==='遠征副本'?'副本卡 #'+(6000000+c.id):x?role(s,x.id)+(timing(s,x.id)==null?'':' · '+time(timing(s,x.id))):'英雄精英')).join('');
-   body+=tags(c.sources.map(t=>tag(t,'special')))+(method||pending);
-   if(c.region)body+=para('能查看無際篇章時，卡片回收員的一至六周目卡池也有這張卡。MVP 總機率不變。單張機率與保底待確認，請以遊戲內機率表為準。');
+   const routes=sources.get(c.id),drops=cardDrops(c);
+   body+=ui.dropAreas(drops,scoresFor,v);
    body+=para((c.dropRate.startsWith('V')?'歷史公告　':'個別掉率　')+c.dropRate+(c.dropRate.startsWith('V')?'。現行個人機率待確認。':''),'focus');
-   const notes=c.notes.filter(t=>!(t.includes('此處列原卡數值')&&v.i));
+   const notes=c.notes.filter(t=>!drops.methods.includes(t)&&!(t.includes('此處列原卡數值')&&v.i));
    if(notes.length||c.raidStage||routes.some(originals)){
      body+='<details class="cd-fold"><summary>掉落規則與效果補充</summary>'+notes.map(t=>para(t)).join('')+
        (c.raidStage?para(raidRule):'')+(routes.some(originals)?para(basicRule):'')+'</details>';
@@ -257,7 +282,7 @@ function createAtlas(data,history){
    if(kind==='cards')return cardDetail(x,scoresFor,v);
    return monsterDetail(x);
  }
- return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs};
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs,cardDrops};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;

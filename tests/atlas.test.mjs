@@ -92,6 +92,63 @@ test('遠征副本章節只列 15 張副本卡，卡片清單以中文顯示來�
  assert.match(html,/獸人英雄<\/span>/);
  assert.doesNotMatch(html,/orc_hero/);
 });
+const dropBlock=(id,app=a)=>app.detail('cards',card(id)).match(/<section class="drop-areas">([\s\S]*?)<\/section>/)[1];
+test('468 張卡片的掉落區域逐一核對章節、地點、對應怪物和 603 個關卡連結',()=>{
+ const offline=JSON.parse(read('boss.html').match(/id="boss-levels">([\s\S]*?)<\/script>/)[1]).drops;
+ let count=0;
+ for(const c of cards){
+   const html=dropBlock(c.id),routes=a.sources.get(c.id),drops=a.cardDrops(c);
+   const linked=Array.from(html.matchAll(/href="#stages\/([^"]+)"/g),m=>m[1]);
+   assert.deepEqual(linked.sort(),ids(routes).sort(),c.name);
+   count+=linked.length;
+   assert.equal(html.includes('<h3>掉落區域</h3>'),!!routes.length,c.name);
+   assert.doesNotMatch(html,/第零章|第0章|第六章|undefined|#stages\/(?:dboss_|endless|solo_)/);
+   if(c.monsterId)assert.ok(html.includes('href="#monsters/'+c.monsterId+'"'),c.name);
+   else assert.doesNotMatch(html,/#monsters\//);
+   for(const row of drops.rows)for(const link of row.stages){
+     const s=stage(link.id);
+     assert.equal(row.chapter,s.mode==='遠征副本'?s.mode:s.chapter===6?'無際篇章':'第'+'一二三四五'[s.chapter-1]+'章');
+     assert.equal(row.area,s.region==='馬來亞區'?'馬來亞':s.region||s.place||'');
+     if(s.hero)assert.equal(link.difficulty,['英雄','英雄改+1','英雄改+2'][s.hero-1]);
+     if(['一般','特殊'].includes(s.mode))assert.equal(link.difficulty,s.mode);
+     assert.ok(html.includes(link.title)&&html.includes(row.chapter)&&html.includes(row.area),c.name);
+   }
+   if(['MVP','小王','隱藏王'].includes(c.rarity))assert.deepEqual(offline[c.id],drops,c.name);
+ }
+ assert.equal(count,603);
+});
+test('同一怪物的一般與英雄卡分開，英雄精英依各關卡條件取得',()=>{
+ assert.match(dropBlock(4354),/第四章.*朱諾遺跡.*雙子星-S58.*#stages\/c4_juperos.*過載核心 · 一般/);
+ assert.doesNotMatch(dropBlock(4354),/英雄|每日王/);
+ assert.match(dropBlock(4641),/第四章.*朱諾遺跡.*雙子星-S58.*#stages\/c4h1_juperos.*英雄.*>英雄改\+1<.*>英雄改\+2<.*開場後 4:30/);
+ assert.doesNotMatch(dropBlock(4641),/#stages\/c4_juperos/);
+ for(const id of [4667,4668]){
+   const html=dropBlock(id);
+   assert.equal((html.match(/<li>/g)||[]).length,4);
+   assert.equal((html.match(/#stages\//g)||[]).length,12);
+   assert.match(html,/至少 5 隻帶英雄詞綴的精英.*勝利結算/);
+ }
+});
+test('獸人英雄分列獸人村與遠征副本，副本難度依預覽標記，強化不當難度',()=>{
+ const app=createAtlas(world);
+ app.gs.setDifficulty('hell4');
+ const html=dropBlock(4143,app);
+ assert.match(html,/第一章.*吉芬原野.*獸人英雄.*獸人村 · 一般.*遠征副本.*副本卡 #6004143.*獸人的記憶/);
+ assert.match(html,/副本難度.*普通.*惡夢.*地獄 I<.*aria-current="true">地獄 IV<.*地獄 V</);
+ assert.doesNotMatch(html,/副本\+[1-5]|改⁵/);
+ assert.doesNotMatch(dropBlock(4145),/第一章|跨章|英雄改/);
+});
+test('宿主、闖入、召喚及沒有關卡的特殊來源保留各自取得條件',()=>{
+ assert.match(dropBlock(4457),/無際篇章.*馬來亞.*小妖精.*巨鱷洞窟.*巴科納瓦之湖.*擊敗宿主.*關卡周目 1～6/);
+ assert.equal((dropBlock(4457).match(/<li>/g)||[]).length,1);
+ assert.match(dropBlock(4419),/第二章.*龍族巢穴.*水晶龍.*深淵之湖.*可能闖入.*8:00/);
+ assert.match(dropBlock(4220),/召喚出現，掉落待確認/);
+ assert.match(dropBlock(4992),/冬至 · 特殊.*節慶關卡.*節慶 NPC 抽獎/);
+ assert.match(dropBlock(4988),/第四章.*隱藏王.*可能闖入/);
+ for(const id of [4463,4998])assert.match(dropBlock(id),/僅限節慶 NPC 抽獎/);
+ assert.match(dropBlock(300251),/巨大失落之龍.*週四、週日.*待確認/);
+ assert.match(dropBlock(94441),/信件補償/);
+});
 test('世界圖鑑的 468 張卡片僅顯示已確認的卡圖',()=>{
  for(const c of cards)for(const content of [a.tile('cards',c,true),a.detail('cards',c)]){
    const images=[...content.matchAll(/data-image="([^"]+)"/g)].map(m=>m[1]);

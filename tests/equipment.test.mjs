@@ -235,7 +235,7 @@ test('裝備詳情列出章節、區域與對應關卡，區分副本裝備池�
  assert.match(detail(),/掉落區域.*無際篇章.*風暴沼澤.*部位隨機.*#stages\/bd1_marsh_f1/s);
  location.replace('#equipment/1107');
  assert.match(detail(),/取得來源.*來源待確認/s);
- assert.doesNotMatch(detail(),/gear-routes|#stages\//);
+ assert.doesNotMatch(detail(),/drop-routes|#stages\//);
 });
 
 test('清單來源只摘要勾選的怪物與直接副本，詳情保留全部候選',()=>{

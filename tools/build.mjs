@@ -124,9 +124,9 @@ export function encounterData(world,gear){
   return {stages,bosses,cards:HansCards.extract(world,{all:true}),gear,combat:combatData(world)};
 }
 
-export function bossCatalog(world){
+export function bossCatalog(world,atlas=createAtlas(world)){
   const {source,verified,version,monsters,sprites,stages}=world;
-  const {sources}=createAtlas(world);
+  const {sources}=atlas;
   const names=new Map(monsters.map(m=>[m.id,m]));
   const order=new Map(stages.map((s,i)=>[s.id,i]));
   const cards=world.cards.filter(c=>bossTypes.includes(c.rarity)).map(c=>{
@@ -207,7 +207,8 @@ export function compile(){
   const regions=Object.entries(world.frontier.zones).map(([region,{armor,elements,boss}])=>({region,armor,elements,boss}));
   const equipment=gearSheet.replace(forgeBlock,(_,open,end)=>open+JSON.stringify({names,chart,cap,forge,skills:{},rules,regions}).replaceAll('<','\\u003c')+end)
     .replace(gearBlock,(_,open,end)=>open+JSON.stringify(gearData).replaceAll('<','\\u003c')+end);
-  const catalog=bossCatalog(world);
+  const sourceIndex=createAtlas(world);
+  const catalog=bossCatalog(world,sourceIndex);
   const template=readFileSync(site('boss.html'),'utf8').replaceAll('\r\n','\n');
   const block=/(<script type="application\/json" id="catalog">)[\s\S]*?(<\/script>)/;
   if(!block.test(template))throw new Error('找不到內嵌資料區塊');
@@ -216,6 +217,7 @@ export function compile(){
   const bossSets=world.sets.filter(s=>s.cards.some(id=>catalog.cards.some(c=>c.id===id)));
   const members=new Set(bossSets.flatMap(s=>s.cards));
   const levels={levels:{tiers:world.levels.tiers,rows:pick(world.levels.rows)},gs:{rows:pick(world.gs.rows)},
+    drops:Object.fromEntries(world.cards.filter(c=>bossTypes.includes(c.rarity)).map(c=>[c.id,sourceIndex.cardDrops(c)])),
     sets:bossSets,members:Object.fromEntries(world.cards.filter(c=>members.has(c.id)).map(c=>[c.id,c.name]))};
   const levelBlock=/(<script type="application\/json" id="boss-levels">)[\s\S]*?(<\/script>)/;
   if(!levelBlock.test(template))throw new Error('王卡頁缺少等級資料');

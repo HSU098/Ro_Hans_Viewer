@@ -197,23 +197,23 @@ function mountEquipment(){
  const monsterLink=m=>'<a href="./atlas.html#monsters/'+encodeURIComponent(m.id)+'">'+esc(m.name+' · '+m.type)+'</a>';
  const areaTitle=(label,area)=>'<h4><span>'+esc(label)+'</span>'+esc(area||'')+'</h4>';
  function routeList(rows){
-   return '<ul class="gear-routes">'+rows.map(({chapter:n,area,monsters,stages})=>{
+   return '<ul class="drop-routes">'+rows.map(({chapter:n,area,monsters,stages})=>{
      const links=stages.map((s,i)=>{
        if(s.mode==='每日王')return stageLink(s,(i?'每日王':s.name)+' · 輪替候選');
        if(s.mode==='英雄'&&i)return stageLink(s,s.name.slice(s.name.lastIndexOf('英雄')));
        return stageLink(s,s.name+(['一般','特殊'].includes(s.mode)?' · '+s.mode:''));
      });
-     return '<li><div class="gear-route-head">'+areaTitle(n?chapter(n):stages[0].mode,area)+
-       '<div class="gear-residents">'+monsters.map(monsterLink).join('')+'</div></div>'+
-       '<div class="gear-places"><small>關卡</small><div class="pills">'+links.join('')+'</div></div></li>';
+     return '<li><div class="drop-head">'+areaTitle(n?chapter(n):stages[0].mode,area)+
+       '<div class="drop-residents">'+monsters.map(monsterLink).join('')+'</div></div>'+
+       '<div class="drop-places"><small>關卡</small><div class="pills">'+links.join('')+'</div></div></li>';
    }).join('')+'</ul>';
  }
  function dropInfo(x){
    const {candidates,instances,excluded,unknown}=dropRoutes(x);
-   let html='<section class="gear-drops"><h3>掉落區域</h3>';
+   let html='<section class="drop-areas"><h3>掉落區域</h3>';
    if(x.direct.length)html+='<h4>遠征副本裝備池</h4><div class="pills">'+x.direct.map(id=>stageLink(stage.get(id))).join('')+'</div>';
    if(candidates.length)html+='<p class="sub">依章節列出候選怪物與出現關卡，實際掉率待確認。</p>'+routeList(candidates);
-   if(unknown.length)html+='<h4>出現關卡待確認</h4><div class="gear-residents">'+unknown.map(monsterLink).join('')+'</div>';
+   if(unknown.length)html+='<h4>出現關卡待確認</h4><div class="drop-residents">'+unknown.map(monsterLink).join('')+'</div>';
    if(instances.length)html+='<details><summary>副本怪物出沒地點 · 僅供查找</summary>'+
      '<p class="sub">副本獎勵依各自的裝備池分配，遇到怪物不代表能取得這件裝備。</p>'+routeList(instances)+'</details>';
    if(excluded.length)html+='<details><summary>不掉落裝備的關卡</summary>'+routeList(excluded)+'</details>';
@@ -227,7 +227,7 @@ function mountEquipment(){
    return '<h3>'+esc(s.name)+' · '+s.pieces.length+' 個部位</h3><p>'+esc(guide.setNote)+'</p>'+parts+
      modePicker('gear-set-mode')+'<p class="sub">'+esc(guide.modeNote)+'</p>'+
      '<div class="gear-perks" id="gear-perks" aria-live="polite">'+setPerks(s)+'</div>'+
-     '<section class="gear-drops"><h3>掉落區域</h3>'+areaTitle(chapter(6),s.region)+'<p>'+esc(s.drop)+'</p>'+
+     '<section class="drop-areas"><h3>掉落區域</h3>'+areaTitle(chapter(6),s.region)+'<p>'+esc(s.drop)+'</p>'+
      '<p class="sub">機率按套裝部件計算。指定部位與個人取得率待確認。</p>'+
      '<div class="pills">'+s.stages.filter(id=>stage.has(id)).map(id=>stageLink(stage.get(id))).join('')+'</div></section>';
  }

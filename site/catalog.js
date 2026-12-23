@@ -127,10 +127,10 @@ function launch(){
    setURL('card-'+c.id);
    const preview=gs.preview(c);
    const atlasCard=()=>'./atlas.html#cards/'+c.id+'?'+gradeQuery();
-   const rows=[['關聯怪物',c.boss],['取得來源',c.stage],['個人掉率',c.dropRate]];
    show(catalogUI.profile(c,gs,preview,art(c),[c.rarity,c.slot,c.region||c.chapter])+
    catalogUI.setEffects(c,gs,preview,info.sets,id=>info.members[id])+
-   '<h3>取得方式</h3><dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
+   catalogUI.dropAreas(info.drops[c.id],gs,preview,'./atlas.html')+
+   '<p class="note">個人掉率　'+escape(c.dropRate)+'</p>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
    '<a class="btn" id="atlas-card" href="'+escape(atlasCard())+'">查看卡片來源與關卡 →</a>'+
    catalogUI.cardHistory(records,c.id,preview.labels[preview.i]));

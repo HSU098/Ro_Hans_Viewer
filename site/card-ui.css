@@ -286,6 +286,12 @@ dialog #detail .cd-caption+p,dialog .modal .cd-caption+p{margin-top:5px}
 .cd-ability b{color:var(--gold);padding-inline:1px;font-weight:750}
 .cd-ability b+b{margin-left:.3em}
 .cd-note{margin-top:6px}
+.cd-raid-grades{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;margin-top:8px}
+.cd-raid-grades span{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 6px;white-space:nowrap}
+.cd-raid-grades [aria-current]{color:var(--mint);border-color:currentColor;font-weight:700}
+.boss-page .drop-places .pills{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.boss-page .drop-places .pill{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:6px 9px;font-size:13px;text-decoration:none;overflow-wrap:anywhere}
+.boss-page .drop-places .pill:hover{border-color:currentColor}
 .cd-profile .cd-note{margin:0}
 .cd-fold{border:1px solid var(--line);border-radius:9px;margin:8px 0;padding:0 11px}
 .cd-fold[open]{padding-bottom:10px}

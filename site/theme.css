@@ -207,3 +207,18 @@ html[data-theme="light"] .card-groups{
  .filter-options :is(label,button){font-size:12px;padding-inline:5px}
 }
 .boss-page #status{margin:6px 0 10px;line-height:1.5}
+
+/* One chapter, location and monster layout for equipment and card details. */
+.drop-areas h4,.drop-head,.drop-residents{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}
+.drop-areas h4{font-size:14px;margin:0}
+.drop-areas>h4{margin:8px 0 5px}
+.drop-areas h4 span{color:var(--gold);background:var(--honey,#38291b);padding:2px 7px;border-radius:6px;font-size:13px}
+.drop-routes{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.drop-routes li{border:1px solid var(--line);border-radius:10px;padding:6px 10px 9px;background:var(--field,#10182c)}
+.drop-head{justify-content:space-between;margin-bottom:5px}
+.drop-residents a{color:var(--mint,#79e7c5);font-weight:700;font-size:13px;padding:5px 0}
+.drop-residents a:hover{text-decoration:underline}
+.drop-places{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.drop-places small{padding-top:6px}
+.drop-areas details{margin-top:6px;border-top:1px solid var(--line)}
+.drop-areas summary{padding:9px 0;color:var(--dim);font-size:13px}
