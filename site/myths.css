@@ -14,7 +14,7 @@ html[data-theme="light"] .myths-page{
 .myth-verdict b{color:var(--gold)}
 .myth-verdict a{color:var(--case-accent);text-decoration:underline}
 #myth-topics{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
   padding:5px;border:1px solid var(--case-border);border-radius:15px;
   background:var(--panel);box-shadow:var(--case-shade)
 }

@@ -7,7 +7,7 @@ function createAtlas(data,history){
  const level=gs.level;
  const byId=list=>new Map(list.map(x=>[x.id,x]));
  const monster=byId(monsters),card=byId(cards);
- const tabs={stages:'關卡',monsters:'怪物',bosses:'BOSS',cards:'卡片'};
+ const tabs={stages:'關卡',monsters:'怪物',cards:'卡片'};
  const unique=arr=>[...new Set(arr)];
  const esc=x=>String(x??'待確認').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const search=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
@@ -45,7 +45,7 @@ function createAtlas(data,history){
  };
  const index={};
  const catalog=(kind,x)=>{
-   let chapters=[],classes=[],fields=[];
+   let chapters=[],classes=[],fields=[],effects=[],gains=[],effectText='';
    if(kind==='stages'){
      chapters=[x.chapter];classes=[x.mode,x.region,x.bossType].filter(Boolean);
      const zone=data.frontier?.zones[x.region];
@@ -59,6 +59,9 @@ function createAtlas(data,history){
      if(!chapters.length)chapters.push(0);
      classes=[x.rarity,...x.sources,...(x.sets.length?['套裝組合']:[]),...(x.effect?['特殊效果']:[])];
      const v=gs.preview(x);
+     const attributes={stats:ui.splitStats(v.stats)};
+     effects=gs.effectTags(attributes);gains=gs.effectTags(attributes,true);
+     effectText=norm(v.effect||'');
      fields=[gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
      if(x.region)fields.push('卡片回收員');
    }else{
@@ -69,21 +72,26 @@ function createAtlas(data,history){
    }
    if(x.id==='wb_lost_dragon')fields.push(gear[19295],'黃龍天翼','19104','19295');
    const haystack=[x.name,x.id,x.region,x.note,...fields,...classes,...chapters.map(chapter)].filter(v=>v!=null&&v!=='').map(norm).join(' ');
-   return {x,classes,chapters,haystack,effects:kind==='cards'?gs.effectTags(x):[]};
+   return {x,classes,chapters,haystack,effects,gains,effectText};
  };
  for(const [k,list] of Object.entries(roster))index[k]=list.map(x=>catalog(k,x));
  let indexedGrade=gs.summary;
- function find(kind,{chapter:ch='',region='',type='',slot='',q='',sort='',categories='',tag='',rarity=''}={}){
+ const bossRanks=new Set(['MVP','小王','隱藏王']);
+ const bossCard=x=>bossRanks.has(x.rarity);
+ const bossCards=cards.filter(bossCard);
+ function find(kind,{chapter:ch='',region='',type='',slot='',q='',sort='',categories='',tag='',rarity='',scope='',proc='',positive=''}={}){
    if(kind==='cards'&&indexedGrade!==gs.summary){
      index.cards=cards.map(x=>catalog('cards',x));indexedGrade=gs.summary;
    }
-   const words=search.terms(q);
+   const words=search.terms(q),phrase=kind==='cards'?norm(proc.trim()):'';
    const chapters=ch===''?null:new Set(String(ch).split(',').map(v=>v==='raid'?v:Number(v)));
    const [groups,slots,effects,ranks]=[categories,slot,tag,rarity].map(v=>kind==='cards'&&v?new Set(v.split(',')):null);
    const regions=region?new Set(region.split(',')):null;
-   const matches=index[kind].filter(row=>(!regions||regions.has(row.x.region))&&(!groups||groups.has(gs.category(row.x)))&&(!ranks||ranks.has(row.x.rarity))&&
+   const matches=index[kind].filter(row=>(scope!=='boss'||(kind==='cards'?bossCard(row.x):isBoss(row.x)))&&
+    (!phrase||row.effectText.includes(phrase))&&
+    (!regions||regions.has(row.x.region))&&(!groups||groups.has(gs.category(row.x)))&&(!ranks||ranks.has(row.x.rarity))&&
     (!chapters||row.chapters.some(n=>chapters.has(n)))&&(!type||row.classes.includes(type))&&
-    (!slots||slots.has(row.x.slot))&&(!effects||row.effects.some(t=>effects.has(t)))&&
+    (!slots||slots.has(row.x.slot))&&(!effects||(positive==='1'?row.gains:row.effects).some(t=>effects.has(t)))&&
     search.matches(words,row.haystack,kind==='cards'?row.x.id:null)).map(row=>row.x);
    if(kind!=='cards')return matches;
    if(!sort||sort==='id')return matches.sort((a,b)=>a.id-b.id);
@@ -238,7 +246,8 @@ function createAtlas(data,history){
     '<h2 id="title">'+esc(c.name)+'</h2>'+(picture?screen([picture]):para('原卡圖待確認'))+
          (v.fallback?para(v.raid?'這張卡依副本難度分級，可在下方選擇惡夢或地獄 I～V。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。'):'')+
     (v.labels.length>1?'<label class="level">卡片等級<select id="grade">'+v.labels.map((s,i)=>'<option value="'+i+'"'+(v.i===i?' selected':'')+'>'+esc(gs.gradeName(s))+'</option>').join('')+'</select></label>':'')+
-    gs.picker+'<div id="power" aria-live="polite">'+levelText(c,v.i,scoresFor)+'</div>';
+    gs.picker+'<button type="button" id="copy-card">複製卡片連結</button>'+
+    '<div id="power" aria-live="polite">'+levelText(c,v.i,scoresFor)+'</div>';
    if(v.labels.length>1)body+=para('依卡片等級列出公開參數，未計角色、裝備部位及套裝修正。各階取得條件依遊戲開放。');
    if(x)body+=group('卡冊對應怪物',pill('monsters',x,x.type));
    const routes=sources.get(c.id);
@@ -261,7 +270,8 @@ function createAtlas(data,history){
    if(kind==='cards')return cardDetail(x,scoresFor);
    return monsterDetail(x);
  }
- return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available,gs};
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available,gs,
+   bossCount:bossCards.length,bossRanks,bossGroups:new Set(bossCards.map(gs.category))};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;
@@ -285,10 +295,11 @@ function mountAtlas(){
    cards:['卡名、編號、效果、套裝或關卡','點卡片可比較各階 GS 與效果。']
  };
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
- by('tabs').innerHTML=Object.entries(tabs).map(([key,t])=>'<a href="#'+key+'">'+t+'<small>'+roster[key].length+'</small></a>').join('');
+ by('tabs').innerHTML=Object.entries(tabs).map(([key,t])=>'<a href="#'+key+'">'+t+'<small>'+roster[key].length+'</small></a>').join('')+
+   '<a href="./equipment.html">裝備<small>'+esc(by('tabs').dataset?.equipment)+'</small></a>';
  // Keep one list per tab. Its link includes the filters so Back and shared links
  // are still authoritative, even after the tab has been used several times.
- const links=new Map([...by('tabs').querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
+ const links=new Map([...by('tabs').querySelectorAll('a')].filter(a=>a.hash).map(a=>[a.hash.slice(1),a]));
  const views=new Map();
  let visible=null;
  let deferredImages=false;
@@ -308,7 +319,11 @@ function mountAtlas(){
      if(holder.childElementCount)continue;
      const info=photos.get(holder.dataset.image);
      if(!info){holder.textContent='圖片待確認';continue}
-     const mini=holder.dataset.mini==='1',w=mini?64:Math.min(holder.clientWidth-12,info.card?180:240),h=mini?82:Math.min(holder.clientHeight-12,info.card?240:168);
+     const mini=holder.dataset.mini==='1';
+     // The credentialless fallback uses pixel coordinates. Fit it to the
+     // actual list cell so a smaller thumbnail never crops a card or sprite.
+     const w=mini?Math.min(holder.clientWidth||64,64):Math.min(holder.clientWidth-12,info.card?180:240);
+     const h=mini?Math.min(holder.clientHeight||82,82):Math.min(holder.clientHeight-12,info.card?240:168);
      HansPortraits.mount(holder,info,w,h,mini);
    }
  }
@@ -318,30 +333,74 @@ function mountAtlas(){
  const saved=CardUI.favorites();
  const frontier=document.querySelector?.('.frontier details'),help=document.querySelector?.('main details.help');
  const prior=window.HansApp?.saved?.('atlas');
- if(typeof prior?.images==='boolean')by('images').checked=prior.images;
+ let expanded=false;
+ function moreEffects(open){
+   expanded=open;
+   by('more-effects').setAttribute('aria-expanded',String(open));
+   by('more-effects').textContent=open?'收合效果':'展開全部效果';
+   by('card-effects').classList.toggle('short-effects',!open);
+ }
+ by('more-effects').onclick=()=>moreEffects(!expanded);
+ by('positive').onchange=updateCardList;
+ by('proc-text').oninput=e=>{if(!e?.isComposing)updateCardList()};
+ by('proc-text').oncompositionend=updateCardList;
  if(frontier)frontier.open=prior?.frontier===true;
  if(help)help.open=prior?.help===true;
  cardUI.setFolded(prior?.folded);
  // Save only list filters and offsets. Build fragment links from the known tab
  // names; a stored value can never supply a target URL or an item to open.
  for(const [key,link] of links){
-   const tab=prior?.tabs?.[key];
+   const oldBoss=key==='monsters'&&!prior?.tabs?.monsters&&prior?.tabs?.bosses;
+   const tab=oldBoss||prior?.tabs?.[key];
    if(typeof tab?.query!=='string'||tab.query.length>4096)continue;
-   const allowed=key==='cards'?[...Object.keys(cardUI.controls),...Object.keys(app.gs.params),'type','view','saved','page']:[...fields,'page'];
+   const allowed=key==='cards'?[...Object.keys(cardUI.controls),...Object.keys(app.gs.params),'type','view','saved','page','positive','proc','scope']:[...fields,'page','view','scope'];
    const params=new URLSearchParams();
+   if(oldBoss)params.set('scope','boss');
    for(const [name,value] of new URLSearchParams(tab.query)){
-     if(allowed.includes(name)&&value&&value.length<=100)params.set(name,value);
+     if(allowed.includes(name)&&value&&value.length<=(name==='tag'?512:100))params.set(name,value);
    }
    const hash='#'+key+(params.size?'?'+params:'');
    const top=Number.isFinite(tab.top)&&tab.top>=0&&tab.top<=1e7?tab.top:undefined;
    views.set(key,{hash,top});
    link.href=hash;
  }
- let list=false,starred=false,legacyType='';
+ let list=true,starred=false,legacyType='',scope='';
+ const bossTypes=new Set(app.options('bosses').type.map(([value])=>value));
+ function scopeBar(){
+   const cards=kind==='cards';
+   if(cards){
+     cardUI.controls.rarity.limit(scope&&app.bossRanks);
+     cardUI.controls.categories.limit(scope&&app.bossGroups);
+   }else if(kind==='monsters'){
+     const type=by('type'),guide=hints[scope?'bosses':'monsters'];
+     if(scope&&!bossTypes.has(type.value))type.value='';
+     for(const option of type.options||[]){
+       option.hidden=option.disabled=!!(scope&&option.value&&!bossTypes.has(option.value));
+     }
+     by('q').placeholder=guide[0];by('tip').textContent=guide[1];
+   }
+   by('atlas-scope').hidden=kind==='stages';
+   by('scope-all').textContent=(cards?'全部卡片 ':'全部怪物 ')+roster[kind].length;
+   by('scope-boss').textContent=cards?'只看王卡 '+app.bossCount:'只看 BOSS '+roster.bosses.length;
+   by('scope-all').setAttribute('aria-pressed',String(!scope));
+   by('scope-boss').setAttribute('aria-pressed',String(!!scope));
+   by('book-view').hidden=cards;
+   by('book-view').textContent=list?'格狀檢視':'清單檢視';
+   by('book-view').setAttribute('aria-pressed',String(!list));
+ }
+ function changeScope(next){
+   scope=next;
+   if(scope&&kind==='cards'&&['一般','補償卡','補償'].includes(legacyType))legacyType='';
+   updateCardList();
+ }
+ by('scope-all').onclick=()=>changeScope('');
+ by('scope-boss').onclick=()=>changeScope('boss');
+ by('book-view').onclick=()=>{list=!list;render(true)};
  const state=()=>kind==='cards'?{
    ...Object.fromEntries(Object.entries(cardUI.controls).map(([key,f])=>[key,f.value])),
-   ...app.gs.params,type:legacyType,view:list?'list':'',saved:starred?'1':''
- }:Object.fromEntries(fields.map(id=>[id,by(id).value]));
+   ...app.gs.params,type:legacyType,scope,view:list?'list':'grid',saved:starred?'1':'',
+   positive:by('positive').checked?'1':'',proc:by('proc-text').value
+ }:{...Object.fromEntries(fields.map(id=>[id,by(id).value])),scope,view:list?'':'grid'};
  const suffix=()=>{
    const params=new URLSearchParams();
    for(const [k,v] of Object.entries(state()))if(v)params.set(k,v);
@@ -349,8 +408,9 @@ function mountAtlas(){
    return params.size?'?'+esc(params.toString()):'';
  };
  function render(sync){
+   scopeBar();
    const isCard=kind==='cards',summary=isCard?cardUI.sync():'';
-   const signature=JSON.stringify([state(),!!by('images').checked,isCard?[...saved.stars]:[]]);
+   const signature=JSON.stringify([state(),isCard?[...saved.stars]:[]]);
    let view=views.get(kind);
    const results=by('results');
    if(!view||view.signature!==signature||view.page!==page){
@@ -361,7 +421,7 @@ function mountAtlas(){
      page=Math.min(page,pages);
      const from=(page-1)*pageSize,suf=suffix();
      const hash='#'+kind+suf.replaceAll('&amp;','&');
-     const markup=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,by('images').checked,suf,{list,stars:saved.stars})).join('')||
+     const markup=rows.slice(from,from+pageSize).map(x=>app.tile(kind,x,imagesOK,suf,{list,stars:saved.stars})).join('')||
        '<div class="empty">找不到符合的資料。試試較短的關鍵字。<button type="button" id="clear">清除篩選</button></div>';
      if(visible?.kind===kind)CardUI.replaceRows(results,markup);
      else results.innerHTML=markup;
@@ -380,6 +440,7 @@ function mountAtlas(){
    if(visible!==view){
      visible=view;
      results.classList.toggle('compact',isCard&&list);
+     results.classList.toggle('book-list',!isCard&&list);
      by('count').textContent=tabs[kind]+'　'+view.count+' / '+roster[kind].length+' 筆';
      renderImages(results);
      const {pages}=view;
@@ -400,23 +461,27 @@ function mountAtlas(){
    for(const id of fields)by(id).value='';
    if(kind==='cards'){
      for(const [key,f] of Object.entries(cardUI.controls))f.value=key==='sort'?CardUI.defaultSort:'';
-     legacyType='';starred=false;
+     legacyType='';starred=false;by('positive').checked=false;by('proc-text').value='';moreEffects(false);
    }
+   scope='';
    updateCardList();by(kind==='cards'?'card-q':'q').focus();
  }
- function visit({resumeList=false,restoring=false}={}){
+ function visit({resumeList=false,restoring=false,parkedTop,restoreTop}={}){
    const raw=location.hash.slice(1);
    if(/^news(?:[/?]|$)/.test(raw)){location.replace('./updates.html#'+raw);return}
    if(raw==='search'&&by('tabs').querySelector('a[aria-current]')){by(kind==='cards'?'card-q':'q').focus();return}
    const i=raw.indexOf('?'),[section,id]=(i<0?raw:raw.slice(0,i)).split('/');
    const params=new URLSearchParams(i<0?'':raw.slice(i+1));
    const old=visible?.kind;
-   kind=Object.hasOwn(tabs,section)?section:'stages';
+   kind=section==='bosses'?'monsters':Object.hasOwn(tabs,section)?section:'stages';
+   if(section==='bosses')params.set('scope','boss');
    const row=roster[kind].find(x=>String(x.id)===id);
    if(row&&resumeList&&visible){
      back=visible.hash;
    }else if(!dialog.open||!row){
-     if(visible&&old!==kind)visible.top=window.scrollY;
+     // During a cross-page transition the viewport still belongs to the
+     // outgoing page. Keep each atlas tab's own offset on both sides.
+     if(visible&&old!==kind)visible.top=parkedTop??window.scrollY;
      for(const [key,a] of links){
        if(key===kind)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
      }
@@ -424,11 +489,15 @@ function mountAtlas(){
      by('book').className=isCard?'card-catalog boss-page':'';
      by('search').hidden=isCard;
      by('filters').hidden=by('card-bar').hidden=!isCard;
-     by('toggle').hidden=!imagesOK;
+     list=params.get('view')!=='grid';
+     scope=kind!=='stages'&&params.get('scope')==='boss'?'boss':'';
      if(isCard){
        cardUI.load(params);
+       by('positive').checked=params.get('positive')==='1';
+       by('proc-text').value=(params.get('proc')||'').slice(0,100);
+       moreEffects(prior?.expanded===true||!!cardUI.controls.tag.value);
        legacyType=app.options('cards').type.some(([v])=>params.get('type')===v)?params.get('type'):'';
-       list=params.get('view')==='list';starred=params.get('saved')==='1';
+       starred=params.get('saved')==='1';
      }else{
        const typeLabel=kind==='stages'?'全部模式':'全部分類';
        by('type').setAttribute('aria-label',typeLabel);
@@ -446,7 +515,8 @@ function mountAtlas(){
      const view=render(false);
      back=view.hash;
      if(!row&&old&&old!==kind){
-       if(view.top!=null)window.scrollTo({top:view.top,behavior:'instant'});
+       if(restoreTop)restoreTop(view.top??0);
+       else if(view.top!=null)window.scrollTo({top:view.top,behavior:'instant'});
        else{
          const tabs=by('tabs'),wrap=tabs.parentElement;
          // When the tabs are pinned, the old list may be thousands of pixels
@@ -470,6 +540,15 @@ function mountAtlas(){
      gs.setDifficulty(params.get('difficulty')==='none'?'':params.get('difficulty'));
    }
    by('detail').innerHTML=app.detail(kind,row,gs);
+   // A shared grade can be above the six lap presets. Only accept grades
+   // that actually occur on this card and leave the list's lap untouched.
+   if(kind==='cards'&&by('grade')&&params.has('grade')){
+     const index=gs.level(row).labels.indexOf(params.get('grade'));
+     if(index>=0){
+       by('grade').value=String(index);
+       by('power').innerHTML=app.levelText(row,index,gs);
+     }
+   }
    if(kind==='cards')window.HansGuide?.item(by('detail'),'card',row,()=>{
      const i=Number(by('grade')?.value??0),v=gs.level(row,i);
      return {...v,grade:v.labels[i],score:gs.label(data.gs.rows[row.id]?.[i])};
@@ -480,7 +559,32 @@ function mountAtlas(){
    by('close').focus({preventScroll:true});
    renderImages(by('detail'));
    if(kind==='cards'){
-     const update=()=>{by('power').innerHTML=app.levelText(row,Number(by('grade')?.value??0),gs)};
+     const copy=by('copy-card'),offline=location.protocol==='file:';
+     const title=offline?'複製卡片文字':'複製卡片連結';
+     const grade=()=>Number(by('grade')?.value??0);
+     if(copy){
+       copy.textContent=title;
+       copy.onclick=async()=>{
+         const i=grade(),level=gs.level(row,i),label=level.labels[i];
+         const link=new URL('atlas.html',location.href);
+         const fields=new URLSearchParams({...gs.params,grade:label});
+         if(scope&&app.bossRanks.has(row.rarity))fields.set('scope','boss');
+         link.hash='cards/'+row.id+'?'+fields;
+         const value=offline?[row.name,label,row.slot,gs.job||'全部',gs.label(data.gs.rows[row.id]?.[i])+'（推算）',level.stats,level.effect].filter(Boolean).join(' · '):link.href;
+         try{await navigator.clipboard.writeText(value);copy.textContent='已複製'}
+         catch{
+           if(!copy.isConnected)return;
+           const box=by('copy-value')||document.createElement('textarea');
+           box.id='copy-value';box.readOnly=true;box.setAttribute('aria-label','選取後複製');
+           box.value=value;copy.after(box);box.focus();box.select();copy.textContent='請手動複製';
+         }
+       };
+     }
+     const update=()=>{
+       if(copy)copy.textContent=title;
+       by('copy-value')?.remove();
+       by('power').innerHTML=app.levelText(row,grade(),gs);
+     };
      if(by('grade'))by('grade').onchange=update;
      gs.bind(by('detail-job'),()=>{
        if(!preview)cardUI.job.value=gs.job;
@@ -505,7 +609,6 @@ function mountAtlas(){
  by('search').onsubmit=e=>{e.preventDefault();by('q').blur()};
  by('search').oninput=event=>{if(!event?.isComposing)updateCardList()};
  by('q').oncompositionend=updateCardList;
- by('images').onchange=()=>render(false);
  by('filters').onreset=reset;
  by('filters').onsubmit=e=>{
    e.preventDefault();updateCardList();by('card-q').blur();
@@ -535,7 +638,7 @@ function mountAtlas(){
  listen('hashchange',visit);
  visit();
  window.HansApp?.persist?.('atlas',()=>({
-   images:by('images').checked,folded:cardUI.folded,frontier:frontier?.open,help:help?.open,
+   expanded,folded:cardUI.folded,frontier:frontier?.open,help:help?.open,
    detail:kind==='cards'?CardUI.detailState(dialog):undefined,
    tabs:Object.fromEntries([...views].map(([key,view])=>[key,{
      query:view.hash.slice(key.length+1),top:view===visible?window.scrollY:view.top

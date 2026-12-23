@@ -420,7 +420,9 @@ function mountPlanner(){
      plus.setAttribute('aria-label',n.name+' 加 1 點');
      minus.onclick=()=>{selectStage(id,n);spend(-1)};
      plus.onclick=()=>{selectStage(id,n);spend(1)};
-     controls.append(minus,rank,plus);node.append(select,controls);
+     rank.className='tal-rank';
+     select.append(rank);
+     controls.append(plus,minus);node.append(select,controls);
      buttons.set(n.id,{node,select,minus,rank,plus});board.append(node);
    }
    part.edges=connections(branch).map(({from,to,kind})=>{

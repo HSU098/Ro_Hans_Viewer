@@ -97,7 +97,6 @@ function launch(hash,prior){
  for(let level=1;level<=10;level++)for(const key of ['rate','stones','kafra'])nodes['forge-'+level+'-'+key]={};
  nodes.panel.showModal=()=>{nodes.panel.open=true};
  nodes.panel.close=()=>{nodes.panel.open=false};
- nodes.pictures.checked=true;
  const location={hash,replace(next){this.hash=next;events.hashchange()}};
  const ctx={URLSearchParams,location,history:{replaceState(_state,_title,next){location.hash=next}},
    document:{getElementById:id=>nodes[id]},window:{addEventListener(key,fn){events[key]=fn}}};
@@ -109,21 +108,21 @@ function launch(hash,prior){
  runInNewContext(['search.js','gs.js','skill-model.js','gear-bonus.js','forge-defense.js','forge.js','equipment-model.js','equipment.js'].map(read).join('\n'),ctx);
  return {nodes,location,events};
 }
-test('裝備圖鑑重開後保留圖片、模式及固有加成等級，捨棄超界資料',()=>{
+test('裝備圖鑑重開後保留檢視、模式及固有加成等級，捨棄超界資料',()=>{
  const {nodes:e,location,events}=launch('#equipment/1729',{});
  e['star-tier'].value='10';e['star-tier'].onchange();
  e.close.onclick();
- e.pictures.checked=false;e.pictures.onchange();
+ assert.equal(e['gear-view']['aria-pressed'],'false');e['gear-view'].onclick();
  e['guide-mode'].onchange({target:{value:'worldBoss'}});
  const restarted=launch(location.hash,events.snapshot());
- assert.equal(restarted.nodes.pictures.checked,false);
- assert.doesNotMatch(restarted.nodes.results.innerHTML,/data-gear/);
+ assert.equal(restarted.nodes['gear-view']['aria-pressed'],'true');
+ assert.match(restarted.nodes.results.innerHTML,/data-gear/);
  assert.match(restarted.nodes.guide.innerHTML,/value="worldBoss" selected/);
  restarted.location.replace('#equipment/1729');
  assert.equal(restarted.nodes['star-tier'].value,'10');
  assert.match(restarted.nodes['star-values'].textContent,/30%.*INT \+10/);
  const bad=launch('#equipment/1729',{mode:'bad',pictures:'false',tier:{id:1729,value:13}});
- assert.equal(bad.nodes.pictures.checked,true);
+ assert.equal(bad.nodes.pictures,undefined);
  assert.match(bad.nodes.guide.innerHTML,/value="normal" selected/);
  assert.equal(bad.events.snapshot().tier,undefined);
 });
@@ -144,8 +143,7 @@ test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設�
  e.close.onclick();
  assert.equal(e.panel.open,false);
  assert.equal(location.hash,back);
- e.pictures.checked=false;e.pictures.onchange();
- assert.doesNotMatch(e.results.innerHTML,/data-gear/);
+ assert.match(e.results.innerHTML,/data-gear/);
  e.q.value='找不到的裝備';e.q.oninput();
  assert.match(e.results.innerHTML,/清除篩選/);
  e.clear.onclick();

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import createAtlas from '../site/atlas.js';
+import cardUI from '../site/card-ui.js';
 import {compile} from '../tools/build.mjs';
 
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n');
@@ -78,9 +79,9 @@ test('世界卡片的四列可複選，效果與王卡標籤一致',()=>{
  const album=JSON.parse(read('cards.json')).cards;
  const expected=album.filter(c=>c.chapters.some(n=>['第一章','第二章'].includes(n))&&
    ['盔甲','武器'].includes(c.slot)&&['一般 BOSS 卡','小王卡'].includes(c.category)&&
-   c.tags.some(t=>['生存','傷害'].includes(t)));
+   c.stats.some(t=>/^(閃避|傷害) /.test(t)));
  assert.ok(expected.length>0);
- assert.deepEqual(byId(a.find('cards',{chapter:'1,2',slot:'盔甲,武器',categories:'一般 BOSS 卡,小王卡',tag:'生存,傷害'})),byId(expected));
+ assert.deepEqual(byId(a.find('cards',{chapter:'1,2',slot:'盔甲,武器',categories:'一般 BOSS 卡,小王卡',tag:'閃避,傷害'})),byId(expected));
  assert.deepEqual(ids(a.find('cards',{chapter:'0',categories:'補償卡'})),[94441]);
 });
 test('遠征副本章節只列 15 張副本卡，卡片清單以中文顯示來源怪物',()=>{
@@ -155,7 +156,76 @@ function launchAtlas(hash,stored=new Map(),prior,mobile=false){
  runInNewContext(['search.js','gs.js','card-ui.js','atlas.js'].map(read).join('\n'),ctx);
  return {elements,location,stored,events,window:ctx.window,links};
 }
-test('世界卡片手機預設收合、保留章節名稱，進入結果與上下頁不跳回篩選',()=>{
+test('冒險圖鑑合併王卡及 BOSS，子集合與原卡號、怪物編號完全相同',()=>{
+ const expected=JSON.parse(read('cards.json')).cards;
+ const bosses=a.find('monsters',{scope:'boss'}),royal=a.find('cards',{scope:'boss'});
+ assert.deepEqual(byId(bosses),byId(a.find('bosses')));
+ assert.deepEqual(byId(royal),byId(expected));
+ assert.deepEqual([bosses.length,royal.length],[215,239]);
+ const {elements:e,location}=launchAtlas('#bosses?chapter=2');
+ assert.equal(e['scope-boss']['aria-pressed'],'true');
+ assert.equal(e['book-view']['aria-pressed'],'false');
+ assert.match(e.count.textContent,/24 \/ 500/);
+ e['scope-all'].onclick();assert.equal(location.hash,'#monsters?chapter=2');
+ assert.match(e.count.textContent,/57 \/ 500/);
+ e['book-view'].onclick();assert.match(location.hash,/view=grid/);
+ location.replace('#cards?rarity=一般');
+ assert.equal(e.list['aria-pressed'],'true');
+ e['scope-boss'].onclick();assert.equal(e.total.textContent,239);
+ assert.deepEqual(e.rarity.boxes.filter(x=>!x.disabled).map(x=>x.value),['MVP','小王','隱藏王']);
+ e['scope-all'].onclick();assert.equal(e.total.textContent,468);
+});
+test('卡面 33 個屬性逐級匹配，傷害、暴擊率和特效原文不混用',()=>{
+ const labels=new Set();
+ let levels=0;
+ for(const c of cards){
+   const expected=a.gs.effectTags(c);
+   for(const [i] of a.level(c).labels.entries()){
+     const stats=cardUI.splitStats(a.level(c,i).stats);
+     for(const stat of stats)assert.ok(expected.some(t=>stat.startsWith(t+' ')),c.name+' '+stat);
+     assert.deepEqual(new Set(a.gs.effectTags({stats})),new Set(expected),c.name);
+     levels++;
+   }
+   for(const t of expected)labels.add(t);
+ }
+ assert.equal(levels,4428);
+ assert.equal(labels.size,33);
+ const {elements:e}=launchAtlas('#cards');
+ assert.deepEqual(new Set(e['card-effects'].boxes.map(v=>v.value)),labels);
+ for(const tag of labels){
+   const expected=cards.filter(c=>c.stats.some(stat=>stat.startsWith(tag+' ')));
+   assert.deepEqual(byId(a.find('cards',{tag})),byId(expected),tag);
+ }
+ assert.equal(a.find('cards',{tag:'詠唱速度'}).length,23);
+ assert.equal(a.find('cards',{tag:'詠唱速度',positive:'1'}).length,22);
+ assert.equal(a.find('cards',{tag:'最大 HP',positive:'1'}).length,94);
+ assert.ok(a.find('cards',{proc:'暴擊'}).includes(card(4276)));
+ assert.ok(!a.find('cards',{tag:'暴擊率'}).includes(card(4276)));
+});
+test('收合後可查看和移除特效與正值條件，返回裝備不覆寫各分頁的捲動位置',()=>{
+ const {elements:e,events,location,links,window}=launchAtlas('#cards?tag=詠唱速度&positive=1&proc=暴擊',new Map(),{},true);
+ assert.match(e['filter-chips'].innerHTML,/特效「暴擊」/);
+ assert.match(e['filter-chips'].innerHTML,/只看加成/);
+ const remove=filter=>e['filter-chips'].onclick({target:{closest:()=>({dataset:{filter}})}});
+ remove('proc-text');assert.equal(e.total.textContent,22);
+ remove('positive');assert.equal(e.total.textContent,23);
+ window.scrollY=850;location.replace('#monsters?scope=boss');
+ window.scrollY=410;location.hash=links[2].hash;
+ let restored;
+ events.hashchange({parkedTop:720,restoreTop:value=>{restored=value}});
+ assert.equal(restored,850);
+ assert.equal(events.snapshot().tabs.monsters.top,720);
+});
+test('分享單卡的改⁵強化階級不改動清單周目',()=>{
+ const {elements:e,location}=launchAtlas('#cards?lap=1');
+ const labels=a.level(card(4430)).labels;
+ e.grade={value:'0'};
+ location.replace('#cards/4430?scope=boss&lap=1&grade='+encodeURIComponent(labels.at(-1)));
+ assert.equal(e.grade.value,String(labels.length-1));
+ assert.equal(e.lap.value,'1');
+ assert.match(e.detail.innerHTML,/複製卡片連結/);
+});
+test('冒險圖鑑的卡片手機預設收合、保留章節名稱，進入結果與上下頁不跳回篩選',()=>{
  const {elements:e}=launchAtlas('#cards?chapter=1',new Map(),{},true);
  assert.equal(e['fold-filters']['aria-expanded'],'false');
  assert.match(e['filter-chips'].innerHTML,/移除第一章/);
@@ -165,7 +235,7 @@ test('世界卡片手機預設收合、保留章節名稱，進入結果與上�
  e['view-matches'].onclick();e.next.onclick();e.prev.onclick();
  assert.equal(calls,3);
 });
-test('重開世界圖鑑保留四區搜尋、頁碼、檢視和位置，未再次瀏覽的分頁也能繼續保存',()=>{
+test('重開冒險圖鑑保留各區搜尋、頁碼、檢視和位置，未再次瀏覽的分頁也能繼續保存',()=>{
  const first=launchAtlas('#stages?chapter=4',new Map(),{});
  first.elements.next.onclick();
  first.window.scrollY=418;
@@ -173,15 +243,17 @@ test('重開世界圖鑑保留四區搜尋、頁碼、檢視和位置，未再�
  first.window.scrollY=736;
  first.location.replace('#cards?chapter=1&view=list&sort=gs-asc&page=2');
  first.elements['fold-filters'].onclick();
- first.elements.images.checked=false;first.elements.images.onchange();
+ assert.equal(first.elements.images,undefined);
  first.window.scrollY=825;
- first.location.replace('#bosses?chapter=2');
- const second=launchAtlas('#bosses?chapter=2',new Map(),first.events.snapshot());
- const {elements:e,links,location,window}=launchAtlas('#bosses?chapter=3',new Map(),second.events.snapshot());
- assert.equal(e.chapter.value,'3');
- location.replace(links[3].hash);
+ first.location.replace('#monsters?q=波利');
+ first.window.scrollY=736;
+ const second=launchAtlas('#monsters?q=波利',new Map(),first.events.snapshot());
+ second.window.scrollY=736;
+ const {elements:e,links,location,window}=launchAtlas('#monsters?q=波利',new Map(),second.events.snapshot());
+ window.scrollY=736;
+ location.replace(links[2].hash);
  assert.equal(window.scrollY,825);
- assert.equal(e.images.checked,false);
+ assert.equal(e.images,undefined);
  assert.equal(e['fold-filters']['aria-expanded'],'false');
  assert.equal(e.sort.value,'gs-asc');
  assert.equal(e.list['aria-pressed'],'true');
@@ -203,8 +275,7 @@ test('世界圖鑑不把損毀的暫存或外部連結當成分頁目標',()=>{
  assert.equal(e.chapter.value,'2');
  assert.equal(e['fold-filters']['aria-expanded'],'true');
  assert.equal(links[1].hash,'#monsters?q=%3Cscript%3E%23abc');
- assert.equal(links[2].hash,'#bosses');
- assert.equal(links[3].hash,'#cards');
+ assert.equal(links[2].hash,'#cards');
  location.replace(links[1].hash);
  assert.equal(e.q.value,'<script>#abc');
  assert.doesNotMatch(e.results.innerHTML,/<script>/);
@@ -246,7 +317,7 @@ test('世界圖鑑各分頁保留篩選、頁數與捲動位置，重用節點�
  const poring=e.results.childNodes[0];
  window.scrollY=112;
  location.replace(links[2].hash);
- assert.equal(e.q.value,'');
+ assert.equal(e['card-q'].value,'');
  assert.equal(e.chapter.value,'');
  const writes=e.results.writes;
  location.replace(links[0].hash);
@@ -267,13 +338,13 @@ test('世界圖鑑各分頁保留篩選、頁數與捲動位置，重用節點�
 test('卡片切換與詳情返回保留原列表，收藏改變才更新',()=>{
  const {elements:e,location,links,events,stored}=launchAtlas('#cards?q=4640&view=list&sort=gs-asc');
  const node=e.results.childNodes[0];
- location.replace('#cards/4640?'+links[3].hash.split('?')[1]);
+ location.replace('#cards/4640?'+links[2].hash.split('?')[1]);
  assert.ok(e.panel.open);
  assert.equal(node,e.results.childNodes[0]);
  e.close.onclick();
  assert.equal(node,e.results.childNodes[0]);
  location.replace(links[1].hash);
- location.replace(links[3].hash);
+ location.replace(links[2].hash);
  assert.equal(e.sort.value,'gs-asc');
  assert.equal(e.list['aria-pressed'],'true');
  assert.equal(e['card-q'].value,'4640');
@@ -311,7 +382,7 @@ test('無際五區的卡號逐一反查，宿主、闖入與世界王不可混�
    assert.doesNotMatch(a.detail('cards',card(id)),/原卡圖待確認/);
  }
  assert.equal(active.filter(c=>c.mechanismPending).length,24);
- assert.equal(a.find('cards',{tag:'屬性'}).length,16);
+ assert.equal(a.find('cards',{tag:'屬性'}).length,0);
  assert.equal(card(300019).monsterId,'lost_dragon');
  assert.equal(card(300251).monsterId,'wb_lost_dragon');
  assert.equal(card(300251).name,'飛拉加里安卡片');
@@ -409,8 +480,9 @@ test('世界圖鑑的資料、編譯產物與版本紀錄一致',()=>{
  assert.equal(world.source,'https://ro.hans-webgametw.com/');
  assert.equal(world.version,JSON.parse(read('skills.json')).version);
  assert.ok(!('news' in world)&&!('news' in a.tabs));
- assert.deepEqual(Object.keys(a.tabs),['stages','monsters','bosses','cards']);
- assert.match(html,/id="images" checked/);
+ assert.deepEqual(Object.keys(a.tabs),['stages','monsters','cards']);
+ assert.match(html,/data-equipment="900"/);
+ assert.doesNotMatch(html,/id="images"|載入本頁圖像/);
  for(const f of ['boss.html','skills.html','updates.html'])assert.ok(read(f).includes('./atlas.html'));
  // The public monster ID "cookie" is 綠餅人. Reject credential fields and browser access.
  assert.equal(monsters.find(x=>x.id==='cookie').name,'綠餅人');

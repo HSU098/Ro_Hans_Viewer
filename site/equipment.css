@@ -163,6 +163,7 @@ html[data-theme="light"] .forge-down{color:#a02a3a}
 #results .tile{gap:6px;padding:10px}
 .gear-icon{
  position:relative;container-type:size;display:grid;place-items:center;flex:none;
+ grid-template:minmax(0,1fr)/minmax(0,1fr);
  color:var(--dim);font-size:12px;width:40px;height:40px;overflow:hidden;
  background:var(--field,#111930);border:1px solid var(--line);border-radius:9px
 }

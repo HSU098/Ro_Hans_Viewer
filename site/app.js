@@ -39,7 +39,8 @@
  const resources=new Map(),loaders=new Map(),views=new Map(),initializers=new Map();
  // A dormant view only holds markup and registered modules. Its progress,
  // controls and images belong to the first real visit, never to this queue.
- const warmQueue=new Set(['boss','skills',...pages]);
+ const warmQueue=new Set(['atlas','skills','equipment',...pages]);
+ warmQueue.delete('boss'); // compatibility entry only
  warmQueue.delete(start);
  let warmTimer=null,idleJob=null,suspended=false;
  const main=document.documentElement;
@@ -57,12 +58,14 @@
  const keyOf=link=>pageOf(targets.get(link)||new URL(link.href),root);
  const cssOrder=name=>styles.indexOf(name.split('.')[0]);
  const labels=new Map(links.map(a=>[keyOf(a),a.textContent.trim()]));
+ labels.set('equipment','冒險圖鑑 · 裝備');
  const createView=(name,doc)=>({
    name,title:doc.title,description:doc.querySelector('meta[name="description"]')?.content||'',
    css:new Set(),fragment:document.createDocumentFragment(),handlers:new Map(),bodyClass:doc.body.className,
    url:'',returnURL:'',scroll:0,modal:null,started:false
  });
  let active=createView(start,document);
+ let atlasPage=start==='equipment'?'equipment':'atlas';
  active.url=current().href;
  active.started=true;
  views.set(start,active);
@@ -120,6 +123,7 @@
  const detail=hash=>detailHash(hash)||/^#(?:card-\d+|skill-[\w-]+)$/.test(hash);
  const pathFor=(name,suffix)=>new URL(name+'.html'+suffix,root).href;
  const entry=current();
+ let legacyTop;
  // Resolve legacy news bookmarks before the atlas can request another document.
  if(home&&pageOf(entry,root)==='atlas'&&/^#news(?:[/?]|$)/.test(entry.hash)){
    entry.pathname=root.pathname+'updates.html';
@@ -129,13 +133,38 @@
    const last=pages.includes(preference)?preference:progress?.last();
    if(last)entry.pathname=root.pathname+last+'.html';
  }
+ // Preserve the old album's share links and last list, including Chinese
+ // chapter names. All new links use the one atlas card view.
+ if(pageOf(entry,root)==='boss'){
+   const old=progress?.read('boss'),oldList=old?.list;
+   if(old&&(!entry.search&&!entry.hash||oldList===entry.search+entry.hash))legacyTop=old.top;
+   const src=!entry.hash&&!entry.search&&oldList?new URL(oldList,entry):entry;
+   const card=/^#card-(\d+)$/.exec(src.hash);
+   const params=new URLSearchParams();
+   params.set('scope','boss');
+   const chapters=['其他','第一章','第二章','第三章','第四章','第五章','無際篇章'];
+   for(const [key,value] of src.searchParams){
+     if(!['q','slot','chapter','region','categories','rarity','tag','job','difficulty','lap','sort','saved','view','page'].includes(key))continue;
+     params.set(key,key==='chapter'?value.split(',').map(c=>chapters.includes(c)?chapters.indexOf(c):c==='遠征副本'?'raid':c).join(','):value);
+   }
+   entry.pathname=root.pathname+'atlas.html';entry.search='';
+   entry.hash='#cards'+(card?'/'+card[1]:'')+'?'+params;
+ }
  let opening=pageOf(entry,root)!==start;
  if(opening)main.classList.add('app-opening');
  function begin(view,url,resume,fromView=false){
    view.parts=new Map();
+   if(view.name==='atlas'&&legacyTop!=null){view.savedTop=legacyTop;legacyTop=undefined}
    if(!progress)return url.href;
    const previous=view.previous=progress.read(view.name);
    const route=progress.route(view.name,url);
+   // A direct equipment launch can return to any saved atlas tab, even if
+   // that tab wasn't the last active one before the app closed.
+   if(fromView&&view.name==='atlas'&&previous){
+     const tab=/^#(stages|monsters|cards)(?:\?|$)/.exec(route)?.[1];
+     const saved=previous.parts.atlas?.tabs?.[tab];
+     if(saved&&route==='#'+tab+saved.query&&Number.isFinite(saved.top)&&saved.top>=0&&saved.top<1e7)view.savedTop=saved.top;
+   }
    view.explicit=!!(url.search||url.hash)&&route!==previous?.route&&route!==previous?.list;
    const bare=resume&&!url.search&&!url.hash;
    const href=previous&&bare?pathFor(view.name,previous.list):url.href;
@@ -310,7 +339,7 @@
  function hintAssets(name,background){
    // Overlap the HTML round trip with downloads only. The validated response
    // still determines which styles and ordered scripts will actually be used.
-   if(name!=='boss'&&name!=='skills')return;
+   if(name!=='equipment'&&name!=='skills')return;
    const list=document.querySelector('meta[name="hans-assets-'+name+'"]')?.content;
    if(!list)return;
    for(const src of list.split(' ')){
@@ -405,7 +434,7 @@
    if(!canWarm()||warmTimer!==null||idleJob!==null)return;
    // Yield to first paint and to explicit navigation. Older WebKit versions
    // can use the timer even without an idle callback implementation.
-   const priority=warmQueue.has('boss')||warmQueue.has('skills');
+   const priority=warmQueue.has('atlas')||warmQueue.has('skills')||warmQueue.has('equipment');
    warmTimer=setTimeout(()=>{
      warmTimer=null;
      if(!canWarm())return;
@@ -447,13 +476,14 @@
    // An explicit question link from a card or skill starts at the explanation.
    // The menu, browser history and Home Screen resume keep the reading position.
    const question=view.name==='myths'&&!menu&&!pop&&href.includes('#myths/');
-   const position=question?0:first?(view.savedTop??0):(!changed||resumeList||href===view.returnURL)?view.scroll:0;
+   let position=question?0:first?(view.savedTop??0):(!changed||resumeList||href===view.returnURL)?view.scroll:0;
    park();
    finishOpening(true);
    const next=address(href);
    if(!pop)history.pushState(null,'',next);
    else if(location.href!==next)history.replaceState(history.state,'',next);
    active=view;
+   if(view.name==='atlas'||view.name==='equipment')atlasPage=view.name;
    for(const [file,{node}] of resources)if(file.endsWith('.css')){
      const media=view.css.has(file)?'all':'not all';
      if((node.media||'all')!==media)node.media=media;
@@ -462,7 +492,7 @@
    document.title=view.title;
    if(meta)meta.content=view.description;
    for(const a of links){
-     if(keyOf(a)===view.name)a.setAttribute('aria-current','page');
+     if(keyOf(a)===(view.name==='equipment'?'atlas':view.name))a.setAttribute('aria-current','page');
      else a.removeAttribute('aria-current');
    }
    document.body.append(view.fragment);
@@ -475,7 +505,8 @@
      for(const fn of initializers.get(view.name))fn();
      ready(view);
    }else{
-     if(changed)emit('hashchange',{oldURL:view.url,newURL:href,resumeList});
+     if(changed)emit('hashchange',{oldURL:view.url,newURL:href,resumeList,
+       parkedTop:view.scroll,restoreTop:top=>{position=top}});
      else if(view.modal){
        view.modal.node.showModal();
        view.modal.node.scrollTop=view.modal.scroll;
@@ -563,8 +594,21 @@
    const a=event.target.closest?.('a[href]');
    if(!a||a.hasAttribute('download')||a.dataset.reload||a.dataset.guideLink||!home&&a.target&&a.target!=='_self')return;
    const url=targets.get(a)||new URL(a.getAttribute?.('href')||a.href,current());
-   if(!pageOf(url,root))return;
-   return {url,menu:header.contains(a),fragment:a.getAttribute?.('href')?.startsWith('#')};
+   const name=pageOf(url,root);
+   if(!name)return;
+   // The equipment tools have a separate bundle but share the atlas's tabs.
+   const tab=a.closest?.('#tabs');
+   if(header.contains(a)&&name==='atlas'&&!url.hash&&!url.search&&atlasPage==='equipment'){
+     return {url:new URL('equipment.html',root),menu:true,fragment:false};
+   }
+   if(tab&&active.name==='equipment'&&name==='atlas'&&/^#(cards|monsters|stages)$/.test(url.hash)){
+     const key=url.hash.slice(1);
+     const parked=views.get('atlas')?.fragment.querySelector('#tabs a[href^="#'+key+'"]');
+     const savedTab=progress?.read('atlas')?.parts?.atlas?.tabs?.[key];
+     if(parked)url.hash=parked.hash;
+     else if(typeof savedTab?.query==='string'&&savedTab.query)url.hash+='?'+savedTab.query;
+   }
+   return {url,menu:header.contains(a)||!!tab&&name==='equipment',fragment:a.getAttribute?.('href')?.startsWith('#')};
  }
  document.addEventListener('click',event=>{
    if(event.defaultPrevented||event.button!==0||!home&&(event.metaKey||event.altKey||event.ctrlKey||event.shiftKey))return;

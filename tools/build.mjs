@@ -47,7 +47,7 @@ function versionAssets(html){
 function priorityAssets(pages){
   const sources=html=>Array.from(html.slice(0,html.indexOf('</head>'))
     .matchAll(/(?:src|href)="(\.\/[a-z-]+\.(?:css|js)\?v=[a-f0-9]{12})"/g),m=>m[1]);
-  const targets={boss:sources(pages.html),skills:sources(pages.skills)};
+  const targets={skills:sources(pages.skills),equipment:sources(pages.equipment)};
   for(const [page,html] of Object.entries(pages)){
     const local=new Set(sources(html));
     const hints=[];
@@ -55,7 +55,7 @@ function priorityAssets(pages){
       const missing=urls.filter(url=>!local.has(url));
       if(missing.length)hints.push('<meta name="hans-assets-'+name+'" content="'+missing.join(' ')+'">');
     }
-    pages[page]=html.replace(/<meta name="hans-assets-(?:boss|skills)" content="[^"]*">\n/g,'')
+    pages[page]=html.replace(/<meta name="hans-assets-(?:boss|skills|equipment)" content="[^"]*">\n/g,'')
       .replace('</head>',hints.join('\n')+'\n</head>');
   }
   return pages;
@@ -64,6 +64,23 @@ const bossTypes=['MVP','隱藏王','小王'];
 const chapterName=n=>n===6?'無際篇章':'第'+('一二三四五六七八九十'[n-1]??n)+'章';
 const unique=list=>[...new Set(list)];
 // Only include member cards. Use the same drop index and image metadata as the world atlas.
+// Keep the existing public JSON taxonomy and historical snapshots stable.
+// User-facing filters derive exact attributes separately from the printed card text.
+const cardEffects=[
+  ['生存',/閃避|減傷|護甲|最大 HP|無敵|復活|護盾|致命傷害|受到傷害 -|受到的傷害 -|擋下/],
+  ['回復',/回復|恢復|吸血/],['暴擊',/暴擊/],['反擊',/反擊|反彈|被打破|受到傷害時/],
+  ['範圍',/範圍|公尺|濺射/],['控制',/暈眩|魅惑|凍結|冰凍|減速|緩速|定身/],
+  ['傷害',/傷害 \+|造成|該次傷害|單次傷害|對頭目|傷害 ×/],
+  ['技能',/急速|冷卻|詠唱|施放/],['移動',/移速|移動速度/],
+  ['穿透',/穿透/],['六圍',/STR|AGI|DEX|VIT|INT|LUK/],['資源',/拾取|Zeny|尋寶率/],['屬性',/屬性傷害|鎧甲為/]
+];
+
+function exportTags(c){
+  const text=c.stats.join('、')+' '+c.effect;
+  const tags=cardEffects.filter(([,rule])=>rule.test(text)).map(([tag])=>tag);
+  return tags.length?tags:['其他'];
+};
+
 export function setCatalog(world){
   const atlas=createAtlas(world);
   const members=new Set(world.sets.flatMap(s=>s.cards));
@@ -137,7 +154,7 @@ export function bossCatalog(world){
     if(c.dropRate.startsWith('V'))notes.push(c.dropRate+'。現行個人取得率待確認。');
     if(c.sets.length)notes.push('可參與「'+c.sets.join('」、「')+'」組合。');
     const special=c.effect.match(/^【([^】]+)】(.+)$/u);
-    const tags=createCardGS.effectTags(c);
+    const tags=exportTags(c);
     return {
       id,name,rarity,...(c.region?{region:c.region}:{}),...(c.mechanismPending?{mechanismPending:true}:{}),category:createCardGS.cardCategory(c),chapter:chapters[0]??'待確認',chapters,slot,gs:world.gs.rows[id][0],
       combos:world.sets.filter(s=>s.cards.includes(id)).map(({id,name})=>({id,name})),
@@ -167,7 +184,10 @@ export function compile(){
   if(world.stages.some(s=>world.forgeAreas?.[s.id]!==HansModel.forgeArea(s,database.elements.forge.combat)))
     throw Error('關卡鍛造範圍與職業技能不一致');
   const gear=JSON.parse(readFileSync(site('equipment.json'),'utf8'));
-  const gearSheet=readFileSync(site('equipment.html'),'utf8').replaceAll('\r\n','\n');
+  const counts={'關卡':world.stages.length,'怪物':world.monsters.length,'卡片':world.cards.length,'裝備':gear.items.length};
+  const gearSheet=readFileSync(site('equipment.html'),'utf8').replaceAll('\r\n','\n')
+    .replace(/(<nav id="tabs"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,entries,end)=>
+      open+entries.replace(/(關卡|怪物|卡片|裝備)<small>\d+<\/small>/g,(_,key)=>key+'<small>'+counts[key]+'</small>')+end);
   const gearBlock=/(<script type="application\/json" id="equipment-data">)[\s\S]*?(<\/script>)/;
   if(!gearBlock.test(gearSheet)||gear.source!==world.source||gear.version!==world.version)throw Error('裝備頁缺少內嵌區塊或資料版本不一致');
   const gearData=EquipmentModel.buildEquipment(world,gear.items,gear.frontier);
@@ -248,7 +268,8 @@ export function compile(){
   }
   if(news[0]?.version!=='V'+world.version)throw Error('版本記錄與世界版本不一致');
   const atlasSlot=/(<script type="application\/json" id="atlas-data">)[\s\S]*?(<\/script>)/;
-  const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n');
+  const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n')
+    .replace(/data-equipment="\d+"/,'data-equipment="'+counts['裝備']+'"');
   if(!atlasSlot.test(book)||!news.length)throw new Error('世界圖鑑缺少資料區塊或公告');
   const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify(world).replaceAll('<','\\u003c')+end);
   const updatesSlot=/(<script type="application\/json" id="updates-data">)[\s\S]*?(<\/script>)/;

@@ -4,9 +4,9 @@
 function createProgress(root,pages,header){
  const prefix='hans-progress-v1:'+root.pathname+':';
  const allowed={
-   atlas:'chapter type q region categories slot tag rarity sort job lap difficulty view saved page',
+   atlas:'scope positive proc chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page',
    boss:'chapter type q region categories slot tag rarity sort job lap difficulty view saved page',
-   sets:'q slot scope kind',equipment:'q type sort set group chapter slot source region element page simulate affinity',
+   sets:'q slot scope kind',equipment:'view q type sort set group chapter slot source region element page simulate affinity',
    myths:'',updates:'series type q page',skills:'v job branch lv p active stage1 stage2'
  };
  const sections={
@@ -22,7 +22,7 @@ function createProgress(root,pages,header){
      for(const [key,value] of params){
        // An empty third-stage point list is significant in a talent permalink.
        if(!keys.includes(key)||out.has(key)||!value&&!(name==='skills'&&key==='p')||
-          value.length>(name==='skills'?1050:160))continue;
+          value.length>(name==='skills'?1050:key==='tag'?512:160))continue;
        out.set(key,value);
      }
      return out.size?'?'+out:'';
@@ -190,7 +190,7 @@ function createProgress(root,pages,header){
      if(reset.hidden||clearing)return;
      if(!confirm){
        ask.disabled=true;
-       confirm=true;status.textContent='確定清除所有圖鑑進度與技能試算設定？清除後會回到世界圖鑑，收藏、背景與 GS 偏好會保留。';
+       confirm=true;status.textContent='確定清除所有圖鑑進度與技能試算設定？清除後會回到冒險圖鑑，收藏、背景與 GS 偏好會保留。';
        reset.textContent='確定清除';close.textContent='取消';close.focus();return;
      }
      confirm=false;

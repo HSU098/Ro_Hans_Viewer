@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import guide from '../site/guide.js';
 
 const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
 const redirect=read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
-const pages={'atlas.html':'世界圖鑑','boss.html':'王卡圖鑑','sets.html':'卡片套裝','skills.html':'職業技能','equipment.html':'裝備圖鑑','myths.html':'迷思專區','updates.html':'版本記錄'};
+const pages={'atlas.html':'冒險圖鑑','boss.html':'王卡圖鑑','sets.html':'卡片套裝','skills.html':'職業技能','equipment.html':'冒險圖鑑','myths.html':'迷思專區','updates.html':'版本記錄'};
 
+const menu=Object.fromEntries(Object.entries(pages).filter(([page])=>!['boss.html','equipment.html'].includes(page)));
 function checkDestination(suffix,file){
  const base=new URL('https://example.test/Ro_Hans_Viewer/');
  const {search,hash}=new URL(suffix,base);
@@ -16,7 +18,12 @@ function checkDestination(suffix,file){
  assert.deepEqual(destinations,[new URL(file+search+hash,base).href],suffix||'首頁');
 }
 
-test('首頁預設開啟世界圖鑑，保留圖鑑分頁、詳情及篩選條件',()=>{
+test('底部捷徑預設與主選單一致，原有王卡與裝備捷徑仍可保留',()=>{
+ assert.deepEqual(guide.clean({}).nav,Object.keys(menu).map(name=>name.split('.')[0]));
+ const nav=['atlas','boss','skills','equipment'];
+ assert.deepEqual(guide.clean({nav}).nav,nav);
+});
+test('首頁預設開啟冒險圖鑑，保留圖鑑分頁、詳情及篩選條件',()=>{
  for(const suffix of ['','?v=1','#stages','#bosses','#cards','#cards/4419','#cards?q=水晶龍&slot=盔甲']){
    checkDestination(suffix,'atlas.html');
  }
@@ -45,7 +52,7 @@ test('舊版王卡連結及獨立篩選參數仍開啟王卡圖鑑',()=>{
  }
 });
 
-test('七頁主導覽順序與入口一致，僅標記當前頁，站名連回世界圖鑑',()=>{
+test('七個入口共用五項主導覽，僅標記當前頁，站名連回冒險圖鑑',()=>{
  for(const file of ['index.html',...Object.keys(pages)]){
    const html=read(file);
    const nav=html.match(/<nav aria-label="主導覽">([\s\S]*?)<\/nav>/)?.[1];
@@ -53,8 +60,8 @@ test('七頁主導覽順序與入口一致，僅標記當前頁，站名連回�
    const links=[...nav.matchAll(/<a\b([^>]*)>(.*?)<\/a>/g)].map(([,attrs,label])=>[
      attrs.match(/href="([^"]+)"/)?.[1],label,attrs.match(/aria-current="([^"]+)"/)?.[1]
    ]);
-   assert.deepEqual(links,Object.entries(pages).map(([page,label])=>[
-     './'+page,label,page===file?'page':undefined
+   assert.deepEqual(links,Object.entries(menu).map(([page,label])=>[
+     './'+page,label,page===(['boss.html','equipment.html'].includes(file)?'atlas.html':file)?'page':undefined
    ]),file);
    assert.ok(html.includes('href="./favicon.svg"')&&html.includes('rel="apple-touch-icon"'));
    if(file==='index.html')continue;
@@ -97,7 +104,7 @@ test('首頁和七個入口共用單一主畫面 App，首次啟動與普通圖�
 test('七頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
  const firstTool={
    'atlas.html':'id="tabs"','boss.html':'id="filters"','sets.html':'id="search"',
-   'skills.html':'class="skill-sections"','equipment.html':'class="forge-tabs"','myths.html':'id="myth-topics"','updates.html':'id="search"'
+   'skills.html':'class="skill-sections"','equipment.html':'id="tabs"','myths.html':'id="myth-topics"','updates.html':'id="search"'
  };
  let header;
  for(const [file,title] of Object.entries(pages)){
@@ -116,12 +123,12 @@ test('七頁共用頁首、橫幅三列和緊接其後的第一組工具',()=>{
  }
 });
 
-test('主導覽桌機七欄，窄螢幕改為上四下三，320px 仍保留完整字級及觸控高度',()=>{
+test('主導覽桌機五欄，窄螢幕改為上三下二，320px 仍保留完整字級及觸控高度',()=>{
  const css=read('navigation.css').replace(/\s+/g,'');
- const cols=Object.keys(pages).length;
+ const cols=Object.keys(menu).length;
  const rules=[...css.matchAll(/#site-menunav\{[^}]*grid-template-columns:repeat\((\d+),([^;]+)\);gap:(\d+)px/g)];
- assert.deepEqual(rules.map(([,count])=>Number(count)),[cols,cols,cols,12]);
- assert.ok(css.includes('#site-menunava{grid-column:span3}')&&css.includes('#site-menunava:nth-child(n+5){grid-column:span4}'));
+ assert.deepEqual(rules.map(([,count])=>Number(count)),[cols,cols,cols,6]);
+ assert.ok(css.includes('#site-menunava{grid-column:span2}')&&css.includes('#site-menunava:nth-child(n+4){grid-column:span3}'));
  assert.ok(rules.slice(-2).every(([, ,track])=>track==='minmax(0,1fr)'));
  assert.match(css,/#site-menunav\{grid-area:2\/1\/3\/-1;/);
  assert.match(css,/#site-menunava\{[^}]*min-height:var\(--control-height\);padding:0;font-size:inherit;[^}]*white-space:nowrap/);
@@ -134,10 +141,10 @@ test('主導覽桌機七欄，窄螢幕改為上四下三，320px 仍保留完�
  assert.ok(split>=430&&split<720);
  assert.ok(phoneFont>=15&&desktopFont>=14);
  for(const viewport of [320,360,390,430,split,split+1,720]){
-   const [,,,gap]=rules.at(viewport<=split?-1:-2),count=viewport<=split?4:cols;
+   const [,,,gap]=rules.at(viewport<=split?-1:-2),count=viewport<=split?3:cols;
    const available=((viewport-15)*width-(count-1)*gap)/count;
    const font=viewport<=split?phoneFont:desktopFont;
-   for(const label of Object.values(pages))assert.ok(available>=label.length*font+2,viewport+'px '+label);
+   for(const label of Object.values(menu))assert.ok(available>=label.length*font+2,viewport+'px '+label);
  }
 });
 

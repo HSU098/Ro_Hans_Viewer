@@ -14,6 +14,14 @@ const world=JSON.parse(read('world.json'));
 const icons=JSON.parse(read('skill-icons.json'));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 
+test('迷思以職業統整魔法師與大主教，說明讚頌的追加輪數、命中與冷卻',()=>{
+ const groups=myths.match(/<nav id="myth-topics"[^>]*>([\s\S]+?)<\/nav>/)[1];
+ assert.deepEqual([...groups.matchAll(/<span>([^<]+)<small>/g)].map(m=>m[1]),['特殊效果','職業','共通機制']);
+ const jobs=myths.match(/<nav class="myth-subjects" aria-label="職業"[^>]*>([\s\S]+?)<\/nav>/)[1];
+ assert.match(jobs,/firebolt.*魔法師.*skill.*大主教/s);
+ assert.match(myths,/每輪 6 道.*共 12 道.*一次冷卻.*各自判定命中.*100% 仍只有兩輪/s);
+});
+
 test('迷思專區對應當版遊戲資料，十個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));

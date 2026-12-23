@@ -118,19 +118,19 @@ function createCardGS(groups,data){
     get summary(){return [this.lapTitle,this.difficultyTitle].filter(Boolean).join(' · ')},
     get lap(){return lap},get lapTitle(){return lapName(lap)+'（'+grades[lap-1]+'）'},get job(){return job}};
 }
-const cardEffects=[
-  ['生存',/閃避|減傷|護甲|最大 HP|無敵|復活|護盾|致命傷害|受到傷害 -|受到的傷害 -|擋下/],
-  ['回復',/回復|恢復|吸血/],['暴擊',/暴擊/],['反擊',/反擊|反彈|被打破|受到傷害時/],
-  ['範圍',/範圍|公尺|濺射/],['控制',/暈眩|魅惑|凍結|冰凍|減速|緩速|定身/],
-  ['傷害',/傷害 \+|造成|該次傷害|單次傷害|對頭目|傷害 ×/],
-  ['技能',/急速|冷卻|詠唱|施放/],['移動',/移速|移動速度/],
-  ['穿透',/穿透/],['六圍',/STR|AGI|DEX|VIT|INT|LUK/],['資源',/拾取|Zeny|尋寶率/],['屬性',/屬性傷害|鎧甲為/]
-];
-
-createCardGS.effectTags=function(c){
-  const text=c.stats.join('、')+' '+c.effect;
-  const tags=cardEffects.filter(([,rule])=>rule.test(text)).map(([tag])=>tag);
-  return tags.length?tags:['其他'];
+// Only the labels printed on the card belong to the attribute filter.
+// Keep conditions and skill names in the separate effect text search.
+const cardEffects=['詠唱速度','最大 HP','閃避','暴擊率','暴擊傷害','雙重施放機率','急速','穿透機率',
+ '技能範圍','投射物速度','命中暈眩機率','傷害','對頭目與菁英傷害','對頭目與不死系傷害',
+ '中毒、燃燒與流血傷害','減傷','護甲','移動速度','每秒回復 HP','移動時每秒回復 HP',
+ '站定時每秒回復 HP','每局滿血復活','肉的回復量','STR','AGI','VIT','INT','DEX','LUK','尋寶率','拾取範圍','Zeny','經驗值'];
+createCardGS.effectTags=function(c,positive=false){
+  const tags=new Set();
+  for(const text of c.stats){
+    const m=text.match(/^(.+?) ([+−-]?)(\d+(?:\.\d+)?)(?:%| 次)?$/u);
+    if(m&&(!positive||!['−','-'].includes(m[2])&&Number(m[3])>0))tags.add(m[1]);
+  }
+  return [...tags];
 };
 // A card has one display group. Explicit sources override the album rarity.
 createCardGS.cardCategories=['一般 BOSS 卡','英雄卡','副本卡','小王卡','特殊機制卡','世界王卡','隱藏王卡','節慶卡','一般卡','補償卡'];
@@ -158,6 +158,15 @@ createCardGS.checks=function(root,title,names,onChange){
   const clear=root.querySelector('button');
   const update=()=>clear?.setAttribute('aria-pressed',String(!boxes.some(b=>b.checked)));
   const filter={
+    limit(allowed){
+      for(const box of boxes){
+        const hidden=!!allowed&&!allowed.has(box.value);
+        if(hidden)box.checked=false;
+        box.disabled=hidden;
+        if(box.parentElement)box.parentElement.hidden=hidden;
+      }
+      update();
+    },
     get value(){return boxes.filter(b=>b.checked).map(b=>b.value).join(',')},
     set value(raw){
       const selected=new Set((raw||'').split(','));
@@ -177,7 +186,7 @@ createCardGS.cardFilters=function(roots,cards,chapters,onChange){
   };
   const categories=ordered(cards.map(c=>c.category||createCardGS.cardCategory(c)),createCardGS.cardCategories);
   const slots=ordered(cards.map(c=>c.slot),['武器','盾','頭飾','盔甲','披風','鞋','飾品','任何部位']);
-  const tags=ordered(cards.flatMap(c=>c.tags||createCardGS.effectTags(c)),cardEffects.map(([name])=>name));
+  const tags=ordered(cards.flatMap(c=>createCardGS.effectTags(c)),cardEffects);
   return {
     chapter:createCardGS.checks(roots.chapter,'章節',chapters,onChange),
     categories:createCardGS.checks(roots.categories,'分類',categories,onChange),

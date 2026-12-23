@@ -63,7 +63,7 @@ test('核對卡片及一般遠征來源',()=>{
  }
 });
 test('關鍵字、全形數字、卡名分隔符、章節與部位可組合',()=>{
- assert.deepEqual(find({q:'水晶 深淵',chapter:'第二章',slot:'盔甲',tag:'控制'}),[4419]);
+ assert.deepEqual(find({q:'水晶 深淵',chapter:'第二章',slot:'盔甲',tag:'命中暈眩機率'}),[4419]);
  assert.deepEqual(find({q:'闇十字刺客艾勒梅斯',slot:'披風'}),[4359,4968]);
  assert.ok(find({q:'闇十字刺客艾勒梅斯'}).includes(4359));
  assert.deepEqual(find({q:'４１９７'}),[4197]);
@@ -94,10 +94,10 @@ test('王卡來源採用遊戲標記，分類列內取聯集，與章節、部�
  const categories=['一般 BOSS 卡','英雄卡','副本卡','小王卡','特殊機制卡','世界王卡','隱藏王卡','節慶卡'];
  assert.deepEqual(categories.map(category=>find({categories:category}).length),[45,41,15,102,10,4,12,10]);
  assert.equal(find({categories:'英雄卡,副本卡'}).length,56);
- const options={chapter:'第一章,第二章',slot:'盔甲,武器',categories:'一般 BOSS 卡,小王卡',tag:'生存,傷害'};
+ const options={chapter:'第一章,第二章',slot:'盔甲,武器',categories:'一般 BOSS 卡,小王卡',tag:'閃避,傷害'};
  const selected=cards.filter(c=>c.chapters.some(x=>['第一章','第二章'].includes(x))&&
    ['盔甲','武器'].includes(c.slot)&&['一般 BOSS 卡','小王卡'].includes(c.category)&&
-   c.tags.some(x=>['生存','傷害'].includes(x))).map(c=>c.id);
+   c.stats.some(x=>/^(閃避|傷害) /.test(x))).map(c=>c.id);
  assert.ok(selected.length>0);
  assert.deepEqual(find(options),selected);
  assert.deepEqual(find({categories:'英雄卡',chapter:'第一章'}),[]);
@@ -188,10 +188,10 @@ test('王卡重新開啟時回到原本的收藏清單和收合狀態，指定�
  const shared=launchCatalog('?q=巴風特',prior);
  assert.equal(shared.elements.q.value,'巴風特');
  assert.equal(shared.elements.starred['aria-pressed'],'false');
- assert.ok(!shared.elements.results.classList.has('compact'));
+ assert.ok(shared.elements.results.classList.has('compact'));
  next.elements.all.onclick();next.elements.grid.onclick();
  assert.equal(next.location.searchParams.has('saved'),false);
- assert.equal(next.location.searchParams.has('view'),false);
+ assert.equal(next.location.searchParams.get('view'),'grid');
 });
 test('王卡下方工具列依分類切換周目與難度選項，GS 與排序同步更新',()=>{
  const {elements:e,location,stored,check,selected}=launchCatalog('?job=all');

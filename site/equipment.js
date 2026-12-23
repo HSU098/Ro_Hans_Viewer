@@ -12,12 +12,12 @@ function mountEquipment(){
  const elements=['水','地','火','風','毒','聖','暗','念','不死','無'];
  const areas=[...sets.values()].map(s=>s.region);
  const types=[...new Set(data.items.map(x=>x.type))];
- const panel=by('panel'),results=by('results'),pictures=by('pictures');
+ const panel=by('panel'),results=by('results');
  const prior=window.HansApp?.saved?.('equipment');
  const guideBox=document.querySelector?.('.gear-guide'),help=document.querySelector?.('main details.help');
  if(guideBox)guideBox.open=prior?.guide===true;
  if(help)help.open=prior?.help===true;
- if(typeof prior?.pictures==='boolean')pictures.checked=prior.pictures;
+ let grid=prior?.grid===true;
  let lastTier;
  if(item.get(prior?.tier?.id)?.stars&&Number.isInteger(prior.tier.value)&&prior.tier.value>=1&&prior.tier.value<=12)
    lastTier={id:prior.tier.id,value:prior.tier.value};
@@ -107,7 +107,7 @@ function mountEquipment(){
  }
  const category=x=>x.slot==='武器'?x.slot+' · '+x.type:x.slot;
  const origin=x=>x.worldBoss?esc(x.worldBoss)+'限定頭飾'+(x.appearance?' · 外觀 '+esc(x.appearance.name):''):x.set?esc(sets.get(x.set).name):x.starter?'新手裝備':x.unavailableDrop?'怪物不掉落':'來源待確認';
- const image=x=>!pictures.checked?'':x.icon?'<span class="gear-icon" data-gear="'+x.id+'"></span>':'<span class="gear-icon gear-missing">圖示<br>待確認</span>';
+ const image=x=>x.icon?'<span class="gear-icon" data-gear="'+x.id+'"></span>':'<span class="gear-icon gear-missing">圖示<br>待確認</span>';
  const badges=x=>x.region?'<div class="gear-badges"><span>'+esc(x.region)+'</span>'+
    (x.element?'<strong>'+esc(x.element)+'屬性</strong>':x.set?'<strong>套裝部件</strong>':'')+'</div>':'';
  const simulator=mountForge({by,data,item,slots,esc,stats,image,draw,prior:prior?.forge});
@@ -219,7 +219,10 @@ function mountEquipment(){
    query=params.size?'?'+params:'';
    if(affinity.active)affinity.links(query);
    if(simulator.active||affinity.active)return;
-   const key=query+':'+pictures.checked;
+   const key=query+':'+grid;
+   results.classList?.toggle('book-list',!grid);
+   by('gear-view').textContent=grid?'清單檢視':'格狀檢視';
+   by('gear-view').setAttribute('aria-pressed',String(grid));
    if(lastList===key)return;
    lastList=key;
    const offset=(page-1)*pageSize,visible=rows.slice(offset,offset+pageSize);
@@ -263,13 +266,13 @@ function mountEquipment(){
  by('search').onreset=e=>{e.preventDefault();reset()};
  controls.q.oninput=refresh;
  controls.sort.onchange=controls.type.onchange=controls.group.onchange=controls.set.onchange=refresh;
- pictures.onchange=update;
+ by('gear-view').onclick=()=>{grid=!grid;update()};
  by('close').onclick=close;
  panel.oncancel=e=>{e.preventDefault();close()};
  listen('hashchange',visit);
  visit();
  window.HansApp?.persist?.('equipment',()=>({
-   pictures:pictures.checked,mode:mode?.key,tier:lastTier,guide:guideBox?.open,help:help?.open,forge:simulator.snapshot(),affinity:affinity.snapshot()
+   grid,mode:mode?.key,tier:lastTier,guide:guideBox?.open,help:help?.open,forge:simulator.snapshot(),affinity:affinity.snapshot()
  }));
 }
 // Use the same chart as skills and forge. Player armor always uses column 1.

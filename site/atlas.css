@@ -90,6 +90,8 @@ dialog::backdrop{background:#060917ce}
 #detail .focus{padding:10px 13px;border-radius:11px;background:#222d49;border-left:3px solid var(--mint);font-size:14px}
 #detail .level{display:flex;align-items:center;gap:10px;margin-top:13px;font-weight:600}
 #detail .level select{flex:1;color:var(--gold)}
+#copy-card{margin-top:8px;font-size:14px}
+#copy-value{display:block;margin-top:6px;width:100%;font-size:16px}
 .pill{display:inline-flex;color:#e1e6ff;min-height:34px;padding:5px 9px;font-size:13px}
 .pill b{color:var(--mint);font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:12px 0}
@@ -172,3 +174,48 @@ iframe{max-width:100%;border:0;display:block;pointer-events:none}
 .frontier p{margin-top:6px}
 #detail .pill{min-width:0;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;gap:2px 8px}
 @media(max-width:540px){.frontier-links{gap:4px 12px}.frontier strong{flex-basis:100%}}
+
+/* Adventure atlas uses the same type selector for monsters and cards. */
+.atlas-scope{display:flex;gap:5px;margin:10px 0;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.atlas-scope[hidden],.book-view[hidden]{display:none}
+#filters .filter-options label[hidden]{display:none}
+#filter-chips button[data-filter="proc-text"]{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.atlas-scope button,.book-view,.card-extra button{
+  font:inherit;font-size:14px;color:inherit;border:1px solid var(--line);border-radius:8px;
+  padding:6px 12px;min-height:38px;background:var(--panel);cursor:pointer
+}
+.atlas-scope button{flex:1;font-weight:650;border-color:transparent}
+.atlas-scope button[aria-pressed="true"]{background:var(--gold);color:#39251d}
+html[data-theme="light"] .atlas-scope button[aria-pressed="true"]{background:var(--blue);color:white}
+.atlas-scope button:hover,.book-view:hover,.card-extra button:hover{border-color:var(--gold)}
+.book-view{font-size:13px;padding:4px 10px;white-space:nowrap}
+#tabs+.forge-tabs{margin:12px 0}
+#filters .card-extra{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;grid-column:1/-1;padding:6px 0}
+#filters.folded .card-extra{display:none}
+.card-extra label{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap;min-height:36px}
+.card-extra label:last-child{flex:1 1 220px;min-width:0}
+#filters #proc-text{flex:1;min-width:0;height:36px;font-size:14px;padding:5px 9px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:7px}
+#positive{accent-color:var(--mint);width:17px;height:17px}
+#filters #more-effects{font-size:13px;min-height:36px}
+#card-effects.short-effects .filter-options label:nth-of-type(n+7):not(:has(:checked)){display:none}
+#results.book-list{grid-template-columns:minmax(0,1fr);gap:6px}
+#results.book-list .tile{padding:10px 14px;gap:7px 14px;border-radius:10px}
+#results.book-list .lead .frame{height:62px}
+#results.book-list .line{padding-top:4px}
+@media(min-width:761px){
+ #results.book-list .tile{display:grid;grid-template-columns:minmax(240px,1.3fr) 1fr minmax(0,1fr);align-items:center}
+ #results.book-list .lead{grid-column:1;grid-row:1/span 2}
+ #results.book-list .tiletop{grid-area:1/2/3/3;display:grid;justify-content:start;gap:4px}
+ #results.book-list .line{grid-column:3;border:0;margin:0;padding:0}
+ .equipment-page #results.book-list .gear-source{grid-column:3;grid-row:1/span 2}
+ .equipment-page #results.book-list :is(.gear-stats,.gear-badges){grid-column:2}
+}
+@media(max-width:760px){
+ .atlas-scope button,.book-view{min-height:40px}
+ #results.book-list .tile{padding:10px}
+ #results.book-list .tiletop{gap:4px}
+ #results.book-list .lead{gap:8px}
+ #results.book-list .lead p{margin:0}
+ #results.book-list .line{margin:0}
+ #filters #proc-text{font-size:16px}
+}

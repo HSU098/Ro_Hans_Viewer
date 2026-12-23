@@ -106,7 +106,10 @@ function talentPage(hash='#talents',small=false,local){
  const node=(i,name)=>{
    const target=board(i).children.find(e=>e['aria-label']===name+' 配點');
    assert.ok(target,name);
-   const [select,controls]=target.children,[minus,rank,plus]=controls.children;
+   const [select,controls]=target.children,[plus,minus]=controls.children,rank=select.lastChild;
+   assert.equal(rank.className,'tal-rank');
+   assert.equal(plus['aria-label'],name+' 加 1 點');
+   assert.equal(minus['aria-label'],name+' 退 1 點');
    return {target,select,minus,rank,plus};
  };
  return {by,api,ctx,choose,stage,panel,board,node};

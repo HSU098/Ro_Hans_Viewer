@@ -105,7 +105,7 @@ const CardUI=(()=>{
      gs.setDifficulty(value==='none'?'':value??preferred);
      restore();
      for(const [key,control] of Object.entries(controls)){
-       const raw=(params.get(key)||'').slice(0,100);
+       const raw=(params.get(key)||'').slice(0,key==='tag'?512:100);
        control.value=key==='sort'&&!Object.hasOwn(sorts,raw)?defaultSort:raw;
      }
    }
@@ -141,14 +141,22 @@ const CardUI=(()=>{
          selected.push('<button type="button" data-filter="'+key+'" value="'+escape(value)+'" aria-label="移除'+label+'">'+label+' <span aria-hidden="true">×</span></button>');
        }
      }
+     if(by('positive')?.checked)selected.push('<button type="button" data-filter="positive" aria-label="移除只看加成">只看加成 ×</button>');
+     const phrase=by('proc-text')?.value.trim();
+     if(phrase)selected.push('<button type="button" data-filter="proc-text" aria-label="移除特效搜尋">特效「'+escape(phrase)+'」 ×</button>');
      chips.hidden=!folded||!selected.length;
      chips.innerHTML=selected.join('');
    }
    chips.onclick=event=>{
      const button=event.target.closest('button[data-filter]');
      if(!button)return;
-     const control=controls[button.dataset.filter];
-     control.value=control.value.split(',').filter(v=>v!==button.value).join(',');
+     const key=button.dataset.filter;
+     if(key==='positive')by(key).checked=false;
+     else if(key==='proc-text')by(key).value='';
+     else{
+       const control=controls[key];
+       control.value=control.value.split(',').filter(v=>v!==button.value).join(',');
+     }
      refresh();
      (chips.querySelector('button')||fold).focus({preventScroll:true});
    };

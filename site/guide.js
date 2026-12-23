@@ -1,7 +1,8 @@
 'use strict';
 const HansGuide=(()=>{
  const searchRules=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
- const titles={atlas:'世界圖鑑',boss:'王卡圖鑑',sets:'卡片套裝',skills:'職業技能',equipment:'裝備圖鑑',myths:'迷思專區',updates:'版本記錄'};
+ const mainPages=['atlas','sets','skills','myths','updates'];
+ const titles={atlas:'冒險圖鑑',boss:'王卡清單',sets:'卡片套裝',skills:'職業技能',equipment:'裝備清單',myths:'迷思專區',updates:'版本記錄'};
  const routes={stage:['關卡','atlas.html#stages/'],monster:['怪物與 BOSS','atlas.html#monsters/'],card:['卡片','atlas.html#cards/'],
    gear:['裝備','equipment.html#equipment/'],set:['套裝','sets.html#sets/'],skill:['技能','skills.html#skill-'],
    job:['職業','skills.html#talents'],talent:['天賦','skills.html#talents'],
@@ -24,7 +25,7 @@ const HansGuide=(()=>{
      compare:rows(raw?.compare,4,p=>known(p)&&Number.isSafeInteger(p.id)&&typeof p.grade==='string'),
      history:rows(raw?.history,30,p=>known(p)&&Object.hasOwn(routes,p.type)),
      stock:rows(raw?.stock,3000,p=>known(p)&&['gear','card'].includes(p.type)&&Number.isSafeInteger(p.id)&&typeof p.grade==='string'),
-     nav:nav.length?[...new Set(nav)]:['atlas','boss','skills','equipment'],bottom:raw?.bottom===true,swipe:raw?.swipe===true};
+     nav:nav.length?[...new Set(nav)]:[...mainPages],bottom:raw?.bottom===true,swipe:raw?.swipe===true};
  }
  let raw;
  try{raw=JSON.parse(localStorage.getItem(key))}catch{}
@@ -211,8 +212,7 @@ const HansGuide=(()=>{
    for(const x of u.news)add('news',x,[x.type,x.summary],x.version);
    for(const [group,topics] of [
      ['特殊效果',[['burn','伊夫配卡、燃燒與焰王升級效益','伊夫利特 封印伊夫利特 雙伊夫 +1火 封火 +2火 +1封火 改⁵+1 改⁵+2 改⁵+3 改⁵+4 改⁵+5 改5 +n 36種搭配 火柱 混搭 升級 CP值'],['mammoth','硬石猛瑪卡片（猛馬）與冰原踐踏'],['kiel','齊爾與卡片技能冷卻']]],
-     ['魔法師',[['firebolt','火箭術單發與全中傷害']]],
-     ['大主教',[['skill','讚頌左右分支與雙重', '左線 0% 右線 100% 烙印 讚頌之雨 輝煌讚頌']]],
+     ['職業',[['firebolt','魔法師 · 火箭術單發與全中傷害'],['skill','大主教 · 讚頌左右分支與雙重','左線 0% 右線 100% 烙印 讚頌之雨 輝煌讚頌 雙重讚頌 連續施放']]],
      ['共通機制',[['overflow','爆擊、雙重、穿透、詠唱溢出'],['forge','鍛造、停損與屬性轉換器'],['gear','GS、雙手武器、盾牌與卡片疊加'],['build','六維、爆傷與雙重取捨'],['world','世界王、主戰場與對人差異']]]
    ])for(const [id,name,keywords=''] of topics)add('myth',{id,name},[keywords],group);
    return result;
@@ -250,7 +250,7 @@ const HansGuide=(()=>{
  }
  async function compare(host){
    el(host,'p','在卡片詳情加入最多 4 張，可比較同卡的不同等級。GS 為近戰、魔法、遠程推算值。','hg-note');
-   if(!state.compare.length){anchor(host,'前往王卡圖鑑','boss.html');return}
+   if(!state.compare.length){anchor(host,'前往王卡清單','atlas.html#cards?scope=boss');return}
    const w=await atlas(),gs=createCardGS(w.gs.groups,w),grid=el(host,'div',null,'hg-compare');
    const picks=[];
    for(const p of state.compare){
@@ -372,9 +372,11 @@ const HansGuide=(()=>{
    if(state.bottom||state.hand)for(const name of state.nav){
      const link=el(dock,'a',titles[name].slice(0,2));link.href='#hans-'+name;
      link.dataset.guideLink='1';
-     link.onclick=e=>{e.preventDefault();env.header.querySelectorAll('#site-menu nav a')[env.pages.indexOf(name)]?.click()};
+     link.onclick=e=>{e.preventDefault();if(mainPages.includes(name))env.header.querySelectorAll('#site-menu nav a')[mainPages.indexOf(name)]?.click();
+       else env.navigate(name==='boss'?'atlas.html#cards?scope=boss':'equipment.html')};
      link.setAttribute('aria-label',titles[name]);
-     if(env.current().pathname.endsWith('/'+name+'.html'))link.setAttribute('aria-current','page');
+     const path=env.current().pathname;
+     if(path.endsWith('/'+name+'.html')||name==='atlas'&&path.endsWith('/equipment.html')&&!state.nav.includes('equipment'))link.setAttribute('aria-current','page');
    }
    if(state.hand)btn(dock,'我的',()=>open('personal'));
  }
@@ -392,9 +394,9 @@ const HansGuide=(()=>{
      const first=start;start=null;if(!first||e.changedTouches.length!==1)return;
      const end=e.changedTouches[0],dx=end.clientX-first.clientX,dy=end.clientY-first.clientY;
      if(Math.abs(dx)<95||Math.abs(dx)<Math.abs(dy)*3||window.getSelection()?.toString())return;
-     const index=env.pages.findIndex(n=>env.current().pathname.endsWith('/'+n+'.html'));
-     const dest=env.pages[index+(dx<0?1:-1)];
-     if(dest)env.header.querySelectorAll('#site-menu nav a')[env.pages.indexOf(dest)]?.click();
+     const index=Math.max(0,mainPages.findIndex(n=>env.current().pathname.endsWith('/'+n+'.html')));
+     const dest=mainPages[index+(dx<0?1:-1)];
+     if(dest)env.header.querySelectorAll('#site-menu nav a')[mainPages.indexOf(dest)]?.click();
    },{passive:true});
    document.addEventListener('touchcancel',()=>{start=null},{passive:true});
  }
@@ -655,7 +657,7 @@ const HansGuide=(()=>{
  }
  async function offline(host){
    el(host,'h3','離線圖鑑與更新');
-   const note=el(host,'p','保存七個分頁和試算程式。圖片可在下方分批下載，尚未快取的圖片離線時可能無法顯示。','hg-note');
+   const note=el(host,'p','保存圖鑑、迷思、版本記錄和試算程式。圖片可在下方分批下載，尚未快取的圖片離線時可能無法顯示。','hg-note');
    const status=el(host,'p','正在檢查本機儲存空間。');status.setAttribute('role','status');
    const bar=el(host,'div',null,'hg-row');
    if(!window.caches||!navigator.serviceWorker){status.textContent='此環境不支援離線圖鑑。';return}
