@@ -160,6 +160,156 @@ function createAtlas(data,history){
  const basicRule='一般卡於結算時統一擲卡。遊戲圖書館以六個難度滑桿的幾何平均舉例，5、10、20 倍時首領卡與蛋的機率分別為 2%、5%、7.5%。實際個別掉率待確認，尋寶率不增加這項機率。';
  const raidRule='普通副本卡屬性為原卡 4.2 倍，有特殊能力時按 1.6 倍計算。圖書館列出王卡 20～35%、有專屬卡的精英每隻 8%。團隊掉落後另擲骰分配，個人取得率待確認。惡夢以上精英與中王的難度卡須通關後才擲骰。';
  const heroDifficulty=s=>s.hero===1?'英雄':'英雄改+'+(s.hero-1);
+ // HANS V0.33.1 / V0.33.2 public expedition guide. HP is in 億, indexed by
+ // difficulty. Normal and Hell V have no fixed public value. The first zone
+ // has two spawn pools, then each remaining zone has one. Times are zone-local.
+ const raidMaps={
+   raid_r1:{hardMinutes:15,bossYi:[null,16000,24000,29000,32000,35000,null],hell5:'死神標記',perTen:6,room:'王房',phase:60,
+     base:[[55000,190],[60000,200],[60000,210],[60000,210]],
+     waves:['orc_baby orc_warrior',
+            'orc_warrior orc_archer orc_baby orc_zombie',
+            'orc_warrior orc_archer orc_zombie',
+            'orc_warrior orc_zombie orc_archer orc_lady',
+            'orc_warrior orc_baby']},
+   raid_r2:{hardMinutes:15,bossYi:[null,27000,39000,44000,52000,81000,null],hell5:'死神標記',perTen:6,room:'王房',phase:60,
+     base:[[140000,360]],
+     waves:['md_octopus kukre marse',
+            'md_octopus marse obeaune merman strouf',
+            'merman strouf md_octopus marine_sphere obeaune',
+            'md_octopus kukre']},
+   raid_r3:{hardMinutes:15,bossYi:[null,18000,25000,30000,40000,51000,null],hell5:'王護盾',perTen:6,room:'王房',phase:40,
+     base:[[320000,560]],
+     waves:['cookie christmas_goblin teddy_bear',
+            'cruiser teddy_bear myst_case cookie christmas_cookie',
+            'cruiser teddy_bear siroma christmas_goblin',
+            'myst_case teddy_bear cookie snowier',
+            'teddy_bear cruiser']},
+   raid_r4:{hardMinutes:20,bossYi:[null,23000,29000,33000,37000,45000,null],hell5:'冥界之鐘',perTen:6,room:'王房',phase:40,
+     base:[[550000,770]],
+     waves:['novus novus_novus dragon_egg',
+            'novus novus_novus ferus acidus hydrolancer',
+            'ferus_ferus acidus_acidus novus_novus',
+            'ferus acidus novus_novus hydrolancer',
+            'novus novus_novus']},
+   raid_r5:{hardMinutes:20,bossYi:[null,12000,18000,24000,26000,36000,null],hell5:'共用復活有限',perTen:6,room:'王房',phase:40,
+     base:[[1000000,1100]],
+     waves:['faceworm_larva faceworm',
+            'faceworm faceworm_larva chimera',
+            'faceworm_larva',
+            'faceworm faceworm_larva',
+            'faceworm_larva']},
+   raid_r6:{hardMinutes:25,bossYi:[null,84000,160000,200000,250000,280000,null],hell5:'王房瘴氣',perTen:6,room:'王房',phase:40,
+     base:[[2000000,1650]],
+     waves:['zombie_prisoner skeleton_prisoner raydric',
+            'raydric raydric_archer khalitzburg zombie_prisoner skeleton_prisoner',
+            'raydric wraith evil_druid raydric_archer',
+            'zombie_prisoner skeleton_prisoner wraith',
+            'zombie_prisoner skeleton_prisoner']},
+   raid_r7:{hardMinutes:25,bossYi:[null,46000,100000,130000,170000,280000,null],hell5:'王護盾',perTen:6,room:'冥界廣場',phase:40,
+     base:[[4000000,2500]],
+     waves:['lude quve whisper',
+            'lude quve gibbet disguise heirozoist bloody_murderer loli_ruri',
+            'gibbet disguise bloody_murderer',
+            'heirozoist loli_ruri bloody_murderer',
+            'lude quve']},
+   raid_r8:{hardMinutes:25,bossYi:[null,20000,28000,31000,34000,44000,null],hell5:'世界樹的詛咒',perTen:7.5,room:'王房',phase:40,
+     base:[[6000000,3200]],
+     waves:['hunter_fly gibbet whisper',
+            'hunter_fly dullahan bloody_murderer gibbet loli_ruri disguise',
+            'dullahan bloody_murderer hunter_fly',
+            'hunter_fly gibbet disguise',
+            'hunter_fly',
+            'hunter_fly']}
+ };
+ const raidLevels=[
+   {id:'normal',grade:'副本',min:2,hp:1,damage:1,card:4.2},
+   {id:'nightmare',grade:'惡夢',min:3,hp:2.5,damage:1.75,downs:3,card:6.3,gear:1.05,affix:0.7},
+   {id:'hell1',grade:'地獄',min:6,hp:3.5,damage:2.25,downs:2.5,card:8.4,gear:1.07,affix:1.1,first:'史詩'},
+   {id:'hell2',grade:'地獄Ⅱ',min:6,hp:4.5,damage:2.75,downs:2,card:10.5,gear:1.09,affix:1.5,first:'史詩'},
+   {id:'hell3',grade:'地獄Ⅲ',min:6,hp:5.5,damage:3.25,downs:1.5,card:12.6,gear:1.11,affix:1.9,first:'史詩'},
+   {id:'hell4',grade:'地獄Ⅳ',min:6,hp:6.5,damage:3.75,downs:1.25,card:14,gear:1.13,affix:2.3,first:'傳說'},
+   {id:'hell5',grade:'地獄Ⅴ',min:6,hp:7.5,damage:4.25,downs:1,card:16.8,gear:1.13,affix:2.3,first:'傳說',gearGrade:'地獄Ⅳ'}
+ ].map((d,i)=>({...d,i,label:i?gs.gradeName(d.grade):'普通'}));
+ function raidLevel(s,key){
+   if(s?.mode!=='遠征副本'||!Object.hasOwn(raidMaps,s.id))return null;
+   return raidLevels.find(d=>d.id===key)||raidLevels[0];
+ }
+ function raidWaves(s,map,d){
+   const seen=new Set();
+   function wave(label,pool){
+     const mobs=pool.split(' ').map(id=>{
+       seen.add(id);
+       return '<a href="#monsters/'+esc(id)+'">'+esc(name(monster.get(id)))+'</a>';
+     });
+     return '<div class="raid-wave"><b>'+esc(label)+'</b><div>'+mobs.join('、')+'</div></div>';
+   }
+   const zones=s.zones.map((zone,i)=>{
+     const [area,...goal]=zone.split('・');
+     const room=i===s.zones.length-1?map.room:area;
+     const waves=i?wave('0:00 起',map.waves[i+1]):
+       wave('0:00 起',map.waves[0])+wave(time(map.phase)+' 起',map.waves[1]);
+     const [hp,damage]=map.base[i]||map.base[0];
+     const preview='小怪 HP '+number(hp*d.hp)+' · 傷害 '+number(damage*d.damage);
+     return '<li><strong>'+esc(room)+'</strong> · '+esc(goal.join('・'))+
+       '<div class="raid-preview">'+esc(preview)+'</div>'+waves+'</li>';
+   });
+   const others=s.monsters.filter(id=>!seen.has(id));
+   return '<ol class="raid-zones">'+zones.join('')+'</ol>'+
+     (others.length?para('其他敵人與機關 · 個別出現時間待確認')+pills(others.map(id=>pill('monsters',monster.get(id)))):'');
+ }
+ function raidCards(s,d){
+   const list=available.get(s.id).map(c=>{
+     // Resolve the exact label. 副本 is distinct from both 原卡 and 副本+N.
+     const v=gs.preview(c,d.grade);
+     if(v.labels[v.i]!==d.grade)return para(c.name+' · '+d.label+' 數值待確認');
+     const score=unique(v.scores||[]).length===1?v.scores[0]:
+       ['近戰','魔法','遠程'].map(t=>t+' '+(v.scores?.[data.gs.groups.findIndex(g=>g.name===t)]??'待確認')).join(' · ');
+     const kind=s.bosses.includes(c.monsterId)?'BOSS':'精英／中王';
+     return '<a class="raid-card" href="#cards/'+c.id+'?grade='+encodeURIComponent(d.grade)+'">'+
+       '<div><strong>'+esc(c.name)+' · '+esc(d.label)+'</strong><b>GS '+esc(score)+'</b></div>'+
+       '<small>'+esc(kind+' · '+c.slot)+' · 查看卡片 ›</small>'+ui.stats({stats:ui.splitStats(v.stats)})+'</a>';
+   });
+   const note='卡片基礎素質為原卡 ×'+d.card+'，特殊能力依卡片詳情。'+
+     (d.i?'精英與中王的難度卡須通關才擲骰。':'')+
+     '圖書館列出的團隊掉率為王卡 20～35%、有專屬卡的精英每隻 8%。個人取得率待確認。';
+   return group('副本卡池 · '+d.label,list.join('')+para(note));
+ }
+ function raidGear(s,d,map){
+   const grade=d.gearGrade?gs.gradeName(d.gearGrade):d.label;
+   const label='T'+s.tier+' · '+grade;
+   const first=d.first?(d.first==='傳說'?'傳說':'至少'+d.first):'待確認';
+   let body=stats([['擲骰裝備',label],['BOSS 首件品質',first],
+     ['整件數值',d.gear?'×'+d.gear:'×1'],['隨機難度詞綴',d.affix?'1 條 ×'+d.affix:'無']]);
+   if(d.id==='hell5')body+=para('地獄 V 擲骰沿用地獄 IV 難度裝。BOSS 掉落的每件裝備另有機會換成 T11・地獄 V，現行機率依伺服器設定，待確認。','focus');
+   body+=para('BOSS 每 10 人約掉落 '+map.perTen+' 件，按隊伍人數計算並無條件進位，精英另計。'+
+     (d.i?'惡夢以上品質提高。首通、兌換及場內小怪掉落的裝備不帶難度加成。':''));
+   body+=group('副本裝備池 · '+label+' · '+s.gear.length+' 件',equipmentLinks(s.gear))+
+     para('點選裝備查看基礎資料。副本一般怪拾取上限按隊伍人數乘 100 件。個別裝備與素材的實際機率待確認。');
+   return group('裝備掉落 · '+d.label,body);
+ }
+ function raidDetail(s,d){
+   const map=raidMaps[s.id],boss=monster.get(s.bosses[0]),hp=map.bossYi[d.i];
+   const bossHP=hp?number(hp)+' 億（公開參考值）':d.i?'依伺服器設定，待確認':'依隊伍調整，實際值待確認';
+   const next=d.i?'通關本副本「'+raidLevels[d.i-1].label+'」解鎖。隊長戰力門檻待確認。':'';
+   const props=[['隊伍人數',d.min+'～30 人'],['通關時限',d.i?map.hardMinutes+' 分鐘':s.runLength/60+' 分鐘'],
+     ['小怪與精英 HP','×'+d.hp],['怪物傷害','×'+d.damage],['怪物與機關',residents(s).length+' 種'],
+     d.i?['全隊倒地上限','人數 ×'+d.downs+'（進位）']:['基礎戰力',number(s.gsMin)]];
+   const jumps=[['bosses','BOSS'],['waves','怪物'],['drops','卡片'],['gear','裝備']];
+   const jump='<div class="raid-jump">'+jumps.map(([key,label])=>'<button type="button" data-jump="'+key+'">'+label+' ↓</button>').join('')+'</div>';
+   const info=route('monsters',boss,'第 '+s.zones.length+' 區',map.room)+
+     para('BOSS HP　'+bossHP,'raid-hp')+para('完成前面區域目標後進入王房。從開場到出王的時間依進度而定，確切秒數待確認。')+
+     para(s.combat+(d.id==='hell5'?'。地獄 V 追加機制 · '+map.hell5:''),'focus')+
+     (data.forgeAreas?.[s.id]==='excluded'?para('本副本不適用同屬鍛造增傷。'):'');
+   const waveInfo=para('各難度共用波次表，時間從進入各區起算。小怪數值以區域基準乘上難度倍率估算，未計其他修正。')+raidWaves(s,map,d);
+   const rewards=d.i?para('勳章數量同普通。此難度的首通獎勵與素材數量待確認。'):
+     group('首通獎勵',para(s.first))+group('通關素材（遊戲標示值）',chips(s.ores));
+   return tags([tag(s.mode),tag(d.label,'rare'),tag(s.id)])+'<h2 id="title">'+esc(s.name)+'</h2>'+
+     jump+stats(props)+para(next)+
+     '<section data-stage-part="bosses">'+group('BOSS 出現條件',info)+'</section>'+
+     '<section data-stage-part="waves">'+group('區域目標與怪物波次',waveInfo)+'</section>'+
+     '<section data-stage-part="drops">'+raidCards(s,d)+'</section>'+
+     '<section data-stage-part="gear">'+raidGear(s,d,map)+rewards+'</section>';
+ }
  // Match actual stage IDs, not places. The two Biolabs maps share a place.
  const baseStage=s=>s.hero?s.id.replace(/^c(\d+)h\d+_/,'c$1_'):s.id;
  function stageVariants(s){
@@ -180,7 +330,9 @@ function createAtlas(data,history){
    const note=s.hero?para('以下為 V0.26.0 公告掉率。組隊按人數平分機率後各自擲卡，現行個人掉率待確認。'):'';
    return group(title,note+(pills(links)||pending));
  }
- function stageDetail(s){
+ function stageDetail(s,difficulty){
+   const level=raidLevel(s,difficulty);
+   if(level)return raidDetail(s,level);
    const extra=[...(s.heroMids||[]),s.heroMidExtra,s.heroPre].filter(Boolean);
    const total=unique([...residents(s),...extra.map(e=>e.id)]).length;
    const props=[['建議等級',s.levels],['基礎戰力',s.gsMin===0?'0':number(s.gsMin)],['基準時間',time(s.runLength)],['怪物與機關',total+' 種']];
@@ -361,11 +513,11 @@ function createAtlas(data,history){
      '<div class="cd-note">GS 依遊戲公開公式推算，未計角色、裝備與套裝修正。</div>';
  }
  function detail(kind,x,scoresFor,v){
-   if(kind==='stages')return stageDetail(x);
+   if(kind==='stages')return stageDetail(x,v);
    if(kind==='cards')return cardDetail(x,scoresFor,v);
    return monsterDetail(x);
  }
- return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs,cardDrops,stageVariants};
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs,cardDrops,stageVariants,raidLevel,raidLevels};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;
@@ -545,22 +697,32 @@ function mountAtlas(){
    }
    updateCardList();by(kind==='cards'?'card-q':'q').focus();
  }
- function stageSwitch(s,params){
-   const bar=by('stage-switch'),options=s?app.stageVariants(s):[];
+ function stageSwitch(s,params,raid){
+   const bar=by('stage-switch'),options=raid?app.raidLevels:s?app.stageVariants(s):[];
+   const current=raid?.id??s?.id;
+   bar.className=raid?'raid-switch':'';
+   bar.setAttribute('aria-label',raid?'切換副本難度':'切換關卡難度');
    bar.hidden=options.length<2;
    bar.onclick=null;
-   bar.innerHTML=bar.hidden?'':options.map(({id,label})=>
-     '<button type="button" data-stage-difficulty="'+esc(id)+'" aria-controls="detail" aria-pressed="'+(id===s.id)+'">'+esc(label)+'</button>').join('');
+   bar.innerHTML=bar.hidden?'':options.map(({id,label})=>{
+     const text=raid?esc(label).replace(/ (I+|IV|V)$/,' <span>$1</span>'):esc(label);
+     return '<button type="button" data-stage-difficulty="'+esc(id)+'" aria-controls="detail" aria-pressed="'+(id===current)+'">'+text+'</button>';
+   }).join('');
    if(bar.hidden)return;
    bar.onclick=e=>{
      const id=e.target.closest('button[data-stage-difficulty]')?.dataset.stageDifficulty;
-     if(id===s.id||!options.some(x=>x.id===id))return;
+     if(id===current||!options.some(x=>x.id===id))return;
      // Keep the same part in view even when pressure enemies add several rows.
      const top=dialog.scrollTop,atEnd=top>0&&dialog.scrollHeight-top-dialog.clientHeight<=1;
      const parts=()=>Array.from(by('detail').querySelectorAll('[data-stage-part]'));
      const anchor=top&&!atEnd&&parts().findLast(p=>p.getBoundingClientRect().top<=bar.parentElement.getBoundingClientRect().bottom+18);
      const before=anchor&&anchor.getBoundingClientRect().top;
-     const hash='#stages/'+encodeURIComponent(id)+(params.size?'?'+params:'');
+     // Expeditions have a single stage ID. Keep difficulty local to this
+     // detail URL, independent of the card list's saved grade and filters.
+     if(raid){
+       if(id==='normal')params.delete('difficulty');else params.set('difficulty',id);
+     }
+     const hash='#stages/'+encodeURIComponent(raid?s.id:id)+(params.size?'?'+params:'');
      try{history.replaceState(history.state,'',hash)}catch{location.replace(hash);return}
      visit({switchingStage:true});
      if(atEnd)dialog.scrollTop=dialog.scrollHeight;
@@ -659,8 +821,9 @@ function mountAtlas(){
    const oldIndex=restoring?prior?.detail?.grade:null;
    const requested=params.get('grade')??(kind==='cards'&&Number.isInteger(oldIndex)?gs.level(row).labels[oldIndex]:null);
    const activeCard=kind==='cards'?gs.preview(row,requested):null;
-   stageSwitch(kind==='stages'?row:null,params);
-   by('detail').innerHTML=app.detail(kind,row,gs,activeCard);
+   const raid=kind==='stages'&&app.raidLevel(row,params.get('difficulty'));
+   stageSwitch(kind==='stages'?row:null,params,raid);
+   by('detail').innerHTML=app.detail(kind,row,gs,activeCard||raid?.id);
    if(activeCard){
      CardUI.bindGrades(by('detail'),dialog,row,gs,v=>app.detail('cards',row,gs,v),grade=>{
        params.set('grade',grade);
@@ -669,6 +832,16 @@ function mountAtlas(){
          window.HansApp?.remember();
        }catch{ /* An offline file may have an opaque origin. */ }
      });
+   }else if(raid){
+     by('detail').onclick=e=>{
+       const key=e.target.closest('button[data-jump]')?.dataset.jump;
+       if(!key)return;
+       const part=Array.from(by('detail').querySelectorAll('[data-stage-part]')).find(x=>x.dataset.stagePart===key);
+       if(!part)return;
+       part.tabIndex=-1;
+       part.focus({preventScroll:true});
+       part.scrollIntoView({block:'start',behavior:'instant'});
+     };
    }else by('detail').onclick=null;
    window.HansGuide?.recent(activeCard?'card':kind==='stages'?'stage':'monster',row);
    if(!dialog.open)dialog.showModal();

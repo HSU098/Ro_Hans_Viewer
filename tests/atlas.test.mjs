@@ -491,6 +491,93 @@ test('從卡片開啟第五章關卡並切換雙王難度，可返回原清單�
  e.close.onclick();
  assert.equal(location.hash,back);
 });
+const raidKeys=['normal','nightmare','hell1','hell2','hell3','hell4','hell5'];
+const raidGrades=['副本','惡夢','地獄','地獄Ⅱ','地獄Ⅲ','地獄Ⅳ','地獄Ⅴ'];
+const raidMarkup=(s,key)=>a.detail('stages',s,undefined,key);
+test('八座遠征的七種難度都列出對應區域、怪物、實際卡等與副本裝備池',()=>{
+ const rows=stages.filter(s=>s.mode==='遠征副本');
+ const extras=['死神標記','死神標記','王護盾','冥界之鐘','共用復活有限','王房瘴氣','王護盾','世界樹的詛咒'];
+ assert.equal(rows.length,8);
+ let visits=0;
+ for(const [i,s] of rows.entries())for(const [j,key] of raidKeys.entries()){
+   const html=raidMarkup(s,key);
+   const label=j?a.gs.gradeName(raidGrades[j]):'普通';
+   assert.ok(html.includes('副本卡池 · '+label)&&html.includes('裝備掉落 · '+label));
+   assert.deepEqual(new Set(Array.from(html.matchAll(/href="#monsters\/([^"]+)"/g),m=>m[1])),appearances(s));
+   assert.equal((html.match(/0:00 起/g)||[]).length,s.zones.length);
+   assert.ok(html.includes(i<2?'1:00 起':'0:40 起'));
+   assert.ok(html.includes('第 '+s.zones.length+' 區'));
+   assert.match(html,/BOSS 出現條件.*確切秒數待確認/);
+   assert.ok(html.includes('不適用同屬鍛造增傷'));
+   assert.ok(html.includes('副本裝備池 · T'+s.tier+' · '+(j===6?'地獄 IV':label)+' · '+s.gear.length+' 件'));
+   const minutes=j?[15,15,15,20,20,25,25,25][i]:s.runLength/60;
+   assert.ok(html.includes('通關時限</dt><dd>'+minutes+' 分鐘'));
+   assert.deepEqual(Array.from(html.matchAll(/href="\.\/equipment.html#equipment\/(\d+)"/g),m=>Number(m[1])),s.gear);
+   const links=Array.from(html.matchAll(/href="#cards\/(\d+)\?grade=([^"]+)"/g));
+   assert.deepEqual(links.map(m=>6000000+Number(m[1])),s.cards);
+   for(const [,id,grade] of links){
+     assert.equal(decodeURIComponent(grade),raidGrades[j]);
+     assert.ok(a.level(card(+id)).labels.includes(raidGrades[j]));
+     visits++;
+   }
+   if(j===6){
+     assert.ok(html.includes('地獄 V 追加機制 · '+extras[i]));
+     assert.match(html,/BOSS HP.*依伺服器設定，待確認.*擲骰裝備.*地獄 IV.*T11・地獄 V.*現行機率依伺服器設定/);
+   }else assert.doesNotMatch(html,/T11・地獄 V|地獄 V 追加機制/);
+   if(j)assert.doesNotMatch(html,/普通難度。BOSS|通關素材（遊戲標示值）|傳說品質 T\d+・副本裝備/);
+   else assert.ok(html.includes(s.first)&&s.ores.every(t=>html.includes(t)));
+ }
+ assert.equal(visits,105);
+});
+test('難度表同步血量、卡片素質、GS、擲骰和裝備品質，王房時間不以時限代替',()=>{
+ const s=stage('raid_r1');
+ for(const [i,key] of raidKeys.entries()){
+   const txt=raidMarkup(s,key).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+   assert.ok(txt.includes('GS '+[252,378,504,630,756,840,1008][i]));
+   assert.ok(txt.includes('小怪與精英 HP ×'+[1,2.5,3.5,4.5,5.5,6.5,7.5][i]));
+   assert.ok(txt.includes('怪物傷害 ×'+[1,1.75,2.25,2.75,3.25,3.75,4.25][i]));
+   assert.ok(txt.includes('整件數值 ×'+[1,1.05,1.07,1.09,1.11,1.13,1.13][i]));
+   if(i>0&&i<6)assert.ok(txt.includes('BOSS HP '+[null,'16,000','24,000','29,000','32,000','35,000'][i]+' 億'));
+ }
+ assert.match(raidMarkup(s,'hell5'),/小怪 HP 412,500 · 傷害 807\.5.*\+50\.4.*\+672.*傳說.*1 條 ×2\.3/);
+ assert.match(raidMarkup(stage('raid_r8'),'hell5'),/GS 近戰 706 · 魔法 732 · 遠程 706.*每 10 人約掉落 7\.5 件/);
+ assert.equal(raidMarkup(s,'bad'),raidMarkup(s,'normal'));
+});
+test('副本快切與卡片清單難度互不影響，分享、重整與返回原列表皆保留正確狀態',()=>{
+ const query='?type='+encodeURIComponent('遠征副本');
+ const stored=new Map([['hans-card-difficulty-v1','hell2']]);
+ const {elements:e,window,location,events}=launchAtlas('#stages'+query,stored,{},true);
+ const picker=e['stage-switch'],original=e.results.childNodes[0];
+ const choose=stageDifficulty=>picker.onclick({target:{closest:()=>({dataset:{stageDifficulty}})}});
+ window.scrollY=407;
+ location.replace('#stages/raid_r1'+query);
+ assert.equal(picker.className,'raid-switch');
+ assert.equal((picker.innerHTML.match(/data-stage-difficulty=/g)||[]).length,7);
+ assert.match(e.detail.innerHTML,/GS 252/);
+ choose('c4h1_juperos');
+ assert.equal(location.hash,'#stages/raid_r1'+query);
+ for(const key of raidKeys.slice(1)){
+   choose(key);
+   assert.equal(location.hash,'#stages/raid_r1'+query+'&difficulty='+key);
+   assert.equal(e.detail.innerHTML,raidMarkup(stage('raid_r1'),key));
+   assert.equal(e.return.href,'#stages'+query);
+   assert.equal(events.snapshot().tabs.stages.query,query);
+ }
+ assert.equal(launchAtlas(location.hash).elements.detail.innerHTML,e.detail.innerHTML);
+ const saved=location.hash;
+ location.replace(e.detail.innerHTML.match(/href="(#cards\/4143\?grade=[^"]+)"/)[1]);
+ assert.match(e.detail.innerHTML,/地獄 V.*近戰 GS <b>1008/);
+ assert.equal(picker.hidden,true);
+ location.replace(saved);
+ choose('normal');
+ assert.equal(location.hash,'#stages/raid_r1'+query);
+ e.close.onclick();
+ assert.equal(stored.get('hans-card-difficulty-v1'),'hell2');
+ assert.equal(e.results.childNodes[0],original);
+ assert.equal(window.scrollY,407);
+ assert.equal(e.type.value,'遠征副本');
+ assert.equal(e.detail.onclick,null);
+});
 const chooseGrade=(detail,cardGrade)=>detail.onclick({target:{closest:()=>({dataset:{cardGrade},getAttribute:()=>'false'})}});
 test('不死的柯謝伊快切同步 GS、素質、特殊能力和套裝，還原單卡時保留清單周目',()=>{
  const {elements:e,location,stored}=launchAtlas('#cards?q=4996&lap=6&job=魔法');
@@ -938,7 +1025,10 @@ test('所有頁籤、圖鑑項目和明細的連結均能解析',()=>{
      const body=a.tile(kind,row,true)+a.detail(kind,row);
      assert.match(body,/id="title"/);
      assert.doesNotMatch(body,/undefined|\bNaN\b|\[object Object\]|<script|onerror=|圖檔(位置|網址)|\/assets\/|\.png|<input[^>]+readonly/i);
-     for(const [,k,id] of body.matchAll(/href="#(\w+)\/([^"]+)"/g))assert.ok(targets[k].has(id),k+'/'+id);
+     for(const [,k,id,grade] of body.matchAll(/href="#(\w+)\/([^"?]+)(?:\?grade=([^"]+))?"/g)){
+       assert.ok(targets[k].has(id),k+'/'+id);
+       if(grade)assert.ok(k==='cards'&&a.level(card(+id)).labels.includes(decodeURIComponent(grade)));
+     }
    }
  }
 });

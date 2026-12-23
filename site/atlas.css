@@ -95,11 +95,39 @@ dialog::backdrop{background:#060917ce}
 #stage-switch button[aria-pressed=true]{background:var(--blue,#ffda89);color:var(--panel);border-color:transparent;font-weight:750}
 #stage-switch button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
 #panel:has(#stage-switch:not([hidden])){overflow-anchor:none;scroll-padding-top:56px}
+#stage-switch.raid-switch{max-width:none}
+#stage-switch.raid-switch button{font-size:13px;line-height:1.24}
+.raid-jump{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.raid-jump button{font-size:13px;min-height:36px;padding:2px 0}
+.raid-hp{font-variant-numeric:tabular-nums;font-weight:650;color:var(--mint)}
+.raid-zones{list-style:none;counter-reset:zone;padding:0;margin:8px 0}
+.raid-zones li{counter-increment:zone;border-top:1px solid var(--line);padding:9px 0;font-size:13px}
+.raid-preview{color:var(--mint);font-size:13px;font-weight:600;margin-top:4px}
+.raid-zones li::before{content:counter(zone);background:var(--sky,#28375b);color:var(--blue,#dce5ff);border-radius:6px;display:inline-block;text-align:center;width:22px;margin-right:7px;font-weight:bold}
+.raid-wave{display:grid;grid-template-columns:55px 1fr;gap:6px;align-items:baseline;font-size:13px;margin-top:4px}
+.raid-wave b{color:var(--mint);white-space:nowrap}
+.raid-wave a{color:var(--blue,#c3d5ff);display:inline-block;padding-block:3px}
+.raid-wave a:hover{text-decoration:underline}
+.raid-card{display:block;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--field,#1b2641);color:inherit;margin:6px 0}
+.raid-card:hover{border-color:var(--mint)}
+.raid-card>div{display:flex;justify-content:space-between;align-items:baseline;gap:3px 12px;flex-wrap:wrap}
+.raid-card>div>b{color:var(--mint);font-size:13px}
+.raid-card .card-values{grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));margin-top:6px;font-size:13px}
+.raid-card .card-values li{flex-wrap:wrap;gap:1px 4px}
+.raid-card .card-values b{font-size:14px;margin-left:auto}
+@media(min-width:541px){
+ #detail:has(.raid-jump)>.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ #stage-switch.raid-switch button{flex:1;min-height:44px}
+ #stage-switch.raid-switch span{display:block}
+}
 @media(max-width:540px){
  .dialogbar{flex-wrap:wrap;row-gap:0}
  #stage-switch{order:1;flex-basis:100%;max-width:none;margin:0 0 6px}
  #stage-switch button{min-height:42px;font-size:clamp(13px,3.7vw,15px)}
  #panel:has(#stage-switch:not([hidden])){scroll-padding-top:102px}
+ .raid-jump button{min-height:40px}
 }
 #detail{padding:16px 21px 24px}
 #detail h2{font-size:21px;margin:5px 0 8px}
