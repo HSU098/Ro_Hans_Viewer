@@ -10,6 +10,82 @@ const sections=(id,app)=>detail(id,app).split('<h3>出現關卡</h3>')[1].split(
   .split('<h3>英雄壓力追加出場</h3>');
 const text=html=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 const links=html=>[...html.matchAll(/href="#stages\/([^"]+)"/g)].map(m=>m[1]).sort();
+const mob=id=>world.monsters.find(x=>x.id===id);
+const raidDetail=(id,no,key)=>atlas.detail('monsters',mob(id),undefined,key,'raid_r'+no);
+const part=(html,key)=>html.split('data-stage-part="'+key+'">')[1].split('</section>')[0];
+
+test('遠征 80 組出場關係逐一核對七段難度、對應卡、團隊卡池和裝備連結',()=>{
+ const raids=world.stages.filter(s=>s.mode==='遠征副本');
+ let visits=0,shared=0;
+ const roles={};
+ for(const x of world.monsters){
+   const matches=raids.filter(s=>s.monsters.includes(x.id)||s.bosses.includes(x.id));
+   const first=atlas.monsterRaid(x);
+   if(!matches.length){
+     assert.equal(first,null);
+     assert.doesNotMatch(atlas.detail('monsters',x,undefined,'hell5','raid_r8'),/raid-enemy-head|data-raid-source/);
+     continue;
+   }
+   assert.equal(first.s.id,matches[0].id);
+   assert.equal(first.d.id,'normal');
+   if(matches.length>1)shared++;
+   for(const s of matches){
+     const {encounter}=atlas.monsterRaid(x,s.id);
+     roles[encounter.label]=(roles[encounter.label]||0)+1;
+     const pool=s.cards.map(id=>world.cards.find(c=>c.id===id-6000000));
+     const ids=rows=>rows.map(c=>c.id).sort((a,b)=>a-b);
+     for(const d of atlas.raidLevels){
+       const html=atlas.detail('monsters',x,undefined,d.id,s.id);
+       assert.doesNotMatch(html,/undefined|NaN|Infinity/);
+       assert.ok(html.includes('href="#stages/'+s.id+'?difficulty='+d.id+'"'));
+       const info=part(html,'encounter'),cards=part(html,'drops'),gear=part(html,'gear');
+       assert.equal(info.includes('地獄 V 追加機制'),d.id==='hell5');
+       assert.equal(gear.includes('T11・地獄 V'),d.id==='hell5');
+       assert.ok(gear.includes('T'+s.tier+' · '+(d.id==='hell5'?'地獄 IV':d.label)));
+       const linked=Array.from(gear.matchAll(/href="\.\/equipment\.html#equipment\/([^"]+)"/g),m=>m[1]);
+       assert.deepEqual(linked,s.gear.map(id=>id+'?raid='+s.id+'&amp;difficulty='+d.id));
+       const cardIds=block=>Array.from(block.matchAll(/href="#cards\/(\d+)\?grade=([^"]+)"/g),m=>{
+         assert.equal(decodeURIComponent(m[2]),d.grade);
+         return Number(m[1]);
+       }).sort((a,b)=>a-b);
+       assert.deepEqual(cardIds(cards),ids(pool));
+       assert.deepEqual(cardIds(cards.split('<details')[0]),ids(pool.filter(c=>c.monsterId===x.id)));
+       assert.ok(cards.includes('原卡 ×'+d.card));
+       visits++;
+     }
+   }
+ }
+ assert.equal(visits,560);
+ assert.equal(shared,6);
+ assert.deepEqual(roles,{BOSS:8,'波次小怪':53,'精英／中王':12,'副本機關':7});
+});
+
+test('按區域波次計時，數值取副本基準，BOSS、中王和機關不借用一般怪數值',()=>{
+ const info=(id,n,key='hell5')=>text(part(raidDetail(id,n,key),'encounter'));
+ assert.match(info('orc_warrior',1),/海岸村落.*0:00.*1:00.*412,500.*807\.5.*村莊廣場.*450,000.*850.*祭壇前.*892\.5.*王房.*892\.5.*召喚 6 隻/);
+ assert.match(info('orc_archer',1,'normal'),/海岸村落 1:00 起 HP 55,000 傷害 190/);
+ assert.match(info('dragon_egg',4),/世界樹根 0:00 至 0:40 前/);
+ assert.match(info('orc_hero',1,'nightmare'),/BOSS HP 16,000 億.*第 4 區 · 王房.*確切秒數待確認/);
+ assert.match(info('orc_hero',1,'normal'),/依隊伍調整.*待確認/);
+ assert.match(info('orc_hero',1),/依伺服器設定.*待確認.*死神標記/);
+ assert.doesNotMatch(info('orc_hero',1),/1,300,000|開場後 0:00/);
+ assert.match(info('grim_reaper_ankou',7),/第 4 區 · 冥界廣場/);
+ assert.match(info('md_octopus_leg',2),/四座殿堂.*出現時間待確認/);
+ assert.match(info('raid_fly_nest',8),/機關 HP 待確認.*第 4 區 · 蠅巢之間/);
+ assert.match(info('raid_soul_lamp',7),/出現區域待確認.*出現時間待確認/);
+});
+
+test('跨副本或同名的敵人只在自己對應的副本領取專屬卡標記',()=>{
+ const a=raidDetail('dullahan',7,'hell4'),b=raidDetail('dullahan',8,'hell4');
+ assert.match(text(part(a,'encounter')),/精英 HP.*第 3 區 · 北方墓地.*無顱武士長/);
+ assert.match(part(a,'drops'),/cards\/4986\?.*GS 280/);
+ assert.match(text(part(b,'encounter')),/墓穴入口 0:40 起 HP 39,000,000.*使徒迴廊 0:00 起/);
+ assert.doesNotMatch(part(b,'drops'),/cards\/(?:4986|4176)\?/);
+ assert.match(part(raidDetail('nydhog_memory1_1',4,'hell1'),'drops').split('<details')[0],/cards\/4982\?/);
+ assert.doesNotMatch(part(raidDetail('nydhog_memory1_2',4,'hell1'),'drops').split('<details')[0],/cards\/4982\?/);
+ assert.doesNotMatch(part(raidDetail('hunter_fly',8,'nightmare'),'gear'),/equipment\/2604/);
+ assert.equal(raidDetail('orc_hero',8,'invalid'),detail('orc_hero'));
+});
 
 test('所有怪物可回查原先出現的每一關，壓力追加與原有時間分開且不重複連結',()=>{
  for(const {id} of world.monsters){

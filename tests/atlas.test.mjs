@@ -503,7 +503,8 @@ test('八座遠征的七種難度都列出對應區域、怪物、實際卡等�
    const html=raidMarkup(s,key);
    const label=j?a.gs.gradeName(raidGrades[j]):'普通';
    assert.ok(html.includes('副本卡池 · '+label)&&html.includes('裝備掉落 · '+label));
-   assert.deepEqual(new Set(Array.from(html.matchAll(/href="#monsters\/([^"]+)"/g),m=>m[1])),appearances(s));
+   const monsterLinks=Array.from(html.matchAll(/href="#monsters\/([^"]+)"/g),m=>m[1]);
+   assert.deepEqual(new Set(monsterLinks),new Set([...appearances(s)].map(id=>id+'?raid='+s.id+'&amp;difficulty='+key)));
    assert.equal((html.match(/0:00 起/g)||[]).length,s.zones.length);
    assert.ok(html.includes(i<2?'1:00 起':'0:40 起'));
    assert.ok(html.includes('第 '+s.zones.length+' 區'));
@@ -578,6 +579,51 @@ test('副本快切與卡片清單難度互不影響，分享、重整與返回�
  assert.equal(window.scrollY,407);
  assert.equal(e.type.value,'遠征副本');
  assert.equal(e.detail.onclick,null);
+});
+test('遠征怪物快切保留清單、來源與難度，點進副本卡再回怪物也能帶回難度',()=>{
+ const stored=new Map([['hans-card-difficulty-v1','hell2']]);
+ const {elements:e,location,window,events}=launchAtlas('#monsters?q=無顱武士',stored,{},true);
+ const picker=e['stage-switch'],original=e.results.childNodes[0],back=events.snapshot().tabs.monsters.query;
+ const choose=stageDifficulty=>picker.onclick({target:{closest:()=>({dataset:{stageDifficulty}})}});
+ const source=raidSource=>e.detail.onclick({target:{closest:()=>({dataset:{raidSource}})}});
+ const params=()=>new URLSearchParams(location.hash.split('?')[1]);
+ window.scrollY=305;
+ location.replace('#monsters/dullahan'+back);
+ assert.equal(picker.hidden,false);
+ assert.match(e.detail.innerHTML,/無顱武士長.*北方墓地/);
+ for(const key of raidKeys.slice(1)){
+   choose(key);
+   assert.equal(params().get('raid'),'raid_r7');
+   assert.equal(params().get('difficulty'),key);
+   assert.equal(e.detail.innerHTML,a.detail('monsters',monsters.find(m=>m.id==='dullahan'),undefined,key,'raid_r7'));
+   assert.equal(e.return.href,'#monsters'+back);
+ }
+ source('raid_r8');
+ assert.match(e.detail.innerHTML,/墓穴入口.*0:40 起.*45,000,000/);
+ assert.equal(params().get('raid'),'raid_r8');
+ assert.equal(params().get('difficulty'),'hell5');
+ const last=location.hash;
+ source('raid_r2');choose('invalid');
+ assert.equal(location.hash,last);
+ assert.equal(launchAtlas(last).elements.detail.innerHTML,e.detail.innerHTML);
+ choose('normal');
+ assert.equal(params().get('difficulty'),null);
+ assert.equal(params().get('raid'),'raid_r8');
+ source('raid_r7');choose('hell4');
+ location.replace(e.detail.innerHTML.match(/href="(#cards\/4986\?grade=[^"]+)"/)[1]);
+ assert.equal(picker.hidden,true);
+ const link=e.detail.innerHTML.match(/href="(#monsters\/dullahan\?raid=raid_r7&amp;difficulty=hell4)"/)[1];
+ assert.match(e.detail.innerHTML,/#stages\/raid_r7\?difficulty=hell4/);
+ location.replace(link.replace('&amp;','&'));
+ assert.match(e.detail.innerHTML,/無顱武士長卡片 · 地獄 IV/);
+ e.close.onclick();
+ assert.equal(e.results.childNodes[0],original);
+ assert.equal(location.hash,'#monsters'+back);
+ assert.equal(window.scrollY,305);
+ assert.equal(e.q.value,'無顱武士');
+ assert.equal(stored.get('hans-card-difficulty-v1'),'hell2');
+ location.replace('#monsters/poring?raid=raid_r1&difficulty=hell5');
+ assert.equal(picker.hidden,true);
 });
 const chooseGrade=(detail,cardGrade)=>detail.onclick({target:{closest:()=>({dataset:{cardGrade},getAttribute:()=>'false'})}});
 test('不死的柯謝伊快切同步 GS、素質、特殊能力和套裝，還原單卡時保留清單周目',()=>{

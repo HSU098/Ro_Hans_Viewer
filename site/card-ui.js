@@ -134,10 +134,11 @@ const CardUI=(()=>{
  // Both the atlas and the legacy offline album use the same confirmed source rows.
  function dropAreas({monster,rows,methods},gs,v,base=''){
    const link=(kind,id)=>base+'#'+kind+'/'+encodeURIComponent(id);
-   const target=monster?.id?'<a href="'+link('monsters',monster.id)+'">'+escape(monster.label)+'</a>':
+   const target=(suffix='')=>monster?.id?'<a href="'+link('monsters',monster.id)+suffix+'">'+escape(monster.label)+'</a>':
      '<strong>'+escape(monster?.label||'待確認')+'</strong>';
+   const current=v.labels[v.i].replace(/^副本\+\d+$/,'副本');
+   const raidKey=current==='副本'?'normal':gs.options.difficulty.find(([id,label])=>id&&label===gs.gradeName(current))?.[0];
    function raidGrades(){
-     const current=v.labels[v.i].replace(/^副本\+\d+$/,'副本');
      const levels=v.labels.filter(t=>t==='副本'||t==='惡夢'||t.startsWith('地獄'));
      return '<div class="cd-raid-grades"><small>副本難度</small>'+levels.map(t=>
        '<span'+(t===current?' aria-current="true"':'')+'>'+escape(t==='副本'?'普通':gs.gradeName(t))+'</span>').join('')+'</div>';
@@ -145,21 +146,22 @@ const CardUI=(()=>{
    let html='';
    if(rows.length){
      html+=heading('掉落區域',monster?.id?'點選怪物或關卡查看詳情':'點選關卡查看詳情')+'<ul class="drop-routes">'+rows.map(row=>{
+       const raid=row.raidId&&raidKey;
        const links=row.stages.map(({id,title,difficulty},i)=>{
          const name=[title,difficulty].filter(Boolean).join(' · ');
-         return '<a class="pill" href="'+link('stages',id)+'" aria-label="'+escape(name)+'">'+
+         return '<a class="pill" href="'+link('stages',id)+(raid?'?difficulty='+raid:'')+'" aria-label="'+escape(name)+'">'+
            escape(i&&difficulty&&row.stages[i-1].title===title?difficulty:name)+'</a>';
        });
        return '<li><div class="drop-head"><h4><span>'+escape(row.chapter)+'</span>'+
          escape(row.raidId?'副本卡 #'+row.raidId:row.area)+'</h4>'+
-         '<div class="drop-residents">'+target+'</div></div>'+
+         '<div class="drop-residents">'+target(raid?'?raid='+encodeURIComponent(row.stages[0].id)+'&amp;difficulty='+raid:'')+'</div></div>'+
          '<div class="drop-places"><small>關卡</small><div class="pills">'+links.join('')+'</div></div>'+
          (row.raidId?raidGrades():'')+(row.note?'<div class="cd-note">'+escape(row.note)+'</div>':'')+'</li>';
      }).join('')+'</ul>';
    }
    if(methods.length||!rows.length){
      html+=heading('取得方式');
-     if(!rows.length&&monster)html+='<div class="drop-residents"><small>關聯怪物</small>'+target+'</div>';
+     if(!rows.length&&monster)html+='<div class="drop-residents"><small>關聯怪物</small>'+target()+'</div>';
      html+=(methods.length?methods:['待確認']).map(t=>'<p class="sub">'+escape(t)+'</p>').join('');
    }
    return '<section class="drop-areas">'+html+'</section>';

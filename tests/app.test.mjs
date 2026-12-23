@@ -455,6 +455,22 @@ test('技能頁依序還原配點、面板、試算；模組未載入時不破�
   c.events.DOMContentLoaded();
   assert.deepEqual(order,['talents','skills','calculator','ready']);
 });
+test('還原遠征怪物的來源、難度、裝備池展開狀態與原清單位置',()=>{
+  const window={localStorage:memory()};
+  const create=runInNewContext(read('progress.js')+'\ncreateProgress',{window,URL,URLSearchParams});
+  const progress=create(root,names);
+  const route='#monsters/dullahan?raid=raid_r8&difficulty=hell3';
+  const list='#monsters?type='+encodeURIComponent('遠征副本')+'&page=2';
+  const parts={atlas:{detail:{raidFolds:['gear']}}};
+  assert.equal(progress.route('atlas',new URL('atlas.html'+route+'&unrelated=ignored',root)),route);
+  progress.write('atlas',{route,list,parts,top:415,inside:710});
+  const saved=create(root,names).read('atlas');
+  assert.equal(saved.route,route);
+  assert.equal(saved.list,list);
+  assert.equal(saved.top,415);
+  assert.equal(saved.inside,710);
+  assert.equal(saved.parts.atlas.detail.raidFolds[0],'gear');
+});
 test('裝備詳情進度保留遠征來源、難度與武器品質，清單篩選獨立還原',()=>{
   const window={localStorage:memory()};
   const create=runInNewContext(read('progress.js')+'\ncreateProgress',{window,URL,URLSearchParams});

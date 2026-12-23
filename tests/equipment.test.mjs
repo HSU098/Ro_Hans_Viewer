@@ -59,25 +59,44 @@ test('V0.31.3 世界王頭飾與外觀分開，兩個名稱均可反查，外觀
 test('世界圖鑑的裝備候選連向裝備詳情，寵物蛋不混入裝備',()=>{
  const app=createAtlas(world);
  const target=new Set(data.items.map(x=>x.id));
+ const raids=world.stages.filter(s=>s.mode==='遠征副本');
  const seen=new Set();
  const limited=new Set();
+ const raidEquipment=new Set();
  for(const [kind,rows] of [['monsters',world.monsters],['stages',world.stages]]){
    for(const row of rows){
      const detail=app.detail(kind,row);
-     for(const [,id] of detail.matchAll(/href="\.\/equipment\.html#equipment\/(\d+)(?:\?raid=raid_r\d+&amp;difficulty=normal)?"/g)){
-       assert.ok(target.has(Number(id)));
-       if(row.id==='wb_lost_dragon'){
-         assert.equal(data.items.find(x=>x.id===Number(id)).worldBoss,row.name);
-         assert.ok(!row.gear.includes(Number(id)));
-         limited.add(Number(id));
+     // A shared monster initially previews the first raid in the stage list.
+     const raid=raids.find(s=>kind==='stages'?s.id===row.id:
+       [...s.monsters,...s.bosses,...s.intruders,...s.summons].includes(row.id));
+     const ordinary=[],pool=[];
+     for(const [,path] of detail.matchAll(/href="\.\/equipment\.html#equipment\/([^"]*)"/g)){
+       const id=Number(path.split('?')[0]);
+       assert.ok(target.has(id),row.id+' · '+path);
+       if(path.includes('?')){
+         assert.ok(raid,row.id+' · '+path);
+         assert.equal(path,id+'?raid='+raid.id+'&amp;difficulty=normal',row.id);
+         pool.push(id);
+         raidEquipment.add(id);
+         seen.add(id);
          continue;
        }
-       assert.ok(row.gear.includes(Number(id)));
-       seen.add(Number(id));
+       assert.equal(path,String(id),row.id);
+       if(row.id==='wb_lost_dragon'){
+         assert.equal(data.items.find(x=>x.id===id).worldBoss,row.name);
+         assert.ok(!row.gear.includes(id));
+         limited.add(id);
+         continue;
+       }
+       ordinary.push(id);
+       seen.add(id);
      }
+     assert.deepEqual(ordinary,kind==='monsters'?row.gear:[],row.id+' 一般裝備');
+     assert.deepEqual(pool,raid?.gear||[],row.id+' 副本裝備池');
    }
  }
  assert.equal(seen.size,799);
+ assert.equal(raidEquipment.size,299);
  assert.deepEqual([...limited],[19295]);
  for(const m of world.monsters)if(m.egg)assert.ok(!seen.has(Number(m.egg)));
 });

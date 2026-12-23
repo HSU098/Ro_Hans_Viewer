@@ -115,6 +115,41 @@ dialog::backdrop{background:#060917ce}
 .raid-card .card-values{grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));margin-top:6px;font-size:13px}
 .raid-card .card-values li{flex-wrap:wrap;gap:1px 4px}
 .raid-card .card-values b{font-size:14px;margin-left:auto}
+.raid-enemy-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.raid-enemy-head .media{margin:0;flex:0 0 100px}
+.raid-enemy-head figure{min-width:0}
+.raid-enemy-head .frame{height:100px}
+.raid-enemy-head figcaption{display:none}
+#detail .raid-enemy-head h2{margin-bottom:0}
+.raid-enemy-head small{color:var(--dim);font-size:12px;display:block}
+.raid-enemy-head a{display:inline-block;font-weight:650;padding:3px 0}
+.raid-enemy-head a:hover{text-decoration:underline}
+.raid-origins{display:flex;gap:6px;margin:6px 0 10px}
+.raid-origins button{flex:1;font-size:14px;min-width:0}
+#detail .raid-origins button[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:var(--seafoam,#133735);font-weight:700}
+.raid-encounter .stats{grid-template-columns:1.35fr 1fr 0.8fr}
+.raid-encounter .stats>div{padding:7px 9px}
+.raid-encounter dd{color:var(--mint)}
+.raid-encounters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0;list-style:none;margin:8px 0}
+.raid-encounters li{border:1px solid var(--line);border-radius:10px;background:var(--field,#10182c);padding:7px 10px;font-size:13px}
+.raid-encounters li:only-child{grid-column:1/-1}
+.raid-encounters li>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px}
+.raid-encounters li>div+div{margin-top:4px;color:var(--dim)}
+.raid-encounters li>div:first-child b{color:var(--gold)}
+.raid-encounters span b{color:var(--mint);font-size:14px}
+.raid-fold{margin:8px 0;border:1px solid var(--line);padding:0 10px;border-radius:9px}
+.raid-fold summary{color:var(--mint);font-size:14px;font-weight:650;line-height:1.5;padding:10px 0}
+.raid-fold[open]{padding-bottom:9px}
+.raid-fold .pills{gap:5px}
+@media(max-width:610px){
+ .raid-encounters{grid-template-columns:1fr}
+ .raid-enemy-head{gap:9px}
+ .raid-enemy-head .media{flex-basis:80px}
+ .raid-enemy-head .frame{height:80px}
+ .raid-encounter .stats{grid-template-columns:1fr 1fr}
+ .raid-encounter .stats>div:first-child{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:5px}
+ .raid-encounter .stats>div:first-child dd{text-align:right}
+}
 @media(min-width:541px){
  #detail:has(.raid-jump)>.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
