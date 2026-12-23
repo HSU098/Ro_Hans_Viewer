@@ -15,25 +15,25 @@
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./atlas.css?v=174c0aa197d5">
-<link rel="stylesheet" href="./card-ui.css?v=3ee9623a1d03">
+<link rel="stylesheet" href="./atlas.css?v=657ddb0a43c1">
+<link rel="stylesheet" href="./card-ui.css?v=dbc1d83ab0af">
 <link rel="stylesheet" href="./card-tools.css?v=247b17315449">
-<link rel="stylesheet" href="./theme.css?v=58f0038b590d">
-<link rel="stylesheet" href="./guide.css?v=9b114424b39f">
-<link rel="stylesheet" href="./navigation.css?v=2953b311eb55">
+<link rel="stylesheet" href="./theme.css?v=fd638aa17176">
+<link rel="stylesheet" href="./guide.css?v=38fcd5ff7270">
+<link rel="stylesheet" href="./navigation.css?v=0c802fb6f3b6">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=04489e957ead"></script>
-<script defer src="./guide.js?v=45f03c37c99e"></script>
-<script defer src="./progress.js?v=6c5000594d56"></script>
+<script defer src="./guide.js?v=bca495ffaf30"></script>
+<script defer src="./progress.js?v=9066d0f738b0"></script>
 <script defer src="./app.js?v=bbc39717fce2"></script>
 <script defer src="./portraits.js?v=bf16ca6fb9c4"></script>
-<script defer src="./gs.js?v=f706fe902063"></script>
-<script defer src="./card-ui.js?v=33839fdb1ae2"></script>
-<script defer src="./atlas.js?v=510a4a15fed7"></script>
-<meta name="hans-assets-skills" content="./loadout.css?v=42de858439fb ./attributes.css?v=027e7f7a04af ./talents.css?v=47db743b4199 ./skills.css?v=d90f56553973 ./calculator.css?v=f2e422a3f134 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4d8df8c57691 ./gear-bonus.js?v=5a90c0133ebc ./forge-defense.js?v=e46b75e700fa ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=2b29f191acac ./raid.js?v=bb9422a559d3 ./projection.js?v=cf5bbfd6a2f8 ./skill-model.js?v=ac39af123292 ./combat.js?v=d121caaa3b01 ./strategy.js?v=874d88b86d62 ./lab.js?v=d27a78ee1654 ./calculator.js?v=f1aa4974a034 ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=3284feb3dede ./skills.js?v=8c531971cb36">
-<meta name="hans-assets-equipment" content="./equipment.css?v=4fa3bcf01f0a ./skill-model.js?v=ac39af123292 ./gear-bonus.js?v=5a90c0133ebc ./forge-defense.js?v=e46b75e700fa ./forge.js?v=a945110d40e8 ./equipment-model.js?v=72c4bea3158d ./equipment.js?v=4232e4d75c8d">
-<meta name="hans-release" content="95bdba37a5c8f16e">
+<script defer src="./gs.js?v=e1c970dd5b21"></script>
+<script defer src="./card-ui.js?v=5a457d443841"></script>
+<script defer src="./atlas.js?v=56375e19a641"></script>
+<meta name="hans-assets-skills" content="./loadout.css?v=79381605762c ./attributes.css?v=027e7f7a04af ./talents.css?v=3ed72a4c695a ./skills.css?v=e26fe4f239d7 ./calculator.css?v=66332179a2e3 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=d81c4c62e396 ./gear-bonus.js?v=5a90c0133ebc ./forge-defense.js?v=e46b75e700fa ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=c26c369823a6 ./raid.js?v=0c92c0cf2d4e ./projection.js?v=0aaffdafcc70 ./skill-model.js?v=db86762a2c89 ./combat.js?v=3e399bdf8b58 ./strategy.js?v=2eb1b89f0627 ./lab.js?v=acf9d5b81946 ./calculator.js?v=61b1d7ae43de ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=6df4a49775a4 ./skills.js?v=be6661e6e167">
+<meta name="hans-assets-equipment" content="./equipment.css?v=4fa3bcf01f0a ./skill-model.js?v=db86762a2c89 ./gear-bonus.js?v=5a90c0133ebc ./forge-defense.js?v=e46b75e700fa ./forge.js?v=a945110d40e8 ./equipment-model.js?v=72c4bea3158d ./equipment.js?v=4232e4d75c8d">
+<meta name="hans-release" content="c46d21bb221b46b3">
 </head>
 <body class="atlas-page">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -85,11 +85,16 @@
    <button type="reset">重設</button>
   </form>
   <form id="filters" hidden role="search" autocomplete="off">
-   <label class="query"><svg class="ic"><use href="#i-find"/></svg><input id="card-q" type="search" aria-label="搜尋卡名、卡號、效果、套裝或關卡" placeholder="卡名、#卡號" maxlength="100" enterkeyhint="search"></label>
+   <label class="query"><svg class="ic"><use href="#i-find"/></svg><input id="card-q" type="search" aria-label="搜尋卡名、卡號、效果、套裝或關卡" aria-controls="card-matches results" placeholder="卡名、#卡號" maxlength="100" enterkeyhint="search"></label>
    <div id="rarity" class="card-groups" role="group" aria-label="卡冊稀有度"></div>
    <div class="filter-actions">
     <button class="reset" type="reset" title="重設所有條件" aria-label="重設所有條件"><svg class="ic"><use href="#i-reset"/></svg><span>重設</span></button>
     <button id="fold-filters" type="button" aria-expanded="true" aria-controls="rarity card-chapters card-regions card-groups card-slots card-effects">收合篩選</button>
+   </div>
+   <div id="card-matches" hidden>
+    <strong id="card-match-count" role="status"></strong>
+    <div id="card-match-list" role="group" aria-label="快速開啟符合的卡片"></div>
+    <button id="card-show" type="submit">查看清單 →</button>
    </div>
    <div id="card-chapters" class="card-groups filter-row" role="group" aria-label="章節，可複選"></div>
    <div id="card-regions" class="card-groups filter-row" role="group" aria-label="無際分區，可複選" hidden></div>
@@ -110,7 +115,7 @@
     <button id="starred" aria-pressed="false"><svg class="ic"><use href="#i-star"/></svg>我的收藏 <b id="saved">0</b></button>
    </div>
    <div class="card-tools" role="group" aria-label="卡片等級、GS 與排序">
-    <label id="lap-field"><span>一般周目</span><select id="lap" aria-label="一般周目"></select></label>
+    <label id="lap-field"><span>周目／強化</span><select id="lap" aria-label="周目／強化"></select></label>
     <label id="difficulty-field"><span>副本難度</span><select id="difficulty" aria-label="副本難度"></select></label>
     <label><span>GS 類型</span><select id="gs-job" aria-label="GS 類型"></select></label>
     <label><span>排序</span><select id="sort" aria-label="排序"></select></label>
@@ -138,7 +143,7 @@
    <p>範例可從<a href="#stages/c2_abyss">深淵之湖</a>的時間表找到闖入的水晶龍，或從<a href="#cards/4143">獸人英雄卡片</a>比較第一章與副本的卡片效果。</p>
    <p>時間從開場算起，表示關卡配置。每日王為輪替候選，特殊關卡開放時間、伺服器調整與未列的掉率待確認。技能的實際輸出請用<a href="./skills.html">職業技能</a>另行比較。</p>
    <p>單卡 GS 依公開公式推算。選「近戰」「魔法」或「遠程」查看對應分數。選「全部」時顯示三類的最低至最高分，依最高分排序。實際裝備後的角色戰力待確認。</p>
-   <p>六周目對應改⁵。「副本難度」優先套用於 15 張副本卡，含獸人英雄。在分類列勾選「副本卡」可只看副本卡。未指定難度時，沒有一般周目階級的卡片保留原值。詳情可再切換各階比較。</p>
+   <p>六周目對應改⁵。選「改⁵+5 以下」，波利顯示改⁵+3，波利之王顯示改⁵+5。指定「副本難度」時，15 張副本卡（含獸人英雄）優先依難度顯示。點卡片可查看該等級的素質、特殊能力與套裝門檻。</p>
    <p>列表會自動載入可見的縮圖。已儲存的圖片會優先從本機載入，找不到時才匿名讀取 HANS 公開圖片。可在「本機進度」查看或清除圖片快取。圖檔屬原權利人。</p>
    <p><a href="./updates.html">版本記錄</a>可查版號或關鍵字。</p>
   </details>

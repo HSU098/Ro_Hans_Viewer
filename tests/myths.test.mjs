@@ -22,14 +22,14 @@ test('迷思以職業統整魔法師與大主教，說明讚頌的追加輪數�
  assert.match(myths,/每輪 6 道.*共 12 道.*一次冷卻.*各自判定命中.*100% 仍只有兩輪/s);
 });
 
-test('迷思專區對應當版遊戲資料，十個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
+test('迷思專區對應當版遊戲資料，十六個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
   assert.equal(icons.skills.firebolt,'mg_firebolt');
   assert.equal(icons.skills.jupitel_thunder,'wz_jupitel');
-  for(const id of [4430,4487,4462,4403])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
-  for(const name of ['burn','skill','firebolt','mammoth','overflow','kiel','forge','gear','build','world']){
+  for(const id of [4430,4487,4462,4403,4354])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
+  for(const name of ['burn','skill','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world']){
     assert.equal(topic('#myths/'+name),name);
     assert.ok(myths.includes('data-myth="'+name+'"'));
     assert.ok(myths.includes('href="./myths.html#myths/'+name+'"'));
@@ -120,6 +120,29 @@ test('兩張伊夫分別選等級，焰王三個參數只取封印卡等',()=>{
   }
   assert.equal(subject.burn({...pair,ifrit:10}).added,4500);
   near(subject.burn({...pair,sealed:10}).added,53730);
+});
+test('伊夫與封火只替換烈焰之魂基礎比例，保留先前餘額，範圍火柱與單次點燃分開比較',()=>{
+  const floor=[5,5,6,7,7,8];
+  for(let ifrit=5;ifrit<=10;ifrit++){
+    const attack={...normal,ifrit,event:0};
+    const single=subject.burn({...attack,sealed:-1});
+    for(let sealed=5;sealed<=10;sealed++){
+      const combo=subject.burn({...attack,sealed,remaining:2800});
+      near(combo.soulLink,single.soulLink);
+      near(combo.total,2800+combo.soul);
+      assert.equal(combo.soul>=single.soul,sealed>=floor[ifrit-5]);
+    }
+  }
+  const x=subject.burn({...normal,ifrit:7,sealed:5,remaining:2800});
+  near(x.soul,21937.875);
+  near(x.fire,3715.5);
+  near(x.total,2800+x.soul+x.fire);
+  assert.equal(x.pillar,14862);
+  checkExamples({soloRate:61.2,sealRate:37.5,upRate:75,soloPlusTwo:35802.61,weakSoul:21937.88,
+    upSoul:43875.75,soulLoss:38.73,weakFire:25653.38,weakTotal:40515.38,
+    upFire:52737.75,upTotal:88185.75,weakThree:49609.5,soloThree:75966.34});
+  assert.equal(myths.match(/不插封火時，燃燒 /g).length,6);
+  assert.match(myths,/封火會蓋過伊夫嗎.*尚未跳完的傷害會併入新燃燒/s);
 });
 test('逐跳爆擊另行啟用，含角色爆率溢出及對人折半，期望按有效機率加權',()=>{
   const input={...pair,rate:110,mult:160};
@@ -231,6 +254,92 @@ test('改⁵猛瑪搭配讚頌，保留跨次命中，180 秒分開比較直擊�
   const section=myths.split('id="myth-ad-stomp"')[1].split('</article>')[0];
   assert.match(section,/雙重低.*讚頌之雨.*雙重已滿.*輝煌讚頌.*#myths\/mammoth/s);
 });
+test('法杖先中或讚頌先中不改技能爆擊抽樣，右線的踐踏 DPS 可能降低而合計提高',()=>{
+  const {base,early,late,full}=subject.staffComparison(5);
+  for(const {a,b} of [early,late]){
+    for(const [x,control] of [[a,base.a],[b,base.b]]){
+      near(x.directDps,control.directDps);
+      assert.equal(x.events.staffHits,233);
+      assert.equal(x.events.stomps,Math.floor((x.events.hits+x.events.staffHits)/8));
+      near(x.staffDps,233*100/180);
+      near(x.dps,x.directDps+x.stompDps+x.staffDps);
+      assert.ok(x.perStomp<control.perStomp&&x.dps>control.dps);
+    }
+  }
+  assert.ok(early.b.stompDps<base.b.stompDps&&base.b.stompDps<late.b.stompDps);
+  assert.equal(full.b.events.staffHits,2*early.b.events.staffHits);
+  assert.equal(full.b.events.staffRepeats,233);
+  near(full.b.directDps,early.b.directDps);
+  assert.ok(full.b.stompDps>base.b.stompDps&&full.b.dps>early.b.dps);
+  checkExamples({staffHits:233,staffDps:129,
+    staffFullHits:466,radiantFullStomps:83,radiantFullAvg:5083,radiantFullStompDps:2344,radiantFullTotal:5827,
+    rainEarlyStomps:68,rainEarlyAvg:3535,rainEarlyStompDps:1335,rainEarlyTotal:3324,
+    rainLateStomps:68,rainLateAvg:3829,rainLateStompDps:1447,rainLateTotal:3435,
+    radiantEarlyStomps:54,radiantEarlyAvg:7356,radiantEarlyStompDps:2207,radiantEarlyTotal:5560,
+    radiantLateStomps:54,radiantLateAvg:8287,radiantLateStompDps:2486,radiantLateTotal:5840});
+  const section=myths.split('id="myth-staff"')[1].split('</article>')[0];
+  assert.match(section,/不含盾孔強化.*每發實傷 100.*普通法杖.*合計 DPS.*#calculator/s);
+});
+test('改⁵猛瑪分支圖使用未取整踐踏及含法杖直擊的 DPS，與逐踩取整的反超門檻一致',()=>{
+  const blocks=[...myths.matchAll(/<script type="application\/json" id="mammoth-curves">([^<]+)<\/script>/g)];
+  assert.equal(blocks.length,1);
+  const curves=JSON.parse(blocks[0][1]);
+  assert.equal(curves.hp,data.cardHP[5]);
+  assert.equal(curves.k,subject.factors[5][1]);
+  assert.equal(curves.seconds,180);
+  const scenarios=subject.staffComparison(5);
+  assert.deepEqual(Object.keys(curves.scenes).sort(),Object.keys(scenarios).sort());
+  const left=subject.adoramus({adRepeat:0}).left,right=subject.adoramus({adRepeat:100}).right;
+  for(const [id,first] of [['base',0],['early',100],['late',500],['full',100]]){
+    const {a,b,gain,rightGain,passStomp,passTotal}=scenarios[id];
+    const scene=curves.scenes[id];
+    for(const [point,x] of [[scene.left,a],[scene.right,b]]){
+      near(point.stomp,x.stompDps);
+      near(point.direct,x.directDps+x.staffDps);
+      near(point.stomp+point.direct,x.dps);
+      assert.equal(point.count,x.events.stomps);
+      near(point.stomp*curves.seconds/point.count,x.perStomp);
+    }
+    const run=(hp,line=left)=>subject.bossDps(line,5,{hp,
+      staff:first?{damage:100,interval:850/1.1,first,repeat:id==='full'&&line===right?1:0}:null});
+    for(const [metric,hp] of [['dps',passTotal],['stompDps',passStomp]]){
+      const chart=topic.mammothCurve(curves,{scene:id,metric:metric==='dps'?'total':'stomp',pin:true,left:hp,right:curves.hp});
+      assert.equal(chart.pass,hp);
+      near(chart.right,b[metric]);
+      near(chart.b(hp-1),chart.right);
+      near(chart.a(chart.tie),chart.right);
+      assert.ok(chart.a(hp-1)<chart.right&&chart.left>chart.right,id+' '+metric);
+      assert.ok(run(hp-1)[metric]<b[metric]);
+      assert.ok(run(hp)[metric]>b[metric]);
+    }
+    assert.ok(passStomp<200&&passTotal>200);
+    for(const metric of ['stomp','hit','total']){
+      const same=topic.mammothCurve(curves,{scene:id,metric,pin:false,left:500,right:42});
+      assert.ok(same.left<same.right);
+      assert.ok(same.b(42)<same.right);
+      const pinned=topic.mammothCurve(curves,{scene:id,metric,pin:true,left:200,right:54.6});
+      near(pinned.b(200),same.b(54.6));
+      near(pinned.a(200),same.a(200));
+      if(metric==='hit'){
+        near(pinned.a(42),a.perStomp);
+        near(same.b(42),b.perStomp);
+        const {pass}=topic.mammothCurve(curves,{scene:id,metric,pin:true,left:42,right:42});
+        if(id==='full')assert.equal(pass,105);
+        assert.ok(run(pass-1).perStomp<b.perStomp&&run(pass).perStomp>b.perStomp,id+' perStomp');
+      }
+    }
+    assert.ok(run(300).dps<run(300,right).dps);
+    for(const [x,change,line] of [[a,gain,left],[b,rightGain,right]]){
+      near(change.stompPct,100*.09948/(1+.42*.9948));
+      near(change.totalPct,change.stompPct*x.stompDps/x.dps);
+      assert.ok(Math.abs(run(52,line).dps-change.dps)<.01);
+    }
+  }
+  checkExamples({baseStompHp:143,baseTotalHp:292,earlyStompHp:136,earlyTotalHp:281,
+    lateStompHp:145,lateTotalHp:279,fullStompHp:150,fullTotalHp:310,
+    staffStompHpGain:7.02,staffLeftHpGain:2.82,staffRightHpGain:2.82,leftHpPerDps:3.55,rightHpPerDps:3.54});
+  assert.match(myths,/最大 HP 總加成.*固定 HP 數值不影響踐踏.*盾孔強化.*54\.6%/s);
+});
 test('低傷命中降低平均但能多踩，首擊、觸發當下和下次平均均受順序影響',()=>{
   const sequence=hits=>subject.stompSequence(hits,data.tiers.indexOf('改⁵'));
   const main=Array(8).fill(10000);
@@ -253,12 +362,48 @@ test('低傷命中降低平均但能多踩，首擊、觸發當下和下次平�
   const section=myths.split('id="myth-mixed-hits"')[1].split('</article>')[0];
   assert.match(section,/會計入.*光耀之堂.*天使之光.*光獵.*不計入.*燃燒.*神聖審判.*#myths\/skill/s);
 });
-test('迷思十個主題只顯示範例、結果與推薦，無輸入框、試算按鈕或計算式',()=>{
+test('雙子星從第十擊開始，冷卻中累積，區域直擊分目標，附加傷害不進命中事件',()=>{
+  const twin=(events,flee=0)=>subject.gemini(events,{tier:5,flee});
+  const hit=(ms,extra={})=>({ms,kind:'direct',hit:10000,...extra});
+  const nine=Array.from({length:9},()=>hit(0));
+  const extras=['stomp','pillar','burn','curse','copy','part','heal'].map(kind=>hit(0,{kind}));
+  assert.equal(twin([...nine,...extras,hit(0,{hit:0})]).windows,0);
+  const burst=[...nine,hit(0),hit(0),hit(0)];
+  assert.equal(twin(burst).damage,10965);
+  assert.equal(twin([...nine,hit(0,{lethal:true})]).damage,0);
+  assert.equal(twin([...burst,hit(2999),hit(3000)]).copied,4);
+  const repeat=twin([...burst,...Array(10).fill(hit(4900)),hit(5000)]);
+  assert.equal(repeat.windows,2);
+  assert.equal(repeat.copied,4);
+  const dodge=twin([...nine,{ms:50,kind:'dodge'},hit(250),hit(5050)]);
+  assert.equal(dodge.windows,2);
+  assert.equal(dodge.copied,2);
+  for(const [flee,copy] of [[0,3655],[25,4386],[50,5117],[65,5117]])assert.equal(twin([...nine,hit(0)],flee).damage,copy);
+  assert.equal(subject.gemini([...nine,hit(0)],{tier:6,flee:50}).damage,6000);
+});
+test('改⁵雙子星單王比較以相同直擊傷害計入，燃燒、踐踏與引爆不重複複製',()=>{
+  const scenario=subject.gemini(Array.from({length:600},(_,i)=>({ms:100*(i+1),kind:'direct',hit:10000})),{tier:5});
+  assert.deepEqual([scenario.hits,scenario.copied,scenario.windows,scenario.damage],[600,360,12,1315800]);
+  checkExamples({twinRate:36.55,twinLow:3655,twinMid:4386,twinHigh:5117,twinDirect:21.93,twinProcHeavy:4.39,
+    twinFire:15.26,twinStomp:12.86,twinCurse:10.99,twinStomps:75,twinExplosions:120,twinCurseDamage:5968560,
+    twinDamage:1315800,twinWindows:12,twinCount:360,twinBurst:3,twinBurstDamage:10965,twinField:6,twinFieldDamage:21930,
+    twinOriginal:18,twinUpgrade:3.33,twinArmor:16.5,twinReduction:16.5});
+  const section=myths.split('data-myth="gemini"')[1].split('</section>')[0];
+  assert.match(section,/空孔.*不複製.*伊夫.*猛瑪.*法老.*第 16 跳.*閃避加成/s);
+  for(const id of [4354,4148])assert.match(ui.mythLink(id),/myths\.html#myths\/gemini/);
+});
+test('猛瑪分支圖只放在猛瑪主題，十六個主題的範例、結果與推薦維持純閱讀',()=>{
   const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
-  assert.equal(sections.length,10);
+  assert.equal(sections.length,16);
+  assert.equal(myths.match(/id="myth-branch-chart"/g)?.length,1);
   for(const [body,topic] of sections){
+    assert.equal(body.includes('id="myth-branch-chart"'),topic==='mammoth');
+    if(topic==='mammoth'){
+      const staticBody=body.replace(/<div id="myth-branch-chart"[\s\S]*?<!-- \/myth-branch-chart -->/,'');
+      assert.doesNotMatch(staticBody,/<(?:input|button|select|form|textarea)\b/);
+    }
     const cases=[...body.matchAll(/<article [\s\S]*?<\/article>/g)];
-    assert.equal(cases.length,({burn:5,skill:3,mammoth:3})[topic]??2,topic);
+    assert.equal(cases.length,({burn:6,skill:3,mammoth:6,gemini:3})[topic]??2,topic);
     for(const [item] of cases){
       assert.deepEqual([...item.matchAll(/<h4>([^<]+)<\/h4>/g)].map(m=>m[1]),['範例','結果','推薦']);
       assert.doesNotMatch(item,/<(?:input|button|select|form|textarea|details)\b/);

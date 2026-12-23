@@ -200,7 +200,8 @@ test('王卡下方工具列依分類切換周目與難度選項，GS 與排序�
  const values=()=>[...e.results.innerHTML.matchAll(/<li class="[^"]+"><span>([^<]+)<\/span> <b>([^<]+)<\/b><\/li>/g)].map(m=>m[1]+' '+m[2]);
  const branch=(lap,raid)=>assert.deepEqual([!e['lap-field'].hidden,!e['difficulty-field'].hidden],[lap,raid]);
  const options=id=>e[id].options.map(o=>o.label);
- assert.equal(options('lap').length,6);
+ assert.deepEqual(options('lap'),['一周目（原卡）','二周目（改）','三周目（改²）','四周目（改³）','五周目（改⁴）','六周目（改⁵）',
+   '改⁵+1 以下','改⁵+2 以下','改⁵+3 以下','改⁵+4 以下','改⁵+5 以下']);
  assert.deepEqual(options('difficulty'),['未指定','惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V']);
  assert.deepEqual(options('gs-job'),['全部','近戰','魔法','遠程']);
  assert.deepEqual(options('sort'),['GS 高到低','GS 低到高','依章節','依編號','依卡名','依部位']);
@@ -347,7 +348,6 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.deepEqual(visibleIDs(),topRanged);
  assert.equal(elements.total.textContent,239);
  for(const id of ['chapter','card-regions','card-groups','rarity','slot','tag'])assert.ok(elements[id].boxes.every(b=>!b.checked));
- for(const id of ['detail-job','gs-power','copy','atlas-card'])elements[id]={};
  elements.panel.showModal=()=>{elements.panel.open=true};
  assert.equal(elements['catalog-help'].hidden,false);
  elements['catalog-help'].onclick();
@@ -356,17 +356,15 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  elements.panel.open=false;
  elements.results.click({target:{closest:()=>({dataset:{card:'4640'}})}});
  assert.match(frames.at(-1).srcdoc,/cards\/4640\.png/);
- assert.equal(elements['detail-job'].value,'遠程');
- assert.match(elements.body.innerHTML,/單卡 GS 116/);
+ assert.doesNotMatch(elements.body.innerHTML,/<select|id="detail-job"|id="copy"|cd-tools|加入比較|複製連結|放大原卡/);
+ assert.match(elements.body.innerHTML,/卡片素質.*特殊能力.*套裝效果/);
+ assert.match(elements.body.innerHTML,/近戰 GS <b>93.*魔法 GS <b>108.*class="chosen">遠程 GS <b>116/);
  assert.match(elements.body.innerHTML,/改版紀錄/);
  assert.match(elements.body.innerHTML,/GS ↑ 提升/);
- elements['detail-job'].value='魔法';elements['detail-job'].onchange();
- assert.match(elements['gs-power'].innerHTML,/單卡 GS 108/);
- assert.equal(selected('gs-job'),'魔法');
- assert.equal(location.searchParams.get('job'),'魔法');
+ assert.equal(selected('gs-job'),'遠程');
+ assert.equal(location.searchParams.get('job'),'遠程');
  assert.equal(location.hash,'#card-4640');
- assert.equal(new URLSearchParams(elements['atlas-card'].href.split('?')[1]).get('job'),'魔法');
- assert.equal(stored.get('hans-card-job-v1'),'魔法');
+ assert.match(elements.body.innerHTML,/id="atlas-card" href="[^"]*job=/);
 });
 test('本機頁面和 CSV 由同一份 JSON 產生',()=>{
  const {html,csv,catalog}=compile();

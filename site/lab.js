@@ -32,7 +32,7 @@ const HansLab=(()=>{
    return copy({talents:{job:t.job,active:t.active,calculator:job,entries},
      skills:{attrs:s.attrs,stats:s.stats,otherAttack:s.otherAttack},
      calculator:{job,battle,projection:{target,manualWeapon,byJob,bySkill:{[key]:p.bySkill[key]}},
-       outfit:{gear:o.gear,strict:o.strict,enhance:o.enhance,giftSlot:o.giftSlot,
+       outfit:{gear:o.gear,strict:o.strict,maxSockets:o.maxSockets,hand:o.hand,enhance:o.enhance,giftSlot:o.giftSlot,
          conditions:o.conditions,cards:{picks:o.cards.picks.filter(p=>p.copies)}}}});
  }
  function valid(b){
@@ -45,8 +45,8 @@ const HansLab=(()=>{
  }
  function merge(saved,current){
    const p=current.calculator.projection,o=current.calculator.outfit,c=saved.calculator;
-   return {talents:saved.talents,skills:saved.skills,calculator:{...c,
-     projection:{...p,...c.projection,byJob:{...p.byJob,...c.projection.byJob},bySkill:{...p.bySkill,...c.projection.bySkill}},
+   return {talents:{...saved.talents,entries:{...current.talents.entries,...saved.talents.entries}},skills:saved.skills,calculator:{...c,
+     projection:{...p,...c.projection,manualPick:[...new Set([...(p.manualPick||[]),c.job])],byJob:{...p.byJob,...c.projection.byJob},bySkill:{...p.bySkill,...c.projection.bySkill}},
      outfit:{...o,...c.outfit,cards:{...o.cards,...c.outfit.cards}}}};
  }
  function addCard(o,data,id,grade){
@@ -57,6 +57,30 @@ const HansLab=(()=>{
    const old=o.cards.picks.find(p=>p.id===id);
    if(old){old.copies=Math.max(1,old.copies);if(grade)old.grade=grade}
    else o.cards.picks.push({id,grade:grade||list[0],copies:1});
+ }
+ // Derive a fresh preset from a published guide, keeping the user's panel and equipment.
+ function guideBuild(current,guide,catalog,restore,canLink){
+   const {job,skill,hash,cards,stage,enemy,phase}=guide;
+   const plan=restore(hash);
+   if(plan.error||job!==plan.job||!canLink(job,skill))throw Error('職業或配點版本不符，已保留原設定。');
+   const b=copy(current),c=b.calculator,p=c.projection,o=c.outfit;
+   const entries=Object.fromEntries([...plan.plans].map(([k,v])=>[k,{branch:v.branch,points:v.points}]));
+   b.talents={job,active:job,calculator:job,overview:false,entries};
+   c.job=job;c.battle='normal';
+   o.conditions=[];o.strict=true;o.maxSockets=true;o.hand='single';o.enhance=true;
+   o.cards={picks:[],q:'',categories:[],slot:'',set:'',open:true};
+   for(const pair of cards.split(',')){
+     const [id,grade]=pair.split(':');
+     addCard(o,catalog.cards,Number(id),grade);
+   }
+   const raid=stage==='raid_r5';
+   const target=catalog.stages.find(s=>s.id===(raid?stage:'solo_dg5'));
+   if(o.cards.picks.length!==7||!target?.bosses.length||raid&&!target.bosses.includes(enemy))throw Error('目前版本的卡片或副本目標待確認。');
+   p.target={...p.target,targetMode:'boss',mode:target.mode,stage:target.id,difficulty:'5',
+     enemy:raid?enemy:target.bosses.at(-1),phase,active:'off',correction:'1',converter:''};
+   p.byJob={[job]:skill};p.bySkill={[job+'/'+skill]:{bonus:'0',shots:'1'}};
+   p.manualPick=[job];
+   return b;
  }
  function equip(o,gear,job,item,values={},slot){
    const candidates=gear.slots.filter(s=>gear.options(s,job,o.gear).some(i=>i.id===item.id));
@@ -101,7 +125,7 @@ const HansLab=(()=>{
      try{
        app.applyBuild(merge(build,prev));undo=prev;back.disabled=false;
        const x=projection.current()?.item.setup;
-       say(message+(x?.plan.extras.length?' 孔位不足，請確認自由試配或依孔位設定。':'')+
+       say(message+(x?.plan.extras.length?' 孔位不足，超過容量的卡片已排除。':'')+
          (x?.parts.entries.some(e=>e.reason)?' 有不適用的裝備。':''));
      }catch{say('無法帶入，請確認版本與配裝內容。')}
    }
@@ -337,6 +361,14 @@ const HansLab=(()=>{
      if(code)say(pending?'收到分享配裝。按「套用分享方案」後才會更動目前設定。':'分享連結無效，未變更配裝。');
      const transfer=g.take();
      if(!transfer)return;
+     if(transfer.guide){
+       try{
+         const b=guideBuild(capture(),transfer.guide,catalog,window.HansTalents.restoreLink,api.canLink);
+         apply(b,'已帶入天賦及七張核心卡，沿用自己的面板、裝備與戰鬥秒數。'+
+           (transfer.guide.stage==='raid_r5'?'地獄 IV · 森靈皇后。':'第五章配法改以試煉洞窟第五章試算。')+'可按「復原帶入」還原。');
+       }catch(e){say(e.message)}
+       return;
+     }
      if(transfer.profile){
        apply(transfer.profile,'已套用常用方案，可復原帶入。');
        lab.scrollIntoView({block:'center'});return;
@@ -378,6 +410,6 @@ const HansLab=(()=>{
    app.listen('activate',incomingBuild);app.listen('hashchange',incomingBuild);
    if(typeof HansStrategy!=='undefined')HansStrategy.mount({api,projection,catalog,lab,apply,capture,save,gear});
  }
- return {mount,valid,compact,merge,delta,addCard,equip,pack,unpack,costOrder,withMark};
+ return {mount,valid,compact,merge,delta,addCard,guideBuild,equip,pack,unpack,costOrder,withMark};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansLab;

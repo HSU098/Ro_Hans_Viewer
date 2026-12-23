@@ -60,6 +60,17 @@ test('主畫面 App 的安全區域涵蓋五項導覽、彈窗及橫向配點區
  assert.ok(app.includes('.app-standalone#site-menunav{grid-template-columns:repeat(5,minmax(0,1fr))}'));
  assert.ok(app.includes('@media(max-height:500px){.app-standalone#talents.tal-box{position:static}'));
 });
+test('卡片搜尋聚焦時沿用主題底色，保留游標與文字對比',()=>{
+ const shared=read('card-ui.css'),theme=read('theme.css');
+ const focus=shared.match(/\.card-catalog \.query:focus-within\{([^}]+)\}/)[1];
+ assert.doesNotMatch(focus,/background/);
+ assert.match(focus,/border-color/);
+ assert.match(shared,/\.hg-sheet\.card-catalog \.query input\[type="search"\]\{background:transparent;color:var\(--ink\)/);
+ assert.match(shared,/\.filter-actions \.reset\{[^}]*color:var\(--muted\)/);
+ assert.match(read('atlas.css'),/\@media\(max-width:720px\)\{\s*#filters:not\(\.folded\) #card-show\{display:none\}/);
+ assert.match(theme,/html\[data-theme="light"\] :is\(\.query,select,option\)\{background:var\(--panel\)/);
+ assert.match(theme,/html\[data-theme="light"\] \.query input\{color:var\(--ink\)/);
+});
 test('各頁載入切換功能，王卡圖鑑與世界圖鑑共用透明圖像、GS 與卡片元件',()=>{
  for(const f of ['atlas','boss','sets','skills','equipment','myths','updates']){
    const html=read(f+'.html');
@@ -93,7 +104,7 @@ test('兩個圖鑑的四個下拉選單置於篩選表單下方、收藏頁籤�
    assert.match(bar,/class="tabs".*id="starred".*class="card-tools".*class="views".*id="grid".*id="list"/s);
    const selectors=Array.from(bar.matchAll(/<label[^>]*><span>([^<]+)<\/span><select id="([^"]+)" aria-label="([^"]+)"/g),
      ([,label,id,accessible])=>{assert.equal(label,accessible);return [id,label]});
-   assert.deepEqual(selectors,[['lap','一般周目'],['difficulty','副本難度'],['gs-job','GS 類型'],['sort','排序']]);
+   assert.deepEqual(selectors,[['lap','周目／強化'],['difficulty','副本難度'],['gs-job','GS 類型'],['sort','排序']]);
    for(const [id] of selectors)assert.equal(html.split('id="'+id+'"').length,2);
  }
 });

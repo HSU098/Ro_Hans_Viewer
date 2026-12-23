@@ -127,6 +127,7 @@ function createPlanner(trees,jobs,version){
    const conduit=index>=0&&has('mage/'+index+'/'+['fire','water','wind'][index]+'_conduit');
    const element=s.id==='thunderstorm'&&has('mage/0/firestorm')?'fire':s.element;
    const result={spent:0,specific:0,learned:!unlock,applied:[],omitted:[],direct:1};
+   if(s.id==='atk_rod')result.infused=chosen.some(({id,n})=>id==='mage'&&n.id.endsWith('_infusion'));
    if(index>=0&&has('mage/1/slow'))result.blocked='箭術轉換後的共享倍率待確認';
    for(const {n,v,key:k} of chosen){
      result.spent+=v;
@@ -172,7 +173,92 @@ function createPlanner(trees,jobs,version){
    }
    return rows;
  }
- return {rules,empty,key,change,link,parse,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections};
+ // Summarize only the displayed branch. A route can include passives that
+ // affect other skills, so don't treat a path alone as a skill modifier.
+ function branchSummary(plan){
+   const branch=trees[plan.job][plan.branch],groups=new Map();
+   let total=0;
+   for(const n of branch.nodes){
+     const count=plan.points[key(plan.branch,n)];
+     if(!count)continue;
+     const id=n.skill||n.path?.split('.')[0]||'';
+     if(!groups.has(id))groups.set(id,{id,points:0,learn:0,linked:0,path:'',stats:new Map(),notes:[]});
+     const group=groups.get(id);
+     total+=count;
+     group.points+=count;
+     if(n.path)group.path=branch.paths?.[n.path]||'';
+     if(n.learn){group.learn+=count;continue}
+     if(n.path&&!n.skill)group.linked+=count;
+     const note=(type,text)=>group.notes.push({type,name:n.name,count,text});
+     const raw=n.desc||'效果待確認';
+     if(raw.includes('待確認')){note('待確認',raw);continue}
+     const add=(label,unit,value)=>{
+       const k=label+'|'+unit;
+       if(!group.stats.has(k))group.stats.set(k,{label,unit,value:0});
+       group.stats.get(k).value+=value;
+     };
+     // Converted range is already included in the verified damage factor.
+     if(n.dmg&&raw.includes('專屬範圍轉為傷害')){
+       add('傷害','%',n.dmg*100*count);
+       note('轉換','專屬範圍已轉入傷害，不重複計入範圍');
+       continue;
+     }
+     // Accept explicit, additive per-rank lines and single-rank bonuses.
+     // Never scale timers, caps, proc counts, or a second clause by inference.
+     const equip=raw.match(/^(需裝備[^，。]+)，/);
+     let text=raw.slice(equip?.[0].length||0),tail='';
+     if(n.dmg&&text.includes('，')){
+       tail=text.slice(text.indexOf('，')+1);
+       text=text.slice(0,text.indexOf('，'));
+     }
+     const fixed=n.max===1;
+     const parts=text.replace(/^每點\s*/,'').split('、').map(s=>
+       s.match(/^([\p{Script=Han}a-zA-Z\d ]+) ([+−-])(\d+(?:\.\d+)?)(%| 秒)?(（\d+ 秒）|（依技能單位換算）)?$/u));
+     if((fixed||text.startsWith('每點'))&&parts.every(Boolean)){
+       for(const [,title,sign,amount,unit='',post=''] of parts){
+         const label=n.dmg&&title.endsWith('傷害')?'傷害':title;
+         // The tooltip rounds some values, e.g. 1/15 is displayed as 6.67%.
+         const factor=label==='穿透機率'?n.skillPierce??n.pierce:label==='傷害'?n.dmg??n.general:null;
+         const value=(factor!=null?factor*100:Number(amount)*(sign==='+'?1:-1))*count;
+         const timing=post.includes('秒')?post:'';
+         if(equip||timing||/^(對|受擊|施放後|普通攻擊|命中|3 秒流血|範圍技能)/.test(label)||(!n.skill&&n.path)){
+           note('條件',(equip?.[0]||'')+label+' '+signedAmount(value,unit)+timing);
+         }else if(n.skill==='signum_crucis'&&n.id==='crucis_dmg')add('法陣每跳傷害',unit,value);
+         else if(n.skill==='adoramus'&&n.hits)add('每輪聖光',' 道',n.hits*count);
+         else add(label,unit,value);
+       }
+       if(tail)note('附加',scaleNote(tail,count));
+     }else{
+       // Show the original condition intact for irregular effects.
+       if(n.dmg)add('傷害','%',n.dmg*100*count);
+       const condition=!!equip||!n.skill&&n.path||/觸發|命中|施放|擊殺|需裝備|期間|受擊|受到|低於|時|生效|站定|靜止|普攻/.test(raw);
+       if(!n.dmg||tail)note(condition?'條件':'效果',scaleNote(n.dmg?tail:raw,count));
+     }
+   }
+   const rows=[...groups.values()].sort((a,b)=>Number(!a.id)-Number(!b.id));
+   for(const group of rows){
+     group.stats=[...group.stats.values()].map(({label,value,unit})=>({label,amount:signedAmount(value,unit)}));
+   }
+   return {total,groups:rows};
+ }
+ function signedAmount(value,unit){
+   return (value<0?'−':'+')+Number(Math.abs(value).toFixed(2))+unit;
+ }
+ function scaleNote(text,count){
+   // Keep the timing, target and caps of a conditional bonus. Only the
+   // number tied directly to a rank is scalable. Leave complex clauses intact.
+   if(count===1||text.includes('並增加'))return text;
+   const times=n=>Number((Number(n)*count).toFixed(2));
+   return text.replace(/每點(多[\p{Script=Han}]+) (\d+)([^，]+，(?:去回程)?全中同一敵人時多 )(\d+) 段$/u,
+       (_,action,n,unit,hits)=>action+' '+times(n)+unit+times(hits)+' 段')
+     .replace(/(\d+(?:\.\d+)?)%／點/g,(_,value)=>times(value)+'%')
+     .replace(/每點(在 \d+ 秒內追加該次傷害的|[^，。、「」\d+−]*?) ([+−]?)(\d+(?:\.\d+)?)/gu,
+       (full,label,sign,value)=>{
+         const additive=/(有|增加|再加|降低|縮短|緩速|致盲|每秒回復|額外發射|額外祝福|減少|造成|造成每秒|持續|多抵擋|額外閃避|額外獲得|傷害的|HP 的|冷卻的)$/.test(label);
+         return sign||additive?label+' '+sign+times(value):full;
+       });
+ }
+ return {rules,empty,key,change,link,parse,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary};
 }
 if(typeof module==='object'&&module.exports)module.exports=createPlanner;
 function mountPlanner(){
@@ -182,7 +268,7 @@ function mountPlanner(){
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
  const icons=JSON.parse(by('skill-icons').textContent);
- const {rules,empty,key,change,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections}=createPlanner(trees,jobs,version);
+ const {rules,empty,key,change,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary}=createPlanner(trees,jobs,version);
  const labels=new Map(skills.map(s=>[s.id,s.name]));
  const defaultCalcText=el('calc').textContent;
  // A path identifies a branch of the tree. Its passive may affect other skills.
@@ -333,6 +419,54 @@ function mountPlanner(){
    history.push(get(next.job));if(history.length>120)history.shift();
    plans.set(next.job,next);render();sync();
  }
+ let sideMode,summaryPlan;
+ function summaryLayout(){
+   const side=(!overview||panels.size===1)&&!window.matchMedia?.('(max-width: 820px)').matches;
+   if(sideMode===side)return;
+   sideMode=side;
+   el('summary').open=side;
+ }
+ listen('resize',summaryLayout);
+ function showSummary(plan,branch){
+   summaryLayout();
+   if(summaryPlan===plan)return;
+   summaryPlan=plan;
+   const {total,groups}=branchSummary(plan);
+   el('scope').textContent=panels.get(plan.job).j.name+' · '+branch.name;
+   el('count').textContent=total+' 點';
+   const holder=el('groups');
+   holder.replaceChildren();
+   if(!total){
+     holder.append(make('p','這個分支尚未配點。選取技能並加點後，這裡會列出各項加成。','tal-empty'));
+     return;
+   }
+   for(const group of groups){
+     const block=make('section',null,'tal-group');
+     const heading=make('h3',labels.get(group.id)||'通用被動');
+     if(group.path)heading.append(make('small',group.path));
+     heading.append(make('b',group.points+' 點'));
+     block.append(heading);
+     if(group.learn){
+       const split='解鎖 '+group.learn+' 點 · 專屬強化 '+(group.points-group.learn-group.linked)+' 點';
+       block.append(make('small',split+(group.linked?' · 路線被動 '+group.linked+' 點':'')));
+     }
+     if(group.stats.length){
+       const stats=make('div',null,'tal-stats');
+       for(const {label,amount} of group.stats){
+         const row=make('span',label);
+         row.append(make('b',amount));
+         stats.append(row);
+       }
+       block.append(stats);
+     }
+     for(const {type,name,count,text} of group.notes){
+       const row=make('p',null,'tal-note');
+       row.append(make('b',type),make('strong',name+' '+count+' 點'),make('span',text));
+       block.append(row);
+     }
+     holder.append(block);
+   }
+ }
  function render(){
    msg('');
    let total=0,cap=0;
@@ -375,6 +509,7 @@ function mountPlanner(){
    }
    el('total').textContent='合計 '+total+' / '+cap+' 點';
    const plan=current(),branch=branchOf(plan),n=selected,count=amount(plan,n),info=el('info');
+   showSummary(plan,branch);
    const left=plan.budget-rules.total(plan.points);
    el('balance').textContent='剩餘 '+left+' 點';
    const head=make('div',null,'tal-heading');
@@ -578,7 +713,14 @@ function mountPlanner(){
    return {entries,job,active,calculator,scale:scales[scale],overview,node};
  }
  function resume(state){
-   for(const [id,plan] of readPlans(state.entries))plans.set(id,plan);
+   // Applying a saved build supplies a merged snapshot. An undo must also
+   // remove jobs that did not exist in the previous snapshot.
+   if(state.entries){
+     const next=readPlans(state.entries);
+     for(const [id,plan] of plans)if(JSON.stringify(plan)!==JSON.stringify(next.get(id)))undo.delete(id);
+     plans.clear();
+     for(const [id,plan] of next)plans.set(id,plan);
+   }
    if(finals.some(j=>j.id===state.job)||state.job==='super_novice'&&trees.super_novice){
      job=state.job;
      const line=family(job);
@@ -590,7 +732,7 @@ function mountPlanner(){
    if(scales.includes(state.scale))zoom(scales.indexOf(state.scale));
  }
  window.HansApp?.persist?.('talents',snapshot,resume);
- return {activate,useJob,locate,job:()=>calculator,line:()=>family(job).map(j=>j.id),link,profile,focus,skillIcon,
+ return {activate,useJob,locate,restoreLink:restore,job:()=>calculator,line:()=>family(job).map(j=>j.id),link,profile,focus,skillIcon,
    alternatives:(id,s)=>alternatives(plans,id,s)};
 })();
 }

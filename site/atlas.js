@@ -228,43 +228,36 @@ function createAtlas(data,history){
    if(x.achievement)body+=group('擊殺成就',para('擊殺 '+x.achievement.need+' 次可解鎖「'+x.achievement.name+'」頭飾外觀。','focus'));
    return body;
  }
- function levelText(c,i,scoresFor=gs){
-   const v=level(c,i);
-   const scores=data.gs.rows[c.id];
-   return scoresFor.detail(scores?.[i],i?scores?.[0]:null)+ui.stats({stats:ui.splitStats(v.stats)})+para(v.effect,'effect')+
-     ui.mythLink(c.id)+ui.cardHistory(history,c.id,v.labels[i]);
- }
- function cardDetail(c,scoresFor=gs){
-   const x=monster.get(c.monsterId),v=scoresFor.preview(c),picture=media(c,true);
-   let body=tags([rank(c.rarity),tag(c.slot),tag('#'+c.id),...c.chapters.map(n=>tag(chapter(n))),...(c.region?[tag(c.region)]:[])])+
-    '<h2 id="title">'+esc(c.name)+'</h2>'+(picture?screen([picture]):para('原卡圖待確認'))+
-         (v.fallback?para(v.raid?'這張卡依副本難度分級，可在下方選擇惡夢或地獄 I～V。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。'):'')+
-    (v.labels.length>1?'<label class="level">卡片等級<select id="grade">'+v.labels.map((s,i)=>'<option value="'+i+'"'+(v.i===i?' selected':'')+'>'+esc(gs.gradeName(s))+'</option>').join('')+'</select></label>':'')+
-    gs.picker+'<button type="button" id="copy-card">複製卡片連結</button>'+
-    '<div id="power" aria-live="polite">'+levelText(c,v.i,scoresFor)+'</div>';
-   if(v.labels.length>1)body+=para('依卡片等級列出公開參數，未計角色、裝備部位及套裝修正。各階取得條件依遊戲開放。');
-   if(x)body+=group('卡冊對應怪物',pill('monsters',x,x.type));
+ function cardDetail(c,scoresFor=gs,v=scoresFor.preview(c)){
+   const x=monster.get(c.monsterId),picture=media(c,true);
+   const meta=[c.rarity,c.slot,...c.chapters.map(chapter),c.region];
+   const art=picture?'<div class="frame card" data-image="'+esc(picture.key)+'" data-mini="0"></div>':'原卡圖待確認';
+   let body=ui.profile(c,scoresFor,v,art,meta);
+   if(picture?.shared)body+=para('與「'+picture.alt+'」共用卡圖');
+   if(v.fallback)body+=para(v.raid?'可在清單的「副本難度」選擇惡夢或地獄 I～V。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。');
+   body+=ui.setEffects(c,scoresFor,v,sets,id=>card.get(id)?.name);
+   body+='<h3>取得方式</h3>';
+   if(x)body+=pill('monsters',x,x.type);
    const routes=sources.get(c.id);
    let method=c.id===300251?'世界王 · 週四、週日':c.id===94441?'V0.18.1 公告的信件補償，非擊殺掉落。':npcOnly(c)?'僅限節慶 NPC 抽獎':routes.map(s=>route('stages',s,s.mode,
     s.mode==='遠征副本'?'副本卡 #'+(6000000+c.id):x?role(s,x.id)+(timing(s,x.id)==null?'':' · '+time(timing(s,x.id))):'英雄精英')).join('');
-   body+=group('取得來源',tags(c.sources.map(t=>tag(t,'special')))+(method||pending));
+   body+=tags(c.sources.map(t=>tag(t,'special')))+(method||pending);
    if(c.region)body+=para('能查看無際篇章時，卡片回收員的一至六周目卡池也有這張卡。MVP 總機率不變。單張機率與保底待確認，請以遊戲內機率表為準。');
    body+=para((c.dropRate.startsWith('V')?'歷史公告　':'個別掉率　')+c.dropRate+(c.dropRate.startsWith('V')?'。現行個人機率待確認。':''),'focus');
-   for(const t of c.notes)body+=para(t);
-   if(c.raidStage)body+=para(raidRule);
-   if(routes.some(originals))body+=para(basicRule);
-   for(const combo of sets.filter(s=>s.cards.includes(c.id))){
-     body+=group(combo.name+' ・ '+combo.cards.length+' 張成員卡','<a class="pill" href="./sets.html#sets/'+esc(combo.id)+'">查看門檻與試配 →</a>'+para(combo.effect,'effect')+
-      pills(combo.cards.map(id=>pill('cards',card.get(id),id===c.id?'本卡':'')))+para(combo.note));
+   const notes=c.notes.filter(t=>!(t.includes('此處列原卡數值')&&v.i));
+   if(notes.length||c.raidStage||routes.some(originals)){
+     body+='<details class="cd-fold"><summary>掉落規則與效果補充</summary>'+notes.map(t=>para(t)).join('')+
+       (c.raidStage?para(raidRule):'')+(routes.some(originals)?para(basicRule):'')+'</details>';
    }
-   return body;
+   return body+ui.cardHistory(history,c.id,v.labels[v.i])+
+     '<div class="cd-note">GS 依遊戲公開公式推算，未計角色、裝備與套裝修正。</div>';
  }
- function detail(kind,x,scoresFor){
+ function detail(kind,x,scoresFor,v){
    if(kind==='stages')return stageDetail(x);
-   if(kind==='cards')return cardDetail(x,scoresFor);
+   if(kind==='cards')return cardDetail(x,scoresFor,v);
    return monsterDetail(x);
  }
- return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,levelText,where,sources,available,gs};
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;
@@ -280,11 +273,11 @@ function mountAtlas(){
  }
  const pageSize=18,dialog=by('panel'),fields=['q','chapter','type'];
  const imagesOK=HansPortraits.supported();
- let kind='stages',page=1,back='',origin=null;
+ let kind='stages',page=1,back='',origin=null,quickOrigin=null;
  const hints={
    stages:['搜尋關卡、怪物、卡片、裝備或材料','時間從開場算起。無際篇章可搜「火攻」查看建議用火屬性攻擊的關卡。每日王為輪替候選，特殊關卡開放狀態待確認。'],
    monsters:['搜尋怪物、地圖、卡片、裝備或蛋','可依分類找 MVP、MINI、雙王或闖入者。點選怪物可查出現關卡、裝備候選、卡片與寵物蛋。'],
-   cards:['卡名、編號、效果、套裝或關卡','點卡片可比較各階 GS 與效果。']
+   cards:['卡名、編號、效果、套裝或關卡','選擇周目或強化上限，點卡片查看實際等級與三類 GS。']
  };
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
  by('tabs').innerHTML=Object.entries(tabs).map(([key,t])=>'<a href="#'+key+'">'+t+'<small>'+roster[key].length+'</small></a>').join('')+
@@ -367,6 +360,17 @@ function mountAtlas(){
    if(page>1)params.set('page',String(page));
    return params.size?'?'+esc(params.toString()):'';
  };
+ // Surface hits above the filter rows, even while the full list is below the
+ // fold or behind the mobile filter sheet. Never bypass active filters or stars.
+ function quickMatches(rows){
+   const words=HansSearch.terms(by('card-q').value);
+   if(!words.length||page!==1)return null;
+   const named=rows.filter(c=>HansSearch.matches(words,HansSearch.normalize(c.name),c.id));
+   const hits=[...new Set([...named.slice(0,4),...rows.slice(0,4)])].slice(0,4);
+   return hits.map(c=>
+     '<button type="button" data-card-hit="'+c.id+'" aria-haspopup="dialog">'+esc(c.name)+'<small>#'+c.id+'</small></button>'
+   ).join('');
+ }
  function render(sync){
    const isCard=kind==='cards',summary=isCard?cardUI.sync():'';
    by('book-view').hidden=isCard;
@@ -389,7 +393,8 @@ function mountAtlas(){
      else results.innerHTML=markup;
      if(by('clear'))by('clear').onclick=reset;
      const top=view?.hash===hash?view.top:undefined;
-     view={kind,page,pages,signature,hash,top,count:rows.length,total:all.length,liked:liked.length,nodes:Array.from(results.childNodes)};
+     view={kind,page,pages,signature,hash,top,count:rows.length,total:all.length,liked:liked.length,nodes:Array.from(results.childNodes),
+       quick:isCard?quickMatches(rows):null};
      views.set(kind,view);
      if(links.has(kind))links.get(kind).href=hash;
    }else if(visible!==view)results.replaceChildren(...view.nodes);
@@ -401,6 +406,11 @@ function mountAtlas(){
    }
    if(visible!==view){
      visible=view;
+     by('card-matches').hidden=view.quick==null;
+     const matchText=view.count?(starred?'收藏中 ':'找到 ')+view.count+' 張':'沒有符合的卡片，請調整關鍵字或篩選條件。';
+     by('card-match-count').textContent=view.quick==null?'':matchText;
+     by('card-match-list').innerHTML=view.quick||'';
+     by('card-show').hidden=!view.count;
      results.classList.toggle('compact',isCard&&list);
      results.classList.toggle('book-list',!isCard&&list);
      by('count').textContent=tabs[kind]+'　'+view.count+' / '+roster[kind].length+' 筆';
@@ -491,79 +501,37 @@ function mountAtlas(){
          else if(!window.HansApp)tabs.scrollIntoView({block:'nearest'});
        }
      }
-     if(!row&&origin){Array.from(by('results').querySelectorAll('a')).find(a=>a.hash===origin)?.focus({preventScroll:true});origin=null}
+     if(!row&&origin){
+       const hit=quickOrigin&&isCard&&by('card-match-list').querySelector('[data-card-hit="'+quickOrigin+'"]');
+       const target=hit||Array.from(by('results').querySelectorAll('a')).find(a=>a.hash===origin);
+       target?.focus({preventScroll:true});
+       origin=quickOrigin=null;
+     }
    }
    if(!row)return;
    if(!dialog.open)origin=location.hash;
    by('return').href=back;
-   // A link from the boss list may request a different grade for this one
-   // preview. Keep the world list and its own GS filters unchanged underneath.
-   const preview=resumeList&&kind==='cards'&&params.has('lap');
+   // A link can change card grades while a dialog is already open. The
+   // underlying list must retain its own filters when the user goes back.
+   const preview=kind==='cards'&&(resumeList||dialog.open)&&
+     ['lap','difficulty','job'].some(key=>params.has(key));
    const gs=preview?createCardGS(data.gs.groups,data):app.gs;
    if(preview){
-     gs.setJob(params.get('job'));gs.setLap(params.get('lap'));
-     gs.setDifficulty(params.get('difficulty')==='none'?'':params.get('difficulty'));
+     const difficulty=params.get('difficulty')??app.gs.difficulty;
+     gs.setJob(params.get('job')??app.gs.job);gs.setLap(params.get('lap')??app.gs.lap);
+     gs.setDifficulty(difficulty==='none'?'':difficulty);
    }
-   by('detail').innerHTML=app.detail(kind,row,gs);
-   // A shared grade can be above the six lap presets. Only accept grades
-   // that actually occur on this card and leave the list's lap untouched.
-   if(kind==='cards'&&by('grade')&&params.has('grade')){
-     const index=gs.level(row).labels.indexOf(params.get('grade'));
-     if(index>=0){
-       by('grade').value=String(index);
-       by('power').innerHTML=app.levelText(row,index,gs);
-     }
-   }
-   if(kind==='cards')window.HansGuide?.item(by('detail'),'card',row,()=>{
-     const i=Number(by('grade')?.value??0),v=gs.level(row,i);
-     return {...v,grade:v.labels[i],score:gs.label(data.gs.rows[row.id]?.[i])};
-   });
-   else window.HansGuide?.recent(kind==='stages'?'stage':'monster',row);
+   // A shared link takes precedence over a saved legacy grade for this dialog.
+   const oldIndex=restoring?prior?.detail?.grade:null;
+   const requested=params.get('grade')??(kind==='cards'&&Number.isInteger(oldIndex)?gs.level(row).labels[oldIndex]:null);
+   const activeCard=kind==='cards'?gs.preview(row,requested):null;
+   by('detail').innerHTML=app.detail(kind,row,gs,activeCard);
+   window.HansGuide?.recent(activeCard?'card':kind==='stages'?'stage':'monster',row);
    if(!dialog.open)dialog.showModal();
    dialog.scrollTop=0;
    by('close').focus({preventScroll:true});
    renderImages(by('detail'));
-   if(kind==='cards'){
-     const copy=by('copy-card'),offline=location.protocol==='file:';
-     const title=offline?'複製卡片文字':'複製卡片連結';
-     const grade=()=>Number(by('grade')?.value??0);
-     if(copy){
-       copy.textContent=title;
-       copy.onclick=async()=>{
-         const i=grade(),level=gs.level(row,i),label=level.labels[i];
-         const link=new URL('atlas.html',location.href);
-         const fields=new URLSearchParams({...gs.params,grade:label});
-         link.hash='cards/'+row.id+'?'+fields;
-         const value=offline?[row.name,label,row.slot,gs.job||'全部',gs.label(data.gs.rows[row.id]?.[i])+'（推算）',level.stats,level.effect].filter(Boolean).join(' · '):link.href;
-         try{await navigator.clipboard.writeText(value);copy.textContent='已複製'}
-         catch{
-           if(!copy.isConnected)return;
-           const box=by('copy-value')||document.createElement('textarea');
-           box.id='copy-value';box.readOnly=true;box.setAttribute('aria-label','選取後複製');
-           box.value=value;copy.after(box);box.focus();box.select();copy.textContent='請手動複製';
-         }
-       };
-     }
-     const update=()=>{
-       if(copy)copy.textContent=title;
-       by('copy-value')?.remove();
-       by('power').innerHTML=app.levelText(row,grade(),gs);
-     };
-     if(by('grade'))by('grade').onchange=update;
-     gs.bind(by('detail-job'),()=>{
-       if(!preview)cardUI.job.value=gs.job;
-       update();
-       params.set('job',gs.params.job);
-       const hash='#cards/'+row.id+'?'+params;
-       if(!preview&&back.startsWith('#cards')){
-         back='#cards'+suffix().replaceAll('&amp;','&');
-         by('return').href=back;
-         origin=hash;
-       }
-       try{history.replaceState(history.state,'',hash);window.HansApp?.remember()}catch{}
-     });
-     if(restoring)CardUI.restoreDetail(dialog,prior?.detail);
-   }
+   if(activeCard&&restoring)CardUI.restoreDetail(dialog,prior?.detail);
  }
  const close=()=>{location.replace(back)};
  by('return').onclick=e=>{e.preventDefault();close()};
@@ -574,12 +542,35 @@ function mountAtlas(){
  by('search').oninput=event=>{if(!event?.isComposing)updateCardList()};
  by('q').oncompositionend=updateCardList;
  by('filters').onreset=reset;
+ const query=by('card-q'),quickList=by('card-match-list');
  by('filters').onsubmit=e=>{
-   e.preventDefault();updateCardList();by('card-q').blur();
-   if(window.matchMedia?.('(max-width: 720px)').matches)CardUI.showResults(by('results'));
+   e.preventDefault();updateCardList();
+   if(!visible.count){query.focus();return}
+   query.blur();
+   window.HansGuide?.closeSheet();
+   CardUI.showResults(by('results'));
  };
- by('card-q').oninput=event=>{if(!event?.isComposing)updateCardList()};
- by('card-q').oncompositionend=updateCardList;
+ quickList.onclick=e=>{
+   const button=e.target.closest('button[data-card-hit]');
+   if(!button)return;
+   window.HansGuide?.closeSheet();
+   quickOrigin=button.dataset.cardHit;
+   location.hash=visible.hash.replace('#cards','#cards/'+quickOrigin);
+ };
+ query.onkeydown=quickList.onkeydown=e=>{
+   if(e.isComposing||e.keyCode===229||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+   if(e.key==='Escape'&&e.target!==query){e.preventDefault();query.focus();return}
+   if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+   const hits=Array.from(quickList.querySelectorAll('button'));
+   if(!hits.length)return;
+   const down=e.key==='ArrowDown',i=hits.indexOf(e.target);
+   const next=i<0?(down?hits[0]:hits.at(-1)):hits[i+(down?1:-1)];
+   e.preventDefault();(next||query).focus();
+ };
+ // Render IME candidates without writing each intermediate string into the URL.
+ // The final input/compositionend and a browser's native search clear commit it.
+ query.oninput=e=>{page=1;render(!e?.isComposing)};
+ query.oncompositionend=query.onsearch=query.onchange=updateCardList;
  by('all').onclick=()=>{starred=false;updateCardList()};
  by('starred').onclick=()=>{starred=true;updateCardList()};
  by('grid').onclick=()=>{list=false;render(true)};

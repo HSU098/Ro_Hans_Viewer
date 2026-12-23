@@ -22,6 +22,7 @@ function load(ref){
   }
   return result;
 }
+import {jobGuideDependencies} from './job-guides.mjs';
 export function fingerprints({world:w,skills:s,equipment:e,talents:t}){
   const cards=ids=>ids.map(id=>[w.cards.find(c=>c.id===id),w.levels.rows[id],w.sets.filter(x=>x.cards.includes(id))]);
   const model=names=>names.map(k=>readFileSync(resolve(site,k+'.js'),'utf8').replaceAll('\r\n','\n'));
@@ -31,7 +32,12 @@ export function fingerprints({world:w,skills:s,equipment:e,talents:t}){
   const adStomp=hash([skillTopic('adoramus','arch_bishop'),cards([4462])]);
   const related=['sanctuary','signum_crucis','aqua_benedicta','ruwach','magnus_exorcismus','epiclesis','holy_light'];
   const mammoth=hash([adStomp,s.skills.filter(x=>related.includes(x.id)),t.acolyte,t.priest]);
-  return {burn:hash([cards([4430,4487,4276]),mechanics]),mammoth,
+  const classModels=model(['projection','talent-rules','talents','loadout','set-bonus','outfit','raid']);
+  const guides=Object.fromEntries(Object.entries(jobGuideDependencies()).map(([id,row])=>[id,
+    hash([mechanics,classModels,cards(row.cards),row.jobs.map(j=>[s.jobs.find(x=>x.id===j),t[j]]),
+      s.skills.filter(x=>row.skills.includes(x.id)),w.stages.filter(x=>row.stages.includes(x.id))])]));
+  return {...guides,burn:hash([cards([4430,4487,4276]),mechanics]),mammoth,
+    gemini:hash([mammoth,cards([4354,4148,4430,4487])]),
     skill:adStomp,firebolt:skillTopic('firebolt','mage'),
     overflow:hash([skill,model(['attributes'])]),kiel:hash([cards([4403,4973]),s.skills]),
     forge:hash([s.elements,e.frontier?.forge,w.forgeAreas,model(['skill-model','gear-bonus','forge'])]),
@@ -45,7 +51,7 @@ export function stamp(html,data,review){
     if(k){topic=k;return m}
     const checked=!!marks[topic]&&marks[topic]===review?.marks?.[topic];
     const status=review?.pending?.includes(topic)?'舊版範例 · 新版適用性待確認':
-      ['burn','skill','firebolt','mammoth','overflow','build','world'].includes(topic)?'條件式推估':'已核對規則';
+      ['burn','skill','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','build','world'].includes(topic)?'條件式推估':'已核對規則';
     const label=checked?('V'+review.version+' · '+status):
       '待重新核對 · 前版結論適用性待確認';
     return '<small class="myth-proof">結論與推薦 · '+label+'</small>';

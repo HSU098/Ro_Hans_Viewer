@@ -72,6 +72,16 @@ export default function createMyths(data,model){
     const carry=(prior+hits)%8;
     return {hits,triggers:Math.floor((prior+hits)/8),carry,next:8-carry};
   }
+  // Identical crit samples in each comparison. A staff hit supplies its own
+  // final damage and only joins the timeline when explicitly requested.
+  function bossDps(line,tier,{staff,hp=data.cardHP[tier]}={}){
+    const result=HansBattle.simulate({...line.combat,mode:'normal',seconds:180,stomp:tier,
+      hp,staff,ifrit:-1,sealed:-1,dot:0},data,model,512);
+    if(!result||!result.events.stomps)throw Error('讚頌與猛瑪的命中資料待確認');
+    const {events,sources,seconds}=result;
+    return {...result,perStomp:sources.stomp/events.stomps,directDps:sources.direct/seconds,
+      stompDps:sources.stomp/seconds,staffDps:sources.staff/seconds};
+  }
   // This example starts with no stored hits or mark. The common 1,000 base
   // already includes the passive damage bonus, but not the stomp itself.
   function branchStomps(line,tier){
@@ -79,12 +89,26 @@ export default function createMyths(data,model){
     const first=stomp({casts:0,actual:line.hits,prior:0});
     const second=stomp({casts:0,actual:line.hits,prior:first.carry});
     const ten=stomp({casts:0,actual:line.hits*10,prior:0});
-    const result=HansBattle.simulate({...line.combat,mode:'normal',seconds:180,stomp:tier,
-      hp:data.cardHP[tier],ifrit:-1,sealed:-1,dot:0},data,model,512);
-    if(!result||!result.events.stomps)throw Error('讚頌與猛瑪的命中資料待確認');
-    const {events,sources,seconds,dps}=result;
-    return {first,second,ten,events,dps,perStomp:sources.stomp/events.stomps,
-      directDps:sources.direct/seconds,stompDps:sources.stomp/seconds};
+    return {first,second,ten,...bossDps(line,tier)};
+  }
+  function staffComparison(tier){
+    const hp=data.cardHP[tier],params={stomp:tier,hp};
+    const compare=(a,b)=>{
+      const gain=HansBattle.hpTradeoff(params,a,10);
+      // The common HP factor changes only the stomps. Find the first whole
+      // total HP percentage above parity with the right build held fixed.
+      const pass=target=>Math.floor(hp+HansBattle.hpToMatch(params,a,target))+1;
+      return {a,b,gain,rightGain:HansBattle.hpTradeoff(params,b,10),
+        passStomp:pass(a.dps-a.stompDps+b.stompDps),passTotal:pass(b.dps)};
+    };
+    const {left}=adoramus({adRepeat:0}),{right}=adoramus({adRepeat:100});
+    const withStaff=first=>{
+      const staff={damage:100,interval:850/1.1,first};
+      return compare(bossDps(left,tier,{staff}),bossDps(right,tier,{staff}));
+    };
+    const early=withStaff(100);
+    const full=compare(early.a,bossDps(right,tier,{staff:{damage:100,interval:850/1.1,first:100,repeat:1}}));
+    return {base:compare(branchStomps(left,tier),branchStomps(right,tier)),early,late:withStaff(500),full};
   }
   // Ordered positive direct damage only. Start with the first real hit, keep
   // the running average across triggers, and round only the damage of a stomp.
@@ -101,12 +125,33 @@ export default function createMyths(data,model){
     const damage=procs.reduce((sum,hit)=>sum+hit,0);
     return {count,procs,direct,damage,total:direct+damage};
   }
-  return {burn,skill,adoramus,mammoth,stomp,branchStomps,stompSequence,overflow,kiel,factors};
+  // HANS #4354, ordinary PvE, one card and no set overclock. Use integer
+  // milliseconds: the activating hit counts, the exact expiry time does not.
+  function gemini(events,{tier,flee=0}){
+    const copy=data.gemini.effect[1][tier]/100;
+    const rate=Math.min(.6,copy*(1+Math.min(.5,Math.max(0,flee/100))*.8));
+    let next=0,until=0,bank=0,windows=0,hits=0,copied=0,damage=0;
+    for(const {ms,kind,hit,lethal} of events){
+      const dodge=kind==='dodge';
+      if(!dodge){
+        if(kind!=='direct'||!(hit>0))continue;
+        hits++;bank++;
+      }
+      if(ms>=next&&(dodge||bank>=10)){
+        if(!dodge)bank=0;
+        next=ms+5000;until=ms+3000;windows++;
+      }
+      if(dodge||lethal||ms>=until)continue;
+      damage+=Math.max(1,Math.round(hit*rate));copied++;
+    }
+    return {hits,copied,damage,windows,rate,bank};
+  }
+  return {burn,skill,adoramus,mammoth,stomp,bossDps,staffComparison,branchStomps,stompSequence,gemini,overflow,kiel,factors};
 }
 
 // Render verified scenarios at build time. The reading page ships no calculator or data tables.
 export function fillExamples(html,guide,model){
-  const {burn,skill,adoramus,mammoth,branchStomps,stompSequence,overflow,kiel}=createMyths(guide,model);
+  const {burn,skill,adoramus,mammoth,staffComparison,stompSequence,gemini,overflow,kiel,factors}=createMyths(guide,model);
   const baseline=guide.tiers.indexOf('改⁵');
   if(baseline!==5)throw Error('迷思基準卡等需要核對');
   const fire={damage:10000,ifrit:baseline,sealed:baseline,event:1,rate:100};
@@ -151,6 +196,15 @@ export function fillExamples(html,guide,model){
   const ranks=guide.tiers.slice(baseline);
   if(ranks.join('|')!=='改⁵|改⁵+1|改⁵+2|改⁵+3|改⁵+4|改⁵+5')throw Error('請重新核對雙伊夫卡等');
   const pairs=ranks.map((_,i)=>ranks.map((_,j)=>outcome(baseline+i,baseline+j)));
+  // One comparison for the triggering soul alone, another including a ready
+  // pillar. A weaker set coefficient can lose the first but win the second.
+  const soloFire=ranks.map((_,i)=>outcome(baseline+i,-1));
+  const pureSoul=sealed=>burn({...fire,ifrit:baseline+2,sealed,event:0});
+  const only=pureSoul(-1),weak=pureSoul(baseline),up=pureSoul(baseline+1);
+  const floor=ranks.map((_,i)=>guide.pairFlame.slice(baseline).findIndex(rate=>rate>=guide.flame[baseline+i]));
+  if(floor.join(',')!=='0,0,1,2,2,3'||!(weak.soul<only.soul&&up.soul>only.soul&&
+      pairs[2][0].burn<soloFire[2].burn&&pairs[2][0].total>soloFire[2].total&&pairs[3][0].total<soloFire[3].total))
+    throw Error('請重新核對焰王的點燃門檻與單卡比較');
   function rankTable(fixed,level){
     const fireFixed=fixed==='fire';
     const values=fireFixed?pairs[level]:pairs.map(row=>row[level]);
@@ -162,7 +216,8 @@ export function fillExamples(html,guide,model){
         '<td><b>'+fmt(v.total)+'</b></td><td>'+diff+'</td></tr>';
     });
     return '<table data-rank="'+fixed+'-'+level+'"'+(fireFixed&&!level?'':' hidden')+'>'+
-      '<caption>固定'+title+' <b>'+ranks[level]+'</b>，比較'+variable+'各階</caption>'+
+      '<caption>固定'+title+' <b>'+ranks[level]+'</b>，比較'+variable+'各階'+
+      (fireFixed?'。不插封火時，燃燒 '+fmt(soloFire[level].burn):'')+'</caption>'+
       '<thead><tr><th scope="col">'+variable+'</th><th scope="col">新增燃燒</th><th scope="col">火柱直傷</th>'+
       '<th scope="col">追加合計</th><th scope="col">比前階多</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
   }
@@ -187,7 +242,17 @@ export function fillExamples(html,guide,model){
   // The two builds have different panel repeat rates. Apply the same baseline
   // damage, critical chance, haste and first-hit mark condition to each.
   const {left}=adoramus({adRepeat:0}),{right}=adoramus({adRepeat:100});
-  const rain=branchStomps(left,baseline),radiant=branchStomps(right,baseline);
+  const staff=staffComparison(baseline),{a:rain,b:radiant}=staff.base;
+  // Reuse the table's full precision DPS. Only the stomp term scales with HP.
+  const slot=/(<script type="application\/json" id="mammoth-curves">)[^<]*(<\/script>)/;
+  if(!slot.test(html))throw Error('缺少猛瑪分支比較資料區');
+  const curvePoint=x=>({stomp:x.stompDps,direct:x.directDps+x.staffDps,count:x.events.stomps});
+  const scenes=Object.fromEntries(['full','base','early','late'].map(id=>{
+    const {a,b}=staff[id];
+    return [id,{left:curvePoint(a),right:curvePoint(b)}];
+  }));
+  const curves={hp:guide.cardHP[baseline],k:factors[baseline][1],seconds:rain.seconds,scenes};
+  html=html.replace(slot,(_,open,close)=>open+JSON.stringify(curves)+close);
   const mainHits=Array(8).fill(10000);
   const solo=stompSequence(mainHits,baseline);
   const mixedHits=stompSequence(mainHits.flatMap(hit=>[hit,1000,1000]),baseline);
@@ -197,6 +262,61 @@ export function fillExamples(html,guide,model){
       mixedHits.direct===fieldFirst.direct&&fieldFirst.total<solo.total))
     throw Error('猛瑪的分支與多段傷害推薦需重新核對');
   const whole=value=>fmt(Math.round(value));
+  function staffExamples(){
+    const {base,early,late,full}=staff;
+    const rows=[early.a,late.a,early.b,late.b];
+    if(!rows.every(x=>x.events.staffHits===233))throw Error('請重新核對法杖命中次數');
+    for(const {a,b} of [early,late,full]){
+      if(!(a.perStomp<rain.perStomp&&b.perStomp<radiant.perStomp&&a.dps>rain.dps&&b.dps>radiant.dps&&
+           b.stompDps>a.stompDps&&b.directDps>a.directDps))throw Error('請重新核對法杖與猛瑪的配裝建議');
+    }
+    if(!(early.b.stompDps<radiant.stompDps&&late.b.stompDps>radiant.stompDps))
+      throw Error('請重新核對法杖首擊時序');
+    const values=(prefix,x)=>({
+      [prefix+'Stomps']:whole(x.events.stomps),[prefix+'Avg']:whole(x.perStomp),
+      [prefix+'StompDps']:whole(x.stompDps),[prefix+'Total']:whole(x.dps)
+    });
+    const thresholds=(prefix,x)=>({[prefix+'StompHp']:whole(x.passStomp),[prefix+'TotalHp']:whole(x.passTotal)});
+    return {
+      ...values('rainEarly',early.a),...values('radiantEarly',early.b),
+      ...values('rainLate',late.a),...values('radiantLate',late.b),
+      ...values('radiantFull',full.b),...thresholds('full',full),staffFullHits:whole(full.b.events.staffHits),
+      ...thresholds('base',base),...thresholds('early',early),...thresholds('late',late),
+      staffHits:whole(early.a.events.staffHits),staffDps:whole(early.a.staffDps),
+      staffStompHpGain:fmt(early.gain.stompPct),staffLeftHpGain:fmt(early.gain.totalPct),
+      staffRightHpGain:fmt(full.rightGain.totalPct),
+      leftHpPerDps:fmt(10/full.gain.totalPct),rightHpPerDps:fmt(10/full.rightGain.totalPct)
+    };
+  }
+  // Fix the actual direct hit so that wearing a companion card never changes
+  // the numerator. Credit the eventual burn payout, including its tail.
+  function twinExamples(){
+    const tier=baseline,hit=10000;
+    const hits=(count,ms)=>Array.from({length:count},(_,i)=>({ms:(i+1)*ms,kind:'direct',hit}));
+    const stream=hits(600,100),direct=stream.length*hit;
+    const twin=gemini(stream,{tier}),base=gemini(stream,{tier:0});
+    const pillarless=burn({...fire,sealed:-1}).added*stream.length;
+    const stomp=stompSequence(stream.map(x=>x.hit),tier);
+    // The card text shows 4.97, the public combat table uses 4.9738.
+    const pharaohFactor=4.9738;
+    if(guide.pharaoh.effect[1][tier]!==Number(pharaohFactor.toFixed(2))||
+       guide.gemini.effect[1][tier]!==36.55)throw Error('雙子星或法老王改⁵參數需要核對');
+    const explosions=Math.floor(stream.length/5),curse=explosions*Math.round(hit*pharaohFactor);
+    const gain=other=>fmt(100*twin.damage/(direct+other));
+    const one=flee=>gemini(hits(10,100),{tier,flee}).damage;
+    const burst=gemini(hits(12,100),{tier}),field=gemini(hits(16,500),{tier});
+    if(!(curse>twin.damage&&stomp.damage>pillarless&&pillarless>0))throw Error('雙子星配卡建議需要重核');
+    return {
+      twinRate:fmt(twin.rate*100),twinArmor:fmt(guide.gemini.stats[1][tier]),twinReduction:fmt(guide.gemini.stats[2][tier]),
+      twinWindows:fmt(twin.windows),twinCount:fmt(twin.copied),twinDamage:fmt(twin.damage),
+      twinDirect:gain(0),twinProcHeavy:gain(direct*4),twinFire:gain(pillarless),twinStomp:gain(stomp.damage),twinCurse:gain(curse),
+      twinStomps:fmt(stomp.procs.length),twinExplosions:fmt(explosions),twinCurseDamage:fmt(curse),
+      twinLow:fmt(one(0)),twinMid:fmt(one(25)),twinHigh:fmt(one(50)),
+      twinBurst:fmt(burst.copied),twinBurstDamage:fmt(burst.damage),
+      twinField:fmt(field.copied),twinFieldDamage:fmt(field.damage),
+      twinOriginal:fmt(100*base.damage/direct),twinUpgrade:fmt(100*(twin.damage-base.damage)/(direct+base.damage))
+    };
+  }
   function mixedValues(prefix,{procs,damage,total}){
     return {
       [prefix+'One']:fmt(procs[0]),[prefix+'Two']:fmt(procs[1]),[prefix+'Three']:fmt(procs[2]),
@@ -221,6 +341,13 @@ export function fillExamples(html,guide,model){
   const raiseFire=outcome(plusTwo,baseline).total-current;
   if(!(raiseSeal>raiseFire&&raiseFire>0))throw Error('持有 +1 火時的升級推薦需重新核對');
   const results={
+    soloRate:fmt(only.soulRate),sealRate:fmt(weak.soulRate),upRate:fmt(up.soulRate),
+    soloPlusTwo:fmt(soloFire[2].burn),weakSoul:fmt(weak.soul),upSoul:fmt(up.soul),
+    soulLoss:fmt(100*(1-weak.soul/only.soul)),
+    weakFire:fmt(pairs[2][0].burn),weakTotal:fmt(pairs[2][0].total),
+    upFire:fmt(pairs[2][1].burn),upTotal:fmt(pairs[2][1].total),
+    weakThree:fmt(pairs[3][0].total),soloThree:fmt(soloFire[3].burn),
+    ...twinExamples(),...staffExamples(),
     ...stompValues('rain',rain),...stompValues('radiant',radiant),
     stompLead:fmt(100*(radiant.dps/rain.dps-1)),rainCarry:fmt(rain.first.carry),stompHp:fmt(guide.cardHP[baseline]),
     soloStomp:fmt(solo.damage),soloTotal:fmt(solo.total),

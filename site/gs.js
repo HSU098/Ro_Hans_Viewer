@@ -15,13 +15,14 @@ function createCardGS(groups,data){
   for(const all of ['','all','全部','全部職業'])aliases.set(all,'');
   const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   let job='',lap=1,difficulty='';
-  const validLap=n=>/^[1-6]$/.test(String(n));
+  const caps=new Map(createCardGS.gradeCaps(data?.levels?.tiers||[]).map(cap=>[cap.value,cap]));
+  const parseLap=n=>caps.has(n)?n:/^[1-6]$/.test(String(n))?Number(n):null;
   function restore(){
     try{
       const previous=localStorage.getItem(key);
       job=aliases.get(previous)??'';
       const saved=localStorage.getItem(lapKey);
-      lap=validLap(saved)?Number(saved):1;
+      lap=parseLap(saved)??1;
       const selected=localStorage.getItem(difficultyKey);
       difficulty=Object.hasOwn(difficulties,selected)?selected:'';
     }catch{ /* Use only this page if preference storage is unavailable. */ }
@@ -34,7 +35,8 @@ function createCardGS(groups,data){
   }
   const options={
     job:[['','全部'],...display.map(name=>[name,name])],
-    lap:grades.map((name,i)=>[String(i+1),lapName(i+1)+'（'+name+'）']),
+    lap:[...grades.map((name,i)=>[String(i+1),lapName(i+1)+'（'+name+'）']),
+      ...Array.from(caps.values(),cap=>[cap.value,cap.label])],
     difficulty:[['','未指定'],...Object.entries(difficulties).map(([value,label])=>[value,gradeName(label)])]
   };
   function bindSelect(select,items,current,apply,update){
@@ -44,8 +46,9 @@ function createCardGS(groups,data){
   }
   function bind(select,update){bindSelect(select,options.job,job,choose,update)}
   function setLap(value,save=false){
-    if(!validLap(value))return;
-    lap=Number(value);
+    const next=parseLap(value);
+    if(next===null)return;
+    lap=next;
     if(save)try{localStorage.setItem(lapKey,String(lap))}catch{}
   }
   function bindLap(select,update){bindSelect(select,options.lap,String(lap),setLap,update)}
@@ -65,17 +68,22 @@ function createCardGS(groups,data){
     return {labels:data.levels.tiers[r.levels],stats:read(r.stats),effect:read(r.effect)};
   }
   // Some cards have dungeon grades immediately after their original. Never equate an array offset with a lap.
-  function preview(c){
+  function preview(c,requestedGrade){
     const r=data.levels.rows[c.id];
     const labels=r?data.levels.tiers[r.levels]:[];
     const raid=labels.includes('副本');
     const applyDifficulty=raid&&!!difficulty;
-    const at=labels.indexOf(applyDifficulty?difficulties[difficulty]:grades[lap-1]);
-    const i=Math.max(0,at);
+    const cap=caps.get(lap);
+    const at=applyDifficulty?labels.indexOf(difficulties[difficulty]):
+      cap?(cap.indices[r?.levels]??-1):labels.indexOf(grades[lap-1]);
+    // A card link can pin one exact grade without changing the list filter.
+    const exact=labels.indexOf(requestedGrade);
+    const i=exact>=0?exact:Math.max(0,at);
     const value=level(c,i);
-    const fallback=lap>1&&at<0;
-    const tag=applyDifficulty?'副本 · '+gradeName(value.labels[i]):fallback&&raid?'副本 · 原卡':value.labels[i];
-    return {...value,i,tag,fallback,raid,scores:data.gs.rows[c.id]?.[i]};
+    const fallback=exact<0&&lap!==1&&at<0;
+    const tag=exact>=0?gradeName(value.labels[i]):applyDifficulty?'副本 · '+gradeName(value.labels[i]):fallback&&raid?'副本 · 原卡':value.labels[i];
+    const scores=data.gs.rows[c.id];
+    return {...value,i,tag,fallback,raid,scores:scores?.[i],original:i?scores?.[0]:null};
   }
   function score(scores){
     if(job)return scores?.[index.get(job)]??null;
@@ -98,26 +106,38 @@ function createCardGS(groups,data){
     return lo===hi?String(lo):lo+'–'+hi;
   }
   const label=scores=>'GS '+format(scores);
-  const picker='<label class="gs-choice">GS 類型<select id="detail-job" aria-label="卡片 GS 類型"></select></label>';
   function detail(scores,original){
     const row=display.map(name=>{
       const i=index.get(name);
       const value=scores?.[i],base=original?.[i];
       const delta=Number.isInteger(value)&&Number.isInteger(base)?value-base:null;
-      return '<div'+(job===name?' class="chosen"':'')+'>'+escape(name)+'<b>'+(value??'待確認')+'</b>'+
-       (original?'<small>'+(delta===null?'待確認':(delta>=0?'+':'')+delta)+'</small>':'')+'</div>';
+      return '<div'+(job===name?' class="chosen"':'')+'>'+escape(name)+' GS <b>'+(value??'待確認')+'</b>'+
+       (original?'<small>較原卡 '+(delta===null?'待確認':(delta>=0?'+':'')+delta)+'</small>':'')+'</div>';
     }).join('');
-    return '<div class="gs-box"><div class="gs-total"><strong>單卡 '+label(scores)+'</strong><span>'+escape(job||'全部')+'</span></div>'+
-      '<div class="gs-breakdown">'+row+'</div><small>'+(original?'增減值與同類型原卡比較。':'')+'依 HANS 公開公式推算，未計整件裝備加成。</small></div>';
+    return '<div class="gs-breakdown" role="group" aria-label="單卡 GS 推算值">'+row+'</div>';
   }
-  return {label,format,picker,detail,bind,choose,setJob,restore,bindLap,setLap,level,preview,score,order,hint,options,
+  return {label,format,detail,bind,choose,setJob,restore,bindLap,setLap,level,preview,score,order,hint,options,
     category:createCardGS.cardCategory,effectTags:createCardGS.effectTags,
     get params(){return {lap:String(lap),difficulty:difficulty||'none',job:job||'all'}},
     gradeName,lapName,bindDifficulty,setDifficulty,get difficulty(){return difficulty},
     get difficultyTitle(){return difficulty?'副本 '+gradeName(difficulties[difficulty]):''},
     get summary(){return [this.lapTitle,this.difficultyTitle].filter(Boolean).join(' · ')},
-    get lap(){return lap},get lapTitle(){return lapName(lap)+'（'+grades[lap-1]+'）'},get job(){return job}};
+    get lap(){return lap},get job(){return job},
+    get lapTitle(){return caps.has(lap)?caps.get(lap).label+'，各卡取最高等級':lapName(lap)+'（'+grades[lap-1]+'）'}};
 }
+// Resolve each ordinary enhancement by its label. A tier may also contain
+// unrelated 副本+N rows and raid difficulties, or skip an enhancement.
+createCardGS.gradeCaps=function(tiers){
+  const indices=tiers.map(labels=>labels.indexOf('改⁵'));
+  return Array.from({length:5},(_,i)=>{
+    const n=i+1,grade='改⁵+'+n;
+    tiers.forEach((labels,t)=>{
+      const at=labels.indexOf(grade);
+      if(at>=0)indices[t]=at;
+    });
+    return {value:'plus'+n,label:grade+' 以下',indices:[...indices]};
+  });
+};
 // Only the labels printed on the card belong to the attribute filter.
 // Keep conditions and skill names in the separate effect text search.
 const cardEffects=['詠唱速度','最大 HP','閃避','暴擊率','暴擊傷害','雙重施放機率','急速','穿透機率',

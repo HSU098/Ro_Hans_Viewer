@@ -82,3 +82,24 @@ dialog::backdrop{background:#060817d9}
  .fields input,.fields select,.filters>*{padding:6px;font-size:16px}.sheet-head,.sheet-actions{gap:6px;padding:7px 0}
  .callout,.result{padding:10px 12px}.links{gap:7px}
 }
+
+#profession{margin:14px 0 22px;font-size:14px}
+#profession h2{font-size:19px}
+.job-routes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.job-route,.job-manual{display:flex;gap:10px;align-items:center;border-radius:11px;color:var(--ink);border:1px solid var(--line);background:var(--panel);padding:12px;text-align:left}
+.job-route small{color:var(--muted);display:block;font-size:12px;margin-top:4px}
+.job-route strong{font-size:15px}
+.job-route:hover,.job-route[aria-pressed=true]{border-color:var(--gold)}
+.job-arrow{margin-left:auto;color:var(--gold);font-size:20px}
+.job-manual{margin-top:12px;justify-content:space-between;flex-wrap:wrap}
+.job-manual label{min-width:0;max-width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#job-manual{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:7px;color:inherit;font-size:16px;min-height:38px;max-width:100%}
+@media(max-width:912px){.job-routes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:690px){
+ .job-routes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .job-route{padding:10px 6px;gap:6px}
+ .job-route strong{font-size:14px}
+ .job-route small{font-size:11px}
+ .job-arrow{display:none}
+}
+@media(max-width:365px){.job-route .tal-icon{display:none}}

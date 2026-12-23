@@ -18,8 +18,8 @@ const db=json('skills'),w=json('world'),catalog=embed('skills','encounter-data')
 const {guide:examples,myths,offline}=compile();
 const compare=createMyths(examples,model);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
-test('十個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
-  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,10);
+test('十六個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
+  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,16);
   const value=key=>Number(myths.split('data-example="'+key+'">')[1].split('</b>')[0].replaceAll(',',''));
   for(const [adMark,key] of ['noMark','cross','marked'].entries()){
     assert.equal(value(key),Number(compare.adoramus({adMark}).cross.toFixed(2)));
@@ -102,10 +102,14 @@ test('全站搜尋沿用精準卡號、多詞及正規化規則，涵蓋職業�
   assert.deepEqual(guide.search(rows,'#4487','card').map(x=>x.name),['封印伊夫利特卡片']);
   assert.equal(guide.search(rows,'大主教 讚頌','skill')[0].id,'adoramus');
   for(const [q,id] of [['主教 讚頌','skill'],['法師 火箭','firebolt'],['特殊效果 燃燒','burn'],
-      ['大主教 猛馬','skill'],['低傷害 光耀之堂','mammoth']]){
+      ['大主教 猛馬','skill'],['低傷害 光耀之堂','mammoth'],['雙子星 改5','gemini'],['雙子星 法老','gemini']]){
     assert.deepEqual(guide.search(rows,q,'myth').map(r=>r.id),[id]);
   }
   assert.deepEqual(guide.search(rows,'讚頌 改5 猛馬','myth').map(r=>r.id).sort(),['mammoth','skill']);
+  assert.equal(guide.search(rows,'猛瑪 HP 曲線','myth')[0].id,'mammoth');
+  assert.deepEqual(guide.search(rows,'單火 覆蓋','myth').map(r=>r.id),['burn']);
+  assert.equal(guide.search(rows,'職業 技能評價','myth').length,5);
+  assert.deepEqual(guide.search(rows,'妖術 地獄IV','myth').map(r=>r.id),['sorcerer']);
   assert.ok(guide.search(rows,'焰王','set').length);
   assert.ok(guide.search(rows,'長劍','gear').length);
   assert.ok(guide.search(rows,'０.３１.３','news').length);
@@ -118,9 +122,13 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
   const window={localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>{if(fail&&k.endsWith(':last')){fail=false;throw Error('quota')}m.set(k,v)},removeItem:k=>m.delete(k)}};
   const create=runInNewContext(String(read('progress.js'))+'\ncreateProgress',{window,URL,URLSearchParams});
   const p=create(new URL('https://example.invalid/project/'),['skills','atlas']);
-  for(const id of ['skill','firebolt','burn']){
+  for(const id of ['skill','firebolt','burn','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross']){
     const url=new URL('https://example.invalid/project/myths.html#myths/'+id);
     assert.equal(p.route('myths',url),url.hash);
+  }
+  for(const step of ['profession','talents','sockets','calculator','library','methods']){
+    const url=new URL('https://example.invalid/project/skills.html#'+step);
+    assert.equal(p.route('skills',url),url.hash);
   }
   p.write('skills',{route:'#calculator',list:'#calculator',top:555,parts:{skills:{stats:{crit:50}}}});
   const data=p.backup(),before=[...m];

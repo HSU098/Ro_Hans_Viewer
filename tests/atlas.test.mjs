@@ -108,12 +108,12 @@ test('漢斯先生的禮物只與墮落大神官共用插畫，保留補償卡�
  assert.equal(picture.alt,base.name);
  const body=a.detail('cards',gift);
  assert.match(body,/#94441.*大神官卡片・漢斯先生的禮物.*與「墮落大神官 悉潘卡片」共用卡圖/s);
- assert.match(body.replace(/<[^>]+>/g,''),/單卡 GS 38.*傷害 \+8\.8%.*信件補償/s);
+ assert.match(body.replace(/<[^>]+>/g,''),/近戰 GS 38.*傷害 \+8\.8%.*信件補償/s);
  assert.doesNotMatch(a.tile('cards',gift,false),/data-image=/);
 });
 function launchAtlas(hash,stored=new Map(),prior,mobile=false){
  const elements={},events={};
- for(const id of [...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>m[1]).concat(['detail-job','power','prev','next'])){
+ for(const id of [...html.matchAll(/\bid="([\w-]+)"/g)].map(m=>m[1]).concat(['prev','next'])){
    elements[id]={value:'',focus(){},scrollIntoView(){},setAttribute(k,v){this[k]=v},classList:{toggle(){}},
      querySelector:()=>null,querySelectorAll:()=>[],replaceChildren(){}};
  }
@@ -180,6 +180,94 @@ test('怪物和卡片各一張清單，舊網址不會套用隱藏的王卡或 B
  location.replace('#cards?scope=boss&rarity=一般');
  assert.equal(e.total.textContent,228);
  assert.ok(e.rarity.boxes.find(x=>x.value==='一般').checked);
+});
+test('卡片輸入和中文組字同步更新清單和快速結果，確認才改網址，清除後保留原篩選',()=>{
+ const {elements:e,location}=launchAtlas('#cards?lap=6&chapter=3&page=2');
+ const q=e['card-q'],matches=e['card-matches'],hits=e['card-match-list'];
+ const total=e.total.textContent;
+ assert.ok(total>18);
+ assert.equal(matches.hidden,true);
+ let focused=false;
+ q.focus=q.blur=()=>{focused=true};
+ q.value='伊夫';
+ q.oninput({isComposing:true});
+ assert.equal(location.hash,'#cards?lap=6&chapter=3&page=2');
+ assert.equal(matches.hidden,false);
+ assert.match(e.results.innerHTML,/伊夫利特卡片/);
+ assert.match(hits.innerHTML,/data-card-hit="4430"/);
+ assert.equal(e.total.textContent,a.find('cards',{chapter:'3',q:q.value}).length);
+ const writes=e.results.writes;
+ q.oncompositionend();q.oninput({isComposing:false});
+ assert.equal(e.results.writes,writes);
+ assert.equal(focused,false);
+ const params=new URLSearchParams(location.hash.split('?')[1]);
+ assert.equal(params.get('q'),'伊夫');
+ assert.equal(params.has('page'),false);
+ q.value='不存在的搜尋文字';q.oninput();
+ assert.equal(e.total.textContent,0);
+ assert.match(e['card-match-count'].textContent,/沒有符合/);
+ assert.equal(hits.innerHTML,'');
+ q.value='';q.onsearch();
+ assert.equal(matches.hidden,true);
+ assert.equal(e.total.textContent,total);
+ assert.equal(e.lap.value,'6');
+ assert.match(location.hash,/chapter=3/);
+ assert.doesNotMatch(location.hash,/q=/);
+});
+test('卡片即時結果優先列出卡名，最多四張，依收藏與篩選更新，重開仍可選取',()=>{
+ const stored=new Map([['hans-boss-cards-v1','[4354]']]);
+ const {elements:e,events,location}=launchAtlas('#cards',stored,{},true);
+ const q=e['card-q'],hits=e['card-match-list'];
+ q.value='波利';q.oninput();
+ assert.ok(e.total.textContent>4);
+ assert.equal(hits.innerHTML.match(/data-card-hit=/g).length,4);
+ assert.equal(hits.innerHTML.match(/波利/g).length,4);
+ q.value='雙子星';q.oninput();
+ assert.equal(e.total.textContent,2);
+ assert.match(hits.innerHTML,/英雄・雙子星/);
+ e.starred.onclick();
+ assert.match(hits.innerHTML,/data-card-hit="4354"/);
+ assert.doesNotMatch(hits.innerHTML,/英雄・雙子星/);
+ assert.match(e['card-match-count'].textContent,/收藏中 1 張/);
+ const saved=events.snapshot();
+ const fresh=launchAtlas('#stages',stored,saved,true);
+ fresh.location.replace(fresh.links[2].hash);
+ assert.equal(fresh.elements['card-q'].value,'雙子星');
+ assert.equal(fresh.elements['card-match-list'].innerHTML,hits.innerHTML);
+ e.all.onclick();q.value='#4430';q.onchange();
+ assert.equal(e.total.textContent,1);
+ assert.match(hits.innerHTML,/伊夫利特卡片/);
+ e.filters.onreset({preventDefault(){}});
+ assert.equal(q.value,'');
+ assert.equal(e['card-matches'].hidden,true);
+ assert.equal(hits.innerHTML,'');
+ assert.doesNotMatch(location.hash,/q=/);
+});
+test('卡片快速結果支援鍵盤導覽、從詳情返回及維持查詢和周目',()=>{
+ const {elements:e,events,location}=launchAtlas('#cards?q=雙子星&lap=6');
+ const q=e['card-q'],hits=e['card-match-list'];
+ let active=q;
+ q.focus=()=>{active=q};
+ const buttons=[4641,4354].map(id=>({dataset:{cardHit:String(id)},focus(){active=this},closest(){return this}}));
+ hits.querySelectorAll=()=>buttons;
+ hits.querySelector=s=>buttons.find(x=>s.includes(x.dataset.cardHit));
+ const key=(key,isComposing=false)=>hits.onkeydown({key,isComposing,target:active,preventDefault(){}});
+ key('ArrowDown',true);assert.equal(active,q);
+ key('ArrowDown');assert.equal(active,buttons[0]);
+ key('ArrowDown');assert.equal(active,buttons[1]);
+ key('Escape');assert.equal(active,q);
+ key('ArrowUp');assert.equal(active,buttons[1]);
+ hits.onclick({target:active});
+ assert.match(location.hash,/^#cards\/4354\?/);
+ events.hashchange();
+ assert.equal(e.panel.open,true);
+ assert.match(e.detail.innerHTML,/雙子星/);
+ active=null;
+ e.close.onclick();
+ assert.equal(active,buttons[1]);
+ assert.equal(e.lap.value,'6');
+ assert.equal(q.value,'雙子星');
+ assert.equal(e.total.textContent,2);
 });
 test('舊怪物詳情、卡片收藏和暫存分頁保留篩選與檢視，只移除舊範圍',()=>{
  const prior={tabs:{
@@ -251,13 +339,29 @@ test('收合後可查看和移除特效與正值條件，返回裝備不覆寫�
 test('分享單卡的改⁵強化階級不改動清單周目',()=>{
  const {elements:e,location}=launchAtlas('#cards?lap=1');
  const labels=a.level(card(4430)).labels;
- e.grade={value:'0'};
  location.replace('#cards/4430?scope=boss&lap=1&grade='+encodeURIComponent(labels.at(-1)));
  assert.doesNotMatch(location.hash,/scope/);
  assert.doesNotMatch(e['return'].href,/scope/);
- assert.equal(e.grade.value,String(labels.length-1));
+ assert.ok(e.detail.innerHTML.includes('<strong>'+labels.at(-1)+'</strong>'));
+ assert.doesNotMatch(e.detail.innerHTML,/<select/);
+ assert.match(e.detail.innerHTML,/魔法 GS <b>1384/);
  assert.equal(e.lap.value,'1');
- assert.match(e.detail.innerHTML,/複製卡片連結/);
+ assert.doesNotMatch(e.detail.innerHTML,/複製卡片連結|cd-tools/);
+});
+test('詳情內切換套裝成員時更新主卡預覽，回清單保留先前卡等',()=>{
+ const {elements:e,location}=launchAtlas('#cards?lap=6&job=all');
+ location.replace('#cards/4591?lap=6&job=all');
+ assert.equal(e.panel.open,true);
+ location.replace('#cards/4430?lap=plus5&grade='+encodeURIComponent('改⁵+1'));
+ const text=e.detail.innerHTML.replace(/<[^>]*>/g,'');
+ assert.match(text,/改⁵\+1 #4430.*主卡 · 封印伊夫利特卡片 · 預覽 改⁵\+5.*基礎燃燒 298\.5%/s);
+ const link=e.detail.innerHTML.match(/href="\.\/atlas\.html(#cards\/4487\?[^"]+)"/)[1];
+ assert.match(link,/lap=plus5/);
+ assert.doesNotMatch(link,/grade=/);
+ location.replace(link.replaceAll('&amp;','&'));
+ assert.match(e.detail.innerHTML,/<strong>改⁵\+5<\/strong> #4487/);
+ e.close.onclick();
+ assert.equal(e.lap.value,'6');
 });
 test('冒險圖鑑的卡片手機預設收合、保留章節名稱，進入結果與上下頁不跳回篩選',()=>{
  const {elements:e}=launchAtlas('#cards?chapter=1',new Map(),{},true);
@@ -315,30 +419,27 @@ test('世界圖鑑不把損毀的暫存或外部連結當成分頁目標',()=>{
  assert.doesNotMatch(e.results.innerHTML,/<script>/);
  assert.equal(window.scrollY,0);
 });
-test('重整同一筆卡片詳情時先還原等級與改版紀錄展開，其他卡片維持預設',()=>{
+test('卡片詳情恢復套裝及改版紀錄展開狀態，仍能讀取舊版單卡等級',()=>{
  const open=(prior,restoring)=>{
    const {elements:e,location,events}=launchAtlas('#cards?chapter=1',new Map(),prior);
-   const sections=[{open:true},{open:false}];
-   e.grade={value:'0',options:Array(6)};
-   e.panel.querySelector=selector=>selector==='#grade'?e.grade:null;
-   e.panel.querySelectorAll=()=>sections;
+   const sections=[{open:true},{open:false}],folds=[{open:false}];
+   e.panel.querySelectorAll=selector=>selector==='.cd-fold'?folds:sections;
    location.hash='#cards/4640';
    events.hashchange({resumeList:true,restoring});
-   return {e,sections,snapshot:events.snapshot};
+   return {e,sections,folds,snapshot:events.snapshot};
  };
  const first=open({},false);
- first.e.grade.value='5';first.e.grade.onchange();
- first.sections[0].open=false;first.sections[1].open=true;
- const saved=first.snapshot();
- const restored=open(saved,true);
- assert.equal(restored.e.grade.value,'5');
- assert.equal(restored.e.power.innerHTML,first.e.power.innerHTML);
+ first.sections[0].open=false;first.sections[1].open=true;first.folds[0].open=true;
+ const saved=first.snapshot(),restored=open(saved,true);
+ assert.equal(restored.e.detail.innerHTML,first.e.detail.innerHTML);
  assert.deepEqual(restored.sections,[{open:false},{open:true}]);
+ assert.equal(restored.folds[0].open,true);
  assert.equal(restored.e['return'].href.startsWith('#cards?chapter=1'),true);
  const fresh=open(saved,false);
- assert.equal(fresh.e.grade.value,'0');
  assert.deepEqual(fresh.sections,[{open:true},{open:false}]);
- assert.equal(open({detail:{grade:80,expanded:'bad'}},true).e.grade.value,'0');
+ assert.equal(fresh.folds[0].open,false);
+ assert.match(open({detail:{grade:5}},true).e.detail.innerHTML,/<strong>改⁵<\/strong>/);
+ assert.match(open({detail:{grade:80,expanded:'bad'}},true).e.detail.innerHTML,/<strong>原卡<\/strong>/);
 });
 test('世界圖鑑各分頁保留篩選、頁數與捲動位置，重用節點且外部查詢優先',()=>{
  const {elements:e,location,links,window}=launchAtlas('#stages?chapter=4');
@@ -448,20 +549,17 @@ test('世界卡片依無際分區還原篩選，切換章節會清掉先前的�
  assert.equal(e['card-regions'].hidden,true);
  assert.equal(e.total.textContent,10);
 });
-test('世界圖鑑以舊職業連結開啟卡片，切換 GS 類型後返回保留查詢及分數',()=>{
+test('舊職業連結開啟卡片直接列出三類 GS，返回不改動原本清單',()=>{
  const {elements,location}=launchAtlas('#cards/4640?q=4640&sort=gs-desc&job=魔法師');
  assert.equal(elements['gs-job'].value,'魔法');
- assert.equal(elements['detail-job'].value,'魔法');
- assert.match(elements.detail.innerHTML,/單卡 GS 108/);
+ assert.doesNotMatch(elements.detail.innerHTML,/<select|id="detail-job"|id="grade"/);
+ assert.match(elements.detail.innerHTML,/近戰 GS <b>93.*class="chosen">魔法 GS <b>108.*遠程 GS <b>116/);
  assert.match(elements.detail.innerHTML,/改版紀錄/);
  assert.match(elements.detail.innerHTML,/GS ↑ 提升/);
- elements['detail-job'].value='遠程';elements['detail-job'].onchange();
- assert.match(elements.power.innerHTML,/單卡 GS 116/);
- assert.equal(new URLSearchParams(location.hash.split('?')[1]).get('job'),'遠程');
  elements.close.onclick();
  assert.equal(elements.panel.open,false);
- assert.equal(elements['gs-job'].value,'遠程');
- assert.match(elements.results.innerHTML,/GS 116/);
+ assert.equal(elements['gs-job'].value,'魔法');
+ assert.match(elements.results.innerHTML,/GS 108/);
  assert.equal(elements['card-q'].value,'4640');
  assert.equal(elements.sort.value,'gs-desc');
  elements['gs-job'].value='';elements['gs-job'].onchange();
@@ -646,4 +744,45 @@ test('所有頁籤、圖鑑項目和明細的連結均能解析',()=>{
      for(const [,k,id] of body.matchAll(/href="#(\w+)\/([^"]+)"/g))assert.ok(targets[k].has(id),k+'/'+id);
    }
  }
+});
+
+
+test('卡片清單記住強化上限，詳情保留實際卡等與最近瀏覽紀錄',()=>{
+ const saved=new Map(),{elements:e,location,window}=launchAtlas('#cards?q=波利&sort=id',saved);
+ e.lap.value='plus5';e.lap.onchange();
+ assert.equal(saved.get('hans-card-lap-v1'),'plus5');
+ assert.match(location.hash,/lap=plus5/);
+ assert.match(e.results.innerHTML,/波利卡片.*?GS 172.*?改⁵\+3.*?波利之王卡片.*?GS 871.*?改⁵\+5/s);
+ assert.equal(launchAtlas('#cards',saved).elements.lap.value,'plus5');
+ const reads=[];
+ window.HansGuide={recent:(type,row)=>reads.push([type,row.id])};
+ location.replace(location.hash.replace('#cards?','#cards/4001?'));
+ assert.doesNotMatch(e.detail.innerHTML,/<select|補償卡不分周目/);
+ assert.match(e.detail.innerHTML,/改⁵\+3.*?閃避.*?\+33\.6%/s);
+ e.close.onclick();assert.equal(e.lap.value,'plus5');
+ location.replace(location.hash.replace('#cards?','#cards/4197?')+'&grade=bogus');
+ assert.match(e.detail.innerHTML,/改⁵\+5.*?近戰 GS <b>871/s);
+ assert.deepEqual(reads,[['card',4001],['card',4197]]);
+});
+
+test('卡片詳情列三類 GS 與三個小標題，依門檻直接顯示套裝效果',()=>{
+ const app=createAtlas(world);
+ app.gs.setLap(6);
+ const detail=id=>app.detail('cards',card(id));
+ const text=id=>detail(id).replace(/<[^>]+>/g,'');
+ for(const c of cards){
+   const markup=detail(c.id),v=app.gs.preview(c);
+   assert.doesNotMatch(markup,/<select|id="grade"|id="detail-job"|cd-tools|copy-card|加入比較|比較清單|我有這張卡|帶入試算|放大原卡/);
+   assert.match(markup,/<h3>卡片素質<\/h3>.*<h3>特殊能力<\/h3>.*<h3>套裝效果<\/h3>/s);
+   assert.equal((markup.match(/class="cd-set"/g)||[]).length,c.sets.length,c.name);
+   assert.equal(markup.includes('class="cd-ability"'),!!v.effect,c.name);
+   assert.equal(markup.includes('class="cd-pending">啟用待確認'),!!(v.effect&&c.mechanismPending),c.name);
+   for(const [i,label] of ['近戰','遠程','魔法'].entries())assert.ok(markup.includes(label+' GS <b>'+v.scores[i]+'</b>'),c.name);
+ }
+ assert.match(text(4472),/鈽鐳震擊.*每 10 擊對 2\.5 公尺.*7\.16 倍.*非頭目.*0\.8 秒/s);
+ assert.match(text(27209),/女王之針.*觸發 · 命中.*最多 5 層.*每層每秒造成 0\.36 倍.*5 秒.*套裝效果.*五界巡禮.*3 張.*鑰匙效果 ×1\.2.*5 張.*稱號.*取得方式/s);
+ assert.match(detail(27209),/<section class="cd-set">.*<h4>五界巡禮<\/h4>.*<strong>備註<\/strong>/s);
+ app.gs.setLap('plus5');
+ assert.match(text(27209),/每層每秒造成 2\.85 倍/);
+ assert.match(text(4472),/57\.01 倍/);
 });

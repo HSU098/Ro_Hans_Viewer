@@ -100,6 +100,12 @@ const HansModel=(()=>{
      return p.attributes||x[k]>0?attackPower(x[k],p.stage):1;
    };
    const melee=power('melee')*(1+p.melee/100+(tal.melee||0));
+   if(s.id==='atk_rod'){
+     // Ordinary rod attack: attenuate the first-job power only. The change
+     // in magic power at the second job is retained through the jump ratio.
+     const first=p.attributes||x.magic>0?attackPower(x.magic,1):1;
+     return first**(p.stage>=2?.65:.5)*(power('magic')/first);
+   }
    if(['tornado_kick','heel_drop','roundhouse','counter_kick'].includes(s.id))return Math.max(melee,power('ranged'),power('magic'));
    if(['raid','graffiti','demonstration','summon_flora','venom_dust'].includes(s.id))return Math.max(melee,power('ranged'));
    return s.stat==='近戰物理'?melee:power({'遠程物理':'ranged','魔法':'magic','混合':'hybrid'}[s.stat]);
@@ -114,7 +120,7 @@ const HansModel=(()=>{
    const pierce=p.pierce/100+(tal.pierce||0);
    const cast=p.castHaste/100+(tal.cast||0);
    const canRepeat=!['buff','orbit'].includes(skill.type)&&skill.id!=='retreat';
-   const canPierce=pierceIds.has(skill.id);
+   const canPierce=skill.id==='atk_rod'||pierceIds.has(skill.id);
    const threshold=skill.castKind==='area'?150:100;
    const h=p.pvp?.5:1;
    const critOver=critOverflow(rate,p.pvp);

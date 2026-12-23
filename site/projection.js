@@ -7,7 +7,7 @@ const HansProjection=(()=>{
  function singleCast(item,{boss=true,raid=false,lane=1,affinity=1,correction=1,enemyId=''}={}){
    const {result:v,c,s,t,baseJob}=item;
    if(!t.learned||v?.gain==null||![lane,affinity,correction].every(n=>Number.isFinite(n)&&n>=0))return null;
-   const factors=c.factors[s.id]||[1,1,1];
+   const factors=c.factors[s.id]||(s.id==='atk_rod'&&c.id==='soul_reaper'?[1.66,1.19,1]:[1,1,1]);
    const job=raid?c.raid:c.normal,skill=factors[raid?1:0],bossFactor=boss?factors[2]:1;
    const classHit=baseJob==='archer'?.85:boss&&s.area&&['swordsman','thief','merchant'].includes(baseJob)?1.4:1;
    const field=s.id==='signum_crucis';
@@ -32,6 +32,25 @@ const HansProjection=(()=>{
    if(!Number.isFinite(cycle)||cycle<=0)return null;
    const cast=x.full*(1+v.odds.twice),dps=cast/cycle;
    return {...x,cast,cycle,dps,gain:v.gain,damage:dps*seconds};
+ }
+ // HANS V0.33.2 atk_rod. A weapon projectile uses its own skill profile,
+ // attack element and raid lane, not the selected spell's bonuses.
+ const rod={id:'atk_rod',type:'projectile',stat:'魔法',element:'neutral',area:false,
+   model:true,cast:0,cd:.85,value:12};
+ function staffAttack(s,t,model,raid,elements){
+   if(t.infused)return null;
+   const {item,opts,matchInput}=s;
+   const stat={...item.stat,bonus:0,shots:1,loadoutCooldown:1};
+   const result=model.simulate(rod,stat,t);
+   if(!result)return null;
+   const match=matchInput?model.elementHit(elements,rod,matchInput):null;
+   if(matchInput&&!match)return null;
+   const lane=opts.raid?raid.factor(s.context.stageId,s.phase,rod.id,item.c.id,
+     match&&{element:match.attack,cap:match.cap}):1;
+   const x=singleCast({...item,t,s:rod,result},{...opts,lane,affinity:match?.multiplier??1});
+   if(!x)return null;
+   return {damage:x.normalHit,critical:x.criticalHit,crit:Math.min(1,Math.max(0,result.odds.rate)),
+     repeat:result.odds.twice,interval:result.before*1000};
  }
  function mount(root,api,build=root){
    const data=JSON.parse(document.getElementById('encounter-data').textContent);
@@ -63,10 +82,15 @@ const HansProjection=(()=>{
    const targetMode=control(selection,'輸出目標');
    opt(targetMode,'normal','一般單體（第一至五章）');opt(targetMode,'boss','指定頭目');
    opt(targetMode,'custom','自訂屬性單體（無際）');
+   const dungeons=api.dungeonsOnly;
+   if(dungeons)targetMode.value='boss';
    let expanded=false;
    const settings=el(root,'div',null,'hp-settings');
    const grid=el(settings,'div',null,'hp-grid');
    const mode=control(grid,'關卡模式'),stage=control(grid,'關卡或副本'),enemy=control(grid,'目標頭目');
+   const difficulty=control(grid,'遠征難度');
+   for(const [i,label] of ['一般','惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V'].entries())opt(difficulty,String(i),label);
+   difficulty.value='5';
    const phase=control(grid,'首領階段'),correction=control(grid,'額外傷害倍率',false,1);
    const more=el(settings,'p',null,'hc-note');
    const {elements}=api;
@@ -229,7 +253,7 @@ const HansProjection=(()=>{
      return {enabled,match,matchInput,next:match?.canUpgrade?grade+1:null,
        nextOff:match?.canUpgradeOff?matchInput.offLevel+1:null};
    }
-   for(const type of new Set(data.stages.map(x=>x.mode)))opt(mode,type,type);
+   for(const type of dungeons?['遠征副本','個人副本']:new Set(data.stages.map(x=>x.mode)))opt(mode,type,type);
    mode.value='遠征副本';
    function updateStage(){
      const s=which();
@@ -249,7 +273,7 @@ const HansProjection=(()=>{
      updateStage();
    }
    updateMode();
-   const byJob=new Map(),bySkill=new Map();
+   const byJob=new Map(),bySkill=new Map(),manualPick=new Set();
    let current,choices=[],pending;
    const selected=()=>choices.find(x=>x.s.id===pick.value);
    const defaults=id=>({bonus:'0',shots:id==='soul_strike'?'3':'1'});
@@ -271,8 +295,11 @@ const HansProjection=(()=>{
      const existing=byJob.get(current);
      const requested=pending?.jobId===current?pending:null;
      const valid=id=>choices.some(x=>x.s.id===id);
-     const id=requested&&valid(requested.skillId)?requested.skillId:valid(existing)?existing:
-       (options.find(x=>x.t.learned&&x.t.specific&&x.enabled)||options.find(x=>x.t.learned&&x.enabled)||options[0]).s.id;
+     if(requested&&valid(requested.skillId))manualPick.add(current);
+     const preferred=dungeons&&!manualPick.has(current)?options.filter(x=>x.t.learned&&x.t.specific&&x.enabled)
+       .sort((a,b)=>b.t.specific-a.t.specific)[0]?.s.id:null;
+     const id=requested&&valid(requested.skillId)?requested.skillId:preferred|| (valid(existing)?existing:
+       (options.find(x=>x.t.learned&&x.t.specific&&x.enabled)||options.find(x=>x.t.learned&&x.enabled)||options[0]).s.id);
      if(requested?.params&&requested.skillId===id){
        const {bonus,shots}=requested.params;
        const value=bySkill.get(current+'/'+id)||defaults(id);
@@ -316,14 +343,17 @@ const HansProjection=(()=>{
    const observers=new Set();
    function render(){
      if(!selected()){scenario=null;for(const observe of observers)observe(null);return}
-     const selectedBoss=targetMode.value==='boss';
+     const selectedBoss=dungeons||targetMode.value==='boss';
      const combat=api.battle?.(selectedBoss)??{boss:selectedBoss,limited:false};
      const {boss,limited}=combat,stageBound=boss&&!limited;
      const s=stageBound?which():null,raid=s?.mode==='遠征副本';
      const target=stageBound?who():null;
-     targetMode.parentElement.hidden=limited;
+     targetMode.parentElement.hidden=limited||dungeons;
+     difficulty.parentElement.hidden=!raid||!dungeons;
      settings.hidden=!stageBound;
      more.textContent=target?[target.name,target.type,target.race||'種族待確認',target.element?target.element+'屬性 '+(target.elementLv??'待確認'):'屬性待確認'].join(' · ')+'。額外倍率預設 1，請勿重複計入屬性。':'頭目資料待確認。';
+     const grade=raid&&dungeons?difficulty.selectedOptions[0].textContent:'';
+     if(grade)more.textContent+=' '+grade+'沿用副本及首領階段倍率，難度額外減傷待確認。卡等請到插卡頁設定。';
      const skill=selected().s,field=skill.id==='signum_crucis';
      if(limited)affinityBox.hidden=true;
      const {enabled,match,matchInput,next,nextOff}=limited?{enabled:false}:matchElements(skill,boss,s);
@@ -339,8 +369,8 @@ const HansProjection=(()=>{
      const valid=bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!stageBound||correction.validity.valid);
      const x=valid&&(!stageBound||target)?singleCast(item,opts):null;
      const long=x?predict(item,opts):null;
-     scenario={link,context,boss,item,opts,x,long,next,nextOff,match,matchInput,manualWeapon,mode:combat.id,
-       target:[combat.name,s?.name,target?.name,match&&!match.plain?elements.names[match.defense]+' Lv.'+match.level:''].filter(Boolean).join(' · ')||'一般單體'};
+     scenario={link,context,boss,item,opts,x,long,next,nextOff,match,matchInput,manualWeapon,mode:combat.id,phase:phase.value,
+       target:[dungeons?s?.mode:combat.name,s?.name,grade,target?.name,match&&!match.plain?elements.names[match.defense]+' Lv.'+match.level:''].filter(Boolean).join(' · ')||'一般單體'};
      for(const observe of observers)observe(scenario);
      expanded=result.querySelector('details')?.open??expanded;
      result.replaceChildren();
@@ -400,20 +430,20 @@ const HansProjection=(()=>{
    mode.onchange=()=>{updateMode();render()};
    stage.onchange=()=>{updateStage();render()};
    enemy.onchange=targetMode.onchange=()=>{updateDefense();render()};
-   for(const input of [phase,active,weapon,forge,grip,offForge,offLevel,fixedForge,converter,defense,level,scope])input.onchange=render;
+   for(const input of [difficulty,phase,active,weapon,forge,grip,offForge,offLevel,fixedForge,converter,defense,level,scope])input.onchange=render;
    forgeLevel.onchange=render;
    cap.oninput=floor.oninput=render;
    correction.oninput=render;
-   pick.onchange=()=>{choose();render()};
+   pick.onchange=()=>{manualPick.add(current);choose();render()};
    bonus.oninput=shots.oninput=()=>{
      bySkill.set(current+'/'+pick.value,{bonus:bonus.value,shots:shots.value});
      render();
    };
-   const targetFields={targetMode,mode,stage,enemy,phase,active,defense,level,forge,grip,forgeLevel,offForge,offLevel,fixedForge,converter,scope,cap,floor,correction};
+   const targetFields={targetMode,mode,stage,enemy,difficulty,phase,active,defense,level,forge,grip,forgeLevel,offForge,offLevel,fixedForge,converter,scope,cap,floor,correction};
    function snapshot(){
      const target=Object.fromEntries(Object.entries(targetFields).map(([key,input])=>[key,input.value]));
      target.grip=manualGrip;
-     return {target,manualWeapon,byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
+     return {target,manualWeapon,manualPick:[...manualPick],byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
        expanded:result.querySelector('details')?.open??expanded,limits:limits.open,liveCollapsed:output.hidden};
    }
    function restore(saved){
@@ -428,10 +458,13 @@ const HansProjection=(()=>{
        if(typeof value!=='string'||!Array.from(input.children).some(o=>o.value===value))return false;
        input.value=value;return true;
      }
-     byJob.clear();bySkill.clear();
+     byJob.clear();bySkill.clear();manualPick.clear();
      for(const {id} of api.jobs){
        const skill=saved.byJob?.[id];
-       if(typeof skill==='string'&&api.canLink(id,skill))byJob.set(id,skill);
+       if(typeof skill==='string'&&api.canLink(id,skill)){
+         byJob.set(id,skill);
+         if(!Array.isArray(saved.manualPick)||saved.manualPick.includes(id))manualPick.add(id);
+       }
      }
      for(const [key,values] of Object.entries(saved.bySkill||{})){
        const [job,skill,extra]=key.split('/');
@@ -443,7 +476,8 @@ const HansProjection=(()=>{
      // when the shared stat form has already rendered the same default job.
      current=undefined;pending=null;
      const target=saved.target||{};
-     select(targetMode,target.targetMode);
+     if(dungeons)targetMode.value='boss';else select(targetMode,target.targetMode);
+     select(difficulty,target.difficulty);
      const sameMode=select(mode,target.mode);
      updateMode();
      const sameStage=sameMode&&select(stage,target.stage);
@@ -483,7 +517,7 @@ const HansProjection=(()=>{
    }
    return {refresh,request,snapshot,restore,current:()=>scenario,observe:fn=>observers.add(fn)};
  }
- return {singleCast,predict,mount};
+ return {singleCast,predict,rod,staffAttack,mount};
 })();
 
 if(typeof module==='object'&&module.exports)module.exports=HansProjection;

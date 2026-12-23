@@ -81,7 +81,7 @@ test('增傷卡依取得來源分成十類，同一張卡只出現一次',()=>{
   assert.equal(card(4601).category,'副本卡');
 });
 
-function controls(create=mount){
+function controls(create=mount,catalog=data){
   const calls=[];
   const make=tag=>({
     tag,children:[],events:{},value:'',scrollTop:0,focus(){},
@@ -96,7 +96,7 @@ function controls(create=mount){
   root.ownerDocument={createElement:make};
   const walk=node=>[node,...node.children.flatMap(walk)];
   const find=name=>walk(root).find(el=>el.textContent===name||el['aria-label']===name);
-  const ui=create(root,data,entries=>calls.push(total(entries)));
+  const ui=create(root,catalog,entries=>calls.push(total(entries)));
   const choose=(el,value)=>{el.value=String(value);el.events.change()};
   const check=(label,value=true)=>{const box=find(label);box.checked=value;box.events.change()};
   const list=walk(root).find(el=>el.className==='hl-list');
@@ -186,6 +186,70 @@ test('分類複選、搜尋與清除篩選不影響已選卡與副本難度',()=
   assert.equal(level.value,'12');
   assert.equal(find('勾選闇答萊屍卡片').checked,true);
   assert.deepEqual(calls,[{general:8,elite:0,undead:12},{general:134.4,elite:0,undead:201.6}]);
+});
+
+test('預覽卡等依每張卡的最高階級顯示數值，勾選時才套用，之後仍可調整等級及張數',()=>{
+  const {find,calls,choose,check,ui,list}=controls();
+  const cap=find('預覽卡等'),king=find('波利之王卡片等級'),normal=find('土波利卡片等級');
+  assert.deepEqual(cap.children.slice(1).map(x=>x.textContent),[1,2,3,4,5].map(n=>'改⁵+'+n+' 以下'));
+  choose(normal,2);
+  list.scrollTop=375;
+  for(const n of [1,2,3,4,5]){
+    choose(cap,'plus'+n);
+    assert.equal(king.value,String(5+n));
+    assert.equal(normal.value,String(5+Math.min(n,3)));
+  }
+  assert.equal(list.scrollTop,375);
+  assert.ok(find('全域 +139.3%'));
+  assert.ok(find('全域 +33.6%'));
+  assert.equal(king.disabled,true);
+  assert.equal(find('清除篩選').disabled,false);
+  assert.equal(calls.length,0);
+  assert.deepEqual(ui.snapshot().picks,[{id:4004,grade:'改²',copies:0}]);
+  check('勾選波利之王卡片');
+  assert.equal(king.disabled,false);
+  assert.equal(calls.at(-1).general,139.3);
+  choose(king,9);
+  choose(find('波利之王卡片張數'),2);
+  choose(cap,'plus1');
+  assert.equal(calls.at(-1).general,116.025);
+  assert.deepEqual(ui.snapshot().picks[0],{id:4197,grade:'改⁵+4',copies:2});
+  assert.equal(king.value,'9');
+  assert.equal(normal.value,'6');
+  assert.equal(find('波利之王卡片張數').value,'2');
+  find('清除篩選').events.click();
+  assert.equal(cap.value,'');
+  assert.equal(normal.value,'2');
+  assert.equal(normal.disabled,false);
+  assert.equal(king.value,'9');
+  assert.equal(calls.length,3);
+});
+
+test('預覽上限可跨部位、重開還原，保留副本專屬卡與獸人英雄已指定的難度',()=>{
+  const catalog=extract(world,{all:true}),a=controls(mount,catalog);
+  a.choose(a.find('別西卜卡片等級'),11);
+  a.choose(a.find('預覽卡等'),'plus5');
+  assert.equal(a.find('別西卜卡片等級').value,'11');
+  assert.equal(a.find('別西卜卡片等級').disabled,false);
+  assert.equal(a.find('獸人英雄卡片等級').value,'10');
+  assert.equal(a.find('波利卡片等級').value,'8');
+  assert.equal(a.find(card(300251).name+'等級').value,'0');
+  assert.equal(a.find(card(94441).name+'等級').value,'0');
+  a.check('勾選獸人英雄卡片');
+  a.choose(a.find('獸人英雄卡片等級'),21);
+  a.check('勾選獸人英雄卡片',false);
+  a.ui.filterSlot('頭飾');
+  assert.equal(a.find('獸人英雄卡片等級').value,'21');
+  assert.equal(a.find('預覽卡等').value,'plus5');
+  const saved=a.ui.snapshot(),b=controls(mount,catalog);
+  b.ui.restore(saved);
+  assert.deepEqual(b.ui.snapshot(),saved);
+  assert.equal(b.find('預覽卡等').value,'plus5');
+  b.ui.filterSlot('飾品');
+  assert.equal(b.find('波利之王卡片等級').value,'10');
+  assert.equal(b.find('別西卜卡片等級').value,'11');
+  b.ui.restore({...saved,cap:'plus6'});
+  assert.equal(b.find('預覽卡等').value,'');
 });
 
 test('重新開啟時依原先順序套用卡片，保留篩選、地獄等級、張數和未勾選卡片的預覽',()=>{

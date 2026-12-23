@@ -207,7 +207,7 @@ function makeStats(quick=false){
    }
    stats.hidden=!active.derive;over.hidden=!values.ov;
    for(const k of ['atk','matk'])widgets[k].parentElement.firstChild.textContent=(attributes?'外加 ':'面板 ')+k.toUpperCase();
-   hint.textContent=(attributes?'六圍已套用。外加 ATK、MATK 請排除六圍。':'請填配點前的面板值。攻擊力填 0 時以 ×1 試算。')+'所有輸入值請先扣除下方選用的裝備和卡片，避免重複加成。';
+   hint.textContent=(attributes?'六圍已套用。外加 ATK、MATK 請排除六圍。':'請填配點前的面板值。攻擊力填 0 時以 ×1 試算。')+'所有輸入值請先扣除插卡頁選用的裝備和卡片，避免重複加成。';
    warn.textContent=validStats()?'':'請檢查數值。係數限 0 至 10，欄位不得空白。';
  }
  statsForms.push(update);update();
@@ -287,7 +287,7 @@ function preview(plan,n){
 let refreshSheet=null,lastParams={};
 window.HansSkills={preview,bonuses};
 const canLink=(jobId,skillId)=>jobs.has(jobId)&&byID.has(skillId)&&canUse(byID.get(skillId),jobId,eligibleJobs(data.jobs,jobId,true));
-window.HansCalc.connect({jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
+window.HansCalc.connect({dungeonsOnly:true,jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
 function openSkill(s,prior){
  const box=$('details');box.replaceChildren();active=s;computed=null;
  const j=jobs.get(s.job),chosen=jobs.get(current==='library'&&$('job').value||window.HansTalents.job());
@@ -413,8 +413,30 @@ function openSkill(s,prior){
  if(!$('sheet').open)$('sheet').showModal();
  $('sheet').scrollTop=0;
 }
-const sections=['calculator','talents','library','methods'];
-let current='calculator';
+const sections=['profession','talents','sockets','calculator','library','methods'];
+let current='profession';
+const manual=$('job-manual');
+const routes=$('job-routes');
+function startJob(id,destination){
+ window.HansTalents.useJob(id);
+ window.HansCalc.refresh(true);
+ location.hash=destination;
+}
+for(const j of data.jobs){
+ manual.append(option(rowNames(j)+' · '+sectionNames[j.stage],j.id));
+ if(j.stage!==3)continue;
+ const group=e('button',null,'job-route');
+ group.type='button';group.dataset.job=j.id;
+ const first=data.skills.find(s=>s.job===j.id);
+ if(first)group.append(window.HansTalents.skillIcon(first.id,30));
+ const text=e('span');
+ const line=[...eligibleJobs(data.jobs,j.id,true)].reverse().filter(id=>id!==j.id).map(id=>jobs.get(id).name);
+ text.append(e('strong',j.name),e('small',line.join(' → ')));
+ group.append(text,e('span','›','job-arrow'));
+ group.onclick=()=>startJob(j.id,'talents');
+ routes.append(group);
+}
+$('job-direct').onclick=()=>startJob(manual.value,'sockets');
 // These panels scroll independently of the document. Detaching the main
 // element resets their scrollTop, including lists inside an inactive section.
 const panelOffsets=new Map();
@@ -435,12 +457,20 @@ listen('activate',restorePanels);
 function showSection(id){
  if(id!==current)savePanels();
  current=id;
- for(const item of sections)$(item).hidden=item!==id;
+ for(const item of sections)$(item).hidden=item!==id&&!(item==='calculator'&&id==='sockets');
+ $('calculator').classList.toggle('socket-step',id==='sockets');
+ if(id==='profession'){
+   manual.value=window.HansTalents.job();
+   for(const btn of routes.children)btn.setAttribute('aria-pressed',String(btn.dataset.job===manual.value));
+ }
  for(const link of document.querySelectorAll('.skill-sections a')){
    if(link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
  if(id==='talents')window.HansTalents?.activate();
- if(id==='calculator'){window.HansCalc.refresh(true);outfit?.restorePanels?.()}
+ if(id==='calculator'||id==='sockets'){
+   window.HansCalc.refresh(true);
+   if(id==='sockets')outfit?.restorePanels?.();
+ }
  if(id==='library'&&!$('list').childElementCount)render(false);
  restorePanels();
 }
@@ -465,8 +495,10 @@ function route({restoring=false}={}){
  if(id&&byID.has(id)){openSkill(byID.get(id),restoring?window.HansApp?.saved?.('skills')?.sheet:null);return}
  if($('sheet').open)leave();
  const part=location.hash.slice(1).split('?')[0];
- showSection(sections.includes(part)?part:'calculator');
- if(part&&window.scrollY>document.querySelector('.skill-sections').offsetTop)$(current).scrollIntoView({block:'start'});
+ showSection(sections.includes(part)?part:'profession');
+ if(part&&!restoring&&(part!=='profession'||window.scrollY>document.querySelector('.skill-sections').offsetTop)){
+   $(current==='sockets'?'calculator':current).scrollIntoView({block:'start',behavior:'instant'});
+ }
 }
 function snapshot(){
  const tal=document.querySelector('.tal-box');

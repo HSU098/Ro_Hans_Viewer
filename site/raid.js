@@ -42,7 +42,7 @@ const HansRaid=(()=>{
   group('melee ranged','shield_bash spear_boomerang shield_boomerang axe_boomerang');
   group('magic ranged','firebolt coldbolt lightning soul_strike earth_spike esma');
   group('magic ranged area','napalm thunderstorm flaming_petals meteor_storm fire_pillar storm_gust lord_of_vermilion heavens_drive estin');
-  group('magic ranged single','frost_diver jupitel_thunder estun');
+  group('magic ranged single','frost_diver jupitel_thunder estun atk_rod');
   group('ranged single','double_strafe retreat arcane_shot shuriken kunai triple_action rapid_shower tracking beast_strafing arrow_vulcan');
   group('ranged area','arrow_shower fire_arrow ground_drift');
   group('area','arrow_rain');

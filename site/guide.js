@@ -22,6 +22,7 @@ const HansGuide=(()=>{
      Array.isArray(p.build.calculator.outfit.gear)&&p.build.calculator.outfit.gear.every(record)&&
      Array.isArray(p.build.calculator.outfit.cards?.picks)&&p.build.calculator.outfit.cards.picks.every(record)&&
      record(p.build.talents?.entries)&&Object.values(p.build.talents.entries).every(x=>record(x?.points))),
+     // Keep existing comparison data intact in local backups after retiring the UI.
      compare:rows(raw?.compare,4,p=>known(p)&&Number.isSafeInteger(p.id)&&typeof p.grade==='string'),
      history:rows(raw?.history,30,p=>known(p)&&Object.hasOwn(routes,p.type)),
      stock:rows(raw?.stock,3000,p=>known(p)&&['gear','card'].includes(p.type)&&Number.isSafeInteger(p.id)&&typeof p.grade==='string'),
@@ -114,54 +115,29 @@ const HansGuide=(()=>{
    const info=el(box,'details');el(info,'summary','未登記成員與來源 · '+missing.length);
    for(const id of missing){const x=app.members.get(id);itemLink(info,{...x,type:'card'},x.name+' · '+(x.source||'待確認'))}
  }
- function item(parent,type,x,read){
-   const {id,name}=x,isCard=type==='card';
+ function item(parent,type,x){
+   const {id,name}=x;
    recent(type,x);
-   const tools=el(parent,'div',null,'hg hg-tools');parent.querySelector('h2')?.parentElement?.closest('.identity')?.after(tools);
+   if(type!=='gear')return;
+   const tools=el(parent,'div',null,'hg hg-tools');
+   parent.querySelector('h2')?.parentElement?.closest('.identity')?.after(tools);
    if(tools===parent.lastElementChild)parent.querySelector('h2')?.after(tools);
    const bar=el(tools,'div',null,'hg-row');
    const status=el(tools,'small');status.setAttribute('role','status');
-   const snapshot=()=>({id,type,name,grade:read?.().grade||''});
-   transfer(bar,'帶入試算',()=>isCard?{name,cards:[snapshot()]}:{id,name});
+   transfer(bar,'帶入試算',()=>({id,name}));
    const owned=btn(bar,'',()=>{
-     const v=snapshot(),old=has(type,id);
-     if(old?.grade===v.grade)state.stock.splice(state.stock.indexOf(old),1);
-     else if(old)old.grade=v.grade;
-     else state.stock.push(v);
+     const old=has(type,id);
+     if(old)state.stock.splice(state.stock.indexOf(old),1);
+     else state.stock.push({id,type,name,grade:''});
      status.textContent=save()?(has(type,id)?'已登記，可在效益推薦篩選。':'已移除擁有標記。'):'暫時無法寫入本機。';
      update();
    });
    function update(){
      const old=has(type,id);
-     owned.textContent=old?(isCard&&old.grade!==read().grade?'更新等級（現為'+old.grade+'）':'✓ 已擁有'+(old.grade?' · '+old.grade:'')):'＋ 我有這'+(isCard?'張卡':'件裝備');
+     owned.textContent=old?'✓ 已擁有':'＋ 我有這件裝備';
      owned.setAttribute('aria-pressed',String(!!old));
    }
    update();
-   parent.querySelector('#grade')?.addEventListener('change',update);
-   if(!isCard)return;
-   const compare=btn(bar,'加入比較',()=>{
-     const v=read();
-     const old=state.compare.findIndex(p=>p.id===id&&p.grade===v.grade);
-     if(old<0&&state.compare.length>=4){status.textContent='最多四張，請先從比較清單移除一張。';return}
-     if(old<0)state.compare.push({id,name,grade:v.grade});
-     save();open('compare');
-   });
-   compare.title='最多四張，可以比較同卡不同等級';
-   btn(bar,'比較清單',()=>open('compare'));
-   const art=btn(bar,'放大原卡',async()=>{
-     art.disabled=true;
-     try{
-       const data=await atlas(),picture=data.cards.find(p=>p.id===(id===94441?4441:id));
-       if(!picture?.image||!window.HansPortraits?.supported())throw Error();
-       const zoom=el(env.header,'dialog',null,'hg hg-dialog hg-zoom');
-       zoom.setAttribute('aria-label',name+'原卡');
-       const top=el(zoom,'div',null,'hg-row');el(top,'strong',name);btn(top,'關閉',()=>zoom.close());
-       const holder=el(zoom,'div',null,'hg-art');
-       zoom.onclose=()=>zoom.remove();zoom.showModal();
-       window.HansPortraits.mount(holder,{path:'cards/'+picture.id+'.png',size:picture.image,card:true,alt:picture.name},300,400,false);
-     }catch{status.textContent='原卡圖片待確認，或此裝置不支援。'}
-     finally{art.disabled=false}
-   });
  }
  function sheet(filters,close){
    if(!env||!window.matchMedia('(max-width: 720px)').matches||sheetDialog)return false;
@@ -211,10 +187,11 @@ const HansGuide=(()=>{
    }
    for(const x of u.news)add('news',x,[x.type,x.summary],x.version);
    for(const [group,topics] of [
-     ['特殊效果',[['burn','伊夫配卡、燃燒與焰王升級效益','伊夫利特 封印伊夫利特 雙伊夫 +1火 封火 +2火 +1封火 改⁵+1 改⁵+2 改⁵+3 改⁵+4 改⁵+5 改5 +n 36種搭配 火柱 混搭 升級 CP值'],
-       ['mammoth','硬石猛瑪卡片（猛馬）與冰原踐踏','低傷害 高頻率 技能 直擊 平均傷害 每8擊 觸發 光耀之堂 天使之光 天使之淚 神聖審判 聖樹降臨 光獵 十字驅魔攻擊 讚頌 改⁵ 改5'],
+     ['特殊效果',[['burn','伊夫配卡、燃燒與焰王升級效益','伊夫利特 封印伊夫利特 雙伊夫 +1火 封火 +2火 +1封火 改⁵+1 改⁵+2 改⁵+3 改⁵+4 改⁵+5 改5 +n 36種搭配 火柱 混搭 升級 CP值 覆蓋 蓋過 單火 不插封火 點燃'],
+       ['mammoth','硬石猛瑪卡片（猛馬）與冰原踐踏','低傷害 高頻率 技能 直擊 平均傷害 每8擊 觸發 光耀之堂 天使之光 天使之淚 神聖審判 聖樹降臨 光獵 十字驅魔攻擊 讚頌 改⁵ 改5 最大HP HP% 左右線 左線 右線 反超點 曲線 平均每踩 踐踏DPS 法杖 普攻'],
+       ['gemini','雙子星-S58 改⁵ · 殘影與配卡效益','雙子同步 4354 改5 CP值 複製 直擊 技能 區域傷害 法陣 範圍 閃避 光耀之堂 火王 伊夫利特 封印伊夫 火柱 硬石猛瑪 踐踏 法老王 詛咒 卡片特效'],
        ['kiel','齊爾與卡片技能冷卻']]],
-     ['職業',[['firebolt','魔法師 · 火箭術單發與全中傷害'],['skill','大主教 · 讚頌左右分支與雙重','左線 0% 右線 100% 烙印 讚頌之雨 輝煌讚頌 雙重讚頌 連續施放 改⁵ 改5 硬石猛瑪 冰原踐踏 觸發次數 DPS 配點推薦']]],
+     ['職業',[['arch_bishop','大主教 · 技能評價與配裝','主教 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['royal_guard','皇家禁衛隊 · 技能評價與配裝','皇家 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['warlock','咒術士 · 技能評價與配裝','咒術 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['sorcerer','元素使（妖術師） · 技能評價與配裝','妖術 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['guillotine_cross','十字斬首者（刺客） · 技能評價與配裝','十字 主流 第五章 六周目 地獄IV 插卡 天賦 遠征'],['firebolt','魔法師 · 火箭術單發與全中傷害'],['skill','大主教 · 讚頌左右分支與雙重','左線 0% 右線 100% 烙印 讚頌之雨 輝煌讚頌 雙重讚頌 連續施放 改⁵ 改5 硬石猛瑪 冰原踐踏 觸發次數 DPS 配點推薦']]],
      ['共通機制',[['overflow','爆擊、雙重、穿透、詠唱溢出'],['forge','鍛造、停損與屬性轉換器'],['gear','GS、雙手武器、盾牌與卡片疊加'],['build','六維、爆傷與雙重取捨'],['world','世界王、主戰場與對人差異']]]
    ])for(const [id,name,keywords=''] of topics)add('myth',{id,name},[keywords],group);
    return result;
@@ -250,33 +227,6 @@ const HansGuide=(()=>{
      env.readData('updates','updates-data'),env.readData('skills','talent-data'),env.readData('atlas','card-history')]));
    input.oninput=kind.onchange=show;show();
  }
- async function compare(host){
-   el(host,'p','在卡片詳情加入最多 4 張，可比較同卡的不同等級。GS 為近戰、魔法、遠程推算值。','hg-note');
-   if(!state.compare.length){anchor(host,'前往卡片清單','atlas.html#cards');return}
-   const w=await atlas(),gs=createCardGS(w.gs.groups,w),grid=el(host,'div',null,'hg-compare');
-   const picks=[];
-   for(const p of state.compare){
-     const c=w.cards.find(c=>c.id===p.id),col=el(grid,'article');
-     btn(col,'移除',()=>{state.compare.splice(state.compare.indexOf(p),1);save();open('compare')});
-     if(!c){el(col,'p','卡片資料待確認');continue}
-     itemLink(col,{...p,type:'card'});
-     const labels=gs.level(c).labels,i=labels.indexOf(p.grade),gradePick=select(col,'比較等級',labels.map(g=>[g,gs.gradeName(g)]));
-     gradePick.value=p.grade;
-     gradePick.onchange=()=>{p.grade=gradePick.value;save();open('compare')};
-     if(i<0){el(col,'p','舊版等級待確認，請重選。');continue}
-     const v=gs.level(c,i),scores=w.gs.rows[c.id]?.[i];
-     el(col,'small',c.slot+' · '+c.rarity);
-     for(const title of ['近戰','魔法','遠程']){
-       const n=scores?.[w.gs.groups.findIndex(g=>g.name===title)];
-       el(col,'strong',title+' GS '+(n??'待確認'),'hg-up');
-     }
-     el(col,'p',v.stats||'無常駐數值');
-     el(col,'small',v.effect||'特殊效果待確認');
-     transfer(col,'帶入這張',()=>({name:p.name,cards:[p]}));picks.push(p);
-   }
-   if(picks.length>1&&new Set(picks.map(p=>p.id)).size===picks.length)
-     transfer(host,'一起帶入試算',()=>({name:'比較清單',cards:picks}));
- }
  async function owned(host){
    const w=await atlas(),gs=createCardGS(w.gs.groups,w);
    const equipped=env.progress?.backup().records.skills?.parts?.calculator?.outfit;
@@ -310,7 +260,7 @@ const HansGuide=(()=>{
        }
        btn(row,'移除',()=>{state.stock.splice(state.stock.indexOf(p),1);save();open('owned')});
      }
-     if(!list.childElementCount)el(list,'p','在卡片或裝備詳情登記擁有狀態，或從目前的試算加入。');
+     if(!list.childElementCount)el(list,'p','在裝備詳情登記裝備，或從目前的試算加入卡片與裝備。');
    }
    mode.onchange=show;show();
    const groups=el(host,'details');el(groups,'summary','套裝進度與缺卡來源');
@@ -388,7 +338,7 @@ const HansGuide=(()=>{
      start=null;
      if(!state.swipe||e.touches.length!==1||window.innerWidth>820||document.querySelector('dialog[open]'))return;
      const touch=e.touches[0];
-     if(touch.clientX<32||touch.clientX>window.innerWidth-32||e.target.closest('a,button,input,select,textarea,summary,#talents,table,[contenteditable]'))return;
+     if(touch.clientX<32||touch.clientX>window.innerWidth-32||e.target.closest('a,button,input,select,textarea,summary,#talents,.hs-plot,table,[contenteditable]'))return;
      for(let n=e.target;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+4&&/scroll|auto/.test(getComputedStyle(n).overflowX))return;
      start=touch;
    },{passive:true});
@@ -722,7 +672,7 @@ const HansGuide=(()=>{
    });
    await info();
  }
- const menu={search:['全站搜尋',lookup],personal:['我的首頁',personal],compare:['卡片比較',compare],owned:['我的收藏庫',owned],drops:['掉落查詢',drops],settings:['設定與備份',settings]};
+ const menu={search:['全站搜尋',lookup],personal:['我的首頁',personal],owned:['我的收藏庫',owned],drops:['掉落查詢',drops],settings:['設定與備份',settings]};
  function open(id='search'){
    if(!dialog)return;
    env.save();section=id;
@@ -763,7 +713,7 @@ const HansGuide=(()=>{
    });
    if(navigator.onLine!==false&&!navigator.connection?.saveData)setTimeout(()=>check().catch(()=>{}),8500);
  }
- return {install,el,btn,select,has,grade,state,recent,save,take,forge,bundle,item,open,sheet,closeSheet,navigation,clean,search,buildIndex,editions,historyPanel,alerts};
+ return {install,el,btn,select,has,grade,state,recent,save,take,transfer,forge,bundle,item,open,sheet,closeSheet,navigation,clean,search,buildIndex,editions,historyPanel,alerts};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGuide;
 if(typeof window!=='undefined'&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol))window.HansGuide=HansGuide;

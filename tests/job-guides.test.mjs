@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import Gear from '../site/gear-bonus.js';
+import Lab from '../site/lab.js';
+import Cards from '../site/loadout.js';
+import Battle from '../site/combat.js';
+import Outfit from '../site/outfit.js';
+import Planner from '../site/talents.js';
+import {combatData} from '../tools/build.mjs';
+import {compareJobGuides, jobGuideDependencies, rankJobGuide, renderJobGuides} from '../tools/job-guides.mjs';
+
+const json=file=>JSON.parse(readFileSync(new URL('../site/'+file+'.json',import.meta.url),'utf8'));
+const world=json('world'),skills=json('skills'),talents=json('talents');
+const data={world,skills,talents,combat:combatData(world)},planner=Planner(talents,skills.jobs,skills.version);
+const gear=Gear.create(json('equipment')),guides=renderJobGuides(data),all=compareJobGuides(data),deps=jobGuideDependencies();
+const catalog={stages:world.stages,cards:Cards.extract(world,{all:true})};
+const scenarios={
+  arch_bishop:['adoramus','judex'],royal_guard:['shield_press','genesis_ray'],
+  warlock:['jack_frost','comet'],sorcerer:['diamond_dust','psychic_wave'],
+  guillotine_cross:['cross_impact','rolling_cutter']
+};
+test('五職業十份 170 點配法可還原，每套主攻技、分支、卡等、目標與單手盾實際卡槽吻合',()=>{
+  assert.deepEqual(Object.keys(guides),Object.keys(scenarios));
+  for(const [id,expect] of Object.entries(scenarios)){
+    const links=[...guides[id].matchAll(/<a href="\.\/skills\.html(#talents\?[^"]+)" data-apply-plan ([^>]+)>/g)];
+    assert.equal(links.length,2);
+    assert.match(guides[id],/玩家使用率待確認/);
+    assert.doesNotMatch(guides[id],/NaN|undefined|Infinity/);
+    for(const [i,[,hash,raw]] of links.entries()){
+      const attrs=Object.fromEntries([...raw.matchAll(/data-(\w+)="([^"]*)"/g)].map(([,k,v])=>[k,v]));
+      const {plans,job}=planner.restore(hash.replaceAll('&amp;','&'));
+      assert.equal(job,id);assert.equal(attrs.job,id);assert.equal(attrs.skill,expect[i]);
+      assert.deepEqual([...plans.keys()].sort(),[...deps[id].jobs].sort());
+      for(const [j,q] of plans){
+        assert.equal(planner.rules.validate(j,q.points),'');
+        assert.equal(planner.rules.total(q.points),planner.rules.cap(j));
+      }
+      assert.equal(planner.effects(plans,id,skills.skills.find(s=>s.id===expect[i])).learned,true);
+      assert.equal(attrs.stage,i?'c5_rift':'raid_r5');
+      const stage=world.stages.find(s=>s.id===attrs.stage);
+      assert.ok(stage.bosses.includes(attrs.enemy));
+      if(i){assert.equal(stage.gates[5],16600);assert.equal(attrs.phase,'')}
+      else assert.equal(attrs.phase,['royal_guard','guillotine_cross'].includes(id)?'red':'blue');
+      const {best}=rankJobGuide(all[id],id,attrs.stage);
+      const {entries}=best.deck;
+      assert.equal(entries.length,7);
+      assert.equal(attrs.cards,entries.map(({card,grade})=>card.id+':'+grade).join(','));
+      const equip=Outfit.evaluate(gear,gear.compute([],id),entries,world.sets,{maxSockets:true,hand:'single',job:id,boss:true});
+      assert.deepEqual(equip.plan.extras,[]);
+      assert.deepEqual(equip.stats,best.deck.setup.stats);
+      const prior={calculator:{projection:{target:{}},outfit:{gear:[],cards:{picks:[{id:4354,grade:'原卡',copies:1}]}}}};
+      const imported=Lab.guideBuild(prior,{...attrs,hash:hash.replaceAll('&amp;','&')},catalog,
+        planner.restore,(jobId,sid)=>skills.skills.some(s=>s.id===sid&&s.job===jobId));
+      assert.deepEqual(imported.calculator.outfit.cards.picks,entries.map(e=>({id:e.card.id,grade:e.grade,copies:1})));
+      assert.equal(imported.calculator.projection.target.stage,i?'solo_dg5':'raid_r5');
+      assert.equal(imported.calculator.projection.byJob[id],expect[i]);
+      assert.equal(prior.calculator.outfit.cards.picks.length,1);
+      for(const {card,grade} of entries){
+        const source=world.cards.find(c=>c.id===card.id);
+        assert.ok(deps[id].cards.includes(card.id));assert.ok(!source.sources.includes('英雄'));
+        assert.equal(grade,source.raidStage?'地獄Ⅳ':'改⁵');
+        assert.ok(source.raidStage||source.chapters.some(c=>c>=1&&c<=5));
+      }
+    }
+  }
+});
+test('職業推薦依相同目標排定同職路線，區分燃燒、法老、猛瑪、殘影與純直擊',()=>{
+  for(const [id,rows] of Object.entries(all)){
+    const n=deps[id].skills.length;
+    assert.equal(rows.length,n*2*(6+9));
+    for(const stage of deps[id].stages){
+      const {best,score,rival,options}=rankJobGuide(rows,id,stage);
+      assert.ok(options.every(x=>score(x)<=score(best)));
+      assert.notEqual(best.path,rival.path);
+      assert.equal(best.sample.trials,1);
+      assert.equal(best.sample.seconds,30);
+      if(stage==='raid_r5'){
+        const {sources,events}=best.sample;
+        assert.ok(sources.burn>0&&sources.pharaoh>0&&sources.direct>0);
+        assert.equal(sources.pillar>0,best.s.area);
+        assert.equal(events.explosions,Math.floor(events.hits/5));
+        const alt=rows.find(r=>r.stage===stage&&r.path===best.path&&r.input.stomp===5&&r.input.sealed===5&&r.input.burnCrit);
+        assert.ok(alt.sample.events.stomps&&alt.sample.damage<best.sample.damage);
+      }else{
+        assert.ok(best.input.ifrit<0&&best.input.pharaoh<0&&best.input.stomp<0);
+        assert.equal(best.sample.events.copies>0,id==='sorcerer');
+      }
+    }
+  }
+});
+test('職業主攻技按公開命中初動與段距排程，未核實投射物不套預設',()=>{
+  assert.deepEqual(Battle.timing('psychic_wave'),{delay:300,interval:500});
+  assert.deepEqual(Battle.timing('comet'),{delay:900,interval:200});
+  assert.deepEqual(Battle.timing('judex'),{delay:0,interval:180});
+  assert.equal(Battle.timing('constructor'),null);
+  assert.equal(Battle.timing('cannon_spear'),null);
+  for(const row of Object.values(all).flat()){
+    const profile=Battle.timing(row.s.id);
+    if(profile)assert.deepEqual({delay:row.input.delay,interval:row.input.interval},profile);
+    else assert.equal(row.s.id,'cannon_spear');
+  }
+});

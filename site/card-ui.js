@@ -10,7 +10,7 @@ const CardUI=(()=>{
    const special=v.effect.match(/^【([^】]+)】(.+)$/u);
    const skill=special?.[1]??(v.effect?'特殊效果':v.tag+'屬性');
    // An attribute name can itself contain 、 as in 中毒、燃燒與流血傷害.
-   return {...c,category:c.category||gs.category(c),gs:v.scores,original:v.i?c.gs:null,grade:v.tag,stats:splitStats(v.stats),skill,
+   return {...c,category:c.category||gs.category(c),gs:v.scores,original:v.original,grade:v.tag,stats:splitStats(v.stats),skill,
      hasEffect:!!v.effect,effect:special?.[2]||v.effect||v.stats};
  }
  // Keep conditional effects separate from the card's signed attribute values.
@@ -24,6 +24,67 @@ const CardUI=(()=>{
      return {priority,html:'<li class="'+kind+'"><span>'+escape(label)+'</span> <b>'+escape(value)+'</b></li>'};
    });
    return '<ul class="card-values">'+items.sort((a,b)=>a.priority-b.priority).map(x=>x.html).join('')+'</ul>';
+ }
+ function heading(title,hint=''){
+   return '<div class="cd-heading"><h3>'+escape(title)+'</h3>'+(hint?'<small>'+escape(hint)+'</small>':'')+'</div>';
+ }
+ const highlight=text=>escape(text).replace(/[×+−-]?\d+(?:\.\d+)?(?:%|倍|秒|層|擊|公尺|次)?/gu,'<b>$&</b>');
+ // Keep the full effect text. Only label triggers that the card states explicitly.
+ function ability(text,pending){
+   if(!text)return heading('特殊能力','卡面未列出');
+   const [,name,body]=text.match(/^【([^】]+)】(.+)$/u)||[null,'',text];
+   const trigger=body.match(/^((?:閃避或)?每(?:命中|被擊中|被攻擊|施放)?\s*\d+(?:\.\d+)?\s*(?:次命中|次|擊|秒)|(?:範圍技能|普通攻擊|普攻)?(?:暴擊|命中)時|命中(?=疊|[0-9])|成功閃避後|(?:受到致命傷害|受到傷害|被擊中|受擊|閃避|進場|擊殺敵人|擊殺|雙重施放)時)/u)?.[1];
+   const description=body
+     .replace(/^每(\d+)擊([\d.]+)公尺([\d.]+)倍，非頭目暈([\d.]+)秒$/u,
+       '每 $1 擊對 $2 公尺內的敵人造成 $3 倍傷害。非頭目額外暈眩 $4 秒。')
+     .replace(/^命中疊毒（最多(\d+)層、(\d+)秒），每層每秒([\d.]+)倍$/u,
+       '命中時疊加中毒，最多 $1 層。每層每秒造成 $3 倍傷害，$2 秒內未續疊就會清空。');
+   const caption=
+     (name?'<strong>'+escape(name)+'</strong>':'')+
+     (trigger?'<small>觸發 · '+escape(trigger)+'</small>':'')+
+     (pending?'<small class="cd-pending">啟用待確認</small>':'');
+   return '<section>'+heading('特殊能力')+'<div class="cd-ability">'+
+     (caption?'<div class="cd-caption">'+caption+'</div>':'')+
+     '<p>'+highlight(description)+'</p></div></section>';
+ }
+ function profile(c,gs,v,art,meta){
+   const attributes=splitStats(v.stats).filter(Boolean);
+   const treasure=attributes.some(s=>s.startsWith('尋寶率 '));
+   return '<section class="cd-profile"><div class="cd-head"><div class="cd-art">'+art+'</div>'+
+     '<div class="cd-name"><div class="cd-id"><strong>'+escape(gs.gradeName(v.labels[v.i]))+'</strong> #'+c.id+'</div>'+
+     '<h2 id="title">'+escape(c.name)+'</h2><div class="cd-meta">'+meta.filter(Boolean).map(escape).join(' · ')+'</div></div>'+
+     gs.detail(v.scores,v.original)+'</div>'+
+     '<section>'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
+     (attributes.length?stats({stats:attributes}):'')+'</section>'+
+     ability(v.effect,c.mechanismPending)+mythLink(c.id)+'</section>';
+ }
+ // Resolve a pair from the lead card's grade. A deep link may specify the
+ // partner's exact grade, which must never change the lead card's values.
+ function setEffects(c,gs,v,sets,cardName){
+   const combos=sets.filter(s=>s.cards.includes(c.id));
+   const title=heading('套裝效果',combos.length?combos.length+' 組':'未收錄套裝');
+   const query=combos.length?'?'+escape(new URLSearchParams(gs.params)):'';
+   const member=id=>{
+     const name=escape(cardName(id)||'#'+id);
+     return id===c.id?'<span class="cd-self">'+name+' · 本卡</span>':
+       '<a href="./atlas.html#cards/'+id+query+'">'+name+'</a>';
+   };
+   return '<section class="cd-sets">'+title+combos.map(s=>{
+     const pair=s.kind==='雙卡組合',main=s.cards[0];
+     const lead=pair?(c.id===main?v:gs.preview({id:main})):null;
+     const grade=lead?.labels[lead.i];
+     const effect=pair?s.levels?.find(row=>row.level===grade)?.effect:null;
+     const tiers=s.tiers.map(t=>'<div class="cd-tier"><dt>'+t.count+' '+escape(s.unit||'張')+'</dt>'+
+       '<dd>'+highlight(pair?effect||'待確認':t.effect)+'</dd></div>').join('');
+     const members='<div class="cd-members">'+s.cards.map(member).join('')+'</div>';
+     return '<section class="cd-set"><div class="cd-set-name"><span>'+(pair?'雙卡套裝':'套裝')+'</span>'+
+       '<h4>'+escape(s.name)+'</h4><a href="./sets.html#sets/'+escape(s.id)+'">套裝詳情 →</a></div>'+
+       (pair?'<div class="cd-lead">主卡 · '+escape(cardName(main))+' · 預覽 '+escape(gs.gradeName(grade))+'</div>':'')+
+       '<dl>'+tiers+'</dl>'+
+       (s.note?'<div class="cd-set-note"><strong>備註</strong><span>'+escape(s.note)+'</span></div>':'')+
+       (s.cards.length>5?'<details class="cd-fold"><summary>成員卡片（'+s.cards.length+' 張）</summary>'+members+'</details>':members)+
+       '</section>';
+   }).join('')+'</section>';
  }
  function badge(history,id){
    for(const event of history?.events.slice(0,2)||[]){
@@ -239,10 +300,15 @@ const CardUI=(()=>{
      '<span class="ch-diff">'+label+(diff?' '+diff:'')+'</span></div>'+
      (c.note?'<div class="ch-note">'+escape(c.note)+'</div>':'')+'</div>';
  }
+ const kielLink='<a class="myth-ref" href="./myths.html#myths/kiel">齊爾能縮短卡片冷卻嗎？ →</a>';
  function mythLink(id){
+   if(id===4354||id===4148){
+     const twin='<a class="myth-ref" href="./myths.html#myths/gemini">雙子星能複製哪些傷害？ →</a>';
+     return id===4354?twin+' '+kielLink:twin;
+   }
    if(id===4462)return '<a class="myth-ref" href="./myths.html#myths/mammoth">第 8 擊能觸發冰原踐踏嗎？ →</a>';
    if([4276,4430,4487].includes(id))return '<a class="myth-ref" href="./myths.html#myths/burn">雙伊夫能燒多少？ →</a>';
-   if([4403,4973,4354,4672,4690,4980].includes(id))return '<a class="myth-ref" href="./myths.html#myths/kiel">齊爾能縮短卡片冷卻嗎？ →</a>';
+   if([4403,4973,4672,4690,4980].includes(id))return kielLink;
    return '';
  }
  function cardHistory(data,id,grade){
@@ -294,25 +360,21 @@ const CardUI=(()=>{
      '<div class="ch-foot">'+(added?'':'逐階比對從 '+escape(data.baseline)+' 起。')+
      '日期依遊戲公告或標示的核對日。升降表示同項數值變化，公式改動不直接比較強弱。</div></section>';
  }
- // Restore the expanded sections before the app restores the dialog's scroll
- // position. The grade changes the history markup, so apply it first.
+ // Restore disclosures before the app restores the dialog's scroll position.
  function detailState(panel){
    if(!panel.open)return;
-   const grade=panel.querySelector('#grade');
-   return {grade:grade?Number(grade.value):undefined,
+   return {folds:Array.from(panel.querySelectorAll('.cd-fold'),section=>section.open),
      expanded:Array.from(panel.querySelectorAll('.card-history details'),section=>section.open)};
  }
  function restoreDetail(panel,state){
    if(!panel.open||!state)return;
-   const grade=panel.querySelector('#grade');
-   if(grade&&Number.isInteger(state.grade)&&state.grade>=0&&state.grade<grade.options.length){
-     grade.value=String(state.grade);
-     grade.onchange();
-   }
+   const folds=panel.querySelectorAll('.cd-fold');
+   if(Array.isArray(state.folds)&&state.folds.length===folds.length)
+     folds.forEach((section,i)=>{if(typeof state.folds[i]==='boolean')section.open=state.folds[i]});
    const sections=panel.querySelectorAll('.card-history details');
    if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
    sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
  }
- return {defaultSort,atGrade,splitStats,stats,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,mythLink,detailState,restoreDetail};
+ return {defaultSort,atGrade,splitStats,stats,profile,setEffects,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,mythLink,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;

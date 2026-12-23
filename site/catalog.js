@@ -1,6 +1,6 @@
 'use strict';
 const catalogUI=typeof module==='object'&&module.exports?require('./card-ui.js'):CardUI;
-const {defaultSort:defaultBossSort,atGrade:bossAtGrade,stats}=catalogUI;
+const {defaultSort:defaultBossSort,atGrade:bossAtGrade}=catalogUI;
 const bossSearch=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
 // A grade change creates fresh card objects, invalidating only the old search index.
 const bossKeywords=new WeakMap();
@@ -30,11 +30,11 @@ function launch(){
  const by=id=>document.getElementById(id);
  const {cards:base,version,verified,source,groups}=JSON.parse(by('catalog').textContent);
  const records=catalogUI.historyData();
- const gs=createCardGS(groups,JSON.parse(by('boss-levels').textContent));
+ const info=JSON.parse(by('boss-levels').textContent);
+ const gs=createCardGS(groups,info);
  const url=new URL(location.href);
  let cards=base,appliedGrade='';
  const filters=by('filters'),results=by('results'),panel=by('panel');
- const icon=n=>'<svg aria-hidden="true" class="ic"><use href="#i-'+n+'"/></svg>';
  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const saved=catalogUI.favorites();
  const limit=18;
@@ -52,7 +52,7 @@ function launch(){
  const ui=catalogUI.mount(by,base,gs,['第一章','第二章','第三章','第四章','第五章','無際篇章','遠征副本'],()=>refresh());
  const prior=window.HansApp?.saved?.('boss');
  ui.setFolded(prior?.folded);
- const {controls,job}=ui,active=Object.keys(controls);
+ const {controls}=ui,active=Object.keys(controls);
  const params=url.searchParams;
  if(params.get('rarity')==='副本'){
    params.set('categories','副本卡');params.delete('rarity');
@@ -79,13 +79,6 @@ function launch(){
      const c=cards.find(t=>t.id===Number(holder.dataset.photo));
      const info={path:'cards/'+c.id+'.png',size:c.image,card:true,alt:c.name};
      HansPortraits.mount(holder,info,holder.clientWidth,holder.clientHeight,!detail);
-   }
- }
- const scoreBadge=c=>'<b class="gs-badge" data-score="'+c.id+'">'+gs.label(c.gs)+'</b>';
- const labels=c=>'<div class="labels"><span>'+escape(c.region||c.chapter)+'</span><span>'+escape(c.slot)+'</span><span class="rank'+(c.rarity==='小王'?' mini':'')+'">'+escape(c.rarity)+'</span><span>'+escape(c.category)+'</span><span>'+escape(c.grade)+'</span>'+scoreBadge(c)+'</div>';
- function updateScores(){
-   for(const badge of document.querySelectorAll('[data-score]')){
-     badge.textContent=gs.label(cards.find(c=>c.id===Number(badge.dataset.score))?.gs);
    }
  }
  function render(){
@@ -135,46 +128,23 @@ function launch(){
    const preview=gs.preview(c);
    const atlasCard=()=>'./atlas.html#cards/'+c.id+'?'+gradeQuery();
    const rows=[['關聯怪物',c.boss],['取得來源',c.stage],['個人掉率',c.dropRate]];
-   show('<div class="identity">'+art(c)+'<div class="heading"><small>卡片 #'+c.id+'</small><h2 id="title">'+escape(c.name)+'</h2>'+labels(c)+'</div></div>'+
-   gs.picker+'<div id="gs-power" aria-live="polite">'+gs.detail(c.gs,c.original)+'</div>'+
-   '<h3>'+escape(c.grade)+'屬性</h3>'+stats(c)+
-   '<p class="note">尋寶率影響掉落品質，卡片間只取最高值。掉卡機率另列。</p>'+
-   (!c.hasEffect?'':'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+'</h3><p>'+escape(c.effect)+'</p></div>')+
-   catalogUI.mythLink(c.id)+catalogUI.cardHistory(records,c.id,preview.labels[preview.i])+
-   '<dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
+   show(catalogUI.profile(c,gs,preview,art(c),[c.rarity,c.slot,c.region||c.chapter])+
+   catalogUI.setEffects(c,gs,preview,info.sets,id=>info.members[id])+
+   '<h3>取得方式</h3><dl>'+rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
-   (c.combos.length?'<h3>卡片套裝</h3>'+c.combos.map(s=>'<a class="btn" href="./sets.html#sets/'+escape(s.id)+'">'+escape(s.name)+' →</a>').join(''):'')+
-   '<a class="btn" id="atlas-card" href="'+escape(atlasCard())+'">比較卡片等級、查看原圖與關卡 →</a>'+
-   '<div class="actions"><small>HANS V'+escape(version)+' · '+escape(c.grade)+'</small><button id="copy" class="btn">'+icon('link')+(location.protocol==='file:'?'複製卡片資料':'複製連結')+'</button></div>');
-   window.HansGuide?.item(by('body'),'card',c,()=>({...preview,grade:preview.labels[preview.i],score:gs.label(preview.scores)}));
+   '<a class="btn" id="atlas-card" href="'+escape(atlasCard())+'">查看卡片來源與關卡 →</a>'+
+   catalogUI.cardHistory(records,c.id,preview.labels[preview.i]));
+   window.HansGuide?.recent('card',c);
    images(by('body'),true);
-   gs.bind(by('detail-job'),()=>{
-     job.value=gs.job;
-     by('gs-power').innerHTML=gs.detail(c.gs,c.original);
-     by('atlas-card').href=atlasCard();
-     if(controls.sort.value.startsWith('gs-')){page=1;render()}
-     updateScores();
-     setURL('card-'+c.id);
-   });
-   by('copy').onclick=async()=>{
-     const share=new URL('boss.html',location.href);share.search=gradeQuery();share.hash='card-'+c.id;
-     const value=location.protocol==='file:'?[c.name,c.grade,c.chapter,c.slot,gs.job||'全部',gs.label(c.gs)+'（推算）',c.boss,c.stage,...c.stats,c.skill,c.effect].join(' · '):share.href;
-     try{await navigator.clipboard.writeText(value);by('copy').textContent='已複製'}
-     catch{
-       let box=by('copyFallback');
-       if(!box){box=document.createElement('textarea');box.id='copyFallback';box.readOnly=true;box.setAttribute('aria-label','選取後複製');by('body').append(box)}
-       box.value=value;box.focus();box.select();by('copy').textContent='請手動複製';
-     }
-   };
  }
  const help=by('catalog-help');
  if(help){
    help.hidden=false;
    help.onclick=()=>show('<h2 id="title">資料說明</h2>'+
    '<p>本頁依 <a href="'+escape(source)+'" target="_blank" rel="noopener noreferrer">HANS 遊戲</a> V'+escape(version)+' 公開卡冊分類整理，核對日期為 '+escape(verified)+'。共 '+cards.length+' 張 MVP、隱藏王及小王卡，包含英雄、節慶與副本來源。</p>'+
-   '<h3>如何看效果</h3><p>點卡片查看原卡屬性和特效，再從詳情連到冒險圖鑑比較改造與副本等級。效果分類方便查詢，並非官方評級。</p>'+
+   '<h3>如何看效果</h3><p>在清單選擇周目、強化上限或副本難度，再點卡片查看該等級的屬性和特效。效果分類方便查詢，並非官方評級。</p>'+
    '<h3>掉落與限制</h3><p>依卡片登錄的頭目與關卡名單交叉核對。闖入王可能不會出現，雙頭目需注意同組擊破條件。實際掉率待確認，未進行擊殺測試。</p>'+
-   '<h3>一般周目與副本難度</h3><p>分類可複選。「一般周目」適用於有周目等級的卡片，六周目對應改⁵。勾選「副本卡」後可選惡夢或地獄 I～V，未指定時從惡夢開始。混選時兩個分支分別套用，屬性、效果與 GS 同步更新。獸人英雄同時有兩種版本，指定副本難度時優先顯示副本數值。</p>'+
+   '<h3>周目／強化與副本難度</h3><p>分類可複選。六周目對應改⁵。選「改⁵+5 以下」時，每張卡顯示上限內的最高等級。例如波利顯示改⁵+3，波利之王顯示改⁵+5。勾選「副本卡」後可選惡夢或地獄 I～V，未指定時從惡夢開始。混選時兩個分支分別套用，屬性、效果與 GS 同步更新。獸人英雄同時有兩種版本，指定副本難度時優先顯示副本數值。</p>'+
    '<h3>單卡 GS</h3><p>依遊戲公開公式推算。選「近戰」「魔法」或「遠程」可按對應分數排序。選「全部」時顯示三類的最低至最高分，依最高分排序。下載的 CSV 和 JSON 列出原卡資料。實際裝備後的角色戰力待確認。</p>'+
    '<h3>圖像與隱私</h3><p>清單與詳情共用 HANS 原卡圖。首次顯示時匿名讀取，支援的瀏覽器會依可用空間保留圖片。可在「本機進度」查看或清除圖片快取，收藏、篩選、閱讀位置與試算設定會保留。遊戲名稱與圖片權利歸各權利人。</p>');
  }

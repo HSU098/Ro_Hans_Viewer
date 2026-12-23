@@ -163,35 +163,11 @@ html[data-theme="light"] #calculator .hc-more{border-color:var(--line)}
 /* Single-card score shared by the two card lists. */
 .atlas-page .summary{flex-wrap:wrap;gap:4px 10px}
 .atlas-page .summary strong{margin-right:auto}
-.gs-choice,.summary .gs-choice{display:flex;align-items:center;gap:6px;color:var(--dim,var(--muted));font-size:14px;white-space:nowrap}
-.gs-choice select{width:auto;height:40px;appearance:auto;padding:4px 8px;border-radius:9px;border:1px solid #465274;color:#e1e8ff;background:#1d2540;font-size:14px}
-html[data-theme="light"] .gs-choice select{color:var(--ink);background:white;border-color:var(--edge)}
 .gs-badge{padding:1px 8px;border-radius:6px;background:#153c3e;color:#8ee9cf;font-size:13px;line-height:22px;white-space:nowrap}
 html[data-theme="light"] .gs-badge{background:var(--seafoam);color:var(--mint)}
-dialog .gs-choice{margin-top:12px;font-size:16px;font-weight:600;gap:12px;color:inherit}
-dialog .gs-choice select{flex:1}
-.gs-box{margin-top:9px;padding:9px 11px;background:#10182e;border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums}
-html[data-theme="light"] .gs-box{background:var(--field)}
-.gs-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;color:var(--mint,#8ee9cf)}
-.gs-total strong{font-size:17px}
-.gs-total span,.gs-breakdown{font-size:14px}
-.gs-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0;text-align:center}
-.gs-breakdown>div{padding:3px;border:1px solid var(--line);border-radius:8px}
-.gs-breakdown .chosen{color:var(--mint,#8ee9cf);border-color:currentColor}
-.gs-breakdown b,.gs-box small{display:block}
-.gs-breakdown b{font-size:18px}
-.gs-box small{font-size:13px;color:var(--dim,var(--muted))}
 .atlas-page .tiletop .tag{display:inline-block;white-space:nowrap}
 @media(max-width:610px){
  .boss-page .options #status{flex-basis:100%}
- .options .gs-choice,.summary .gs-choice{font-size:13px;gap:4px}
- .gs-choice select{font-size:13px;padding:4px}
- .summary .gs-choice{order:3;width:100%;padding:0}
- .summary .gs-choice select{flex:1}
-}
-@media(max-width:380px){
-
- .options .gs-choice select{max-width:110px}
 }
 
 /* The same checkbox rows work with both card catalogues. */

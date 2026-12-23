@@ -7,6 +7,53 @@ const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8');
 const {jobs,skills,version}=JSON.parse(read('skills.json'));
 const trees=JSON.parse(read('talents.json'));
 const p=createPlanner(trees,jobs,version);
+test('讚美詩班 41 點分成讚頌 10 點、讚美詩 1 點與通用被動 30 點，烙印承傷獨立',()=>{
+ const plan=p.empty('arch_bishop');
+ for(const n of trees.arch_bishop[0].nodes){
+   if(['s1','s2','p0','p1','p2','p3','p4','p5','s1b1','s1b2','s1b3'].includes(n.id))plan.points[p.key(0,n)]=n.max;
+ }
+ assert.equal(p.rules.validate(plan.job,plan.points),'');
+ const {total,groups}=p.branchSummary(plan);
+ assert.equal(total,41);
+ assert.deepEqual(groups.map(g=>[g.id,g.points,g.learn]),[['adoramus',10,1],['lauda_ramus',1,1],['',30,0]]);
+ assert.equal(groups[0].path,'輝煌讚頌');
+ assert.deepEqual(groups[0].stats,[{label:'傷害',amount:'+24%'},{label:'暴擊傷害',amount:'+30%'}]);
+ assert.deepEqual(groups[0].notes,[{type:'條件',name:'罪人烙印',count:3,text:'受擊目標承傷 +15%（4 秒）'}]);
+ assert.deepEqual(groups[2].stats.map(s=>s.label+s.amount),['暴擊率+5%','急速+10%','暴擊傷害+30%','傷害+10%','範圍+10%','雙重施放率+7.5%']);
+});
+test('每個節點的投入都歸到一個已知技能或通用被動，強化節點的說明保留在效果或備註中',()=>{
+ const known=new Set(skills.map(s=>s.id));
+ for(const [job,branches] of Object.entries(trees))for(const [branch,b] of branches.entries()){
+   for(const n of b.nodes){
+     const plan={job,branch,points:{[p.key(branch,n)]:n.max}};
+     const summary=p.branchSummary(plan),[g]=summary.groups;
+     const label=job+' '+branch+' '+n.id;
+     assert.equal(summary.groups.length,1,label);
+     assert.equal(summary.total,n.max,label);
+     assert.equal(g.points,n.max,label);
+     assert.ok(!g.id||known.has(g.id),label);
+     assert.ok(n.learn||g.notes.length||g.stats.length,label);
+     for(const stat of g.stats)assert.doesNotMatch(stat.amount,/NaN|Infinity|undefined/,label);
+   }
+ }
+});
+test('分支合計只加總同一組的同名同單位常駐效果，保留條件、未取整數值及待確認項',()=>{
+ const first=(job,branch,points)=>p.branchSummary({job,branch,points}).groups[0];
+ const holy=first('acolyte',0,{'0:divine_protection':5,'0:basilica':3,'1:crucis_dmg':2});
+ assert.equal(holy.points,8);
+ assert.equal(holy.stats.find(x=>x.label==='最大 HP').amount,'+20');
+ assert.equal(holy.notes[0].text,'治癒術回復自身 HP 時，最大 HP +12，持續 4 秒');
+ const right=first('arch_bishop',0,{'0:s1b1':3,'0:s1bf':1});
+ assert.deepEqual(right.stats,[{label:'傷害',amount:'+134%'},{label:'範圍',amount:'+40%'}]);
+ assert.equal(first('arch_bishop',2,{'2:p0':5,'2:p3':5,'2:p8':5}).stats[0].amount,'+27.5%');
+ assert.equal(first('wizard',2,{'2:s1a2':3}).stats[0].amount,'+20%');
+ const converted=first('wizard',2,{'2:s1bf':1});
+ assert.deepEqual(converted.stats,[{label:'傷害',amount:'+200%'}]);
+ assert.equal(converted.notes[0].type,'轉換');
+ assert.equal(first('swordsman',2,{'2:shield_bash_dmg':3}).notes[0].text,'需裝備盾牌，傷害 +18%');
+ assert.equal(first('hunter',0,{'0:steel_crow':3}).notes[0].text,'閃電衝擊造成流血，在 3 秒內追加該次傷害的 45%');
+ assert.equal(first('thief',0,{'0:venom_mix':1}).notes[0].type,'待確認');
+});
 test('技能頁內嵌 40 職業的 118 棵樹及 3013 個節點，技能、座標與名稱能對應',()=>{
  const html=read('skills.html');
  assert.deepEqual(JSON.parse(html.match(/id="talent-data">([\s\S]*?)<\/script>/)[1]),trees);
@@ -94,7 +141,7 @@ function talentPage(hash='#talents',small=false,local){
    document:{getElementById:id=>elements.get(id),createElement:element,createElementNS:(_,tag)=>element(tag)}};
  ctx.window.HansApp={
    register(name,mount){assert.equal(name,'skills');mount()},
-   persist(name,save,restore){assert.equal(name,'talents');ctx.snapshot=save;if(local)restore(local)}
+   persist(name,save,restore){assert.equal(name,'talents');ctx.snapshot=save;ctx.resume=restore;if(local)restore(local)}
  };
  runInNewContext(read('talent-rules.js')+'\n'+read('talents.js'),ctx);
  const api=ctx.window.HansTalents;
@@ -120,6 +167,34 @@ function talentPage(hash='#talents',small=false,local){
  };
  return {by,api,ctx,choose,stage,panel,board,node};
 }
+test('技能強化合計即時跟著配點、退點、復原、清空、分支與進度還原，手機和全轉預設收合',()=>{
+ const {by,stage,node,panel,ctx}=talentPage();
+ assert.equal(by('summary').open,false);
+ stage(2).children[0].onclick();
+ assert.equal(by('summary').open,true);
+ assert.equal(by('scope').textContent,'大主教 · 讚美詩班');
+ const count=()=>by('count').textContent;
+ assert.equal(count(),'0 點');
+ node(2,'主教洞察').select.onclick();
+ by('max').onclick();
+ assert.equal(count(),'5 點');
+ by('minus').onclick();
+ assert.equal(count(),'4 點');
+ const restored=talentPage('#talents',true,ctx.snapshot());
+ assert.equal(restored.by('count').textContent,'4 點');
+ assert.equal(restored.by('summary').open,false);
+ const branches=panel(2).children.find(x=>x.className==='tal-branches');
+ branches.children[1].onclick();
+ assert.equal(count(),'0 點');
+ assert.equal(by('scope').textContent,'大主教 · 審判庭');
+ branches.children[0].onclick();
+ panel(2).children[0].children.find(x=>x['aria-label']==='大主教 重置').onclick();
+ assert.equal(count(),'0 點');
+ panel(2).children[0].children.find(x=>x['aria-label']==='大主教 復原').onclick();
+ assert.equal(count(),'4 點');
+ by('all').onclick();
+ assert.equal(by('summary').open,false);
+});
 test('從單段試算前往配點時直接選中指定技能，無須等待畫面捲動',()=>{
  const {api,ctx,by}=talentPage();
  ctx.requestAnimationFrame=()=>{};
@@ -650,4 +725,15 @@ test('舊配點按職業驗證節點與上限，無效職業不影響其他配�
  assert.deepEqual(valid.get('acolyte'),plan);
  saved.acolyte.points[p.key(0,first)]=999;
  assert.equal(p.readPlans(saved).size,0);
+});
+
+test('復原推薦後清除帶入前沒有的職業配點，保留使用者其他職業的配點',()=>{
+ const {ctx}=talentPage();
+ const start=ctx.snapshot();
+ const extra={...start,entries:{...start.entries,warlock:{branch:0,points:{'0:p0':5}}}};
+ ctx.resume(extra);
+ assert.equal(ctx.snapshot().entries.warlock.points['0:p0'],5);
+ ctx.resume(start);
+ assert.equal(ctx.snapshot().entries.warlock,undefined);
+ assert.deepEqual(Object.keys(ctx.snapshot().entries),Object.keys(start.entries));
 });

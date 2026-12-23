@@ -28,13 +28,47 @@ const HansOutfit=(()=>{
   function sockets(e,gear){
     return Math.min(maxHoles(e,gear),Math.max(e.sockets||0,e.holes||0));
   }
-  function socketPlan(gear,parts,entries,{strict=false,enhance=true,giftSlot=''}={}){
+  // HANS punch caps. A blank equipment row can represent a fully punched
+  // compatible item in this preview, but a worn starter still has no holes.
+  const handProfiles=new WeakMap();
+  function maxSlots(gear,parts,job,hand='auto'){
+    const equipped=(parts?.entries||[]).filter(e=>e.item&&!e.reason);
+    const main=equipped.find(e=>e.slot==='武器'),off=equipped.find(e=>e.slot==='盾牌');
+    let profiles=handProfiles.get(gear);
+    if(!profiles)handProfiles.set(gear,profiles=new Map());
+    if(!profiles.has(job)){
+      const weapons=gear.options('武器',job).filter(x=>!x.starter);
+      const dual=gear.options('盾牌',job).some(x=>x.slot==='武器'&&!x.starter);
+      profiles.set(job,{single:weapons.some(x=>!gear.isTwoHanded(x)),two:weapons.some(gear.isTwoHanded),dual});
+    }
+    const profile=profiles.get(job);
+    const single=main?!gear.isTwoHanded(main.item):profile.single;
+    const allowedHands=[];
+    if(single&&off?.item.slot!=='武器')allowedHands.push('single');
+    if(!off&&(main?gear.isTwoHanded(main.item):profile.two))allowedHands.push('two');
+    if(single&&profile.dual&&(!off||off.item.slot==='武器'))allowedHands.push('dual');
+    if(!allowedHands.length)allowedHands.push(off?.item.slot==='武器'?'dual':'single');
+    if(!allowedHands.includes(hand))hand=allowedHands[0];
+    const weapon=main?maxHoles(main,gear):hand==='two'?8:profile.single?6:0;
+    const capacity={'武器':weapon,'盾':0,'頭飾':12,'盔甲':4,'披風':4,'鞋':4,'飾品':8};
+    if(hand==='dual')capacity['武器']+=off?maxHoles(off,gear):6;
+    if(hand==='single')capacity['盾']=off?maxHoles(off,gear):5;
+    for(const e of equipped){
+      if(e.item.starter&&e.slot!=='武器'&&e.slot!=='盾牌')capacity[slotOf(e)]-=4;
+    }
+    const boost=hand==='single'?['武器','盾'].filter(slot=>capacity[slot]>0):[];
+    return {capacity,hand,allowedHands,boost};
+  }
+  function socketPlan(gear,parts,entries,{strict=false,enhance=true,giftSlot='',maxSockets=false,job,hand}={}){
     const equipped=parts.entries.filter(e=>e.item&&!e.reason);
     const main=equipped.find(e=>e.slot==='武器'),off=equipped.find(e=>e.slot==='盾牌');
     const single=main&&!gear.isTwoHanded(main.item)&&off?.item.slot!=='武器';
-    const boosted=slot=>enhance&&((slot==='武器'&&single)||(slot==='盾'&&off?.item.slot==='盾牌'));
-    const capacity={},used={},extras=[],applied=[],stats={},boost=new Set();
-    for(const e of equipped){
+    const full=maxSockets?maxSlots(gear,parts,job,hand):null;
+    if(full)strict=true;
+    const boosted=slot=>enhance&&(full?full.boost.includes(slot):
+      (slot==='武器'&&single)||(slot==='盾'&&off?.item.slot==='盾牌'));
+    const capacity=full?.capacity||{},used={},extras=[],applied=[],stats={},boost=new Set();
+    if(!full)for(const e of equipped){
       const slot=slotOf(e);
       capacity[slot]=(capacity[slot]||0)+sockets(e,gear);
     }
@@ -62,7 +96,7 @@ const HansOutfit=(()=>{
       add(stats,bonus,n);
       applied.push({card,index,copies:n,slot,bonus,factor});
     }
-    return {capacity,used,extras,applied,stats,boost:[...boost],strict};
+    return {capacity,used,extras,applied,stats,boost:[...boost],strict,maxSockets,hand:full?.hand,allowedHands:full?.allowedHands};
   }
   function evaluate(gear,parts,entries,catalog,settings={}){
     const plan=socketPlan(gear,parts,entries,settings);
@@ -158,8 +192,21 @@ const HansOutfit=(()=>{
       return a;
     };
     let job='',mode='normal',entries=[],selected=[],parts,cache=new Map(),lastKey='',toggles={};
-    const settings={strict:false,enhance:true,giftSlot:''};
+    const settings={strict:true,maxSockets:true,hand:'auto',enhance:true,giftSlot:''};
     const request=()=>{cache.clear();lastKey='';if(!syncing)refresh()};
+    const rack=el(root,'div','ho-rack');
+    const top=el(rack,'div','ho-heading');
+    const title=el(top,'b'),hands=select(top,'插卡持武方式');
+    const handNames={single:'單手配盾',dual:'雙刀',two:'雙手武器'};
+    hands.onchange=()=>{settings.hand=hands.value;request()};
+    const partsBar=el(rack,'div','ho-capacity');
+    const tabs=new Map();
+    for(const part of ['武器','盾','頭飾','盔甲','披風','鞋','飾品']){
+      const b=button(partsBar,'',()=>cardUI.filterSlot(part));
+      const tag=el(b,'b',null,part),number=el(b,'small');
+      tabs.set(part,{b,number});
+    }
+    const ruleText=el(rack,'p','hl-note');
     const sheet=el(root,'details','hl-sheet ho-gear');
     const count=el(el(sheet,'summary',null,'選擇裝備'),'span');
     const searchRow=el(sheet,'div','ho-search');
@@ -177,8 +224,8 @@ const HansOutfit=(()=>{
       selected=picks;
       request();
     });
-    const rules=el(root,'div','ho-rules');
-    const strict=check(rules,'限已穿裝備的孔位',false,v=>{settings.strict=v;request()});
+    const rules=el(rack,'div','ho-rules');
+    const strict=check(rules,'使用實裝孔數',false,v=>{settings.maxSockets=!v;request()});
     const enhance=check(rules,'單手武器與盾牌卡 ×1.3',true,v=>{settings.enhance=v;request()});
     const gift=select(rules,'補償卡插入部位');
     opt(gift,'','補償卡自動選位');
@@ -186,6 +233,27 @@ const HansOutfit=(()=>{
     for(const k of giftSlots)opt(gift,k,'補償卡 · '+k);
     gift.onchange=()=>{settings.giftSlot=gift.value;request()};
     const panel=el(root,'section','ho-preview');
+    function slotsView(plan){
+      const sum=v=>Object.values(v).reduce((a,b)=>a+b,0);
+      const name=plan.maxSockets?'最大孔數':'實裝孔數';
+      title.textContent=name+' · 已插 '+sum(plan.used)+' / '+sum(plan.capacity);
+      hands.hidden=!plan.maxSockets;
+      if(plan.maxSockets){
+        hands.replaceChildren();
+        for(const type of plan.allowedHands)opt(hands,type,handNames[type]);
+        hands.value=plan.hand;hands.disabled=plan.allowedHands.length===1;
+      }
+      for(const [slot,{b,number}] of tabs){
+        const left=plan.used[slot]||0,cap=plan.capacity[slot]||0;
+        number.textContent=left+' / '+cap;
+        b.setAttribute('aria-label',slot+'，已插 '+left+'，上限 '+cap);
+        b.setAttribute('data-fill',!cap?'none':left===cap?'full':'some');
+      }
+      ruleText.textContent=(plan.maxSockets?'依職業與持武方式模擬滿孔，無須穿滿裝備。頭飾上中下、兩件飾品各自合計。':'請先選擇裝備，按已穿部位與打洞設定分配。')+'點部位可快速選卡。';
+      cardUI.setCapacity(plan,slot=>{
+        for(const [key,{b}] of tabs)b.setAttribute('aria-pressed',String(key===slot));
+      });
+    }
     panel.setAttribute('aria-label','已套用的裝備、卡片與套裝');
     const searchRules=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
     function options(){
@@ -256,7 +324,7 @@ const HansOutfit=(()=>{
       const key=JSON.stringify([id,ctx]);
       if(!cache.has(key)){
         const gearResult=id===job&&mode===Gear.battle(ctx).id?parts:gear.compute(entries,id,ctx);
-        const x=evaluate(gear,gearResult,selected,data.cards.sets,{...settings,...ctx,toggles});
+        const x=evaluate(gear,gearResult,selected,data.cards.sets,{...settings,...ctx,job:id,toggles});
         cache.set(key,x);
       }
       return cache.get(key);
@@ -268,7 +336,7 @@ const HansOutfit=(()=>{
       if(!o||lastKey===o)return;
       lastKey=o;
       panel.hidden=!o.enabled;
-      rules.hidden=!selected.length;
+      slotsView(o.plan);
       gift.hidden=!selected.some(x=>x.card.id===94441);
       const focus=document.activeElement?.dataset?.condition;
       const open=expanded();
@@ -288,7 +356,7 @@ const HansOutfit=(()=>{
       const total=plan.applied.reduce((n,x)=>n+x.copies,0);
       const head=el(panel,'div','ho-heading');
       el(head,'b',null,'加成明細');
-      el(head,'small',null,(settings.strict?'依孔位':'自由試配')+' · '+total+' 張卡 · '+enabled.length+' 組卡片套裝 · '+active.length+' 組裝備套裝');
+      el(head,'small',null,(settings.maxSockets?'最大孔數':'實裝孔數')+' · '+total+' 張卡 · '+enabled.length+' 組卡片套裝 · '+active.length+' 組裝備套裝');
       const line=(label,value)=>{
         if(!value)return;
         const p=el(panel,'div','ho-source');el(p,'span',null,label);el(p,'strong',null,value);
@@ -298,7 +366,7 @@ const HansOutfit=(()=>{
       line('套裝與狀態',[describe(set.stats),o.multiplier!==1?'技能傷害 ×'+fmt(o.multiplier):'',
         set.cooldownMultiplier!==1?'冷卻 ×'+fmt(set.cooldownMultiplier):''].filter(Boolean).join(' · '));
       if(plan.boost.length)el(panel,'p','hl-note',plan.boost.join('、')+'卡的常駐數值已含 ×1.3。');
-      if(plan.extras.length)el(panel,'p','ho-warning',(settings.strict?'孔位不足的張數已排除，優先保留先選的卡。':'自由試配仍計入下列卡片。')+plan.extras.join('、'));
+      if(plan.extras.length)el(panel,'p','ho-warning','超出孔數的卡已排除，優先保留先選的卡。'+plan.extras.join('、'));
       if(o.parts.hands?.grip==='dual'&&selected.some(x=>x.card.slot==='盾'))
         el(panel,'p','ho-warning','V0.33.1 換裝時盾牌卡只能轉到盾牌，無法轉到副手武器。原已插入的卡不受影響。');
       if(out.entries.some(e=>e.reason))el(panel,'p','ho-warning','部分裝備不適用，請展開「選擇裝備」查看。');
@@ -378,7 +446,9 @@ const HansOutfit=(()=>{
         slot.value=gear.slots.includes(state.slot)?state.slot:gear.slots[0];
         query.value=typeof state.q==='string'?state.q.slice(0,100):'';
         sheet.open=state.open===true;
-        settings.strict=strict.checked=state.strict===true;
+        settings.maxSockets=typeof state.maxSockets==='boolean'?state.maxSockets:!state.strict;
+        strict.checked=!settings.maxSockets;
+        settings.hand=['auto','single','two','dual'].includes(state.hand)?state.hand:'auto';
         settings.enhance=enhance.checked=state.enhance!==false;
         settings.giftSlot=gift.value=giftSlots.has(state.giftSlot)?state.giftSlot:'';
         const keys=list=>Array.isArray(list)?list.slice(0,64).filter(k=>typeof k==='string'&&/^[a-zA-Z0-9-]{1,48}$/.test(k)):[];
@@ -399,11 +469,12 @@ const HansOutfit=(()=>{
         return {card,index,copies:p.copies};
       });
       return evaluate(gear,gear.compute(state.gear,id,ctx),cards,data.cards.sets,{...settings,
-        strict:state.strict??settings.strict,...ctx,toggles:{...toggles}});
+        maxSockets:state.maxSockets??settings.maxSockets,hand:state.hand??settings.hand,
+        enhance:state.enhance??settings.enhance,giftSlot:state.giftSlot??settings.giftSlot,...ctx,job:id,toggles:{...toggles}});
     }
     return {sync,read,show,snapshot,restore,preview,gear,restorePanels:cardUI.restorePanels,
-      element:()=>parts?.element||'',hands:()=>parts?.hands};
+      element:()=>parts?.element||'',hands:()=>settings.maxSockets?{...parts?.hands,grip:({single:'shield',two:'two',dual:'dual'})[maxSlots(gear,parts,job,settings.hand).hand]}:parts?.hands};
   }
-  return {apply,evaluate,mount,describe,socketPlan};
+  return {apply,evaluate,mount,describe,socketPlan,maxSlots};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansOutfit;

@@ -327,3 +327,25 @@ test('無際套裝的常駐數值在四個模式一致，防禦及時間超越�
     }
   }
 });
+
+test('插卡預設滿孔，雙刀切回單手排除超量卡，恢復時保留張數及所選持武',()=>{
+  const a=mountOutfit('guillotine_cross');
+  a.editor.show(a.editor.read('guillotine_cross'));
+  assert.equal(a.snapshot().maxSockets,true);
+  a.choose('插卡持武方式','dual');
+  const tick=a.find('勾選封印伊夫利特卡片');
+  tick.checked=true;tick.onchange();
+  a.choose('封印伊夫利特卡片張數',12);
+  assert.equal(a.calls.at(-1).plan.used['武器'],12);
+  assert.equal(a.find('勾選元靈武士卡片').disabled,true);
+  a.choose('插卡持武方式','single');
+  assert.equal(a.calls.at(-1).plan.used['武器'],6);
+  assert.match(a.calls.at(-1).plan.extras[0],/缺 6 孔/);
+  const b=mountOutfit('guillotine_cross');
+  b.editor.restore(a.snapshot());
+  assert.equal(b.snapshot().hand,'single');
+  assert.equal(b.snapshot().cards.picks[0].copies,12);
+  assert.equal(b.calls.at(-1).plan.applied[0].copies,6);
+  b.choose('插卡持武方式','dual');
+  assert.equal(b.calls.at(-1).plan.applied[0].copies,12);
+});

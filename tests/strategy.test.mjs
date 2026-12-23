@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import battle from '../site/combat.js';
 import model from '../site/skill-model.js';
 import projection from '../site/projection.js';
+import raid from '../site/raid.js';
 import createPlanner from '../site/talents.js';
 import forge from '../site/forge.js';
 import defense from '../site/forge-defense.js';
@@ -21,6 +22,71 @@ const close=(a,b,t=1e-7)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b);
 const base={mode:'normal',area:true,skill:'test',seconds:30,cycle:60,cast:0,delay:0,interval:0,count:1,
   crit:1,castChance:0,roleCrit:1,mult:1.6,normal:5000,critical:10000,ifrit:0,sealed:0,stomp:-1,hp:0,dot:0};
 const run=(p={},r=rules)=>battle.simulate({...base,...p},r,model);
+test('法杖依魔攻轉換與職業計算，獨立套用遠征階段，排除讚頌專屬的急速、增傷與雙重',()=>{
+  const c=db.jobs.find(j=>j.id==='arch_bishop'),matk=350;
+  const item={stat:{matk,stage:3,bonus:134,haste:10,repeat:12,crit:30,critical:180},
+    c,t:{learned:true,echo:1,cd:.18,dmg:1.34,critical:.3}};
+  const s={item,opts:{boss:true,raid:true,affinity:1.6,lane:1.3},context:{stageId:'raid_r3'},phase:'base'};
+  const project=t=>projection.staffAttack(s,{learned:true,...t},model,raid,db.elements);
+  const a=project();
+  const first=model.attackPower(matk,1),jump=model.attackPower(matk,3)/first;
+  close(a.damage,12*first**.65*jump*c.raid*.15);
+  close(a.critical,a.damage*1.8);
+  close(a.interval,850/1.1);
+  close(a.repeat,.12);close(a.crit,.30);
+  assert.equal(project({infused:true}),null);
+  item.stat.general=10;
+  close(project().damage,a.damage*1.1);
+  s.context.stageId='raid_r5';s.phase='yellow';
+  close(project().damage,a.damage*1.1*.1/.15);
+  s.phase='blue';close(project().damage,a.damage*1.1/.15);
+  item.stat.repeat=100;close(project().repeat,1);
+});
+test('法杖與技能同毫秒各算一次，法杖第八擊、零傷、雙重及戰鬥結束邊界',()=>{
+  const staff={first:0,interval:30000,damage:100};
+  const p={staff,ifrit:-1,sealed:-1,crit:0,normal:1000,count:7,stomp:5,hp:42};
+  const x=run(p);
+  assert.deepEqual([x.events.hits,x.events.staffHits,x.events.stomps],[7,1,1]);
+  assert.equal(x.sources.stomp,Math.round(973*3.979*(1+.42*.9948)));
+  assert.equal(x.sources.direct,7000);assert.equal(x.sources.staff,100);
+  assert.equal(x.bins[0].staff,100);
+  assert.equal(run({...p,staff:{...staff,damage:0}}).events.stomps,0);
+  assert.equal(run({...p,staff:{...staff,first:30000}}).events.staffHits,0);
+  const repeat=run({...p,staff:{...staff,repeat:1,first:29800}});
+  assert.equal(repeat.events.staffHits,1);
+  assert.equal(run({...p,staff:{...staff,repeat:1,first:29799}}).events.staffHits,2);
+  for(const invalid of [{first:-1},{damage:-1},{damage:Infinity},{crit:1},{repeat:2},{interval:0},{interval:1e-12}])
+    assert.equal(run({...p,staff:{...staff,...invalid}}),null);
+});
+test('法杖不刷新讚頌烙印，不改技能亂數，普攻爆擊能點火但不引爆範圍火柱',()=>{
+  const staff={first:1800,interval:2000,damage:500,crit:1,critical:1000,repeat:.41};
+  const p={skill:'adoramus',cycle:6,count:4,mark:15,crit:.38,castChance:.5,stomp:5,hp:42};
+  const plain=run(p),mixed=run({...p,staff});
+  for(const k of ['hits','crits','casts','repeat','pillars'])close(mixed.events[k],plain.events[k]);
+  for(const k of ['direct','pillar'])close(mixed.sources[k],plain.sources[k]);
+  close(mixed.events.staffHits,mixed.events.staffCrits);
+  assert.ok(mixed.sources.burn>plain.sources.burn);
+  const only=run({normal:0,crit:0,critical:0,staff});
+  assert.equal(only.sources.pillar,0);assert.ok(only.sources.burn>0);
+  assert.equal(only.unspent,0);
+  close(mixed.bins.reduce((sum,b)=>sum+b.staff,0),mixed.sources.staff);
+});
+test('最大 HP 平衡點依踐踏占比、卡等和既有加成變動，零傷與負加成不假設有收益',()=>{
+  const p={ifrit:-1,sealed:-1,count:8,stomp:5,hp:42};
+  const x=run(p),hp=battle.hpTradeoff(p,x);
+  close(hp.stompPct,100*.9948*10/(100+.9948*42));
+  close(hp.totalPct,hp.stompPct*x.sources.stomp/x.damage);
+  close(hp.dps,run({...p,hp:52}).dps,.04);
+  close(battle.hpToMatch(p,x,hp.dps),10);
+  const more={...p,hp:300};
+  assert.ok(battle.hpTradeoff(more,run(more)).totalPct<hp.totalPct);
+  const loss={...p,hp:-15},y=run(loss);
+  assert.equal(battle.hpTradeoff(loss,y,10).totalPct,0);
+  close(battle.hpToMatch(loss,y,battle.hpTradeoff(loss,y,25).dps),25);
+  assert.equal(battle.hpTradeoff({...p,stomp:-1},x),null);
+  assert.equal(battle.hpToMatch(p,run({...p,count:7}),x.dps),null);
+  assert.equal(battle.hpTradeoff(p,run({...p,critical:0})),null);
+});
 test('單一範圍爆擊與雙伊夫範例完全一致，單體、世界王、未爆擊各自分開',()=>{
   const x=run();
   assert.equal(x.sources.direct,10000);assert.equal(x.sources.pillar,9272);
@@ -121,6 +187,24 @@ test('實際左右線帶入段數、烙印與雙重，估計八擊次數',()=>{
   for(const m of [x,y])assert.equal(m.events.stomps,Math.floor(m.events.hits/8));
   assert.ok(x.dps>y.dps);
 });
+test('HP 比較圖的拖曳端點、刻度、手填上限與固定增傷的平衡點',()=>{
+  assert.equal(strategy.pickPoint(-.01,50),0);
+  assert.equal(strategy.pickPoint(1.2,50),50);
+  assert.equal(strategy.pickPoint(.473,50),23.7);
+  assert.equal(strategy.pickPoint(.473,500),237);
+  assert.equal(strategy.plotLimit(50,0,null),50);
+  assert.equal(strategy.plotLimit(50,301,null),500);
+  assert.equal(strategy.plotLimit(300,25,102),300);
+  assert.equal(strategy.plotLimit(50,1,120000),100000);
+  const p={ifrit:-1,sealed:-1,stomp:5,hp:54.6,count:8};
+  const x=run(p),target=x.dps*1.3;
+  const equal=battle.hpToMatch(p,x,target);
+  const max=strategy.plotLimit(50,10,equal);
+  assert.ok(max>=equal&&max>50);
+  close(battle.hpTradeoff(p,x,equal).dps,target);
+  assert.ok(battle.hpTradeoff(p,x,equal-1).dps<target);
+  assert.ok(battle.hpTradeoff(p,x,equal+1).dps>target);
+});
 test('投資排序重算相乘加成，受預算、零成本及目標上限約束',()=>{
   const offers=[{id:'a',cost:4,m:1.5},{id:'b',cost:4,m:1.5},{id:'c',cost:7,m:2.1},{id:'d',cost:0,m:20}];
   const score=list=>list.reduce((a,b)=>a*b.m,100);
@@ -163,8 +247,8 @@ test('變動的規則只讓相關迷思顯示待重新核對',()=>{
   next.world.levels.rows[4430].effect[1][0]++;
   const result=stamp(html,next,archive.review);
   assert.match(result,/待重新核對/);
-  assert.equal(result.match(/待重新核對/g)?.length,2);
-  for(const id of ['burn','world'])assert.match(result.split('data-myth="'+id+'"')[1].split('</section>')[0],/待重新核對/);
+  assert.equal(result.match(/待重新核對/g)?.length,8);
+  for(const id of ['burn','world','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross'])assert.match(result.split('data-myth="'+id+'"')[1].split('</section>')[0],/待重新核對/);
   const mageOnly=structuredClone(current);
   mageOnly.skills.skills.find(x=>x.id==='firebolt').value++;
   const page=stamp(html,mageOnly,archive.review);
@@ -173,7 +257,7 @@ test('變動的規則只讓相關迷思顯示待重新核對',()=>{
   assert.match(page.split('data-myth="forge"')[1].split('</section>')[0],/V0\.33\.1.*已核對規則/);
 });
 
-test('猛瑪卡和讚頌異動要重核兩篇，光耀之堂異動只影響混合命中範例',()=>{
+test('猛瑪、讚頌與光耀之堂異動會提示雙子星複製及對應技能範例重核',()=>{
   const html=readFileSync(new URL('myths.html',site),'utf8');
   for(const id of ['4462','adoramus','sanctuary']){
     const next=structuredClone(current);
@@ -182,6 +266,7 @@ test('猛瑪卡和讚頌異動要重核兩篇，光耀之堂異動只影響混�
     const page=stamp(html,next,archive.review);
     const pending=topic=>page.split('data-myth="'+topic+'"')[1].split('</section>')[0].includes('待重新核對');
     assert.ok(pending('mammoth'),id);
+    assert.ok(pending('gemini'),id);
     assert.equal(pending('skill'),id!=='sanctuary',id);
     assert.equal(pending('firebolt'),false,id);
   }

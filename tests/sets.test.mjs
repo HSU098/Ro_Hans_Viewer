@@ -64,6 +64,51 @@ test('獨立卡片套裝頁和兩個圖鑑的所有組合、圖片及成員連�
     assert.deepEqual(boss.combos,catalog.sets.filter(s=>s.cards.includes(boss.id)).map(({id,name})=>({id,name})));
   }
 });
+test('129 張成員卡直接列出每一組門檻、單位、效果與備註',()=>{
+  const atlas=createAtlas(world);
+  const plain=html=>html.replace(/<[^>]+>/g,'');
+  for(const c of catalog.cards){
+    const source=world.cards.find(x=>x.id===c.id);
+    const detail=atlas.detail('cards',source);
+    const sets=catalog.sets.filter(s=>s.cards.includes(c.id));
+    const blocks=detail.split('<section class="cd-set">').slice(1);
+    assert.equal(blocks.length,sets.length,c.name);
+    for(const [i,s] of sets.entries()){
+      const block=blocks[i].split('</section>')[0];
+      const text=plain(block);
+      assert.ok(text.includes(s.name));
+      for(const tier of s.tiers){
+        assert.ok(text.includes(tier.count+' '+s.unit+tier.effect),s.name);
+      }
+      if(s.note)assert.ok(text.includes('備註'+s.note),s.name);
+      assert.ok(text.includes(c.name+' · 本卡'));
+      assert.ok(!block.includes('<details')||block.indexOf('</dl>')<block.indexOf('<details'));
+    }
+  }
+});
+test('雙卡套裝以主卡預覽等級計算，副卡的直接連結不會改寫主卡數值',()=>{
+  const atlas=createAtlas(world),gs=atlas.gs;
+  const text=(card,grade)=>atlas.detail('cards',card,gs,gs.preview(card,grade))
+    .split('class="cd-sets"')[1].replace(/<[^>]+>/g,'');
+  for(const s of catalog.sets.filter(s=>s.kind==='雙卡組合')){
+    const [lead,partner]=s.cards.map(id=>world.cards.find(c=>c.id===id));
+    for(const [index,row] of s.levels.entries()){
+      gs.setLap(index<6?index+1:'plus'+(index-5));
+      const main='主卡 · '+lead.name+' · 預覽 '+row.level;
+      assert.ok(text(partner,'原卡').includes(main+'2 張'+row.effect),s.name);
+      gs.setLap(1);
+      assert.ok(text(lead,row.level).includes(main+'2 張'+row.effect),s.name);
+    }
+  }
+});
+test('舊王卡網址也能離線呈現套裝、門檻與全部成員名稱',()=>{
+  const payload=JSON.parse(read('boss.html').match(/id="boss-levels">([\s\S]*?)<\/script>/)[1]);
+  const bossIds=new Set(JSON.parse(read('cards.json')).cards.map(c=>c.id));
+  assert.deepEqual(payload.sets,catalog.sets.filter(s=>s.cards.some(id=>bossIds.has(id))));
+  for(const s of payload.sets)for(const id of s.cards){
+    assert.equal(payload.members[id],world.cards.find(c=>c.id===id).name);
+  }
+});
 test('新舊組合、部位及精確卡號篩選，支援同一張卡加入多組',()=>{
   assert.equal(app.find({kind:'卡片套裝'}).length,17);
   assert.equal(app.find({kind:'雙卡組合'}).length,15);

@@ -141,3 +141,8 @@
 !/site/editions.json
 !/tests/strategy.test.mjs
 !/tools/editions.mjs
+
+!/tools/job-guides.mjs
+!/tests/job-guides.test.mjs
+!/tests/card-combat.test.mjs
+!/docs/JOB_GUIDES.md

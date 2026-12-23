@@ -87,7 +87,7 @@ test('四組套裝與 V0.31.0 回收員卡池列為共通規則，排除無際�
 
 test('卡級切換只比較同一等級，並將全部其他級別保留在展開區',()=>{
   const app=atlas(world,all),c=card(4352);
-  const first=i=>text(app.levelText(c,i).split('class="ch-more"')[0]);
+  const first=i=>text(app.detail('cards',c,app.gs,app.gs.preview(c,app.level(c).labels[i])).split('class="ch-more"')[0]);
   assert.match(first(0),/原卡 最大 HP 加成係數 0.4 倍 → 1 倍 ↑ 提升 \+0.6 倍/);
   assert.match(first(5),/改⁵ 最大 HP 加成係數 0.49 倍 → 1.22 倍 ↑ 提升 \+0.73 倍/);
   assert.match(first(8),/改⁵\+3 最大 HP 加成係數 2.49 倍 → 6.21 倍/);

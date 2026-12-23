@@ -8,6 +8,7 @@ import createAtlas from '../site/atlas.js';
 import createCardGS from '../site/gs.js';
 import EquipmentModel from '../site/equipment-model.js';
 import HansModel from '../site/skill-model.js';
+import {renderJobGuides} from './job-guides.mjs';
 import {fillExamples} from './myth-examples.mjs';
 import {stamp} from './editions.mjs';
 
@@ -101,16 +102,17 @@ export function setCatalog(world){
 export function combatData(world){
   const {4462:mammoth,4430:ifrit,4487:sealed}=world.levels.rows;
   const gs=createCardGS(world.gs.groups,world);
-  const hp={},dot={},pending=[];
+  const hp={},dot={},flee={},pending=[];
   for(const c of world.cards){
-    if(c.effect&&![4430,4487,4462].includes(c.id))pending.push(c.id);
+    if(c.effect&&![4430,4487,4462,4148,4978,4354,4641].includes(c.id))pending.push(c.id);
     const stats=gs.level(c).labels.map((_,i)=>gs.level(c,i).stats);
-    for(const [table,re] of [[hp,/最大 HP ([+−-][\d.]+)%/u],[dot,/中毒、燃燒與流血傷害 ([+−-][\d.]+)%/u]]){
+    for(const [table,re] of [[hp,/最大 HP ([+−-][\d.]+)%/u],[dot,/中毒、燃燒與流血傷害 ([+−-][\d.]+)%/u],
+      [flee,/閃避 ([+−-][\d.]+)%/u]]){
       const values=stats.map(s=>Number(s.match(re)?.[1].replace('−','-')||0));
       if(values.some(Boolean))table[c.id]=values;
     }
   }
-  return {tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],hp,dot,pending,
+  return {tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],hp,dot,flee,pending,
     flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],
     pairPillar:sealed.effect[3],pairFlame:sealed.effect[4],
     flameK:ifrit.effect[2],pillarK:sealed.effect[5],bankRate:sealed.effect[6]};
@@ -211,7 +213,10 @@ export function compile(){
   if(!block.test(template))throw new Error('找不到內嵌資料區塊');
   const json=JSON.stringify(catalog).replaceAll('<','\\u003c');
   const pick=rows=>Object.fromEntries(catalog.cards.map(c=>[c.id,rows[c.id]]));
-  const levels={levels:{tiers:world.levels.tiers,rows:pick(world.levels.rows)},gs:{rows:pick(world.gs.rows)}};
+  const bossSets=world.sets.filter(s=>s.cards.some(id=>catalog.cards.some(c=>c.id===id)));
+  const members=new Set(bossSets.flatMap(s=>s.cards));
+  const levels={levels:{tiers:world.levels.tiers,rows:pick(world.levels.rows)},gs:{rows:pick(world.gs.rows)},
+    sets:bossSets,members:Object.fromEntries(world.cards.filter(c=>members.has(c.id)).map(c=>[c.id,c.name]))};
   const levelBlock=/(<script type="application\/json" id="boss-levels">)[\s\S]*?(<\/script>)/;
   if(!levelBlock.test(template))throw new Error('王卡頁缺少等級資料');
   const html=template.replace(block,(_,open,end)=>open+json+end)
@@ -279,11 +284,23 @@ export function compile(){
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
   const jobs=new Map(database.jobs.map(j=>[j.id,j.name]));
   const guide={...encounters.combat,elements:database.elements,
+    gemini:world.levels.rows[4354],pharaoh:world.levels.rows[4148],
     skills:database.skills.filter(s=>s.model).map(({id,name,job,type,cast,castKind})=>
       ({id,name,job:jobs.get(job),type,cast,castKind})),
     adoramus:database.skills.find(s=>s.id==='adoramus'),
     firebolt:database.skills.find(s=>s.id==='firebolt').value};
+  const guides=renderJobGuides({world,skills:database,talents,combat:encounters.combat});
+  const jobNames={"arch_bishop":"大主教","royal_guard":"皇家禁衛隊","warlock":"咒術士","sorcerer":"元素使（妖術師）","guillotine_cross":"十字斬首者（刺客）"};
+  const guidePages=Object.entries(guides).map(([id,html])=>{
+    const header='<section data-myth="'+id+'" aria-labelledby="'+id+'-title" hidden>\n'+
+      '   <div class="myth-intro"><span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>'+
+      '<div><small>職業 · 技能評價與七孔配裝</small><h2 id="'+id+'-title">'+jobNames[id]+'的兩套輸出方案</h2></div></div>\n';
+    const intro=html.replace('<div class="job-guide-intro">','<aside class="myth-verdict"><small class="myth-proof">結論與推薦</small>')
+      .replace('</div><div class="myth-grid">','</aside><div class="myth-grid">');
+    return header+'   '+intro+'\n   <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在配裝方案中復原。第五章方案改以第五章個人副本為試算目標，與章節王的傷害可能不同。</p>\n  </section>';
+  }).join('\n  ');
   const myths=fillExamples(readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
+    .replace(/<!-- job-guides -->[\s\S]*?<!-- \/job-guides -->/,()=>'<!-- job-guides -->\n  '+guidePages+'\n  <!-- /job-guides -->')
     .replace(/<p class="section-meta">HANS [^<]*<\/p>/,'<p class="section-meta">HANS V'+world.version+'　·　'+world.verified+' 核對</p>'),guide,HansModel);
   const reviewed=stamp(myths,{world,skills:database,equipment:gear,talents},JSON.parse(readFileSync(site('editions.json'),'utf8')).review);
   const pages=priorityAssets({

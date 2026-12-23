@@ -12,8 +12,8 @@ function createProgress(root,pages,header){
  const sections={
    atlas:/^(?:stages|monsters|bosses|cards)(?:\/[\w.-]+)?$/,
    boss:/^card-\d+$/,sets:/^sets(?:\/[\w.-]+)?$/,equipment:/^equipment(?:\/\d+)?$/,
-   skills:/^(?:calculator|talents|library|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/,
-   myths:/^myths(?:\/(?:burn|skill|firebolt|mammoth|overflow|kiel|forge|gear|build|world))?$/
+   skills:/^(?:profession|calculator|sockets|talents|library|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/,
+   myths:/^myths(?:\/(?:burn|skill|firebolt|mammoth|gemini|arch_bishop|royal_guard|warlock|sorcerer|guillotine_cross|overflow|kiel|forge|gear|build|world))?$/
  };
  function route(name,url,legacy=false){
    const keys=allowed[name].split(' ');

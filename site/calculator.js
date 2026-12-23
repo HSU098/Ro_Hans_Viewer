@@ -248,16 +248,31 @@ function connect(source){
   for(const j of api.jobs)jobControl.append(new Option(j.name+' · '+['','基礎與擴充','二轉','三轉'][j.stage],j.id));
   jobControl.onchange=()=>{window.HansTalents.useJob(jobControl.value);refresh(true)};
   const cardPanel=add(setup,'div','cards');
+  if(api.dungeonsOnly){
+    battleRow.hidden=true;
+    cardPanel.id='sockets';cardPanel.hidden=true;
+    const heading=add(cardPanel,'div','head');
+    add(heading,'h2','','依部位插卡');
+    const next=add(heading,'a','next','輸出試算 →');next.href='#calculator';
+    const cards=add(talentLine,'a','','查看插卡 →');cards.href='#sockets';
+  }
   api.mountAttributes(cardPanel);
   const {basic,advanced}=api.makeStats(true);
   forecast.before(basic);cardPanel.before(advanced);
   const catalog=JSON.parse(document.getElementById('encounter-data').textContent);
   api.outfit=api.mountLoadout(cardPanel,catalog);
+  if(api.dungeonsOnly){
+    const more=add(cardPanel,'a','next','完成插卡，查看輸出 →');more.href='#calculator';
+  }
   api.outfit.sync(window.HansTalents.job(),battle().id);
   forecast.before(cardPanel);
   projection=HansProjection.mount(forecast,api,build);
   window.HansApp?.persist?.('calculator',snapshot,restore);
   if(typeof HansLab!=='undefined'&&window.HansApp?.capture)HansLab.mount({api,projection,catalog,setup,buildTitle});
+  if(api.dungeonsOnly){
+    const helpers=setup.querySelectorAll('.lab,.hs');
+    setup.append(...helpers);
+  }
 }
 function focusSlot(letter){
   report.open=true;
@@ -285,7 +300,7 @@ function snapshot(){
 function restore(state){
   if(!state||typeof state!=='object')return;
   if(api.jobs.some(j=>j.id===state.job))window.HansTalents.useJob(state.job);
-  if(HansGear.modes.some(m=>m.id===state.battle))battleSelect.value=state.battle;
+  if(!api.dungeonsOnly&&HansGear.modes.some(m=>m.id===state.battle))battleSelect.value=state.battle;
   // The shared stat editor may have requested a preview during setup. Do not
   // save that temporary report over a real report for the same job.
   saved.clear();lastJob=undefined;

@@ -11,7 +11,7 @@ const HansCards=(()=>{
   // Only read unconditional stat lines. Card skills, set bonuses and GS are separate.
   function extract(world,{all=false}={}){
     const fields=all?extended:labels;
-    const {cardCategory,cardCategories}=require('./gs.js');
+    const {cardCategory,cardCategories,gradeCaps}=require('./gs.js');
     const tiers=[...world.levels.tiers,['補償卡']];
     const cards=[];
     for(const source of world.cards){
@@ -50,7 +50,7 @@ const HansCards=(()=>{
       }
       if(all||keys.some(k=>card[k]))cards.push(card);
     }
-    return {tiers,cards,...(all?{sets:world.sets}:{}),categories:cardCategories.filter(category=>cards.some(c=>c.category===category))};
+    return {tiers,caps:gradeCaps(tiers),cards,...(all?{sets:world.sets}:{}),categories:cardCategories.filter(category=>cards.some(c=>c.category===category))};
   }
 
   function grade(label){
@@ -111,26 +111,45 @@ const HansCards=(()=>{
     search.maxLength=100;
     search.placeholder='搜尋卡名、卡號或套裝';
     search.setAttribute('aria-label','搜尋卡名、卡號或套裝');
-    const setPick=make('select'),slotPick=make('select');
+    const setPick=make('select'),slotPick=make('select'),capPick=make('select');
     setPick.setAttribute('aria-label','篩選卡片套裝');
     slotPick.setAttribute('aria-label','篩選卡片部位');
+    capPick.setAttribute('aria-label','預覽卡等');
+    option(capPick,'','預覽卡等');
+    for(const cap of data.caps)option(capPick,cap.value,cap.label);
+    capPick.addEventListener('change',()=>{
+      setCap(capPick.value);
+      updateStatus();
+    });
     option(setPick,'','全部套裝');
     for(const set of data.sets||[])option(setPick,set.id,set.name);
     option(slotPick,'','全部部位');
     const slots=new Set(data.cards.map(c=>c.slot));
     for(const slot of slots)option(slotPick,slot,slot);
     for(const pick of [slotPick,setPick])pick.addEventListener('change',updateFilter);
-    const reset=button('清除篩選',()=>{
+    function clearQuery(){
       slotPick.value=setPick.value='';
       search.value='';
       for(const box of filters.values())box.checked=false;
+    }
+    const reset=button('清除篩選',()=>{
+      clearQuery();
+      setCap('');
       updateFilter();
     });
-    filter.append(search,slotPick,setPick,reset);
+    filter.append(search,slotPick,setPick,capPick,reset);
     const groups=make('div','hl-groups');
     groups.setAttribute('role','group');
     groups.setAttribute('aria-label','卡片分類，可複選，未勾選時顯示全部');
     const filters=new Map(),rows=[],selected=new Map();
+    let limits,slotChanged,previewCap,hasQuery;
+    // Keep the cap separate from each card's draft. Only checking a card
+    // commits its preview to the loadout, including lazily rendered rows.
+    function setCap(value){
+      previewCap=data.caps.find(cap=>cap.value===value);
+      capPick.value=previewCap?.value||'';
+      for(const row of rows)row.sync?.();
+    }
     const maxCopies=slot=>({頭飾:12,武器:12,飾品:8,盾:5,任何部位:1})[slot]||4;
     const tierNames=data.tiers.map(labels=>labels.map(label=>
       label==='原卡'&&!labels.includes('改')?'原卡':grade(label)
@@ -147,7 +166,18 @@ const HansCards=(()=>{
       selected.clear();refresh();
     });
     const note=make('p','hl-note','勾選後可調整等級與張數。同卡按張數累計面板屬性，套裝只計一次。未列出的卡片觸發技不加入單次傷害。');
-    sheet.append(summary,filter,groups,matches,list,choices,clear,note);
+    const progress=button('已選卡套用改⁵／地獄 IV',()=>{
+      for(const row of selected.values()){
+        const grades=data.tiers[row.card.tier];
+        const at=grades.indexOf(row.card.category==='副本卡'?'地獄Ⅳ':'改⁵');
+        const index=at>=0?at:grades.indexOf('地獄Ⅳ');
+        if(index>=0){row.index=index;row.sync?.()}
+      }
+      refresh();
+    });
+    const action=make('div','hl-actions');
+    action.append(clear,progress);
+    sheet.append(summary,filter,groups,matches,list,choices,action,note);
     root.replaceChildren(sheet);
 
     function checkbox(label,onCheck){
@@ -187,6 +217,7 @@ const HansCards=(()=>{
       if(shown<filtered.length&&list.lastElementChild?.contains(event.target))appendBatch();
     });
     function updateFilter(){
+      slotChanged?.(slotPick.value);
       const query=rules.terms(search.value);
       const active=[...filters].filter(([,box])=>box.checked).map(([name])=>name);
       const set=data.sets?.find(s=>s.id===setPick.value);
@@ -198,8 +229,13 @@ const HansCards=(()=>{
       appendBatch();
       top=list.scrollTop=0;
       list.hidden=!filtered.length;
-      reset.disabled=!query.length&&!active.length&&!slotPick.value&&!set;
-      matches.textContent=filtered.length?'顯示 '+filtered.length+' 張 · 分類可複選，勾選卡片即套用':'沒有符合的卡片，請調整分類或關鍵字。';
+      hasQuery=!!(query.length||active.length||slotPick.value||set);
+      updateStatus();
+    }
+    function updateStatus(){
+      reset.disabled=!hasQuery&&!previewCap;
+      const note=previewCap?'勾選時套用上限內最高卡等，已選卡與副本難度不變':'分類可複選，勾選卡片即套用';
+      matches.textContent=filtered.length?'顯示 '+filtered.length+' 張 · '+note:'沒有符合的卡片，請調整分類或關鍵字。';
     }
     function makeRow(row){
       const {card}=row;
@@ -219,13 +255,26 @@ const HansCards=(()=>{
       const level=make('select');
       level.setAttribute('aria-label',card.name+'等級');
       tierNames[card.tier].forEach((title,i)=>option(level,i,title));
-      level.disabled=tierNames[card.tier].length===1;
       row.sync=()=>{
         check.checked=!!row.copies;
-        level.value=String(row.index);
+        const capped=previewCap?.indices[card.tier];
+        const useCap=!row.copies&&capped>=0&&/^(原卡|改)/.test(data.tiers[card.tier][row.index]);
+        const index=useCap?capped:row.index;
+        level.disabled=useCap||tierNames[card.tier].length===1;
+        level.className=useCap?'hl-capped':'';
+        level.value=String(index);
         quantity.value=String(row.copies||1);
-        preview.textContent=format(bonuses(card,row.index))||(card.sets?.length?'套裝成員':'無常駐輸出加成');
+        preview.textContent=format(bonuses(card,index))||(card.sets?.length?'套裝成員':'無常駐輸出加成');
         quantity.hidden=!check.checked||max===1;
+        if(limits){
+          const cap=limits.capacity[card.slot]||0;
+          const taken=limits.used[card.slot]||0;
+          const own=limits.applied.find(x=>x.card.id===card.id)?.copies||0;
+          const free=card.slot==='任何部位'?1:Math.max(0,cap-taken+own);
+          check.disabled=!check.checked&&!free;
+          if(check.disabled)preview.textContent=(cap?'孔位已滿':'此部位無孔位')+' · '+preview.textContent;
+          for(const opt of quantity.children)opt.disabled=Number(opt.value)>free;
+        }
       };
       function apply(){
         const index=Number(level.value),copies=check.checked?Number(quantity.value):0;
@@ -268,7 +317,7 @@ const HansCards=(()=>{
         remove.setAttribute('aria-label','移除'+card.name);
         choices.append(remove);
       }
-      clear.hidden=!n;
+      clear.hidden=progress.hidden=!n;
       count.textContent=n?'已選 '+n+' 張':data.cards.length+' 張可選';
       if(notify)onChange([...selected.values()].map(({card,index,copies})=>({card,index,copies})));
     }
@@ -280,7 +329,7 @@ const HansCards=(()=>{
       const categories=[...filters].filter(([,box])=>box.checked).map(([key])=>key);
       if(visible(list))top=list.scrollTop;
       if(visible(choices))chosenTop=choices.scrollTop;
-      return {picks,categories,q:search.value,slot:slotPick.value,set:setPick.value,open:!!sheet.open,top,chosenTop,shown};
+      return {picks,categories,q:search.value,slot:slotPick.value,set:setPick.value,cap:capPick.value,open:!!sheet.open,top,chosenTop,shown};
     }
     function restore(state){
       if(!Array.isArray(state?.picks))return;
@@ -296,7 +345,7 @@ const HansCards=(()=>{
         row.index=index;row.copies=copies;
         if(copies)selected.set(pick.id,row);
       }
-      for(const row of rows)row.sync?.();
+      setCap(state.cap);
       sheet.open=state.open===true;
       search.value=typeof state.q==='string'?state.q.slice(0,100):'';
       slotPick.value=slots.has(state.slot)?state.slot:'';
@@ -314,10 +363,20 @@ const HansCards=(()=>{
     search.addEventListener('input',updateFilter);
     updateFilter();
     refresh(false);
-    return {snapshot,restore,restorePanels,filterSet(id){
-      reset.click();setPick.value=id;sheet.open=true;updateFilter();
-      setPick.focus({preventScroll:true});sheet.scrollIntoView({block:'start'});
-    }};
+    return {snapshot,restore,restorePanels,
+      setCapacity(plan,notify){
+        limits=plan;slotChanged=notify;notify(slotPick.value);
+        for(const row of rows)row.sync?.();
+      },
+      filterSlot(part){
+        const selected=slotPick.value===part;
+        clearQuery();slotPick.value=selected?'':part;sheet.open=true;updateFilter();
+        search.focus({preventScroll:true});
+      },
+      filterSet(id){
+        clearQuery();setPick.value=id;sheet.open=true;updateFilter();
+        setPick.focus({preventScroll:true});sheet.scrollIntoView({block:'start'});
+      }};
   }
   return {extract,mount,grade,values,total,bonuses,format};
 })();
