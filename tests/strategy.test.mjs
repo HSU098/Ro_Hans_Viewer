@@ -173,6 +173,20 @@ test('變動的規則只讓相關迷思顯示待重新核對',()=>{
   assert.match(page.split('data-myth="forge"')[1].split('</section>')[0],/V0\.33\.1.*已核對規則/);
 });
 
+test('猛瑪卡和讚頌異動要重核兩篇，光耀之堂異動只影響混合命中範例',()=>{
+  const html=readFileSync(new URL('myths.html',site),'utf8');
+  for(const id of ['4462','adoramus','sanctuary']){
+    const next=structuredClone(current);
+    if(id==='4462')next.world.levels.rows[4462].effect[1][5]++;
+    else next.skills.skills.find(s=>s.id===id).value++;
+    const page=stamp(html,next,archive.review);
+    const pending=topic=>page.split('data-myth="'+topic+'"')[1].split('</section>')[0].includes('待重新核對');
+    assert.ok(pending('mammoth'),id);
+    assert.equal(pending('skill'),id!=='sanctuary',id);
+    assert.equal(pending('firebolt'),false,id);
+  }
+});
+
 test('收藏只提示該卡和所屬套裝的未讀版本，已讀後不重複提示',async()=>{
   const {default:guide}=await import('../site/guide.js');
   const first=archive.versions.find(x=>x.version==='0.29.0').hash;

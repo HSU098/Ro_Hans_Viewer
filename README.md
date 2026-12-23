@@ -161,7 +161,7 @@ V0.29.0 增加 54 件裝備。可比對無際武器的原始屬性、鍛造、�
 
 [迷思專區](site/myths.html)以三個分類整理十個主題。[特殊效果](site/myths.html#myths/burn)介紹伊夫燃燒、猛瑪與齊爾。「職業」中的[魔法師](site/myths.html#myths/firebolt)介紹火箭術，[大主教](site/myths.html#myths/skill)比較讚頌分支，[共通機制](site/myths.html#myths/overflow)收錄溢出、鍛造、配裝、六維與模式差異。各題提供範例、結果與推薦，保留主題書籤與閱讀位置。
 
-[讚頌分支](site/myths.html#myths/skill)比較左右線各投入 12 點、面板雙重不同時的表現。需要依個人配點與裝備估算單段及全中傷害時，可使用[職業技能](site/skills.html#calculator)。
+[大主教讚頌](site/myths.html#myths/skill)列出左右線各 12 點的配法，比較搭配改⁵猛瑪的觸發次數與 180 秒單王輸出。[猛瑪踐踏](site/myths.html#myths/mammoth)用光耀之堂說明低傷害技能和命中順序如何影響每踩傷害與總傷。需要依個人配點與裝備估算單段及全中傷害時，可使用[職業技能](site/skills.html#calculator)。
 
 ## 版本記錄
 

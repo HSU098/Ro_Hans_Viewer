@@ -205,12 +205,60 @@ test('左線零雙重與右線滿雙重都出兩輪，同一基準下全中段�
   }
   assert.deepEqual([left,right].map(r=>subject.stomp({casts:0,prior:0,actual:r.hits}).carry),[4,0]);
 });
+function checkExamples(entries){
+  for(const [key,expected] of Object.entries(entries)){
+    const values=[...myths.matchAll(new RegExp('data-example="'+key+'">([^<]+)<','g'))];
+    assert.ok(values.length,key);
+    for(const [,value] of values)assert.equal(Number(value.replaceAll(',','')),expected,key);
+  }
+}
+test('改⁵猛瑪搭配讚頌，保留跨次命中，180 秒分開比較直擊與踐踏',()=>{
+  const tier=data.tiers.indexOf('改⁵');
+  const left=subject.branchStomps(subject.adoramus({adRepeat:0}).left,tier);
+  const right=subject.branchStomps(subject.adoramus({adRepeat:100}).right,tier);
+  assert.deepEqual([left,right].map(x=>[x.first.triggers,x.first.carry,x.second.triggers,x.second.carry,x.ten.triggers]),
+    [[1,4,2,0,15],[1,0,1,0,10]]);
+  for(const line of [left,right]){
+    near(line.dps,line.directDps+line.stompDps);
+    near(line.stompDps*180,line.perStomp*line.events.stomps);
+    assert.equal(line.events.hits,line.events.stomps*8);
+  }
+  assert.throws(()=>subject.branchStomps(subject.adoramus({adRepeat:50}).right,tier),/兩輪/);
+  checkExamples({rainFirst:1,rainCarry:4,rainSecond:2,rainTen:15,radiantFirst:1,radiantSecond:1,radiantTen:10,
+    rainCasts:26,rainHits:312,rainStomps:39,rainPerStomp:6048,rainDirect:1859,rainStompDps:1310,rainTotal:3169,
+    radiantCasts:25,radiantHits:200,radiantStomps:25,radiantPerStomp:16112,radiantDirect:3224,radiantStompDps:2238,radiantTotal:5462,
+    stompHp:42,stompLead:72.33});
+  const section=myths.split('id="myth-ad-stomp"')[1].split('</article>')[0];
+  assert.match(section,/雙重低.*讚頌之雨.*雙重已滿.*輝煌讚頌.*#myths\/mammoth/s);
+});
+test('低傷命中降低平均但能多踩，首擊、觸發當下和下次平均均受順序影響',()=>{
+  const sequence=hits=>subject.stompSequence(hits,data.tiers.indexOf('改⁵'));
+  const main=Array(8).fill(10000);
+  assert.deepEqual(sequence([0,-1,...main.slice(1)]).procs,[]);
+  const solo=sequence(main);
+  assert.deepEqual(solo.procs,[56415]);
+  assert.deepEqual(sequence([...main,...main]).procs,[56415,56415]);
+  assert.ok(sequence([...main.slice(1),20000]).damage>solo.damage);
+  const hits=main.flatMap(hit=>[hit,1000,1000]);
+  const mixed=sequence(hits);
+  assert.deepEqual(mixed.procs,[49492,44191,38595]);
+  assert.ok(mixed.procs.every(x=>x<solo.damage)&&mixed.damage>solo.damage);
+  const field=sequence(main.flatMap(hit=>[1000,hit,1000]));
+  assert.deepEqual(field.procs,[9824,11660,14416]);
+  assert.equal(field.direct,mixed.direct);
+  assert.ok(field.total<solo.total&&solo.total<mixed.total);
+  checkExamples({soloStomp:56415,soloTotal:136415,mixedOne:49492,mixedTwo:44191,mixedThree:38595,
+    mixedAverage:44093,mixedStomps:132278,mixedTotal:228278,
+    fieldOne:9824,fieldTwo:11660,fieldThree:14416,fieldAverage:11967,fieldStomps:35900,fieldTotal:131900});
+  const section=myths.split('id="myth-mixed-hits"')[1].split('</article>')[0];
+  assert.match(section,/會計入.*光耀之堂.*天使之光.*光獵.*不計入.*燃燒.*神聖審判.*#myths\/skill/s);
+});
 test('迷思十個主題只顯示範例、結果與推薦，無輸入框、試算按鈕或計算式',()=>{
   const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
   assert.equal(sections.length,10);
-  for(const [body] of sections){
+  for(const [body,topic] of sections){
     const cases=[...body.matchAll(/<article [\s\S]*?<\/article>/g)];
-    assert.equal(cases.length,body.includes('data-myth="burn"')?5:2);
+    assert.equal(cases.length,({burn:5,skill:3,mammoth:3})[topic]??2,topic);
     for(const [item] of cases){
       assert.deepEqual([...item.matchAll(/<h4>([^<]+)<\/h4>/g)].map(m=>m[1]),['範例','結果','推薦']);
       assert.doesNotMatch(item,/<(?:input|button|select|form|textarea|details)\b/);

@@ -50,7 +50,12 @@ export default function createMyths(data,model){
       const first=second-(marked&&adMark===1?unit*.15:0);
       const total=first+twice*second;
       return {count:s.count,hits:s.count*(1+twice),twice,extra,cd:s.before,
-        first,second,total,dps:total/s.before};
+        first,second,total,dps:total/s.before,
+        // Pass individual hits to the combat model. It rolls crits and applies
+        // the mark after the opening hit, before updating the stomp average.
+        combat:{skill:data.adoramus.id,count:s.count,cast:s.cast,cycle:s.before+s.cast,
+          normal:adBase*s.basePerHit*s.odds.normal,critical:adBase*s.basePerHit*s.odds.critical,
+          castChance:twice,crit:s.odds.rate,mark:marked?15:0}};
     }
     const left=branch(rain,adRepeat),right=branch(radiant,adRepeat);
     // On [0,100] the left side is constant, and only the right repeat can vary.
@@ -67,12 +72,41 @@ export default function createMyths(data,model){
     const carry=(prior+hits)%8;
     return {hits,triggers:Math.floor((prior+hits)/8),carry,next:8-carry};
   }
-  return {burn,skill,adoramus,mammoth,stomp,overflow,kiel,factors};
+  // This example starts with no stored hits or mark. The common 1,000 base
+  // already includes the passive damage bonus, but not the stomp itself.
+  function branchStomps(line,tier){
+    if(line.twice!==1)throw Error('兩條讚頌路線均須保證兩輪');
+    const first=stomp({casts:0,actual:line.hits,prior:0});
+    const second=stomp({casts:0,actual:line.hits,prior:first.carry});
+    const ten=stomp({casts:0,actual:line.hits*10,prior:0});
+    const result=HansBattle.simulate({...line.combat,mode:'normal',seconds:180,stomp:tier,
+      hp:data.cardHP[tier],ifrit:-1,sealed:-1,dot:0},data,model,512);
+    if(!result||!result.events.stomps)throw Error('讚頌與猛瑪的命中資料待確認');
+    const {events,sources,seconds,dps}=result;
+    return {first,second,ten,events,dps,perStomp:sources.stomp/events.stomps,
+      directDps:sources.direct/seconds,stompDps:sources.stomp/seconds};
+  }
+  // Ordered positive direct damage only. Start with the first real hit, keep
+  // the running average across triggers, and round only the damage of a stomp.
+  function stompSequence(hits,tier){
+    const procs=[];
+    let average=0,count=0,direct=0;
+    for(const last of hits){
+      if(!(last>0))continue;
+      const hit=mammoth({avg:count?average:last,last,hp:0,tier});
+      average=hit.average;
+      direct+=last;
+      if(++count%8===0)procs.push(hit.normal);
+    }
+    const damage=procs.reduce((sum,hit)=>sum+hit,0);
+    return {count,procs,direct,damage,total:direct+damage};
+  }
+  return {burn,skill,adoramus,mammoth,stomp,branchStomps,stompSequence,overflow,kiel,factors};
 }
 
 // Render verified scenarios at build time. The reading page ships no calculator or data tables.
 export function fillExamples(html,guide,model){
-  const {burn,skill,adoramus,mammoth,overflow,kiel}=createMyths(guide,model);
+  const {burn,skill,adoramus,mammoth,branchStomps,stompSequence,overflow,kiel}=createMyths(guide,model);
   const baseline=guide.tiers.indexOf('改⁵');
   if(baseline!==5)throw Error('迷思基準卡等需要核對');
   const fire={damage:10000,ifrit:baseline,sealed:baseline,event:1,rate:100};
@@ -153,6 +187,31 @@ export function fillExamples(html,guide,model){
   // The two builds have different panel repeat rates. Apply the same baseline
   // damage, critical chance, haste and first-hit mark condition to each.
   const {left}=adoramus({adRepeat:0}),{right}=adoramus({adRepeat:100});
+  const rain=branchStomps(left,baseline),radiant=branchStomps(right,baseline);
+  const mainHits=Array(8).fill(10000);
+  const solo=stompSequence(mainHits,baseline);
+  const mixedHits=stompSequence(mainHits.flatMap(hit=>[hit,1000,1000]),baseline);
+  const fieldFirst=stompSequence(mainHits.flatMap(hit=>[1000,hit,1000]),baseline);
+  if(!(rain.events.stomps>radiant.events.stomps&&radiant.dps>rain.dps&&
+      mixedHits.procs.every(hit=>hit<solo.procs[0])&&mixedHits.damage>solo.damage&&
+      mixedHits.direct===fieldFirst.direct&&fieldFirst.total<solo.total))
+    throw Error('猛瑪的分支與多段傷害推薦需重新核對');
+  const whole=value=>fmt(Math.round(value));
+  function mixedValues(prefix,{procs,damage,total}){
+    return {
+      [prefix+'One']:fmt(procs[0]),[prefix+'Two']:fmt(procs[1]),[prefix+'Three']:fmt(procs[2]),
+      [prefix+'Stomps']:fmt(damage),[prefix+'Average']:whole(damage/procs.length),[prefix+'Total']:fmt(total)
+    };
+  }
+  function stompValues(prefix,line){
+    const {events,first,second,ten}=line;
+    return {
+      [prefix+'First']:fmt(first.triggers),[prefix+'Second']:fmt(second.triggers),[prefix+'Ten']:fmt(ten.triggers),
+      [prefix+'Casts']:fmt(events.casts),[prefix+'Hits']:fmt(events.hits),[prefix+'Stomps']:fmt(events.stomps),
+      [prefix+'PerStomp']:whole(line.perStomp),[prefix+'Direct']:whole(line.directDps),
+      [prefix+'StompDps']:whole(line.stompDps),[prefix+'Total']:whole(line.dps)
+    };
+  }
   const strike=input=>fmt(10000*model.elementHit(guide.elements,{id:'weapon_attack',element:'neutral'},input).multiplier);
   const trial={chapter:true,forge:'fire',forgeLevel:10};
   const boundless={region:true,forge:'water',defense:'fire',level:3};
@@ -162,6 +221,10 @@ export function fillExamples(html,guide,model){
   const raiseFire=outcome(plusTwo,baseline).total-current;
   if(!(raiseSeal>raiseFire&&raiseFire>0))throw Error('持有 +1 火時的升級推薦需重新核對');
   const results={
+    ...stompValues('rain',rain),...stompValues('radiant',radiant),
+    stompLead:fmt(100*(radiant.dps/rain.dps-1)),rainCarry:fmt(rain.first.carry),stompHp:fmt(guide.cardHP[baseline]),
+    soloStomp:fmt(solo.damage),soloTotal:fmt(solo.total),
+    ...mixedValues('mixed',mixedHits),...mixedValues('field',fieldFirst),
     raiseSeal:fmt(raiseSeal),raiseFire:fmt(raiseFire),
     forgeTen:strike(trial),forgePair:strike({...trial,grip:'dual',offForge:'fire',offLevel:10}),
     cappedNine:strike({...boundless,forgeLevel:9}),cappedTen:strike({...boundless,forgeLevel:10}),

@@ -17,21 +17,21 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./atlas.css?v=b67d804007ce">
 <link rel="stylesheet" href="./theme.css?v=58f0038b590d">
-<link rel="stylesheet" href="./myths.css?v=800f4ad8138d">
+<link rel="stylesheet" href="./myths.css?v=266693bc8428">
 <link rel="stylesheet" href="./guide.css?v=9b114424b39f">
 <link rel="stylesheet" href="./navigation.css?v=2953b311eb55">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=04489e957ead"></script>
-<script defer src="./guide.js?v=e460539e57d6"></script>
+<script defer src="./guide.js?v=917ae01f56f6"></script>
 <script defer src="./progress.js?v=d8281f836797"></script>
 <script defer src="./app.js?v=8a6aa152d678"></script>
 <script defer src="./portraits.js?v=bf16ca6fb9c4"></script>
 
-<script defer src="./myths.js?v=4c7ea5e724d2"></script>
+<script defer src="./myths.js?v=937e820a01b2"></script>
 <meta name="hans-assets-skills" content="./loadout.css?v=42de858439fb ./attributes.css?v=027e7f7a04af ./talents.css?v=f0a583e46a55 ./skills.css?v=d90f56553973 ./calculator.css?v=f2e422a3f134 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4d8df8c57691 ./gear-bonus.js?v=5a90c0133ebc ./forge-defense.js?v=e46b75e700fa ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=2b29f191acac ./raid.js?v=bb9422a559d3 ./projection.js?v=cf5bbfd6a2f8 ./skill-model.js?v=ac39af123292 ./combat.js?v=d121caaa3b01 ./strategy.js?v=874d88b86d62 ./lab.js?v=d27a78ee1654 ./calculator.js?v=f1aa4974a034 ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=e3c35af8d0d1 ./skills.js?v=8c531971cb36">
 <meta name="hans-assets-equipment" content="./equipment.css?v=4fa3bcf01f0a ./gs.js?v=c35a4f75c3d2 ./skill-model.js?v=ac39af123292 ./gear-bonus.js?v=5a90c0133ebc ./forge-defense.js?v=e46b75e700fa ./forge.js?v=a945110d40e8 ./equipment-model.js?v=72c4bea3158d ./equipment.js?v=4232e4d75c8d">
-<meta name="hans-release" content="45b3fd71ade12174">
+<meta name="hans-release" content="4b92d5f868ba5c5f">
 </head>
 <body class="atlas-page myths-page">
 <a class="skip" href="#myth-topics">跳到迷思主題</a>
@@ -192,15 +192,56 @@
     <div><small>大主教 · 讚頌</small><h2 id="skill-title">左線雙重 0%，跟右線雙重 100% 一樣嗎？</h2></div>
    </div>
    <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.33.1 · 條件式推估</small>
-    <strong>都會打兩輪。左線全中 12 段，右線 8 段，這組範例右線直擊 DPS 高 <b data-example="splitLead">71.97</b>%。</strong>
+    <strong>配改⁵猛瑪打單王，左線踩得多，右線每踩更重。這組範例右線總 DPS 高 <b data-example="stompLead">72.33</b>%。</strong>
     <p><b>「連續施放兩次」會讓全中段數加倍。</b>讚頌原有 4 道聖光，「第二篇詩篇」點滿後每輪 6 道。「雙重讚頌」約 0.2 秒後追加一輪，共 12 道，只進入一次冷卻。落點會分散，每道聖光各自判定命中。若只有 9 道打中同一隻王，該目標只受 9 段傷害。</p>
     <p>面板雙重 0% 時，左線靠「雙重讚頌」保證追加一輪。右線要靠面板雙重 100% 才能保證追加。兩者共用一次判定，左線再撐到 100% 仍只有兩輪。天賦的保證追加不算面板溢出。</p>
-    <p>計算卡片觸發時，先看條件寫的是施放還是命中。這次主動施放只算一次，按命中累積的效果則看實際打中的段數。</p>
-    <p><b>已經有 100% 雙重，優先右線。</b>右線技能增傷 134%、爆傷多 30 個百分點，首段命中後還能讓目標多承受 15% 傷害。低雙重或需要高命中次數時，優先左線。</p>
+    <p><b>雙重已達 100%，打王優先右線。</b>右線技能增傷 134%、爆傷多 30 個百分點，首段命中後還能讓目標多承受 15% 傷害。猛瑪會參考近期每擊傷害，右線的重擊也會提高踐踏傷害。</p>
    </aside>
    <div class="myth-grid">
+    <article class="myth-case myth-stomp" id="myth-ad-stomp">
+     <h3>讚頌搭配改⁵硬石猛瑪</h3>
+     <h4>範例</h4>
+     <p>一般模式打同一隻王，只放讚頌，兩輪聖光和踐踏都命中。每條分支各投入 12 點，從零次命中開始，沒有普攻、其他技能或套裝餘震。</p>
+     <h4>結果</h4>
+     <div class="stomp-columns">
+      <div class="stomp-explain">
+       <strong>每 8 下有效直擊踩一次，剩下的命中會保留。</strong>
+       <div class="stomp-route">
+        <b>左線 0% 雙重 · 每次 12 段</b>
+        <p>第一次第 8 段踩 <b data-example="rainFirst">1</b> 次，存下 <b data-example="rainCarry">4</b> 下。第二次在第 4、12 段各踩一次。</p>
+        <span>依序踩 <b data-example="rainFirst">1</b>、<b data-example="rainSecond">2</b>、<b data-example="rainFirst">1</b>、<b data-example="rainSecond">2</b> 次</span>
+        <strong>放 10 次踩 <b data-example="rainTen">15</b> 次</strong>
+       </div>
+       <div class="stomp-route">
+        <b>右線 100% 雙重 · 每次 8 段</b>
+        <p>每次都在第 8 段觸發，剛好用完累積的命中。</p>
+        <span>依序踩 <b data-example="radiantFirst">1</b>、<b data-example="radiantSecond">1</b>、<b data-example="radiantFirst">1</b>、<b data-example="radiantSecond">1</b> 次</span>
+        <strong>放 10 次踩 <b data-example="radiantTen">10</b> 次</strong>
+       </div>
+      </div>
+      <table class="myth-compare" aria-label="讚頌與改⁵猛瑪的 180 秒單王模擬">
+       <caption>開場立即施放，持續 180 秒，取 512 次模擬平均</caption>
+       <thead><tr><th scope="col">面板雙重</th><th scope="col">左線 0%</th><th scope="col">右線 100%</th></tr></thead>
+       <tbody>
+        <tr><th scope="row">讚頌施放</th><td><b data-example="rainCasts">26</b> 次</td><td><b data-example="radiantCasts">25</b> 次</td></tr>
+        <tr><th scope="row">聖光命中</th><td><b data-example="rainHits">312</b> 段</td><td><b data-example="radiantHits">200</b> 段</td></tr>
+        <tr><th scope="row">踐踏次數</th><td class="stomp-best"><b data-example="rainStomps">39</b> 次</td><td><b data-example="radiantStomps">25</b> 次</td></tr>
+        <tr><th scope="row">平均每踩</th><td><b data-example="rainPerStomp">6,048</b></td><td><b data-example="radiantPerStomp">16,112</b></td></tr>
+        <tr><th scope="row">讚頌 DPS</th><td><b data-example="rainDirect">1,859</b></td><td><b data-example="radiantDirect">3,224</b></td></tr>
+        <tr><th scope="row">踐踏 DPS</th><td><b data-example="rainStompDps">1,310</b></td><td><b data-example="radiantStompDps">2,238</b></td></tr>
+        <tr><th scope="row">合計 DPS</th><td><b data-example="rainTotal">3,169</b></td><td class="stomp-best"><b data-example="radiantTotal">5,462</b></td></tr>
+       </tbody>
+      </table>
+     </div>
+     <p class="stomp-note">單段基準 1,000 已含卡片常駐增傷。爆率 8%、爆傷 190%、急速 10%，最大 HP 只加猛瑪的 <b data-example="stompHp">42</b>%。右線每次首擊後才有烙印。開場可立即出手，爆擊次數會浮動，與下方長期直擊 DPS 略有差異。</p>
+     <div class="myth-choice"><h4>推薦</h4>
+      <p><b>雙重低或想多踩幾次，選左線「讚頌之雨」。</b>第二篇詩篇 2 點、迅速讚頌 3 點、眩目讚頌 3 點、廣闊讚頌 3 點、雙重讚頌 1 點。</p>
+      <p><b>雙重已滿、追求單王總傷，選右線「輝煌讚頌」。</b>讚頌精通 3 點、穿透聖光 3 點、罪人烙印 3 點、沉穩詩篇 2 點、大讚頌 1 點。若要犧牲魔攻、爆傷或卡槽來撐雙重，請用兩套實際配裝比較。</p>
+     </div>
+     <div class="myth-links"><a href="./myths.html#myths/mammoth">低傷技能會拉低踐踏嗎？ →</a><a href="./atlas.html#cards/4462?lap=6">改⁵硬石猛瑪 →</a><a href="./skills.html#talents">技能天賦樹 →</a></div>
+    </article>
     <article class="myth-case" id="myth-split">
-     <h3>左線 0% 和右線 100% 的差距</h3>
+     <h3>只看讚頌直擊，左右線差多少？</h3>
      <h4>範例</h4>
      <p>兩線各點滿 12 點。單段基準 1,000，爆率 8%、爆傷 190%、急速 10%。單一目標全中，每次施放前無烙印。只看技能直擊，不含卡片追擊與鍛造加成。</p>
      <h4>結果</h4>
@@ -214,13 +255,13 @@
        <tr><th scope="row">直擊 DPS</th><td><b data-example="leftDps">1,829.55</b></td><td><b data-example="rightDps">3,146.24</b></td></tr>
       </tbody>
      </table>
-     <div class="myth-choice"><h4>推薦</h4><p>想提高單次傷害選右線。想多觸發猛瑪選左線。從零開始計數，兩邊都能踩一次，左線多存 4 下，右線重新從 0 開始。</p></div>
+     <div class="myth-choice"><h4>推薦</h4><p>這組面板選右線，長期直擊 DPS 高 <b data-example="splitLead">71.97</b>%。需要更多命中段數時可選左線。</p></div>
      <div class="myth-links"><a href="./myths.html#myths/mammoth">猛瑪八擊 →</a><a href="./skills.html#calculator">職業技能 →</a></div>
     </article>
     <article class="myth-case" id="myth-adoramus">
      <h3>同一套裝備，雙重多少改點右線？</h3>
      <h4>範例</h4>
-     <p>沿用相同面板與配點，這次兩邊用相同的雙重機率，只換分支。沒有額外段數或同技能增傷，每次從首擊後才有烙印。</p>
+     <p>只比較讚頌直擊，不含猛瑪。兩邊用相同的面板雙重機率，只換分支。沒有額外段數或同技能增傷，每次從首擊後才有烙印。</p>
      <h4>結果</h4>
      <dl>
       <div><dt>面板雙重 7.5%</dt><dd><b data-example="low">左線領先 9.75%</b></dd></div>
@@ -277,10 +318,48 @@
   <section data-myth="mammoth" aria-labelledby="mammoth-title" hidden>
    <div class="myth-intro">
     <span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>
-    <div><small>特殊效果 · 硬石猛瑪卡片（猛馬）</small><h2 id="mammoth-title">一次讚頌命中 8 下，猛瑪會踩嗎？</h2></div>
+    <div><small>特殊效果 · 硬石猛瑪卡片（猛馬）</small><h2 id="mammoth-title">低傷害技能打得快，會讓踐踏變弱嗎？</h2></div>
    </div>
-   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.33.1 · 條件式推估</small><strong>一次讚頌可以觸發猛瑪，前提是實際命中 8 下。</strong><p>想穩定踩出來，選左線並讓目標留在範圍內。只中 7 下就等下次直擊補足，燃燒跳傷不算。</p></aside>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.33.1 · 條件式推估</small>
+    <strong>會。低於當前平均的直擊會拉低踐踏傷害，也會幫忙湊滿 8 擊。能多踩幾次，總傷仍可能提高。</strong>
+    <p>猛瑪用第一下有效直擊建立平均，之後每一下都會更新。低於平均就往下拉，高於平均就往上拉。第 8 擊也算在內，踩完只重置次數，平均會保留。</p>
+    <p>左線全中 12 段，第一次踩 1 次並保留 4 下，第二次踩 2 次。想比較兩線的總輸出，可看<a href="./myths.html#myths/skill">大主教搭配改⁵猛瑪的 180 秒結果</a>。</p>
+   </aside>
    <div class="myth-grid">
+    <article class="myth-case myth-stomp" id="myth-mixed-hits">
+     <h3>多放光耀之堂，踐踏會變弱嗎？</h3>
+     <h4>範例</h4>
+     <p>一般模式打單王，裝備改⁵猛瑪，沒有先前的命中紀錄。假設主力每秒打 1 下，每下 10,000。加入光耀之堂時，王站滿 8 秒，每 0.5 秒受到 1,000 傷害。固定傷害，沒有雙重、額外增傷或餘震。</p>
+     <h4>結果</h4>
+     <div class="stomp-columns">
+      <div class="stomp-explain">
+       <strong>同樣多打 16 下、踩 3 次，主力先命中的總傷更高。</strong>
+       <p>「主力先中」每秒先打主力，再中兩次法陣。「法陣先中」每秒依序是法陣、主力、法陣。兩組直擊總傷相同，但第一下相差 10 倍，短時間內差距很明顯。</p>
+       <div class="stomp-kinds">
+        <p><b>會計入</b>光耀之堂、天使之光、天使之淚、聖樹降臨、光獵、十字驅魔攻擊。技能本身的每一下直擊只要造成正傷害，就會更新平均並累積次數。</p>
+        <p><b>不計入</b>治療、燃燒跳傷、猛瑪踐踏本身，以及「神聖審判」由天使之光額外引發的神聖之光。</p>
+       </div>
+      </div>
+      <table class="myth-compare" aria-label="加入光耀之堂前後與命中順序的 8 秒傷害比較">
+       <caption>三組皆有 8 下主力、最大 HP 加 <b data-example="stompHp">42</b>%，後兩組加上光耀之堂</caption>
+       <thead><tr><th scope="col">8 秒內</th><th scope="col">只打主力</th><th scope="col">主力先中</th><th scope="col">法陣先中</th></tr></thead>
+       <tbody>
+        <tr><th scope="row">有效命中</th><td>8 下</td><td>24 下</td><td>24 下</td></tr>
+        <tr><th scope="row">第 1 踩</th><td><b data-example="soloStomp">56,415</b></td><td><b data-example="mixedOne">49,492</b></td><td><b data-example="fieldOne">9,824</b></td></tr>
+        <tr><th scope="row">第 2 踩</th><td>未觸發</td><td><b data-example="mixedTwo">44,191</b></td><td><b data-example="fieldTwo">11,660</b></td></tr>
+        <tr><th scope="row">第 3 踩</th><td>未觸發</td><td><b data-example="mixedThree">38,595</b></td><td><b data-example="fieldThree">14,416</b></td></tr>
+        <tr><th scope="row">平均每踩</th><td><b data-example="soloStomp">56,415</b></td><td><b data-example="mixedAverage">44,093</b></td><td><b data-example="fieldAverage">11,967</b></td></tr>
+        <tr><th scope="row">踐踏總傷</th><td><b data-example="soloStomp">56,415</b></td><td><b data-example="mixedStomps">132,278</b></td><td><b data-example="fieldStomps">35,900</b></td></tr>
+        <tr><th scope="row">含直擊總傷</th><td><b data-example="soloTotal">136,415</b></td><td class="stomp-best"><b data-example="mixedTotal">228,278</b></td><td><b data-example="fieldTotal">131,900</b></td></tr>
+       </tbody>
+      </table>
+     </div>
+     <div class="myth-choice"><h4>推薦</h4>
+      <p><b>從零開始時，讓高傷害主力先命中。</b>已經累積過傷害時，上一踩的平均還在，開場差距不能直接套用。若光耀之堂不耽誤主力出手、王能留在圈內，可保留它來增加觸發次數。</p>
+      <p>天使之光還能讓目標多受聖屬性傷害，請依實際每擊傷害判斷。打群怪時，命中次數和平均傷害跨目標共用。若第 8 下打在遠處小怪身上，踐踏可能踩不到王。</p>
+     </div>
+     <div class="myth-links"><a href="./skills.html#skill-sanctuary">光耀之堂 →</a><a href="./skills.html#skill-signum_crucis">天使之光 →</a><a href="./myths.html#myths/skill">讚頌左右線 →</a></div>
+    </article>
     <article class="myth-case">
      <h3>讚頌 · 從零開始累積</h3>
      <h4>範例</h4>
@@ -292,7 +371,7 @@
       <div><dt>兩隻各命中 4 下</dt><dd>踩 1 次</dd></div>
       <div><dt>左線兩輪全中 12 下</dt><dd>踩 1 次，保留 4 下</dd></div>
      </dl>
-     <div class="myth-choice"><h4>推薦</h4><p>想穩定觸發，選左線並點滿「第二篇詩篇」和「雙重讚頌」。讓怪留在聖光範圍內，燃燒和卡片追加傷害都不會增加次數。</p></div>
+     <div class="myth-choice"><h4>推薦</h4><p>想多觸發就選左線。命中可跨敵人累積，踐踏以第 8 擊的目標為中心，打王時要留意第 8 擊是否落在遠處的小怪身上。</p></div>
      <div class="myth-links"><a href="./myths.html#myths/skill">大主教分支比較 →</a><a href="./skills.html#skill-adoramus">大主教讚頌 →</a><a href="./atlas.html#cards/4462">硬石猛瑪 →</a></div>
     </article>
     <article class="myth-case">

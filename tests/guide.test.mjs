@@ -101,9 +101,11 @@ test('全站搜尋沿用精準卡號、多詞及正規化規則，涵蓋職業�
   const rows=guide.buildIndex(w,embed('equipment','equipment-data'),db,embed('updates','updates-data'),json('talents'),embed('atlas','card-history'));
   assert.deepEqual(guide.search(rows,'#4487','card').map(x=>x.name),['封印伊夫利特卡片']);
   assert.equal(guide.search(rows,'大主教 讚頌','skill')[0].id,'adoramus');
-  for(const [q,id] of [['主教 讚頌','skill'],['法師 火箭','firebolt'],['特殊效果 燃燒','burn']]){
+  for(const [q,id] of [['主教 讚頌','skill'],['法師 火箭','firebolt'],['特殊效果 燃燒','burn'],
+      ['大主教 猛馬','skill'],['低傷害 光耀之堂','mammoth']]){
     assert.deepEqual(guide.search(rows,q,'myth').map(r=>r.id),[id]);
   }
+  assert.deepEqual(guide.search(rows,'讚頌 改5 猛馬','myth').map(r=>r.id).sort(),['mammoth','skill']);
   assert.ok(guide.search(rows,'焰王','set').length);
   assert.ok(guide.search(rows,'長劍','gear').length);
   assert.ok(guide.search(rows,'０.３１.３','news').length);

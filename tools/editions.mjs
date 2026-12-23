@@ -28,8 +28,11 @@ export function fingerprints({world:w,skills:s,equipment:e,talents:t}){
   const mechanics=model(['combat','skill-model']);
   const skill=[s.skills,s.jobs,t,mechanics];
   const skillTopic=(id,job)=>hash([s.skills.find(x=>x.id===id),s.jobs.find(x=>x.id===job),t[job],mechanics]);
-  return {burn:hash([cards([4430,4487,4276]),mechanics]),mammoth:hash([cards([4462]),mechanics]),
-    skill:skillTopic('adoramus','arch_bishop'),firebolt:skillTopic('firebolt','mage'),
+  const adStomp=hash([skillTopic('adoramus','arch_bishop'),cards([4462])]);
+  const related=['sanctuary','signum_crucis','aqua_benedicta','ruwach','magnus_exorcismus','epiclesis','holy_light'];
+  const mammoth=hash([adStomp,s.skills.filter(x=>related.includes(x.id)),t.acolyte,t.priest]);
+  return {burn:hash([cards([4430,4487,4276]),mechanics]),mammoth,
+    skill:adStomp,firebolt:skillTopic('firebolt','mage'),
     overflow:hash([skill,model(['attributes'])]),kiel:hash([cards([4403,4973]),s.skills]),
     forge:hash([s.elements,e.frontier?.forge,w.forgeAreas,model(['skill-model','gear-bonus','forge'])]),
     gear:hash([e,w.sets,model(['gear-bonus','set-bonus'])]),build:hash([skill,model(['attributes'])]),

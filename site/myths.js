@@ -59,6 +59,21 @@ function mountMyths(){
     if(a.hash===active)a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   }
+  // Follow in-article links from the new heading. Restoring a saved view
+  // or travelling through history must leave the reader's position alone.
+  for(const link of document.querySelectorAll('[data-myth] a[href*="#myths/"]')){
+    link.addEventListener('click',event=>{
+      if(event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+      const target=sections.find(section=>link.hash==='#myths/'+section.dataset.myth);
+      requestAnimationFrame(()=>{
+        if(!target?.isConnected||target.hidden||location.hash!==link.hash)return;
+        const title=target.querySelector('h2');
+        title.tabIndex=-1;
+        title.focus({preventScroll:true});
+        target.scrollIntoView({block:'start',behavior:'instant'});
+      });
+    });
+  }
   if(app){
     // Keep the reader's comparison without changing skill or equipment inputs.
     app.persist('myths',()=>({fixed,plus}),pickRank);
