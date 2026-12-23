@@ -30,9 +30,9 @@ const HansGear=(()=>{
   // Combat weapon class, T1 attack and normal job restrictions. The atlas
   // base.atk is an item description. It is not added to this combat value.
   const weapons={
-    單手劍:[32,'swordsman merchant thief'],雙手劍:[43,'swordsman'],短劍:[25,'swordsman mage archer merchant thief ninja'],
+    單手劍:[32,'merchant swordsman thief'],雙手劍:[43,'swordsman'],短劍:[25,'archer mage merchant ninja swordsman thief'],
     拳刃:[40,'assassin'],單手斧:[34,'merchant swordsman'],雙手斧:[45,'merchant'],單手矛:[33,'swordsman'],
-    雙手矛:[44,'swordsman'],法杖:[31,'acolyte mage'],鈍器:[31,'acolyte merchant'],書:[30,'priest sage star_gladiator'],
+    雙手矛:[44,'swordsman'],法杖:[31,'mage acolyte'],鈍器:[31,'acolyte merchant'],書:[30,'sage priest star_gladiator'],
     弓:[36,'archer thief'],拳套:[28,'monk'],跆拳:[41,'taekwon'],樂器:[29,'bard'],鞭子:[28,'bard'],
     手槍:[36,'gunslinger'],步槍:[39,'gunslinger'],霰彈槍:[42,'gunslinger'],風魔飛鏢:[40,'ninja']
   };
@@ -49,18 +49,23 @@ const HansGear=(()=>{
   const jobOverrides=new Map();
   for(const [jobs,ids] of [
     ['swordsman',[1101,1107,1124,1126,1131,1133,1138]],['swordsman thief',[1110]],
-    ['ninja thief',[1201,1222,1228,1234,2336,2337]],['thief',[1210,1250,1253,1261,1265,13046,39003]],
-    ['ninja',[13001,13007,13011]],['merchant',[1301,1304]],['merchant swordsman',[2329]],
+    ['thief ninja',[1201,1222,1228,1234,2336,2337]],['thief',[1210,1250,1253,1261,1265,13046,39003]],
+    ['ninja',[13001,13007,13011]],['merchant',[1301,1304]],['swordsman merchant',[2329]],
     ['acolyte merchant swordsman',[1502,1505,1530]],['acolyte',[1524,1525,2277,2324]],
-    ['priest sage',[1550,1553,1555,1557,1558,39014]],['mage',[1616,1648,2333,39016]],
-    ['archer',[1701,1704,1711,1718,1722,1734,39018]],['archer gunslinger merchant swordsman taekwon thief',[2406]]
+    ['sage priest',[1550,1553,1555,1557,1558,39014]],['mage',[1616,1648,2333,39016]],['acolyte mage',[1602]],
+    ['archer',[1701,1704,1711,1718,1722,1734,39018]],['swordsman archer thief merchant taekwon gunslinger',[2406]]
   ])for(const id of ids)jobOverrides.set(id,jobs);
+  // Preserve the item table's display order before applying inheritance and exceptions.
+  function listedJobs(item,type=weaponType(item)){
+    const jobs=item.type==='雙手杖'?'mage':jobOverrides.get(item.id)||weapons[type]?.[1];
+    return jobs?jobs.split(' '):[];
+  }
   function allowed(item,job){
     if(!job)return true;
     const type=weaponType(item);
-    const jobs=item.type==='雙手杖'?'mage':jobOverrides.get(item.id)||weapons[type]?.[1];
-    if(!jobs)return true;
-    const line=lineage(job),permitted=jobs.split(' ');
+    const permitted=listedJobs(item,type);
+    if(!permitted.length)return true;
+    const line=lineage(job);
     if(job==='super_novice')return (!type||['短劍','單手劍','單手斧','鈍器','法杖'].includes(type))&&permitted.some(j=>bases.includes(j));
     if(type==='弓'&&(job==='thief'||line.includes('rogue')))return true;
     if(type==='法杖'&&line.includes('soul_linker'))return true;
@@ -252,6 +257,6 @@ const HansGear=(()=>{
     }
     return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all};
   }
-  return {create,battle,modes,canEquip:allowed};
+  return {create,battle,modes,listedJobs,canEquip:allowed};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;

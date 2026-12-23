@@ -3,7 +3,7 @@ function mountEquipment(){
  const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
  const by=id=>document.getElementById(id);
  const data=JSON.parse(by('equipment-data').textContent);
- const {item,monster,stage,sets,find,findMaterials,jobsFor}=createEquipmentIndex(data);
+ const {item,monster,stage,sets,find,findMaterials,listedJobsFor,dropRoutes}=createEquipmentIndex(data);
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const chapter=n=>n===6?'無際篇章':n?'第'+'一二三四五'[n-1]+'章':'跨章／其他';
  const chapters=[1,2,3,4,5,6,0].map(n=>[String(n),chapter(n)]);
@@ -192,60 +192,64 @@ function mountEquipment(){
      return '<div><b>'+b.pieces+' 件</b><span>'+text+'</span></div>';
    }).join('');
  }
- function setInfo(x,s,stages){
+ const stageLink=(s,label=s.name)=>'<a class="pill" href="./atlas.html#stages/'+encodeURIComponent(s.id)+
+   '" aria-label="'+esc(s.name+' · '+s.mode)+'">'+esc(label)+'</a>';
+ const monsterLink=m=>'<a href="./atlas.html#monsters/'+encodeURIComponent(m.id)+'">'+esc(m.name+' · '+m.type)+'</a>';
+ const areaTitle=(label,area)=>'<h4><span>'+esc(label)+'</span>'+esc(area||'')+'</h4>';
+ function routeList(rows){
+   return '<ul class="gear-routes">'+rows.map(({chapter:n,area,monsters,stages})=>{
+     const links=stages.map((s,i)=>{
+       if(s.mode==='每日王')return stageLink(s,(i?'每日王':s.name)+' · 輪替候選');
+       if(s.mode==='英雄'&&i)return stageLink(s,s.name.slice(s.name.lastIndexOf('英雄')));
+       return stageLink(s,s.name+(['一般','特殊'].includes(s.mode)?' · '+s.mode:''));
+     });
+     return '<li><div class="gear-route-head">'+areaTitle(n?chapter(n):stages[0].mode,area)+
+       '<div class="gear-residents">'+monsters.map(monsterLink).join('')+'</div></div>'+
+       '<div class="gear-places"><small>關卡</small><div class="pills">'+links.join('')+'</div></div></li>';
+   }).join('')+'</ul>';
+ }
+ function dropInfo(x){
+   const {candidates,instances,excluded,unknown}=dropRoutes(x);
+   let html='<section class="gear-drops"><h3>掉落區域</h3>';
+   if(x.direct.length)html+='<h4>遠征副本裝備池</h4><div class="pills">'+x.direct.map(id=>stageLink(stage.get(id))).join('')+'</div>';
+   if(candidates.length)html+='<p class="sub">依章節列出候選怪物與出現關卡，實際掉率待確認。</p>'+routeList(candidates);
+   if(unknown.length)html+='<h4>出現關卡待確認</h4><div class="gear-residents">'+unknown.map(monsterLink).join('')+'</div>';
+   if(instances.length)html+='<details><summary>副本怪物出沒地點 · 僅供查找</summary>'+
+     '<p class="sub">副本獎勵依各自的裝備池分配，遇到怪物不代表能取得這件裝備。</p>'+routeList(instances)+'</details>';
+   if(excluded.length)html+='<details><summary>不掉落裝備的關卡</summary>'+routeList(excluded)+'</details>';
+   return html+'</section>';
+ }
+ function setInfo(x,s){
    const parts=s.pieces.map(group=>'<div class="gear-parts">'+group.map(id=>{
      const label=esc(item.get(id).name);
      return id===x.id?'<b aria-current="true">'+label+'</b>':'<a href="#equipment/'+id+query+'">'+label+'</a>';
    }).join('<small>或</small>')+'</div>').join('');
    return '<h3>'+esc(s.name)+' · '+s.pieces.length+' 個部位</h3><p>'+esc(guide.setNote)+'</p>'+parts+
      modePicker('gear-set-mode')+'<p class="sub">'+esc(guide.modeNote)+'</p>'+
-     '<div class="gear-perks" id="gear-perks" aria-live="polite">'+setPerks(s)+'</div><h3>'+esc(s.region)+' · 套裝取得</h3><p>'+esc(s.drop)+'</p>'+
-     '<p class="sub">機率按套裝部件計算。指定部位與個人取得率待確認。</p>'+stages(s.stages.filter(id=>stage.has(id)));
- }
- function jobInfo(x){
-   const matches=jobsFor(x);
-   const all=matches.length===data.jobs.length;
-   let content=all?'<p>不限職業</p>':'';
-   if(!all)jobStages.forEach((label,i)=>{
-     const group=matches.filter(j=>j.stage===i+1);
-     if(!group.length)return;
-     content+='<div><b>'+label+'</b><span>'+group.map(j=>
-       '<span'+(controls.job.value===j.id?' class="gear-match"':'')+'>'+esc(j.name)+'</span>').join('')+'</span></div>';
-   });
-   return '<section class="gear-jobs"><h3>可裝備職業'+(matches.length?' <small>'+matches.length+' 職</small>':'')+'</h3>'+
-     (content||'<p>待確認</p>')+'<small>僅列職業資格，性別及持武限制另計。'+
-     (x.slot==='盾牌'?'使用盾牌時須保留副手空位。':'')+'</small></section>';
+     '<div class="gear-perks" id="gear-perks" aria-live="polite">'+setPerks(s)+'</div>'+
+     '<section class="gear-drops"><h3>掉落區域</h3>'+areaTitle(chapter(6),s.region)+'<p>'+esc(s.drop)+'</p>'+
+     '<p class="sub">機率按套裝部件計算。指定部位與個人取得率待確認。</p>'+
+     '<div class="pills">'+s.stages.filter(id=>stage.has(id)).map(id=>stageLink(stage.get(id))).join('')+'</div></section>';
  }
  function detail(x){
-   const link=(kind,id,text)=>'<a class="pill" href="./atlas.html#'+kind+'/'+encodeURIComponent(id)+'">'+esc(text)+'</a>';
-   const stages=ids=>'<div class="pills">'+ids.map(id=>{
-     const s=stage.get(id);
-     const noDrop=['劇情','無限之塔'].includes(s.mode);
-     return link('stages',id,s.name+' · '+s.mode+(noDrop?'（不掉落裝備）':''));
-   }).join('')+'</div>';
    const others=idsByName.get(x.name).filter(id=>id!==x.id);
    const related=others.length?'<div class="pills">同名裝備'+others.map(id=>
      '<a class="pill" href="#equipment/'+id+query+'">裝備 ID #'+id+'</a>').join('')+'</div>':'';
-   let html='<div class="lead">'+image(x)+'<div>'+identity(x)+'<h2 id="title">'+esc(x.name)+'</h2>'+
-     badges(x)+stats(x)+'</div></div>'+related+jobInfo(x)+starInfo(x);
+   const jobs=listedJobsFor(x);
+   const caption=jobs.length?'<span class="gear-jobs" title="可裝備職業">'+esc(jobs.join(', '))+'</span>':'';
+   let html='<div class="lead">'+image(x)+'<div class="gear-heading"><div>'+identity(x)+'<h2 id="title">'+esc(x.name)+'</h2>'+
+     badges(x)+stats(x)+'</div>'+caption+'</div></div>'+related+starInfo(x);
    if(x.element){
      html+='<h3>武器原始屬性 · '+esc(x.element)+'屬性</h3><p>'+
        (x.defaultElement?'遊戲的固定屬性表未列此武器，未鍛造時按預設無屬性處理。':'遊戲的固定屬性表列為'+esc(x.element)+'屬性。')+
        '</p>'+forgeBonus()+'<p class="sub">'+esc(guide.forgeNote)+'</p>';
    }
    html+=affinity.note(x,query);
-   if(x.set)html+=setInfo(x,sets.get(x.set),stages);
+   if(x.set)html+=setInfo(x,sets.get(x.set));
    if(x.worldBoss)html+='<h3>世界王限定頭飾</h3><p><a href="./atlas.html#monsters/wb_lost_dragon">'+esc(x.worldBoss)+'</a> · 每週四、週日出現。實際取得條件與機率待確認。</p>';
    if(x.appearance)html+='<p>同一世界王另有外觀「'+esc(x.appearance.name)+'」 #'+x.appearance.id+'。本頁能力值屬於頭飾「'+esc(x.name)+'」。</p>';
-   if(x.direct.length)html+='<h3>遠征副本裝備池</h3>'+stages(x.direct);
-   if(x.monsters.length){
-     html+='<h3>掉落候選怪物與出現關卡</h3><p class="sub">關卡僅供尋找怪物，實際掉率待確認。副本獎勵依各自的裝備池分配。</p>';
-     for(const id of x.monsters){
-       const m=monster.get(id);
-       html+='<section class="gear-route">'+link('monsters',id,m.name+' · '+m.type)+
-         (m.stages.length?stages(m.stages):'<small>出現關卡待確認</small>')+'</section>';
-     }
-   }else if(!x.direct.length&&!x.set&&!x.worldBoss){
+   if(x.direct.length||x.monsters.length)html+=dropInfo(x);
+   else if(!x.set&&!x.worldBoss){
      html+='<h3>取得來源</h3><p>'+origin(x)+(x.unavailableDrop?'，取得方式待確認':'')+'</p>';
    }
    by('detail').innerHTML=html;

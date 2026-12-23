@@ -35,7 +35,8 @@ test('逐筆交叉核對怪物、BOSS、闖入者、召喚物和遠征副本直�
  assert.equal(monster.size,500);
  assert.equal(stage.size,109);
  assert.equal(data.stages.filter(s=>s.chapter===6).length,13);
- assert.deepEqual(data.stages,world.stages.map(({id,name,chapter,mode,region})=>({id,name,chapter,mode,
+ assert.deepEqual(data.stages,world.stages.map(({id,name,chapter,mode,region,place})=>({id,name,chapter,mode,
+   ...(place?{place}:{}),
    ...(region?{region:region==='馬來亞區'?'馬來亞':region}:{})})));
  for(const m of world.monsters){
    const routes=world.stages.filter(s=>[s.monsters,s.bosses,s.intruders,s.summons].some(list=>list.includes(m.id)));
@@ -55,6 +56,31 @@ test('逐筆交叉核對怪物、BOSS、闖入者、召喚物和遠征副本直�
  assert.deepEqual(item.get(1202).chapters.filter(n=>n!==6),[0,1]);
  assert.deepEqual(monster.get('stormy_knight').stages,['xmas']);
  assert.deepEqual(item.get(1401).direct,['raid_r1','raid_r2']);
+});
+
+test('裝備掉落區域只合併同章、同關且候選怪物相同的模式，保留每一組出現紀錄',()=>{
+ const ix=createEquipmentIndex(buildEquipment(world,registered.items,registered.frontier));
+ for(const x of ix.item.values()){
+   const {candidates,instances,excluded,unknown}=ix.dropRoutes(x);
+   assert.deepEqual(ids(unknown),x.monsters.filter(id=>!monster.get(id).stages.length));
+   const expected=x.monsters.flatMap(id=>monster.get(id).stages.map(sid=>id+'/'+sid));
+   const actual=[];
+   for(const row of [...candidates,...instances,...excluded]){
+     for(const s of row.stages){
+       assert.equal(row.chapter,s.chapter);
+       if(s.region||s.place)assert.equal(row.area,s.region||s.place);
+       assert.equal(excluded.includes(row),['劇情','無限之塔'].includes(s.mode));
+       assert.equal(instances.includes(row),['個人副本','遠征副本'].includes(s.mode));
+       for(const m of row.monsters)actual.push(m.id+'/'+s.id);
+     }
+   }
+   assert.deepEqual(actual.sort(),expected.sort(),String(x.id));
+   assert.ok(candidates.every((r,i)=>r.area&&r.chapter>0&&(!i||candidates[i-1].chapter<=r.chapter)));
+ }
+ const staff=ix.dropRoutes(ix.item.get(1624));
+ assert.deepEqual(staff.candidates.map(r=>[r.chapter,r.area,r.stages.length]),[
+   [3,'吉芬尼亞',1],[3,'達納托斯之塔',2],[4,'齊爾的工廠',5],[5,'螞蟻地獄',4],[6,'馬來亞',1]]);
+ assert.deepEqual(ids(ix.find({q:'#1624 齊爾的工廠'})),[1624]);
 });
 
 test('來源分開篩選，遠征副本只計直接候選，來源多到少以怪物與直接副本數排序',()=>{

@@ -3,7 +3,8 @@
 function buildEquipment(world,items=[],frontier,jobs){
  const {source,version,verified}=world;
  // The stage album calls the same region 馬來亞區, the set list calls it 馬來亞.
- const stages=world.stages.map(({id,name,mode,chapter,region})=>({id,name,mode,chapter,
+ const stages=world.stages.map(({id,name,mode,chapter,region,place})=>({id,name,mode,chapter,
+   ...(place?{place}:{}),
    ...(region?{region:region==='馬來亞區'?'馬來亞':region}:{})}));
  const monsters=world.monsters.map(({id,name,type})=>({id,name,type,stages:[]}));
  const monster=new Map(monsters.map(m=>[m.id,m]));
@@ -71,7 +72,35 @@ function createEquipmentIndex(data){
  const sets=index(data.frontier?.sets||[]);
  const jobs=index(data.jobs||[]);
  const gear=jobs.size&&(typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear);
- const jobsFor=x=>[...jobs.values()].filter(job=>gear.canEquip(x,job.id));
+ // Item captions follow the registry. The filter below also checks inherited jobs.
+ const listedJobsFor=x=>gear?gear.listedJobs(x).map(id=>jobs.get(id)?.name||'待確認'):[];
+ // A shared map label must not extend a monster's appearances to other difficulties.
+ const maps=new Map(data.stages.filter(s=>s.mode==='一般').map(s=>[s.chapter+'/'+s.name,s]));
+ function dropRoutes(x){
+   const groups=new Map(),unknown=[];
+   const mobs=x.monsters.map(id=>monster.get(id));
+   for(const m of mobs)if(!m.stages.length)unknown.push(m);
+   for(const id of x.stages){
+     const s=stage.get(id),residents=mobs.filter(m=>m.stages.includes(id));
+     if(!residents.length)continue;
+     const name=s.mode==='每日王'?s.name.replace(/^每日王・/,''):
+       s.mode==='英雄'?s.name.replace(/・(?:第五章)?英雄(?:改\+\d+)?$/,''):s.name;
+     const base=name===s.name?s:maps.get(s.chapter+'/'+name)||s;
+     const key=JSON.stringify([base.id,residents.map(m=>m.id)]);
+     if(!groups.has(key))groups.set(key,{chapter:s.chapter,area:s.region||s.place||base.place,
+       monsters:residents,stages:[]});
+     groups.get(key).stages.push(s);
+   }
+   const routes={candidates:[],instances:[],excluded:[],unknown};
+   for(const row of groups.values()){
+     const mode=row.stages[0].mode;
+     if(mode==='劇情'||mode==='無限之塔')routes.excluded.push(row);
+     else if(mode==='遠征副本'||mode==='個人副本')routes.instances.push(row);
+     else routes.candidates.push(row);
+   }
+   routes.candidates.sort((a,b)=>a.chapter-b.chapter);
+   return routes;
+ }
  const search=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
  const {normalize:norm,terms}=search;
  const rows=data.items.map(x=>{
@@ -91,7 +120,7 @@ function createEquipmentIndex(data){
      ...((set?.bonus||[]).flatMap(b=>[b.effect,b.mechanism,b.cooldownNote])),...(x.stars||[]).map(s=>s.name),
      ...((set?.stages||[]).map(id=>stage.get(id)?.name)),
      Number.isInteger(x.slots)?x.slots+'洞':null,
-     ...mobs.flatMap(m=>[m.id,m.name,m.type]),...routes.flatMap(s=>[s.id,s.name,s.mode]),
+     ...mobs.flatMap(m=>[m.id,m.name,m.type]),...routes.flatMap(s=>[s.id,s.name,s.mode,s.place]),
      ...x.chapters.flatMap(n=>n===6?['無際篇章']:n?['第'+n+'章','第'+('一二三四五'[n-1]||n)+'章']:['跨章','其他'])];
    const text=fields.flat().filter(v=>v!=null).map(norm).join(' ');
    return {x,sources,regions,text,count:x.monsters.length+x.direct.length};
@@ -125,7 +154,7 @@ function createEquipmentIndex(data){
      return search.matches(words,text,m.id);
    });
  }
- return {find,findMaterials,monster,stage,item,sets,jobsFor};
+ return {find,findMaterials,monster,stage,item,sets,listedJobsFor,dropRoutes};
 }
 
 if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode};

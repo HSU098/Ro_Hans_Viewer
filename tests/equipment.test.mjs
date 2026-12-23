@@ -131,11 +131,12 @@ test('裝備圖鑑重開後保留檢視、模式及固有加成等級，捨棄�
 test('裝備職業篩選與配裝試算在全部職業及 900 件裝備上一致',()=>{
  const ix=model.createEquipmentIndex(data),fitting=HansGear.create(gear);
  assert.equal(data.jobs.length,40);
- const matching=new Map(data.items.map(x=>[x.id,new Set(ix.jobsFor(x).map(job=>job.id))]));
+ const matching=new Map(data.items.map(x=>[x.id,new Set()]));
  for(const {id} of data.jobs){
    const expected=new Set(fitting.slots.flatMap(slot=>fitting.options(slot,id).map(x=>x.id)));
-   assert.deepEqual(new Set(ix.find({job:id}).map(x=>x.id)),expected,id);
-   for(const x of data.items)assert.equal(matching.get(x.id).has(id),expected.has(x.id),id+' #'+x.id);
+   const actual=ix.find({job:id});
+   assert.deepEqual(new Set(actual.map(x=>x.id)),expected,id);
+   for(const x of actual)matching.get(x.id).add(id);
  }
  assert.deepEqual([...matching.get(1624)],['mage','acolyte','super_novice','wizard','sage','priest','monk',
    'soul_linker','arch_bishop','sorcerer','soul_reaper','sura','warlock']);
@@ -145,7 +146,24 @@ test('裝備職業篩選與配裝試算在全部職業及 900 件裝備上一致
  assert.equal(ix.find({job:'unknown'}).length,900);
 });
 
-test('裝備篩選可收合、即時顯示件數，詳情標示轉職及所選職業，換頁與重設不殘留舊條件',()=>{
+test('裝備詳情在名稱旁依遊戲登錄順序簡列職業，未限制職業則省略',()=>{
+ const ix=model.createEquipmentIndex(data);
+ const names=id=>ix.listedJobsFor(ix.item.get(id));
+ assert.deepEqual(names(1624),['魔法師','服事']);
+ assert.deepEqual(names(1602),['服事','魔法師']);
+ assert.deepEqual(names(1616),['魔法師']);
+ assert.deepEqual(names(1550),['賢者','祭司']);
+ assert.deepEqual(names(2406),['劍士','弓箭手','盜賊','商人','跆拳少年','神槍手']);
+ assert.deepEqual(names(2101),[]);
+ assert.equal(data.items.filter(x=>!names(x.id).length).length,394);
+ const {nodes:e,location}=launch('#equipment/1624');
+ assert.match(e.detail.innerHTML,/class="gear-heading".*里奇的骷髏魔杖.*class="gear-jobs"[^>]*>魔法師, 服事<\/span><\/div><\/div>.*固有加成/s);
+ assert.doesNotMatch(e.detail.innerHTML,/13 職|超級初學者|大主教|咒術士|一轉|二轉|三轉/);
+ location.replace('#equipment/2101');
+ assert.doesNotMatch(e.detail.innerHTML,/gear-jobs|不限職業|40 職/);
+});
+
+test('裝備篩選可收合、保留轉職繼承且不改變裝備職業標示，重設清除舊條件',()=>{
  const {nodes:e,location}=launch('#equipment?page=2');
  const toggle=e['gear-filter-toggle'];
  assert.equal((e.job.innerHTML.match(/<option /g)||[]).length,41);
@@ -163,7 +181,8 @@ test('裝備篩選可收合、即時顯示件數，詳情標示轉職及所選�
  assert.doesNotMatch(location.hash,/page=2/);
  const back=location.hash;
  location.replace(e.results.innerHTML.match(/href="([^"]+)"/)[1]);
- assert.match(e.detail.innerHTML,/里奇的骷髏魔杖.*可裝備職業.*一轉.*魔法師.*二轉.*祭司.*三轉.*gear-match">大主教/s);
+ assert.match(e.detail.innerHTML,/里奇的骷髏魔杖.*class="gear-jobs"[^>]*>魔法師, 服事<\/span>/s);
+ assert.doesNotMatch(e.detail.innerHTML,/大主教/);
  e.close.onclick();
  assert.equal(location.hash,back);
  e.job.value='swordsman';e.job.onchange();
@@ -197,6 +216,26 @@ test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設�
  e.clear.onclick();
  assert.match(e.count.textContent,/共 900 件/);
  assert.match(e.results.innerHTML,/基礎能力待確認/);
+});
+
+test('裝備詳情列出章節、區域與對應關卡，區分副本裝備池、怪物出沒和不掉落地點',()=>{
+ const {nodes:e,location}=launch('#equipment/1624');
+ const detail=()=>e.detail.innerHTML;
+ assert.match(detail(),/掉落區域.*第三章.*吉芬尼亞.*封印幽暗夢魘.*#stages\/c3_gefenia.*達納托斯之塔.*塔納托斯的苦惱/s);
+ assert.match(detail(),/第四章.*齊爾的工廠.*康斯坦特.*#stages\/c4h3_kiel.*>英雄改\+2<.*每日王 · 輪替候選/s);
+ assert.match(detail(),/第五章.*螞蟻地獄.*蟻卵.*無際篇章.*馬來亞.*巨鱷.*#stages\/bd1_ma_buwaya/s);
+ assert.equal((detail().match(/#stages\//g)||[]).length,13);
+ location.replace('#equipment/2604');
+ assert.match(detail(),/遠征副本裝備池.*#stages\/raid_r1.*第一章.*副本怪物出沒地點.*#stages\/raid_r8.*個人副本/s);
+ assert.doesNotMatch(detail().split('副本怪物出沒地點')[0],/raid_r8|封印神殿/);
+ location.replace('#equipment/1104');
+ assert.match(detail(),/第一章.*艾爾貝塔海岸.*邪骸海盜.*不掉落裝備的關卡.*失事輪（劇情）.*無限之塔/s);
+ assert.doesNotMatch(detail(),/第零章|第0章|undefined/);
+ location.replace('#equipment/15390');
+ assert.match(detail(),/掉落區域.*無際篇章.*風暴沼澤.*部位隨機.*#stages\/bd1_marsh_f1/s);
+ location.replace('#equipment/1107');
+ assert.match(detail(),/取得來源.*來源待確認/s);
+ assert.doesNotMatch(detail(),/gear-routes|#stages\//);
 });
 
 test('清單來源只摘要勾選的怪物與直接副本，詳情保留全部候選',()=>{
