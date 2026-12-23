@@ -5,7 +5,7 @@ function createProgress(root,pages,header){
  const prefix='hans-progress-v1:'+root.pathname+':';
  const allowed={
    atlas:'positive proc chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page',
-   boss:'chapter type q region categories slot tag rarity sort job lap difficulty view saved page',
+   boss:'chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page',
    sets:'q slot scope kind',equipment:'view q job type sort set group chapter slot source region element page simulate affinity',
    myths:'',updates:'series type q page',skills:'v job branch lv p active stage1 stage2'
  };

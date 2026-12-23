@@ -99,6 +99,13 @@ dd{font-weight:600;font-size:14px}
 .route b{font-size:13px;color:var(--mint);min-width:50px}
 .route span:first-of-type{flex:1}
 .route small{margin-left:auto;color:var(--gold);font-size:13px}
+.monster-routes .monster-times{display:grid;gap:2px;color:var(--dim);font-size:13px}
+.monster-routes .monster-times b{color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.monster-routes .drop-places .pills{min-width:0}
+.monster-routes .drop-places a{line-height:1.45}
+@media(max-width:520px){
+ .monster-routes .monster-times{flex-basis:100%;margin-top:3px}
+}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips span{font-size:13px;background:#232c48;padding:4px 8px;border-radius:7px}
 .media{align-items:flex-start;flex-wrap:wrap;margin:12px 0}

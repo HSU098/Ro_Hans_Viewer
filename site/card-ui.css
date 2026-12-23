@@ -253,12 +253,29 @@ html[data-theme="light"] .card-history{--ch-down:#ab2936}
  .card-history .ch-link{padding:5px 0}
 }
 
-/* Read-only card details. Use the list grade and show every GS type together. */
+/* The detail preview starts at the list grade and keeps its own selection. */
 .cd-profile{display:grid;gap:10px;font-variant-numeric:tabular-nums}
-.cd-head{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px 14px;align-items:center}
+.cd-head{display:grid;grid-template-columns:100px minmax(0,1fr) minmax(0,262px);gap:9px 14px;align-items:center}
 .cd-art{grid-row:span 2;display:grid;place-items:center;border-radius:9px;overflow:hidden;font-size:12px}
 .cd-art :is(.frame.card,.picture.card){width:100%;height:auto;aspect-ratio:3/4;padding:0;background:none;border:0;border-radius:4px}
 .cd-name,.gs-breakdown>div{min-width:0}
+.cd-name:not(:has(+.cd-grades)),.cd-head .gs-breakdown{grid-column:2/-1}
+.cd-grades,.cd-grades>div{display:grid;gap:4px}
+.cd-grades>div{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#panel .cd-grades button{
+ min-width:0;min-height:32px;padding:2px 0;border:1px solid var(--line);border-radius:7px;
+ background:var(--field,#202a46);color:var(--blue,#dce5ff);font-size:13px;line-height:1.25;
+ font-weight:600;letter-spacing:0;white-space:nowrap;touch-action:manipulation
+}
+#panel .cd-grades button:hover{border-color:var(--violet)}
+#panel .cd-grades button[aria-pressed=true]{background:var(--blue,#ffda89);color:var(--panel,#182039);border-color:transparent;font-weight:750}
+#panel .cd-grades button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+@media(min-width:661px){
+ .cd-head:has(.cd-grades .cd-raid-row){grid-template-columns:100px minmax(0,1fr) 292px}
+}
+@media(max-width:360px){
+ #panel .cd-grades .cd-raid-row button{font-size:12px;letter-spacing:-.04em}
+}
 .cd-id,.cd-meta,.cd-note{font-size:13px;color:var(--dim,var(--muted));line-height:1.5}
 .cd-id strong{font-size:14px;color:var(--gold);background:var(--honey,#372d23);padding:2px 8px;border-radius:6px;margin-right:4px}
 dialog .cd-profile #title{line-height:1.35;margin:5px 0 2px}
@@ -320,11 +337,12 @@ dialog .cd-members a,.cd-self{border:1px solid var(--set-line);border-radius:7px
 .cd-set a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 .cd-set .cd-fold{margin:4px 0 0;border:0;padding:0}
 .cd-set .cd-fold summary{font-size:13px;color:var(--set-accent);padding:4px 0}
-@media(max-width:610px){
+@media(max-width:660px){
  .cd-head{grid-template-columns:64px minmax(0,1fr);gap:9px 11px}
  .cd-art{grid-row:auto}
  .cd-id,.cd-meta,.cd-note{font-size:12px}
- .gs-breakdown{grid-column:1/-1}
+ .cd-grades,.cd-head .gs-breakdown{grid-column:1/-1}
+ #panel .cd-grades button{min-height:38px}
  .gs-breakdown b{display:block;margin:1px 0}
  .cd-profile .card-values li{padding:6px 8px;gap:1px 4px}
  .cd-profile .card-values b{font-size:16px}

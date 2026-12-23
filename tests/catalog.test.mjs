@@ -156,6 +156,19 @@ function launchCatalog(query='',prior,mobile=false){
  const selected=id=>elements[id].value;
  return {elements,frames,location,stored,check,selected,events};
 }
+test('離線舊版王卡詳情快切保留清單與原卡號，轉至冒險圖鑑沿用預覽等級',()=>{
+ const {elements:e,location}=launchCatalog('?lap=6&q=4996');
+ e.panel.showModal=()=>{e.panel.open=true};
+ e.panel.querySelectorAll=()=>[];
+ e.results.click({target:{closest:()=>({dataset:{card:'4996'}})}});
+ const list=e.results.innerHTML;
+ e.body.onclick({target:{closest:()=>({dataset:{cardGrade:'改⁵+1'},getAttribute:()=>'false'})}});
+ assert.match(e.body.innerHTML,/改⁵\+1<\/strong> #4996.*魔法 GS <b>464.*id="atlas-card".*grade=[^"]*%2B1/s);
+ assert.equal(location.hash,'#card-4996');
+ assert.equal(location.searchParams.get('grade'),'改⁵+1');
+ assert.equal(location.searchParams.get('lap'),'6');
+ assert.equal(e.results.innerHTML,list);
+});
 test('手機王卡初次收合，顯示已選條件、支援個別移除與記住手動展開，換頁回到卡片',()=>{
  const {elements:e,events,check}=launchCatalog('',{},true);
  assert.equal(e['fold-filters']['aria-expanded'],'false');

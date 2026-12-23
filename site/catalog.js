@@ -58,10 +58,10 @@ function launch(){
    params.set('categories','副本卡');params.delete('rarity');
  }
  ui.load(params);
- const gradeQuery=()=>new URLSearchParams(gs.params).toString();
- function setURL(hash=''){
+ const gradeQuery=grade=>new URLSearchParams({...gs.params,...(grade?{grade}:{})}).toString();
+ function setURL(hash='',grade){
    const clean=new URL('boss.html',location.href);
-   clean.search=gradeQuery();
+   clean.search=gradeQuery(grade);
    if(page>1)clean.searchParams.set('page',String(page));
    if(starred)clean.searchParams.set('saved','1');
    clean.searchParams.set('view',list?'list':'grid');
@@ -118,22 +118,26 @@ function launch(){
    notify(message);
  }
  function show(html){
+   by('body').onclick=null;
    by('body').innerHTML=html;
    if(!panel.open)panel.showModal();
    panel.scrollTop=0;
  }
- function showCard(c){
+ function showCard(c,requested){
    if(!c)return;
-   setURL('card-'+c.id);
-   const preview=gs.preview(c);
-   const atlasCard=()=>'./atlas.html#cards/'+c.id+'?'+gradeQuery();
-   show(catalogUI.profile(c,gs,preview,art(c),[c.rarity,c.slot,c.region||c.chapter])+
+   const initial=gs.preview(c,requested);
+   const grade=initial.labels.includes(requested)?requested:null;
+   setURL('card-'+c.id,grade);
+   const atlasCard=label=>'./atlas.html#cards/'+c.id+'?'+gradeQuery(label);
+   const detail=(preview,label)=>catalogUI.profile(c,gs,preview,art(c),[c.rarity,c.slot,c.region||c.chapter])+
    catalogUI.setEffects(c,gs,preview,info.sets,id=>info.members[id])+
    catalogUI.dropAreas(info.drops[c.id],gs,preview,'./atlas.html')+
    '<p class="note">個人掉率　'+escape(c.dropRate)+'</p>'+
    (c.note?'<p class="note">'+escape(c.note)+'</p>':'')+
-   '<a class="btn" id="atlas-card" href="'+escape(atlasCard())+'">查看卡片來源與關卡 →</a>'+
-   catalogUI.cardHistory(records,c.id,preview.labels[preview.i]));
+   '<a class="btn" id="atlas-card" href="'+escape(atlasCard(label))+'">查看卡片來源與關卡 →</a>'+
+   catalogUI.cardHistory(records,c.id,preview.labels[preview.i]);
+   show(detail(initial,grade));
+   catalogUI.bindGrades(by('body'),panel,c,gs,v=>detail(v,v.labels[v.i]),label=>setURL('card-'+c.id,label));
    window.HansGuide?.recent('card',c);
    images(by('body'),true);
  }
@@ -185,10 +189,10 @@ function launch(){
  by('clear').onclick=()=>filters.reset();
  panel.querySelector('.close').onclick=()=>panel.close();
  panel.onclick=e=>{if(e.target===panel)panel.close()};
- panel.onclose=()=>{by('body').replaceChildren();setURL()};
+ panel.onclose=()=>{by('body').onclick=null;by('body').replaceChildren();setURL()};
  function fromLink(){
    const target=cards.find(c=>location.hash==='#card-'+c.id);
-   if(target)showCard(target);else if(panel.open)panel.close();
+   if(target)showCard(target,new URL(location.href).searchParams.get('grade'));else if(panel.open)panel.close();
  }
  listen('hashchange',e=>{
    if(e?.oldURL&&new URL(e.oldURL).search!==location.search){

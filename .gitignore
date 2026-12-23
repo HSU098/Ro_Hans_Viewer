@@ -112,6 +112,7 @@
 !/tests/talent-rules.test.mjs
 !/tests/talents.test.mjs
 !/tests/atlas.test.mjs
+!/tests/monster-routes.test.mjs
 !/tests/equipment-model.test.mjs
 !/tests/equipment.test.mjs
 !/tests/theme.test.mjs

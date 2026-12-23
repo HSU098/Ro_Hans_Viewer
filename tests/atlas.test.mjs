@@ -393,6 +393,56 @@ test('收合後可查看和移除特效與正值條件，返回裝備不覆寫�
  assert.equal(restored,850);
  assert.equal(events.snapshot().tabs.monsters.top,720);
 });
+test('卡片快切只列出本卡所有已知等級，固定等級卡不顯示按鈕',()=>{
+ for(const c of cards){
+   const {labels,i}=a.gs.preview(c);
+   const buttons=[...a.detail('cards',c).matchAll(/data-card-grade="([^"]+)" aria-pressed="(true|false)"/g)];
+   assert.deepEqual(buttons.map(m=>m[1]),labels.length>1?labels:[],c.name);
+   assert.deepEqual(buttons.filter(m=>m[2]==='true').map(m=>m[1]),labels.length>1?[labels[i]]:[],c.name);
+ }
+});
+const chooseGrade=(detail,cardGrade)=>detail.onclick({target:{closest:()=>({dataset:{cardGrade},getAttribute:()=>'false'})}});
+test('不死的柯謝伊快切同步 GS、素質、特殊能力和套裝，還原單卡時保留清單周目',()=>{
+ const {elements:e,location,stored}=launchAtlas('#cards?q=4996&lap=6&job=魔法');
+ const original=e.results.childNodes[0],before=Array.from(stored);
+ location.replace('#cards/4996?q=4996&lap=6&job=魔法');
+ const text=()=>e.detail.innerHTML.replace(/<[^>]+>/g,'');
+ assert.match(text(),/改⁵ #4996.*魔法 GS 232.*8\.05 倍/s);
+ e.panel.scrollTop=12;
+ chooseGrade(e.detail,'改⁵+1');
+ assert.match(location.hash,/%2B1/);
+ assert.equal(e.panel.scrollTop,12);
+ assert.equal(e.detail.innerHTML,launchAtlas(location.hash).elements.detail.innerHTML);
+ assert.match(text(),/改⁵\+1 #4996.*魔法 GS 464.*\+84%.*16\.1 倍.*預覽 改⁵\+1.*8\.05 倍/s);
+ const preview=e.detail.innerHTML;
+ chooseGrade(e.detail,'不存在');
+ assert.equal(e.detail.innerHTML,preview);
+ chooseGrade(e.detail,'原卡');
+ assert.match(e.detail.innerHTML,/<strong>原卡<\/strong> #4996/);
+ assert.equal(e.lap.value,'6');
+ assert.deepEqual(Array.from(stored),before);
+ e.close.onclick();
+ assert.equal(e.results.childNodes[0],original);
+ assert.doesNotMatch(location.hash,/grade=/);
+ assert.equal(e['card-q'].value,'4996');
+});
+test('單卡快切可跨原卡、副本強化和難度，副本掉落提示與單卡同步，返回清單不改難度',()=>{
+ const {elements:e,location}=launchAtlas('#cards?categories=副本卡&difficulty=hell4');
+ location.replace('#cards/4143?categories=副本卡&difficulty=hell4');
+ for(const value of ['副本+3','地獄Ⅴ','改⁵+2']){
+   chooseGrade(e.detail,value);
+   const preview=a.gs.preview(card(4143),value);
+   assert.ok(e.detail.innerHTML.includes('近戰 GS <b>'+preview.scores[0]));
+   assert.equal(new URLSearchParams(location.hash.split('?')[1]).get('grade'),value);
+   const drop=e.detail.innerHTML.split('class="cd-raid-grades"')[1].split('</div>')[0];
+   if(value==='副本+3')assert.match(drop,/aria-current="true">普通/);
+   else if(value==='地獄Ⅴ')assert.match(drop,/aria-current="true">地獄 V/);
+   else assert.doesNotMatch(drop,/aria-current/);
+ }
+ e.close.onclick();
+ assert.equal(e.difficulty.value,'hell4');
+ assert.doesNotMatch(location.hash,/grade=/);
+});
 test('分享單卡的改⁵強化階級不改動清單周目',()=>{
  const {elements:e,location}=launchAtlas('#cards?lap=1');
  const labels=a.level(card(4430)).labels;

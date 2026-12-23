@@ -6,7 +6,7 @@ function createAtlas(data,history){
  const gs=(typeof module==='object'&&module.exports?require('./gs.js'):createCardGS)(data.gs.groups,data);
  const level=gs.level;
  const byId=list=>new Map(list.map(x=>[x.id,x]));
- const monster=byId(monsters),card=byId(cards);
+ const monster=byId(monsters),card=byId(cards),stageById=byId(stages);
  const tabs={stages:'關卡',monsters:'怪物',cards:'卡片'};
  const unique=arr=>[...new Set(arr)];
  const esc=x=>String(x??'待確認').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -206,6 +206,71 @@ function createAtlas(data,history){
    if(s.mode==='遠征副本')body+=para(raidRule,'focus')+group('首通獎勵',para(s.first))+group('通關素材（遊戲標示值）',chips(s.ores))+group('副本裝備池 · '+s.gear.length+' 件',equipmentLinks(s.gear))+para('副本一般怪拾取上限按隊伍人數乘 100 件。個別裝備與素材的實際機率待確認。');
    return body;
  }
+ function stageLocation(s){
+   if(s.region)return s.region==='馬來亞區'?'馬來亞':s.region;
+   if(s.mode==='每日王'&&!s.place){
+     const base=stageById.get(s.id.replace(/^dboss_/,''));
+     if(base?.chapter===s.chapter&&s.name==='每日王・'+base.name)return base.place;
+   }
+   return s.place;
+ }
+ const routeTitle=s=>s.hero?s.name.replace(/・(?:第五章)?英雄(?:改\+\d+)?$/u,''):s.name;
+ const heroDifficulty=s=>s.hero===1?'英雄':'英雄改+'+(s.hero-1);
+ function monsterRole(s,id){
+   const kind=role(s,id);
+   if(kind==='闖入')return '可能闖入';
+   if(kind==='雙王'&&s.duoName)return '雙王 · '+s.duoName;
+   if(kind==='召喚')return s.monsters.includes(id)?'一般波次、可能召喚':'可能召喚';
+   if(kind==='宿主')return '特殊機制卡宿主';
+   return kind==='一般'?'一般波次':kind;
+ }
+ function monsterRoutes(x){
+   if(x.id==='wb_lost_dragon')return '<section class="drop-areas monster-routes">'+group('出現關卡',
+     '<ul class="drop-routes"><li><div class="drop-head"><h4><span>世界王</span>每週四與週日登場</h4>'+
+     '<div class="monster-times"><b>當日出現時間待確認</b></div></div>'+
+     '<small>地點與關卡難度待確認</small></li></ul>')+'</section>';
+   const regular=new Map(),extra=new Map();
+   function add(rows,s,events){
+     const area=stageLocation(s)||s.mode,title=routeTitle(s);
+     const difficulty=s.hero?heroDifficulty(s):
+       s.mode==='每日王'?'輪替候選':s.mode==='個人副本'?'依進度調整難度':
+       s.mode==='遠征副本'?(s.note?.startsWith('普通難度')?'普通難度':'難度待確認'):
+       s.mode==='無限之塔'?'各主題彙整':s.region?(s.gates?.length===6?'關卡周目 1～6':''):s.mode;
+     const note=['劇情','無限之塔'].includes(s.mode)?'不掉落裝備與卡片':
+       s.mode==='特殊'?'活動開放狀態待確認':'';
+     // Combine difficulties only if the place, role and every recorded time match.
+     const key=JSON.stringify([s.chapter,area,title,events,note]);
+     if(!rows.has(key))rows.set(key,{chapter:s.chapter,area,events,links:[],note});
+     const {links}=rows.get(key);
+     const full=[title,difficulty].filter(Boolean).join(' · ');
+     links.push('<a class="pill" href="#stages/'+encodeURIComponent(s.id)+'" aria-label="'+esc(full)+'">'+
+       esc(links.length&&difficulty?difficulty:full)+'</a>');
+   }
+   for(const s of where.get(x.id))add(regular,s,[[monsterRole(s,x.id),timing(s,x.id)]]);
+   // An elite can have a normal boss time, a pressure appearance, and an extra one.
+   for(const s of stages){
+     if(!s.hero)continue;
+     const events=[];
+     for(const e of s.heroMids||[])if(e.id===x.id)events.push(['英雄中王',e.t]);
+     if(s.heroMidExtra?.id===x.id)events.push(['英雄中王 · 壓力 3 以上',s.heroMidExtra.t]);
+     if(s.heroPre?.id===x.id)events.push(['前哨 MVP',s.heroPre.t,s.heroPre.leave]);
+     if(events.length)add(extra,s,events);
+   }
+   function list(rows){
+     const ordered=[...rows.values()].sort((a,b)=>(a.chapter||Number.MAX_SAFE_INTEGER)-(b.chapter||Number.MAX_SAFE_INTEGER));
+     return '<ul class="drop-routes">'+ordered.map(row=>{
+       const times=row.events.map(([label,t,leave])=>'<span>'+esc(label)+' · <b>'+
+         (t==null?'出現時間待確認':'開場後 '+time(t))+'</b>'+(leave==null?'':'，'+time(leave)+' 撤離')+'</span>').join('');
+       return '<li><div class="drop-head"><h4><span>'+esc(chapter(row.chapter))+'</span>'+esc(row.area)+'</h4>'+
+         '<div class="monster-times">'+times+'</div></div>'+
+         '<div class="drop-places"><small>關卡</small>'+pills(row.links)+'</div>'+
+         (row.note?para(row.note):'')+'</li>';
+     }).join('')+'</ul>';
+   }
+   let body=group('出現關卡',regular.size?list(regular):pending);
+   if(extra.size)body+=group('英雄壓力追加出場',list(extra)+para('依壓力設定可能追加。追加出場不掉卡及寵物蛋，不列為卡片來源。'));
+   return '<section class="drop-areas monster-routes">'+body+'</section>';
+ }
  function monsterDetail(x){
    const props=[['基礎等級',x.level],['HP',number(x.hp)],['傷害',number(x.damage)],['移速',number(x.speed)],['經驗',number(x.exp)],['種族',x.race],['屬性',elementText(x)||null],['體型',x.size]];
    if(x.ranged)props.push(['遠程距離',x.ranged.range],['遠程冷卻',x.ranged.cd+' 秒']);
@@ -213,12 +278,7 @@ function createAtlas(data,history){
    stats(props)+para('表列基礎值。難度、周目、英雄強化與隊伍調整後的數值待確認。');
    body+=para(x.note,'focus');
    if(x.hatch)body+=group('孵化',pill('monsters',monster.get(x.hatch.id),x.hatch.secs+' 秒'));
-   body+=group('出現關卡',x.id==='wb_lost_dragon'?para('世界王，每週四與週日登場。'):where.get(x.id).map(s=>{
-     const t=timing(s,x.id);
-     return route('stages',s,s.mode,[role(s,x.id),t==null?'':time(t)].filter(Boolean).join(' · '));
-   }).join(''));
-   const extra=stages.filter(s=>s.heroMids&&[...s.heroMids,s.heroMidExtra,s.heroPre].some(e=>e?.id===x.id));
-   if(extra.length)body+=group('英雄壓力追加出場',extra.map(s=>route('stages',s,'英雄',s.heroPre?.id===x.id?'前哨 MVP':'英雄中王')).join(''))+para('追加出場不掉卡及寵物蛋，不列為卡片來源。');
+   body+=monsterRoutes(x);
    const list=mapped.get(x.id);
    body+=group('關聯卡片',list.map(c=>route('cards',c,'#'+c.id,npcOnly(c)?'僅限節慶 NPC':focusCard(c))).join(''));
    if(list.length)body+=para('卡冊對應與實際掉落條件可能不同。點選卡片查核可取得的模式與例外。');
@@ -234,10 +294,8 @@ function createAtlas(data,history){
    const x=monster.get(c.monsterId),groups=new Map(),methods=[];
    for(const s of sources.get(c.id)){
      const raid=s.mode==='遠征副本';
-     const area=s.region==='馬來亞區'?'馬來亞':s.region||s.place||'';
-     const title=s.hero?s.name.slice(0,s.name.lastIndexOf('・')):s.name;
-     const difficulty=s.hero?(s.hero===1?'英雄':'英雄改+'+(s.hero-1)):
-       originals(s)?s.mode:'';
+     const area=stageLocation(s)||'',title=routeTitle(s);
+     const difficulty=s.hero?heroDifficulty(s):originals(s)?s.mode:'';
      const t=x?timing(s,x.id):null;
      const kind=x?role(s,x.id):'';
      const hint=kind==='宿主'?'特殊機制卡，擊敗宿主有機會取得':kind==='召喚'?'召喚出現，掉落待確認':
@@ -511,7 +569,7 @@ function mountAtlas(){
        by('q').placeholder=hints[kind][0];by('tip').textContent=hints[kind][1];
      }
      page=Math.max(1,parseInt(params.get('page'),10)||1);
-     if(!row&&dialog.open){dialog.close();by('detail').replaceChildren()}
+     if(!row&&dialog.open){dialog.close();by('detail').onclick=null;by('detail').replaceChildren()}
      const view=render(false);
      back=view.hash;
      if(!row&&old&&old!==kind){
@@ -551,6 +609,15 @@ function mountAtlas(){
    const requested=params.get('grade')??(kind==='cards'&&Number.isInteger(oldIndex)?gs.level(row).labels[oldIndex]:null);
    const activeCard=kind==='cards'?gs.preview(row,requested):null;
    by('detail').innerHTML=app.detail(kind,row,gs,activeCard);
+   if(activeCard){
+     CardUI.bindGrades(by('detail'),dialog,row,gs,v=>app.detail('cards',row,gs,v),grade=>{
+       params.set('grade',grade);
+       try{
+         history.replaceState(history.state,'','#cards/'+row.id+'?'+params);
+         window.HansApp?.remember();
+       }catch{ /* An offline file may have an opaque origin. */ }
+     });
+   }else by('detail').onclick=null;
    window.HansGuide?.recent(activeCard?'card':kind==='stages'?'stage':'monster',row);
    if(!dialog.open)dialog.showModal();
    dialog.scrollTop=0;

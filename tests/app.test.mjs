@@ -600,6 +600,17 @@ test('主畫面將舊王卡進度和分享網址移入冒險圖鑑，保留原�
   assert.equal(decodeURI(link.location.hash),'#cards?q=波利');
   assert.equal(link.requests.length,0);
 });
+test('舊王卡分享連結帶入指定單卡等級，進入清單則忽略等級',async()=>{
+  for(const target of ['#card-4996','']){
+    const params=new URLSearchParams({app:'boss',lap:'6',grade:'改⁵+1'});
+    const b=browser({start:href('atlas.html?'+params+target),ios:true});
+    savePanel(b);
+    await settle();
+    const [route,query]=b.location.hash.split('?');
+    assert.equal(route,target?'#cards/4996':'#cards');
+    assert.equal(new URLSearchParams(query).get('grade'),target?'改⁵+1':null);
+  }
+});
 test('冒險圖鑑的舊版範圍不會留在進度中，原有條件和位置仍可復原',()=>{
   for(const [old,canonical] of [
     ['#bosses?chapter=2&scope=boss&page=2','#monsters?chapter=2&page=2'],

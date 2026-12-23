@@ -143,6 +143,7 @@
    const params=new URLSearchParams();
    const chapters=['其他','第一章','第二章','第三章','第四章','第五章','無際篇章'];
    for(const [key,value] of src.searchParams){
+     if(key==='grade'&&card){params.set(key,value);continue}
      if(!['q','slot','chapter','region','categories','rarity','tag','job','difficulty','lap','sort','saved','view','page'].includes(key))continue;
      params.set(key,key==='chapter'?value.split(',').map(c=>chapters.includes(c)?chapters.indexOf(c):c==='遠征副本'?'raid':c).join(','):value);
    }

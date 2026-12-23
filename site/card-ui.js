@@ -47,16 +47,61 @@ const CardUI=(()=>{
      (caption?'<div class="cd-caption">'+caption+'</div>':'')+
      '<p>'+highlight(description)+'</p></div></section>';
  }
+ // Use only this card's recorded tiers. A raid upgrade and a difficulty
+ // may be adjacent in the source table, but are separate choices.
+ function gradeButtons(gs,v){
+   if(v.labels.length<2)return '';
+   const rows=new Map();
+   for(const label of v.labels){
+     const group=label.startsWith('副本')?'副本強化':/^(惡夢|地獄)/.test(label)?'副本難度':
+       label.includes('+')?'改⁵ 強化':'原卡與改造';
+     if(!rows.has(group))rows.set(group,[]);
+     const text=gs.gradeName(label);
+     rows.get(group).push('<button type="button" data-card-grade="'+escape(label)+'" aria-pressed="'+
+       (label===v.labels[v.i])+'">'+escape(text)+'</button>');
+   }
+   return '<div class="cd-grades" role="group" aria-label="切換卡片等級">'+
+     [...rows].map(([name,buttons])=>'<div role="group" aria-label="'+name+'"'+
+       (name.startsWith('副本')?' class="cd-raid-row"':'')+'>'+buttons.join('')+'</div>').join('')+'</div>';
+ }
  function profile(c,gs,v,art,meta){
    const attributes=splitStats(v.stats).filter(Boolean);
    const treasure=attributes.some(s=>s.startsWith('尋寶率 '));
    return '<section class="cd-profile"><div class="cd-head"><div class="cd-art">'+art+'</div>'+
      '<div class="cd-name"><div class="cd-id"><strong>'+escape(gs.gradeName(v.labels[v.i]))+'</strong> #'+c.id+'</div>'+
      '<h2 id="title">'+escape(c.name)+'</h2><div class="cd-meta">'+meta.filter(Boolean).map(escape).join(' · ')+'</div></div>'+
-     gs.detail(v.scores,v.original)+'</div>'+
+     gradeButtons(gs,v)+gs.detail(v.scores,v.original)+'</div>'+
      '<section>'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
      (attributes.length?stats({stats:attributes}):'')+'</section>'+
      ability(v.effect,c.mechanismPending)+mythLink(c.id)+'</section>';
+ }
+ // Keep the original image (including a credentialless iframe), the focused
+ // button and the list behind the dialog mounted throughout a grade change.
+ function bindGrades(root,panel,c,gs,render,remember){
+   root.onclick=event=>{
+     const button=event.target.closest('button[data-card-grade]');
+     if(!button||!panel.open||button.getAttribute('aria-pressed')==='true')return;
+     const grade=button.dataset.cardGrade;
+     const v=gs.preview(c,grade);
+     if(v.labels[v.i]!==grade)return;
+     const state=detailState(panel),top=panel.scrollTop;
+     const html=render(v);
+     if(root.firstElementChild){
+       const next=root.ownerDocument.createElement('div');
+       next.innerHTML=html;
+       for(const selector of ['.cd-id','.gs-breakdown'])root.querySelector(selector).replaceWith(next.querySelector(selector));
+       for(const control of root.querySelectorAll('[data-card-grade]'))control.setAttribute('aria-pressed',String(control===button));
+       // Refresh the profile body, then the sets, sources and history below it.
+       for(const selector of ['.cd-head','.cd-profile']){
+         const keep=root.querySelector(selector),source=next.querySelector(selector);
+         while(keep.nextSibling)keep.nextSibling.remove();
+         while(source.nextSibling)keep.parentNode.append(source.nextSibling);
+       }
+     }else root.innerHTML=html;
+     restoreDetail(panel,state);
+     panel.scrollTop=top;
+     remember(grade);
+   };
  }
  // Resolve a pair from the lead card's grade. A deep link may specify the
  // partner's exact grade, which must never change the lead card's values.
@@ -408,6 +453,6 @@ const CardUI=(()=>{
    if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
    sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
  }
- return {defaultSort,atGrade,splitStats,stats,profile,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,mythLink,detailState,restoreDetail};
+ return {defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,mythLink,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;
