@@ -401,6 +401,96 @@ test('卡片快切只列出本卡所有已知等級，固定等級卡不顯示�
    assert.deepEqual(buttons.filter(m=>m[2]==='true').map(m=>m[1]),labels.length>1?[labels[i]]:[],c.name);
  }
 });
+test('關卡難度只連到同一關的實際資料，研究所和最深處分開，每日王與副本不混入',()=>{
+ const groups=new Set(),labels=['一般','英雄','英雄改+1','英雄改+2'];
+ for(const s of stages){
+   const options=a.stageVariants(s);
+   if(options.length<2){
+     assert.ok(!s.hero);
+     assert.ok(!options.length||options[0].id===s.id);
+     continue;
+   }
+   const [base]=options;
+   groups.add(base.id);
+   assert.equal(options[s.hero||0].id,s.id);
+   assert.deepEqual(options.map(x=>x.label),labels);
+   for(const {id} of options){
+     const x=stage(id);
+     assert.equal(x.chapter,s.chapter);
+     assert.equal(x.name.replace(/・(?:第五章)?英雄(?:改\+\d+)?$/u,''),stage(base.id).name);
+   }
+   const detail=a.detail('stages',s);
+   const drops=Array.from(detail.matchAll(/href="#cards\/(\d+)"/g),m=>Number(m[1]));
+   assert.deepEqual(drops,ids(a.available.get(s.id)));
+   if(s.hero){
+     assert.deepEqual(drops,s.cards);
+     assert.match(detail,/V0\.26\.0 公告掉率.*現行個人掉率待確認/);
+     for(const id of drops){
+       const c=card(id),rate=c.dropRate.split('分別為 ')[1].split('／')[s.hero-1];
+       assert.ok(detail.includes('href="#cards/'+id+'">'+c.name+'<b>'+c.slot+' · '+rate+'</b>'));
+     }
+   }
+ }
+ assert.deepEqual([...groups],['c4_juperos','c4_kiel','c4_biolab','c4_biolab3','c5_sograt','c5_anthell','c5_sphinx','c5_rift']);
+});
+test('關卡快切同步更新出場、撤離、掉落與進度，返回時保留原清單與捲動位置',()=>{
+ const query='?q='+encodeURIComponent('朱諾')+'&chapter=4&type='+encodeURIComponent('一般')+'&view=grid';
+ const {elements:e,location,window,events}=launchAtlas('#stages'+query,new Map(),{},true);
+ const picker=e['stage-switch'],original=e.results.childNodes[0],recent=[];
+ const choose=stageDifficulty=>picker.onclick({target:{closest:()=>({dataset:{stageDifficulty}})}});
+ window.HansGuide={recent:(kind,row)=>recent.push([kind,row.id])};
+ window.scrollY=421;
+ location.replace('#stages/c4_juperos'+query);
+ assert.equal(picker.hidden,false);
+ assert.match(picker.innerHTML,/>一般<.*>英雄<.*>英雄改\+1<.*>英雄改\+2</);
+ assert.match(e.detail.innerHTML,/#cards\/4354/);
+ assert.match(e.detail.innerHTML,/基礎裝備.*T9、T10.*一般波次與機關.*個別出現時間待確認/);
+ choose('c4h1_kiel');
+ choose('c4_juperos');
+ assert.equal(recent.length,1);
+ for(const [i,gs] of [[1,'14,950'],[2,'16,500'],[3,'17,950']]){
+   const id='c4h'+i+'_juperos';
+   choose(id);
+   assert.equal(location.hash,'#stages/'+id+query);
+   assert.deepEqual(recent.at(-1),['stage',id]);
+   assert.equal(e.detail.innerHTML,a.detail('stages',stage(id)));
+   assert.ok(e.detail.innerHTML.includes(gs));
+   assert.match(e.detail.innerHTML,/2:00.*監視者.*3:15.*監視者.*9:10.*壓力 3 以上.*10:00.*前哨 MVP，12:20 撤離.*#cards\/4641/);
+   assert.doesNotMatch(e.detail.innerHTML,/#cards\/4354|周目 ・ 戰力與裝備|T9、T10/);
+   assert.equal((picker.innerHTML.match(/aria-pressed="true"/g)||[]).length,1);
+   assert.equal(e.return.href,'#stages'+query);
+   assert.equal(events.snapshot().tabs.stages.query,query);
+ }
+ assert.equal(launchAtlas(location.hash).elements.detail.innerHTML,e.detail.innerHTML);
+ choose('c4_juperos');
+ assert.doesNotMatch(e.detail.innerHTML,/前哨 MVP|英雄中王|#cards\/4641/);
+ e.close.onclick();
+ assert.equal(e.panel.open,false);
+ assert.equal(location.hash,'#stages'+query);
+ assert.equal(e.results.childNodes[0],original);
+ assert.equal(window.scrollY,421);
+ assert.equal(e.type.value,'一般');
+ assert.equal(picker.onclick,null);
+});
+test('從卡片開啟第五章關卡並切換雙王難度，可返回原清單，切到其他詳情會收起控制列',()=>{
+ const {elements:e,location}=launchAtlas('#cards?q=4971');
+ const picker=e['stage-switch'];
+ location.replace('#cards/4971?q=4971');
+ const back=e.return.href;
+ location.replace('#stages/c5h3_rift');
+ picker.onclick({target:{closest:()=>({dataset:{stageDifficulty:'c5_rift'}})}});
+ assert.equal(location.hash,'#stages/c5_rift');
+ assert.equal(e.return.href,back);
+ assert.match(e.detail.innerHTML,/8:00.*闖入.*14:00.*雙王.*14:00.*雙王/);
+ assert.doesNotMatch(e.detail.innerHTML,/#cards\/4971|英雄壓力/);
+ for(const hash of ['#monsters/vesper','#stages/dboss_c4_juperos','#cards/4971']){
+   location.replace(hash);
+   assert.equal(picker.hidden,true);
+   assert.equal(picker.onclick,null);
+ }
+ e.close.onclick();
+ assert.equal(location.hash,back);
+});
 const chooseGrade=(detail,cardGrade)=>detail.onclick({target:{closest:()=>({dataset:{cardGrade},getAttribute:()=>'false'})}});
 test('不死的柯謝伊快切同步 GS、素質、特殊能力和套裝，還原單卡時保留清單周目',()=>{
  const {elements:e,location,stored}=launchAtlas('#cards?q=4996&lap=6&job=魔法');

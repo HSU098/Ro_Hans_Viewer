@@ -159,13 +159,37 @@ function createAtlas(data,history){
  }
  const basicRule='一般卡於結算時統一擲卡。遊戲圖書館以六個難度滑桿的幾何平均舉例，5、10、20 倍時首領卡與蛋的機率分別為 2%、5%、7.5%。實際個別掉率待確認，尋寶率不增加這項機率。';
  const raidRule='普通副本卡屬性為原卡 4.2 倍，有特殊能力時按 1.6 倍計算。圖書館列出王卡 20～35%、有專屬卡的精英每隻 8%。團隊掉落後另擲骰分配，個人取得率待確認。惡夢以上精英與中王的難度卡須通關後才擲骰。';
+ const heroDifficulty=s=>s.hero===1?'英雄':'英雄改+'+(s.hero-1);
+ // Match actual stage IDs, not places. The two Biolabs maps share a place.
+ const baseStage=s=>s.hero?s.id.replace(/^c(\d+)h\d+_/,'c$1_'):s.id;
+ function stageVariants(s){
+   if(s.mode!=='一般'&&!s.hero)return [];
+   const base=baseStage(s);
+   return stages.filter(x=>x.chapter===s.chapter&&(x.mode==='一般'||x.hero)&&baseStage(x)===base)
+     .sort((a,b)=>(a.hero||0)-(b.hero||0))
+     .map(x=>({id:x.id,label:x.hero?heroDifficulty(x):x.mode}));
+ }
+ function stageCards(s,pool){
+   const title=s.mode==='遠征副本'?'副本卡池':s.hero?'英雄卡池 · '+heroDifficulty(s):'對應卡片';
+   const links=pool.map(c=>{
+     if(!s.hero)return pill('cards',c,s.mode==='遠征副本'?'副本':c.slot);
+     // Read the published rate on each card. Elite cards also have rarity 小王.
+     const rates=c.dropRate.match(/^V0\.26\.0 公告中，英雄／改\+1／改\+2 分別為 ([\d.]+%)／([\d.]+%)／([\d.]+%)$/u);
+     return pill('cards',c,c.slot+' · '+(rates?.[s.hero]||'待確認'));
+   });
+   const note=s.hero?para('以下為 V0.26.0 公告掉率。組隊按人數平分機率後各自擲卡，現行個人掉率待確認。'):'';
+   return group(title,note+(pills(links)||pending));
+ }
  function stageDetail(s){
-   const props=[['建議等級',s.levels],['基礎戰力',s.gsMin===0?'0':number(s.gsMin)],['基準時間',time(s.runLength)],['怪物與機關',residents(s).length+' 種']];
-   if(s.tier)props.push(['基礎裝備','T'+s.tier]);
+   const extra=[...(s.heroMids||[]),s.heroMidExtra,s.heroPre].filter(Boolean);
+   const total=unique([...residents(s),...extra.map(e=>e.id)]).length;
+   const props=[['建議等級',s.levels],['基礎戰力',s.gsMin===0?'0':number(s.gsMin)],['基準時間',time(s.runLength)],['怪物與機關',total+' 種']];
+   const tiers=s.tier?[s.tier]:unique(s.tiers||[]);
+   if(tiers.length)props.push(['基礎裝備',tiers.map(n=>'T'+n).join('、')]);
    const area=data.forgeAreas?.[s.id];
    props.push(['同屬鍛造',({chapter:'適用・不套相剋',region:'適用・另計相剋',excluded:'不適用'})[area]||'待確認']);
    if(s.region)props.push(['建議戰力',number(data.frontier.recommended)+' 以上']);
-   let body=tags([tag(s.region||chapter(s.chapter)),tag(s.mode,'rare'),tag(s.id)])+'<h2 id="title">'+esc(s.name)+'</h2>'+para(s.place)+stats(props)+para(s.note,'focus');
+   let body=tags([tag(s.region||chapter(s.chapter)),tag(s.hero?heroDifficulty(s):s.mode,'rare'),tag(s.id)])+'<h2 id="title">'+esc(s.name)+'</h2>'+para(s.place)+stats(props)+para(s.note,'focus');
    if(s.region){
      const f=data.frontier,z=f.zones[s.region];
      body+=group('無際篇章 · '+s.bossType,para(f.required+'。建議戰力 '+number(f.recommended)+' 以上。下一周目需先擊敗前一周目的五區區域王。'));
@@ -183,28 +207,30 @@ function createAtlas(data,history){
      body+=group('特殊機制卡宿主',pills(s.hosts.map(id=>pill('monsters',monster.get(id),listNames(mapped.get(id))))));
    }else if(s.gates?.length)body+=group('周目 ・ 戰力與裝備',chips(s.gates.map((v,i)=>(i+1)+' 周目　'+number(v)+(s.tiers?.[i]?' / T'+s.tiers[i]:''))))+para('表列基礎值，實際入場門檻及高階裝備依遊戲調整。');
    const times=[...s.bosses,...s.intruders].map(id=>({id,t:timing(s,id)})).sort((a,b)=>(a.t??Infinity)-(b.t??Infinity));
-   body+=group('BOSS 出現順序'+(s.duoName?' ・ '+s.duoName:''),times.map(({id,t})=>{
+   body+='<section data-stage-part="bosses">'+group('BOSS 出現順序'+(s.duoName?' ・ '+s.duoName:''),times.map(({id,t})=>{
      const boss=monster.get(id);
      return route('monsters',boss,time(t),[role(s,id),boss.type,elementText(boss)].filter(Boolean).join(' · '));
    }).join(''));
-   if(s.heroMids){
-     const extra=[...s.heroMids,s.heroMidExtra,s.heroPre].filter(Boolean);
+   if(extra.length){
      body+=group('英雄壓力追加敵人',extra.map(e=>route('monsters',monster.get(e.id),time(e.t),e===s.heroPre?'前哨 MVP，'+time(e.leave)+' 撤離':e===s.heroMidExtra?'壓力 3 以上':'英雄中王')).join(''));
    }
    if(s.hero||s.mode==='一般'&&s.chapter>=1&&s.chapter<=5)body+=para('難度滑桿全部調至最高時，遊戲自動開啟三倍速。上方時間依遊戲內計時，單次技能傷害不變。');
+   body+='</section><section data-stage-part="waves">';
    if(s.zones)body+=group('區域目標',s.zones.map((v,i)=>para(i+1+'　'+v)).join(''))+para(s.combat,'focus');
-   for(const [title,ids] of [['一般波次與機關',s.monsters],['可能召喚',s.summons]])if(ids.length)body+=group(title,pills(ids.map(id=>pill('monsters',monster.get(id)))));
-   const pool=available.get(s.id);
+   for(const [title,ids] of [['一般波次與機關',s.monsters],['可能召喚',s.summons]])if(ids.length){
+     body+=group(title,pills(ids.map(id=>pill('monsters',monster.get(id)))));
+   }
+   if(s.monsters.length||s.summons.length)body+=para('個別出現時間待確認。');
+   body+='</section><section data-stage-part="drops">';
    if(['劇情','無限之塔'].includes(s.mode))body+=group('關卡掉落',para('依遊戲圖書館，本模式不掉裝備與卡片。'));
    else{
-     const title=s.mode==='遠征副本'?'副本卡池':s.hero?'英雄卡池':'對應卡片';
-     body+=group(title,pills(pool.map(c=>pill('cards',c,s.mode==='遠征副本'?'副本':c.slot))));
+     body+=stageCards(s,available.get(s.id));
      if(originals(s))body+=para(basicRule)+para('一般怪裝備拾取上限為每人 150 件，組隊共用。首領裝備、卡與蛋另計。點選怪物可查裝備與寵物蛋。');
      const npc=cards.filter(c=>npcOnly(c)&&residents(s).includes(c.monsterId));
      if(npc.length)body+=group('僅限節慶 NPC 抽獎',pills(npc.map(c=>pill('cards',c))));
    }
    if(s.mode==='遠征副本')body+=para(raidRule,'focus')+group('首通獎勵',para(s.first))+group('通關素材（遊戲標示值）',chips(s.ores))+group('副本裝備池 · '+s.gear.length+' 件',equipmentLinks(s.gear))+para('副本一般怪拾取上限按隊伍人數乘 100 件。個別裝備與素材的實際機率待確認。');
-   return body;
+   return body+'</section>';
  }
  function stageLocation(s){
    if(s.region)return s.region==='馬來亞區'?'馬來亞':s.region;
@@ -215,7 +241,6 @@ function createAtlas(data,history){
    return s.place;
  }
  const routeTitle=s=>s.hero?s.name.replace(/・(?:第五章)?英雄(?:改\+\d+)?$/u,''):s.name;
- const heroDifficulty=s=>s.hero===1?'英雄':'英雄改+'+(s.hero-1);
  function monsterRole(s,id){
    const kind=role(s,id);
    if(kind==='闖入')return '可能闖入';
@@ -340,7 +365,7 @@ function createAtlas(data,history){
    if(kind==='cards')return cardDetail(x,scoresFor,v);
    return monsterDetail(x);
  }
- return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs,cardDrops};
+ return {tabs,roster,find,options,detail,tile,esc,mediaURL,media,frameHTML,level,where,sources,available,gs,cardDrops,stageVariants};
 }
 
 if(typeof module==='object'&&module.exports)module.exports=createAtlas;
@@ -520,7 +545,33 @@ function mountAtlas(){
    }
    updateCardList();by(kind==='cards'?'card-q':'q').focus();
  }
- function visit({resumeList=false,restoring=false,parkedTop,restoreTop}={}){
+ function stageSwitch(s,params){
+   const bar=by('stage-switch'),options=s?app.stageVariants(s):[];
+   bar.hidden=options.length<2;
+   bar.onclick=null;
+   bar.innerHTML=bar.hidden?'':options.map(({id,label})=>
+     '<button type="button" data-stage-difficulty="'+esc(id)+'" aria-controls="detail" aria-pressed="'+(id===s.id)+'">'+esc(label)+'</button>').join('');
+   if(bar.hidden)return;
+   bar.onclick=e=>{
+     const id=e.target.closest('button[data-stage-difficulty]')?.dataset.stageDifficulty;
+     if(id===s.id||!options.some(x=>x.id===id))return;
+     // Keep the same part in view even when pressure enemies add several rows.
+     const top=dialog.scrollTop,atEnd=top>0&&dialog.scrollHeight-top-dialog.clientHeight<=1;
+     const parts=()=>Array.from(by('detail').querySelectorAll('[data-stage-part]'));
+     const anchor=top&&!atEnd&&parts().findLast(p=>p.getBoundingClientRect().top<=bar.parentElement.getBoundingClientRect().bottom+18);
+     const before=anchor&&anchor.getBoundingClientRect().top;
+     const hash='#stages/'+encodeURIComponent(id)+(params.size?'?'+params:'');
+     try{history.replaceState(history.state,'',hash)}catch{location.replace(hash);return}
+     visit({switchingStage:true});
+     if(atEnd)dialog.scrollTop=dialog.scrollHeight;
+     else if(anchor){
+       const match=parts().find(p=>p.dataset.stagePart===anchor.dataset.stagePart);
+       if(match)dialog.scrollTop+=match.getBoundingClientRect().top-before;
+     }else dialog.scrollTop=top;
+     window.HansApp?.remember();
+   };
+ }
+ function visit({resumeList=false,restoring=false,parkedTop,restoreTop,switchingStage=false}={}){
    const raw=location.hash.slice(1);
    if(/^news(?:[/?]|$)/.test(raw)){location.replace('./updates.html#'+raw);return}
    if(raw==='search'&&by('tabs').querySelector('a[aria-current]')){by(kind==='cards'?'card-q':'q').focus();return}
@@ -569,7 +620,7 @@ function mountAtlas(){
        by('q').placeholder=hints[kind][0];by('tip').textContent=hints[kind][1];
      }
      page=Math.max(1,parseInt(params.get('page'),10)||1);
-     if(!row&&dialog.open){dialog.close();by('detail').onclick=null;by('detail').replaceChildren()}
+     if(!row&&dialog.open){dialog.close();stageSwitch(null);by('detail').onclick=null;by('detail').replaceChildren()}
      const view=render(false);
      back=view.hash;
      if(!row&&old&&old!==kind){
@@ -608,6 +659,7 @@ function mountAtlas(){
    const oldIndex=restoring?prior?.detail?.grade:null;
    const requested=params.get('grade')??(kind==='cards'&&Number.isInteger(oldIndex)?gs.level(row).labels[oldIndex]:null);
    const activeCard=kind==='cards'?gs.preview(row,requested):null;
+   stageSwitch(kind==='stages'?row:null,params);
    by('detail').innerHTML=app.detail(kind,row,gs,activeCard);
    if(activeCard){
      CardUI.bindGrades(by('detail'),dialog,row,gs,v=>app.detail('cards',row,gs,v),grade=>{
@@ -621,7 +673,8 @@ function mountAtlas(){
    window.HansGuide?.recent(activeCard?'card':kind==='stages'?'stage':'monster',row);
    if(!dialog.open)dialog.showModal();
    dialog.scrollTop=0;
-   by('close').focus({preventScroll:true});
+   const target=switchingStage&&by('stage-switch').querySelector('[aria-pressed="true"]');
+   (target||by('close')).focus({preventScroll:true});
    renderImages(by('detail'));
    if(activeCard&&restoring)CardUI.restoreDetail(dialog,prior?.detail);
  }
