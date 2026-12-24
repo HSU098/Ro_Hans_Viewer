@@ -184,13 +184,13 @@ const HansProjection=(()=>{
    function usePicks(raid,limited){
      return !limited&&targetMode.value!=='training'&&(policy.value==='all'||policy.value==='auto'&&raid);
    }
-   function parameters(skill,active){
-     const id=skill.id,values=bySkill.get(current+'/'+id)||defaults(id);
+   function parameters(skill,active,jobId=current){
+     const id=skill.id,values=bySkill.get(jobId+'/'+id)||defaults(id);
      const params={bonus:dungeons?0:Number(values.bonus),fieldEstimate:id==='signum_crucis'};
      if(skill.rankStep)params.shots=dungeons?initialShots(id):Number(values.shots);
      if(active&&HansModel.direct(skill)){
-       const rule=HansModel.expedition(skill,current,values.amount);
-       params.expedition={job:current,amount:rule.qty,damage:Number(values.damage),haste:Number(values.haste)};
+       const rule=HansModel.expedition(skill,jobId,values.amount);
+       params.expedition={job:jobId,amount:rule.qty,damage:Number(values.damage),haste:Number(values.haste)};
        if(skill.rankStep)params.shots=initialShots(id)+(rule.rankStep?Number(values.rank)-1:0);
      }
      return params;
@@ -448,17 +448,29 @@ const HansProjection=(()=>{
      bonus.value=values.bonus;shots.value=values.shots;loadPicks(s,values);
      shots.parentElement.hidden=!s.rankStep;
    }
+   function preferredSkill(jobId,options,requested){
+     const valid=id=>options.some(x=>x.s.id===id);
+     if(requested&&valid(requested.skillId))return requested.skillId;
+     const existing=byJob.get(jobId);
+     const preferred=dungeons&&!manualPick.has(jobId)?options.filter(x=>x.t.learned&&x.t.specific&&x.enabled)
+       .sort((a,b)=>b.t.specific-a.t.specific)[0]?.s.id:null;
+     return preferred|| (valid(existing)?existing:
+       (options.find(x=>x.t.learned&&x.t.specific&&x.enabled)||options.find(x=>x.t.learned&&x.enabled)||options[0])?.s.id);
+   }
+   function autoSlots(jobId,profile){
+     const options=api.skills.filter(s=>api.canLink(jobId,s.id)).map(s=>({s,t:profile(s),enabled:HansModel.direct(s)}));
+     const id=preferredSkill(jobId,options);
+     if(!id)return [];
+     if(jobId==='guillotine_cross'&&blades.includes(id)&&rotation.value==='auto'&&
+       blades.every(k=>options.some(o=>o.s.id===k&&o.t.learned)))return [id,blades.find(k=>k!==id)];
+     return [id];
+   }
    function refresh(job,options){
      const changed=current!==job.id;
      current=job.id;choices=options;
-     const existing=byJob.get(current);
      const requested=pending?.jobId===current?pending:null;
-     const valid=id=>choices.some(x=>x.s.id===id);
-     if(requested&&valid(requested.skillId))manualPick.add(current);
-     const preferred=dungeons&&!manualPick.has(current)?options.filter(x=>x.t.learned&&x.t.specific&&x.enabled)
-       .sort((a,b)=>b.t.specific-a.t.specific)[0]?.s.id:null;
-     const id=requested&&valid(requested.skillId)?requested.skillId:preferred|| (valid(existing)?existing:
-       (options.find(x=>x.t.learned&&x.t.specific&&x.enabled)||options.find(x=>x.t.learned&&x.enabled)||options[0]).s.id);
+     if(requested&&choices.some(x=>x.s.id===requested.skillId))manualPick.add(current);
+     const id=preferredSkill(current,options,requested);
      if(requested?.params&&requested.skillId===id){
        const {bonus,shots}=requested.params;
        const value=bySkill.get(current+'/'+id)||defaults(id);
@@ -846,19 +858,23 @@ const HansProjection=(()=>{
    }
    // Recompute each selected skill against the same encounter. Never reuse
    // the inspected skill's element, boss lane, bonus, or implicit blade pair.
-   function lineupItem(id){
-     const s=scenario,choice=choices?.find(row=>row.s.id===id);
-     if(!s?.targetReady||!choice?.t.learned)return;
-     const skill=choice.s,params=parameters(skill,s.picksActive);
-     if(id===pick.value&&!s.valid)return;
-     const link={jobId:current,skillId:id,params};
-     const item=api.calculate(link,s.boss,s.context);
+   function lineupItem(id,draft){
+     const s=scenario,choice=choices?.find(row=>row.s.id===id),jobId=draft?.job||current;
+     if(!s?.targetReady||(!draft&&!choice?.t.learned))return;
+     const skill=draft?api.skills.find(x=>x.id===id):choice.s;
+     if(!skill||draft&&!api.canLink(jobId,id))return;
+     const talent=draft?.profile(skill);
+     if(draft&&(!talent.learned||talent.blocked))return;
+     const params=parameters(skill,s.picksActive,jobId);
+     if(jobId===current&&id===pick.value&&!s.valid)return;
+     const link={jobId,skillId:id,params};
+     const item=api.calculate(link,s.boss,draft?{...s.context,talent,panelTalent:draft.common}:s.context);
      const match=s.matchInput?HansModel.elementHit(elements,skill,s.matchInput):null;
-     const lane=s.opts.raid?HansRaid.factor(s.context.stageId,s.phase,id,current,match&&{element:match.attack,cap:match.cap}):1;
+     const lane=s.opts.raid?HansRaid.factor(s.context.stageId,s.phase,id,jobId,match&&{element:match.attack,cap:match.cap}):1;
      const opts={...s.opts,lane,affinity:s.matchInput?match?.multiplier??null:1};
      const long=predict(item,opts),status=HansModel.status(item,opts);
      if(!long&&!status?.proc&&!(status?.kind==='poison'&&(status.zone||status.buff)))return;
-     return {...s,link,item,match,opts,x:long,long,status,partner:null};
+     return {...s,link,item,match,opts,x:long,long,status,partner:null,previewProfile:draft?.profile};
    }
    return {refresh,request,snapshot,restore,current:()=>scenario,observe:fn=>observers.add(fn),
      expedition,editPicks(id,scroll=true){
@@ -866,7 +882,7 @@ const HansProjection=(()=>{
        pick.value=id;pick.onchange();window.HansApp?.remember?.();
        if(scroll)(expedition.hidden?result:expedition).scrollIntoView({block:'center'});
      },
-     lineupItem,choices:()=>choices||[],strike:result};
+     lineupItem,autoSlots,choices:()=>choices||[],strike:result};
  }
  return {singleCast,predict,forecast,judexPreview,rod,staffAttack,mount};
 })();

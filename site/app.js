@@ -3,7 +3,7 @@
 (function(){
  const pages=['atlas','boss','sets','skills','equipment','myths','updates'];
  const scripts=new Set(('guide lab combat strategy home theme progress app search portraits gs card-ui atlas catalog sets equipment-model equipment forge-defense forge myths updates attributes '+
-   'loadout gear-bonus set-bonus outfit raid projection skill-model calculator talent-rules talents job-changes skills').split(' '));
+   'loadout gear-bonus set-bonus outfit raid projection skill-model calculator talent-rules quick-talents talents job-changes skills').split(' '));
  const styles='site atlas card-ui card-tools equipment sets loadout attributes talents skills calculator theme myths updates guide navigation'.split(' ');
  function pageOf(url,root){
    if(!/^https?:$/.test(url.protocol)||url.origin!==root.origin||url.username||url.password)return '';

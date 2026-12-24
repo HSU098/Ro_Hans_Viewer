@@ -420,7 +420,8 @@ function mountPlanner(){
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
  const icons=JSON.parse(by('skill-icons').textContent);
- const {rules,empty,key,change,hitGuide,hitPaths,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary}=createPlanner(trees,jobs,version);
+ const planner=createPlanner(trees,jobs,version);
+ const {rules,empty,key,change,hitGuide,hitPaths,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary}=planner;
  const labels=new Map(skills.map(s=>[s.id,s.name]));
  const defaultCalcText=el('calc').textContent;
  // A path identifies a branch of the tree. Its passive may affect other skills.
@@ -476,7 +477,7 @@ function mountPlanner(){
  const stages=['','一轉','二轉','三轉'];
  const scales=[75,90,100,115,130];
  const small=()=>window.matchMedia?.('(max-width: 1020px)').matches;
- let scale=2,overview=!small(),job=finals[0].id,active=job,calculator=jobs[0].id,selected,restoredNode;
+ let quick,scale=2,overview=!small(),job=finals[0].id,active=job,calculator=jobs[0].id,selected,restoredNode;
  const get=id=>plans.get(id)||empty(id);
  const historyOf=id=>undo.get(id);
  const current=()=>get(active);
@@ -620,6 +621,7 @@ function mountPlanner(){
    }
  }
  function render(){
+   quick?.checkUndo();
    msg('');
    let total=0,cap=0;
    el('all').setAttribute('aria-pressed',String(overview));
@@ -780,7 +782,7 @@ function mountPlanner(){
  el('all').onclick=()=>{overview=!overview;render()};
  el('job').onchange=()=>{
    job=calculator=el('job').value;
-   active=job;overview=!small();loadLine();sync();
+   active=job;overview=!small();loadLine();window.HansCalc?.refresh?.();sync();
  };
  function spend(step){
    const result=change(current(),selected,step);
@@ -820,6 +822,7 @@ function mountPlanner(){
      }
    }
    loadLine();
+   window.HansCalc?.refresh?.();
    if(!requested||active!==requested.target||location.hash!==requested.hash)return;
    const n=branchOf(current()).nodes.find(x=>x.skill===requested.skill);
    if(!n)return;
@@ -862,9 +865,10 @@ function mountPlanner(){
    const entries={};
    for(const [id,plan] of plans)entries[id]={branch:plan.branch,points:plan.points};
    const node=branchOf(current()).nodes.includes(selected)?{id:active,branch:current().branch,node:selected.id}:restoredNode;
-   return {entries,job,active,calculator,scale:scales[scale],overview,node};
+   return {entries,job,active,calculator,scale:scales[scale],overview,node,quick:quick?.snapshot()};
  }
  function resume(state){
+   quick?.resume(state.quick);
    // Applying a saved build supplies a merged snapshot. An undo must also
    // remove jobs that did not exist in the previous snapshot.
    if(state.entries){
@@ -883,6 +887,22 @@ function mountPlanner(){
    if(typeof state.overview==='boolean')overview=state.overview;
    if(scales.includes(state.scale))zoom(scales.indexOf(state.scale));
  }
+ if(typeof HansQuickTalents!=='undefined')quick=HansQuickTalents.mount({planner,trees,jobs,skills,version,
+   read:()=>({job,active,calculator,plans:new Map(plans),branch:current().branch,node:selected}),
+   apply(next,stage,focus,slots,calc){
+     for(const j of family(job)){
+       plans.set(j.id,next.get(j.id));undo.delete(j.id);
+     }
+     active=stage;calculator=family(job).some(j=>j.id===calc)?calc:job;
+     restoredNode={id:active,branch:current().branch,node:focus?.split(':')[1]};
+     window.HansCalc.quick().setSlots(job,slots);
+     loadLine();window.HansCalc.refresh();sync();
+   }
+ });
+ if(quick){
+   listen('deactivate',quick.close);
+   listen('hashchange',quick.close);
+ }else if(el('quick'))el('quick').hidden=true;
  window.HansApp?.persist?.('talents',snapshot,resume);
  return {activate,useJob,locate,hitPaths:(s,data,job,options)=>hitPaths(s,HansModel,data,job,options),hitGuide:s=>hitGuide(s,HansModel),restoreLink:restore,job:()=>calculator,line:()=>family(job).map(j=>j.id),link,profile,focus,skillIcon,
    alternatives:(id,s)=>alternatives(plans,id,s)};

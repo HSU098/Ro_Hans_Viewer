@@ -250,7 +250,7 @@ function refresh(){
   projection?.refresh(job,options);
 }
 function requestStrike(jobId,skillId,params){projection?.request(jobId,skillId,params)}
-window.HansCalc={connect,refresh,requestStrike,battle,boss:()=>projection?.current()?.boss??battle().boss};
+window.HansCalc={connect,refresh,quick:()=>api?.quick,requestStrike,battle,boss:()=>projection?.current()?.boss??battle().boss};
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('skills',mountCalculator);
 else mountCalculator();

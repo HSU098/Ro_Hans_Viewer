@@ -8,7 +8,7 @@ import createAtlas from '../site/atlas.js';
 import createCardGS from '../site/gs.js';
 import EquipmentModel from '../site/equipment-model.js';
 import HansModel from '../site/skill-model.js';
-import {renderJobGuides,renderJobComparison,compareJobGuides} from './job-guides.mjs';
+import {renderJobGuides,renderJobComparison,compareJobGuides,compareSix} from './job-guides.mjs';
 import {fillExamples,renderRaidGuide} from './myth-examples.mjs';
 import {stamp} from './editions.mjs';
 
@@ -366,7 +366,7 @@ export function compile(){
   if(!targets.test(sheet))throw Error('缺少副本試算資料');
   const balance=jobNews(database,JSON.parse(readFileSync(new URL('../docs/hans-announcements.json',import.meta.url),'utf8'))[database.version].lines);
   const newsSlot=/<script type="application\/json" id="balance-data">[\s\S]*?<\/script>/;
-  const skills=sheet.replace(newsSlot,()=>'<script type="application/json" id="balance-data">'+JSON.stringify(balance).replaceAll('<','\\u003c')+'</script>').replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
+  let skills=sheet.replace(newsSlot,()=>'<script type="application/json" id="balance-data">'+JSON.stringify(balance).replaceAll('<','\\u003c')+'</script>').replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
     .replace(treeSlot,(_,open,end)=>open+JSON.stringify(talents).replaceAll('<','\\u003c')+end)
     .replace(iconSlot,(_,open,end)=>open+JSON.stringify(icons).replaceAll('<','\\u003c')+end);
   const news=releases();
@@ -399,7 +399,13 @@ export function compile(){
   const guideData={world,skills:database,talents,combat:encounters.combat,equipment:gear};
   const plans=compareJobGuides(guideData);
   const guides=renderJobGuides(guideData,plans);
-  const comparison=renderJobComparison(guideData,plans);
+  const six=compareSix(guideData,plans);
+  const comparison=renderJobComparison(guideData,plans,six);
+  const presets=Object.values(six).flat().map(o=>({job:o.row.c.id,stage:o.row.stage,
+    title:o.row.s.name+(o.row.route==='a'?'左線':'右線'),hash:o.link,slots:o.group.map(x=>x.s.id)}));
+  const presetSlot=/<script type="application\/json" id="quick-presets">[\s\S]*?<\/script>/;
+  if(!presetSlot.test(skills))throw Error('缺少快速配點資料');
+  skills=skills.replace(presetSlot,()=>'<script type="application/json" id="quick-presets">'+JSON.stringify(presets).replaceAll('<','\\u003c')+'</script>');
   const jobNames={"arch_bishop":"大主教","royal_guard":"皇家禁衛隊","warlock":"咒術士","sorcerer":"元素使（妖術師）","guillotine_cross":"十字斬首者（刺客）"};
   const guidePages=Object.entries(guides).map(([id,html])=>{
     const header='<section data-myth="'+id+'" aria-labelledby="'+id+'-title" hidden>\n'+

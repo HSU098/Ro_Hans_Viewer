@@ -183,7 +183,7 @@ const HansStrategy=(()=>{
      if(!eligible)return {hidden:true};
      if(rodMode.value==='off')return {hint:'僅計所選技能和卡片觸發，保留裝備屬性。'};
      if(!held&&rodMode.value==='auto')return {hint:'尚未裝備法杖。可選「假設持杖」使用目前面板，或填入每發實傷。'};
-     const t=window.HansTalents.profile(s.link.jobId,HansProjection.rod);
+     const t=s.previewProfile?.(HansProjection.rod)??window.HansTalents.profile(s.link.jobId,HansProjection.rod);
      if(t.infused)return {hint:'元素附魔已取代普通魔法彈，附魔攻擊待確認，未列入。'};
      const shot=HansProjection.staffAttack(s,t,HansModel,HansRaid,api.elements);
      if(!shot)return {hint:'法杖的目標倍率或面板待確認，未列入。'};
@@ -362,8 +362,8 @@ const HansStrategy=(()=>{
        cell.colSpan=visible.filter(Boolean).length+1;
      }
    }
-   function skillProfile(id){
-     const source=projection.lineupItem(id);
+   function skillProfile(id,draft){
+     const source=projection.lineupItem(id,draft?.profile?draft:undefined);
      if(!source)return;
      const {item,status}=source;
      // A poison zone, enchantment or triggered bolt emits no initial impact. Supply a clock only.
@@ -374,6 +374,32 @@ const HansStrategy=(()=>{
      p.physical=['近戰物理','遠程物理'].includes(item.s.stat);
      return p;
    }
+   // Preview with the same combat inputs as the six-slot table, without editing its controls.
+   api.quick={
+     autoSlots:projection.autoSlots,
+     getSlots:job=>rosters.get(job)?.slice()??null,
+     live:job=>projection.current()?.link.jobId===job?slots.map(n=>n.value):[],
+     validSlots:(job,ids)=>ids===null||Array.isArray(ids)&&ids.length<=6&&
+       ids.every(k=>k===''||typeof k==='string'&&api.canLink(job,k))&&new Set(ids.filter(Boolean)).size===ids.filter(Boolean).length,
+     setSlots(job,ids){
+       cancelSuggestion();signature='';
+       if(ids===null)rosters.delete(job);else rosters.set(job,ids.slice());
+     },
+     preview(job,ids,profile){
+       const s=projection.current();
+       if(!s?.targetReady||!valid(battle))return {error:'請先確認輸出目標與實戰設定。'};
+       const draft={job,profile,common:profile({id:'__panel__',stat:'近戰物理',area:true})};
+       const profiles=[],skipped=[];
+       ids.forEach((id,i)=>{
+         if(!id)return;
+         const p=skillProfile(id,draft);
+         if(p)profiles.push(p);else skipped.push('第 '+(i+1)+' 格 '+(api.skills.find(x=>x.id===id)?.name||'待確認'));
+       });
+       const run=profiles.length?HansBattle.lineup(profiles,rules,HansModel):null;
+       const card=run?.totals.map((total,i)=>total?100*run.rows.reduce((sum,r)=>sum+(Object.hasOwn(effectLabels,r.key)?r.damage[i]:0),0)/total:0);
+       return {run,profiles,skipped,card,target:s.target};
+     }
+   };
    async function recommendSkills(){
      cancelSuggestion();
      if(!projection.current()?.targetReady||!valid(battle)){note(suggestion,'請先確認目標及能力值。');return}

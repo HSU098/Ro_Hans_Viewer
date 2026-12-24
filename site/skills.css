@@ -106,27 +106,26 @@ dialog::backdrop{background:#060817d9}
 
 /* Compare an active job's changes without replacing the current build. */
 #job-changes{font-size:14px;margin:12px 0 24px;overflow-wrap:anywhere}
-#job-changes :is(select,input,button){min-height:38px;background:var(--panel);color:inherit;border:1px solid var(--line);padding:5px 9px;border-radius:8px}
-#job-changes :is(select,input,button):focus-visible{outline:2px solid var(--gold);outline-offset:1px}
-#job-changes input::placeholder{color:var(--sub);opacity:1}
+#job-changes button{min-height:38px;background:var(--panel);color:inherit;border:1px solid var(--line);padding:5px 9px;border-radius:8px}
+#job-changes button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 #job-changes h2{font-size:20px}
 #jc-summary{display:flex;align-items:baseline;gap:4px 15px;flex-wrap:wrap;color:var(--sub);margin:5px 0 12px;font-size:13px}
 #jc-summary strong{font-size:16px;color:var(--mint)}
-.jc-tools{display:grid;gap:6px;grid-template-columns:minmax(150px,1.9fr) 1.4fr 1fr 1.05fr auto auto}
-#job-changes #jc-mine{color:var(--gold)}
 .jc-status{font-size:13px;color:var(--sub);margin-top:8px}
 #jc-help{max-width:100%}
 #jc-help[open]{flex:1 0 100%;padding:10px 12px;border-radius:9px;background:var(--panel)}
 #jc-help summary{color:var(--gold)}
 #jc-help p{margin-top:5px}
-#jc-results h3{font-size:14px;margin:12px 0 6px;color:var(--sub)}
+#jc-results h3{display:flex;align-items:center;gap:10px;font-size:17px;color:var(--gold);margin:20px 0 8px}
+#jc-results h3::after{content:"";height:1px;flex:1;background:var(--line)}
+#jc-results h3 small,#job-changes>.row small{font-size:13px;font-weight:400;color:var(--sub)}
+#jc-previous>summary{font-weight:600;color:var(--gold)}
+#job-changes .jc-legend{font-size:13px;line-height:1.6;color:var(--sub)}
 .jc-group,#jc-previous{margin-bottom:7px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
 .jc-group>summary{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:6px 16px;padding:10px 14px;list-style:none}
 .jc-group>summary::-webkit-details-marker{display:none}
 .jc-group>summary strong{font-size:16px}
 .jc-group>summary span,.jc-group>summary b{font-size:13px;color:var(--sub)}
-.jc-group>summary .jc-preview{color:var(--mint);margin-left:16px}
-.jc-group[open] .jc-preview{display:none}
 .jc-group>summary:after{content:'＋';color:var(--gold);font-weight:bold}
 .jc-group[open]>summary:after{content:'−'}
 .jc-group[open]>summary{border-radius:10px 10px 0 0;background:var(--sky,#202d49)}
@@ -155,10 +154,6 @@ dialog::backdrop{background:#060817d9}
 #jc-previous dt{color:var(--mint);font-weight:bold;margin-top:8px}
 #jc-previous dd{margin:0}
 @media(max-width:870px){
- .jc-preview{display:none}
- .jc-tools{grid-template-columns:1.3fr 1fr 1fr auto}
- #jc-query{grid-column:span 3;font-size:16px}
- #jc-mine{grid-area:1/4}
  .jc-item{grid-template-columns:145px 1fr}
  .jc-line{grid-template-columns:1fr}
  .jc-values{justify-content:flex-start}
@@ -166,12 +161,6 @@ dialog::backdrop{background:#060817d9}
 @media(max-width:640px){
  #jc-summary{font-size:12px;gap:2px 9px}
  #jc-summary strong{font-size:14px}
- .jc-tools{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
- #job-changes .jc-tools :is(select,button){padding:3px;font-size:13px;min-height:40px}
- #jc-query{grid-column:span 3}
- #jc-mine{grid-column:4/6}
- #jc-reset{grid-area:1/6}
- .jc-tools select{grid-column:span 2}
  .jc-group>summary{grid-template-columns:1fr auto auto;gap:2px 9px;padding:9px 11px}
  .jc-group>summary span{grid-row:2;grid-column:1/-1;font-size:12px}
  .jc-item{padding:9px 11px;grid-template-columns:1fr;gap:6px}
@@ -229,16 +218,11 @@ dialog::backdrop{background:#060817d9}
 .jc-bulletin summary{cursor:pointer}
 
 /* Version → family → profession → skill */
-#jc-version{flex:1;min-width:0}
 .jc-connected{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line)}
 .jc-connected small{color:var(--mint)}
 .jc-connected span{flex:1 1 230px}
 .jc-connected a{font-weight:700}
-#jc-family{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;margin:12px 0}
-#jc-family button{padding:6px 4px;font-weight:650}
-#job-changes #jc-family [aria-pressed=true]{background:var(--sky,#203454);color:var(--mint);border-color:currentColor}
-#jc-filters{margin:10px 0}
-#jc-filters>summary,.jc-item summary{color:var(--sub);font-size:13px}
+.jc-item summary{color:var(--sub);font-size:13px}
 #job-changes .jc-group>summary{grid-template-columns:auto auto 1fr auto;gap:4px 10px}
 .jc-group>summary small,.jc-matrix small{color:var(--sub)}
 #job-changes .jc-item{display:block}
@@ -247,9 +231,7 @@ dialog::backdrop{background:#060817d9}
 .jc-matrix strong{display:block;line-height:1.6;font-size:14px;font-variant-numeric:tabular-nums}
 .jc-item .jc-condition{margin:4px 0;font-size:14px}
 .jc-item details{margin-top:6px}
-#jc-archive p{padding:0 12px}
 @media(max-width:740px){
- #jc-family{grid-template-columns:repeat(3,1fr)}
  #job-changes .jc-group>summary span{grid-column:1/-1;grid-row:2}
  #job-changes .jc-group>summary:after{grid-column:4;grid-row:1}
  .jc-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}

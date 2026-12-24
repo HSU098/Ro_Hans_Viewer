@@ -13,11 +13,11 @@
 <title>職業技能、天賦樹配點與輸出試算｜RO 倖存者・HANS</title>
 <link rel="stylesheet" href="./loadout.css?v=de5bfbf908a0">
 <link rel="stylesheet" href="./attributes.css?v=027e7f7a04af">
-<link rel="stylesheet" href="./talents.css?v=3ed72a4c695a">
+<link rel="stylesheet" href="./talents.css?v=085aa6ebdbd4">
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./skills.css?v=da1cb55a00d7">
+<link rel="stylesheet" href="./skills.css?v=74326ca03dac">
 <link rel="stylesheet" href="./calculator.css?v=594cf1428f20">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
@@ -27,7 +27,7 @@
 <script defer src="./search.js?v=5ccfc7291eef"></script>
 <script defer src="./guide.js?v=f00b69190171"></script>
 <script defer src="./progress.js?v=2394099082e5"></script>
-<script defer src="./app.js?v=35431f585452"></script>
+<script defer src="./app.js?v=d8597c56ed2e"></script>
 <script defer src="./attributes.js?v=66486ee47cb0"></script>
 <script defer src="./loadout.js?v=4dbb189922c6"></script>
 <script defer src="./gear-bonus.js?v=cbf826835382"></script>
@@ -36,19 +36,20 @@
 <script defer src="./set-bonus.js?v=4456b1f7a9a0"></script>
 <script defer src="./outfit.js?v=66f9ec07f9b4"></script>
 <script defer src="./raid.js?v=2cb41a3ffbbe"></script>
-<script defer src="./projection.js?v=30540cb7c2a4"></script>
+<script defer src="./projection.js?v=5d286a1cf26e"></script>
 <script defer src="./skill-model.js?v=37ef89512213"></script>
 <script defer src="./combat.js?v=4c24e3814f59"></script>
-<script defer src="./strategy.js?v=1da0d3b5ba7c"></script>
+<script defer src="./strategy.js?v=a52eb7872204"></script>
 <script defer src="./lab.js?v=f5abe1aa57ab"></script>
-<script defer src="./calculator.js?v=dfd17b2b9040"></script>
+<script defer src="./calculator.js?v=929c31ccd80c"></script>
 <script defer src="./talent-rules.js?v=2e82f511ba98"></script>
+<script defer src="./quick-talents.js?v=fe13fc3d79eb"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
-<script defer src="./talents.js?v=15fbac89759c"></script>
-<script defer src="./job-changes.js?v=92d4ed537b24"></script>
-<script defer src="./skills.js?v=b346327e0644"></script>
+<script defer src="./talents.js?v=589be662aa97"></script>
+<script defer src="./job-changes.js?v=dc0f3c2bf623"></script>
+<script defer src="./skills.js?v=d78fcd6a1dc7"></script>
 <meta name="hans-assets-equipment" content="./atlas.css?v=fbe5b1faffdd ./equipment.css?v=85a7059d1801 ./gs.js?v=5b107c5ea65a ./forge.js?v=efcfb578a772 ./equipment-model.js?v=3a26b904f084 ./equipment.js?v=85ea15807f70">
-<meta name="hans-release" content="3a869c8fc6c67018">
+<meta name="hans-release" content="eeabdc86538d7bc9">
 </head>
 <body class="skills-page">
 <header><div class="wrap" id="site-menu">
@@ -89,6 +90,7 @@
    <label><select id="tal-job" aria-label="三轉職業"></select></label>
    <div class="tal-trail"><strong id="tal-path"></strong><small id="tal-total"></small></div>
    <div class="tal-view">
+    <button type="button" class="btn" id="tal-quick">快速配點</button>
     <button class="btn" id="tal-all" aria-pressed="true" aria-label="全轉總覽">總覽</button>
     <div class="tal-zoom" role="group" aria-label="天賦樹縮放">
      <button id="tal-out" aria-label="縮小天賦樹">−</button>
@@ -101,6 +103,8 @@
   <div id="tal-stages" role="group" aria-label="各轉已用點數與固定上限"></div>
   <a class="tal-next" href="#gear">裝備 →</a>
   </div>
+  <div id="tal-quick-result" hidden><span role="status"></span><button type="button" class="btn">復原本次配點</button></div>
+  <script type="application/json" id="quick-presets">[{"job":"arch_bishop","stage":"c5_rift","title":"審判之光右線","hash":"#talents?v=0.34.0&job=arch_bishop&branch=1&lv=70&p=1.0.1-1.1.1-1.2.5-1.3.5-1.4.5-1.5.5-1.6.5-1.7.5-1.8.5-1.9.5-1.10.5-1.16.3-1.17.3-1.18.3-1.19.2-1.20.1-1.26.3-1.27.3-1.28.3-1.29.1-1.30.1&active=arch_bishop&stage1=1%3A50%3A1.0.5-1.1.5-1.2.5-1.3.3-1.4.3-1.7.2-1.8.2-1.9.3-1.10.3-1.11.2-1.12.5-1.13.3-1.14.3-1.15.3-1.16.2-1.17.1&stage2=1%3A50%3A1.0.1-1.1.1-1.2.5-1.3.5-1.4.5-1.5.5-1.6.5-1.7.5-1.8.5-1.13.3-1.14.3-1.15.2-1.16.1-1.21.3-1.24.1","slots":["judex","holy_light","benedictio","magnus_exorcismus","oratio","heal"]},{"job":"royal_guard","stage":"c5_rift","title":"盾壓右線","hash":"#talents?v=0.34.0&job=royal_guard&branch=1&lv=70&p=1.0.1-1.1.1-1.2.5-1.3.5-1.4.5-1.5.5-1.6.5-1.7.5-1.8.5-1.9.5-1.10.5-1.16.3-1.17.3-1.18.3-1.19.2-1.20.1-1.26.3-1.27.3-1.28.3-1.29.1-1.30.1&active=royal_guard&stage1=0%3A50%3A0.0.5-0.1.3-0.2.5-0.3.2-0.4.3-0.5.5-0.6.1-0.7.3-0.8.3-0.9.3-0.10.1-0.11.2-0.12.3-0.13.2-0.14.1-0.15.5-0.16.2-0.17.1&stage2=1%3A50%3A1.0.1-1.1.1-1.2.5-1.3.5-1.4.5-1.5.5-1.6.5-1.7.5-1.8.5-1.13.3-1.14.3-1.15.2-1.16.1-1.21.3-1.24.1","slots":["shield_press","holy_cross","bash","grand_cross","sword_dance","shield_bash"]},{"job":"sorcerer","stage":"c5_rift","title":"鑽石星塵右線","hash":"#talents?v=0.34.0&job=sorcerer&branch=2&lv=70&p=2.0.1-2.1.1-2.2.5-2.3.5-2.4.5-2.5.5-2.6.5-2.7.5-2.8.5-2.9.5-2.10.5-2.16.3-2.17.3-2.18.3-2.19.1-2.20.1-2.26.3-2.27.3-2.28.3-2.29.2-2.30.1&active=sorcerer&stage1=2%3A50%3A2.0.5-2.1.5-2.2.2-2.3.5-2.4.1-2.5.1-2.6.2-2.7.3-2.8.2-2.9.3-2.10.5-2.11.1-2.12.3-2.13.3-2.14.2-2.15.5-2.16.1-2.17.1&stage2=2%3A50%3A2.0.1-2.1.1-2.2.5-2.3.5-2.4.5-2.5.5-2.6.5-2.7.5-2.8.5-2.14.3-2.15.2-2.16.1-2.21.3-2.22.3-2.24.1","slots":["diamond_dust","thunderstorm","lightning","soul_strike","firebolt","napalm"]},{"job":"warlock","stage":"c5_rift","title":"彗星術左線","hash":"#talents?v=0.34.0&job=warlock&branch=0&lv=70&p=0.0.1-0.1.1-0.2.5-0.3.5-0.4.5-0.5.5-0.6.5-0.7.5-0.8.5-0.9.5-0.10.5-0.11.2-0.12.3-0.13.3-0.14.3-0.15.1-0.26.3-0.27.3-0.28.3-0.29.1-0.30.1&active=warlock&stage1=2%3A50%3A2.0.5-2.1.5-2.2.2-2.3.5-2.4.1-2.5.1-2.6.2-2.7.3-2.8.2-2.9.3-2.10.5-2.11.1-2.12.3-2.13.3-2.14.2-2.15.5-2.16.1-2.17.1&stage2=0%3A50%3A0.0.1-0.1.1-0.2.5-0.3.5-0.4.5-0.5.5-0.6.5-0.7.5-0.8.5-0.13.3-0.14.3-0.15.2-0.16.1-0.21.3-0.24.1","slots":["comet","crimson_rock","meteor_storm","thunderstorm","fire_pillar","soul_strike"]},{"job":"guillotine_cross","stage":"c5_rift","title":"十字衝擊右線","hash":"#talents?v=0.34.0&job=guillotine_cross&branch=1&lv=70&p=1.0.1-1.1.1-1.2.5-1.3.5-1.4.5-1.5.5-1.6.5-1.7.5-1.8.5-1.9.5-1.10.5-1.16.3-1.17.3-1.18.3-1.19.2-1.20.1-1.26.3-1.27.3-1.28.3-1.29.1-1.30.1&active=guillotine_cross&stage1=1%3A50%3A1.0.5-1.1.5-1.2.5-1.3.3-1.4.2-1.5.2-1.6.5-1.7.3-1.8.3-1.9.5-1.10.2-1.12.1-1.13.1-1.14.3-1.15.2-1.16.2-1.17.1&stage2=0%3A50%3A0.0.1-0.1.1-0.2.5-0.3.5-0.4.5-0.5.5-0.6.5-0.7.5-0.8.5-0.13.3-0.14.3-0.15.2-0.16.1-0.21.3-0.24.1","slots":["cross_impact","dark_claw","grimtooth","sonic_blow","throw_stone","envenom"]},{"job":"arch_bishop","stage":"raid_r5","title":"讚頌右線","hash":"#talents?v=0.34.0&job=arch_bishop&branch=0&lv=70&p=0.0.1-0.1.1-0.2.5-0.3.5-0.4.5-0.5.5-0.6.5-0.7.5-0.8.5-0.9.5-0.10.5-0.16.3-0.17.3-0.18.3-0.19.2-0.20.1-0.26.3-0.27.3-0.28.3-0.29.1-0.30.1&active=arch_bishop&stage1=1%3A50%3A1.0.5-1.1.5-1.2.5-1.3.3-1.4.3-1.7.2-1.8.2-1.9.3-1.10.3-1.11.2-1.12.5-1.13.3-1.14.3-1.15.3-1.16.2-1.17.1&stage2=1%3A50%3A1.0.1-1.1.1-1.2.5-1.3.5-1.4.5-1.5.5-1.6.5-1.7.5-1.8.5-1.13.3-1.14.3-1.15.2-1.16.1-1.21.3-1.24.1","slots":["adoramus","holy_light","benedictio","magnus_exorcismus","signum_crucis","heal"]},{"job":"warlock","stage":"raid_r5","title":"傑克冰霜右線","hash":"#talents?v=0.34.0&job=warlock&branch=2&lv=70&p=2.0.1-2.1.1-2.2.5-2.3.5-2.4.5-2.5.5-2.6.5-2.7.5-2.8.5-2.9.5-2.10.5-2.16.3-2.17.3-2.18.3-2.19.2-2.20.1-2.26.3-2.27.3-2.28.3-2.29.1-2.30.1&active=warlock&stage1=2%3A50%3A2.0.5-2.1.5-2.2.2-2.3.5-2.4.1-2.5.1-2.6.2-2.7.3-2.8.2-2.9.3-2.10.5-2.11.1-2.12.3-2.13.3-2.14.2-2.15.5-2.16.1-2.17.1&stage2=0%3A50%3A0.0.1-0.1.1-0.2.5-0.3.5-0.4.5-0.5.5-0.6.5-0.7.5-0.8.5-0.13.3-0.14.3-0.15.2-0.16.1-0.21.3-0.24.1","slots":["jack_frost","meteor_storm","thunderstorm","soul_strike","fire_pillar","frost_misty"]},{"job":"sorcerer","stage":"raid_r5","title":"鑽石星塵右線","hash":"#talents?v=0.34.0&job=sorcerer&branch=2&lv=70&p=2.0.1-2.1.1-2.2.5-2.3.5-2.4.5-2.5.5-2.6.5-2.7.5-2.8.5-2.9.5-2.10.5-2.16.3-2.17.3-2.18.3-2.19.1-2.20.1-2.26.3-2.27.3-2.28.3-2.29.2-2.30.1&active=sorcerer&stage1=2%3A50%3A2.0.5-2.1.5-2.2.2-2.3.5-2.4.1-2.5.1-2.6.2-2.7.3-2.8.2-2.9.3-2.10.5-2.11.1-2.12.3-2.13.3-2.14.2-2.15.5-2.16.1-2.17.1&stage2=2%3A50%3A2.0.1-2.1.1-2.2.5-2.3.5-2.4.5-2.5.5-2.6.5-2.7.5-2.8.5-2.14.3-2.15.2-2.16.1-2.21.3-2.22.3-2.24.1","slots":["diamond_dust","thunderstorm","soul_strike","lightning","napalm","firebolt"]},{"job":"royal_guard","stage":"raid_r5","title":"盾壓右線","hash":"#talents?v=0.34.0&job=royal_guard&branch=1&lv=70&p=1.0.1-1.1.1-1.2.5-1.3.5-1.4.5-1.5.5-1.6.5-1.7.5-1.8.5-1.9.5-1.10.5-1.16.3-1.17.3-1.18.3-1.19.2-1.20.1-1.26.3-1.27.3-1.28.3-1.29.1-1.30.1&active=royal_guard&stage1=0%3A50%3A0.0.5-0.1.3-0.2.5-0.3.2-0.4.3-0.5.5-0.6.1-0.7.3-0.8.3-0.9.3-0.10.1-0.11.2-0.12.3-0.13.2-0.14.1-0.15.5-0.16.2-0.17.1&stage2=1%3A50%3A1.0.1-1.1.1-1.2.5-1.3.5-1.4.5-1.5.5-1.6.5-1.7.5-1.8.5-1.13.3-1.14.3-1.15.2-1.16.1-1.21.3-1.24.1","slots":["shield_press","holy_cross","bash","grand_cross","magnum","shield_bash"]},{"job":"guillotine_cross","stage":"raid_r5","title":"迴旋斬右線","hash":"#talents?v=0.34.0&job=guillotine_cross&branch=0&lv=70&p=0.0.1-0.1.1-0.2.5-0.3.5-0.4.5-0.5.5-0.6.5-0.7.5-0.8.5-0.9.5-0.10.5-0.16.3-0.17.3-0.18.3-0.19.2-0.20.1-0.26.3-0.27.3-0.28.3-0.29.1-0.30.1&active=guillotine_cross&stage1=1%3A50%3A1.0.5-1.1.5-1.2.5-1.3.3-1.4.2-1.5.2-1.6.5-1.7.3-1.8.3-1.9.5-1.10.2-1.12.1-1.13.1-1.14.3-1.15.2-1.16.2-1.17.1&stage2=0%3A50%3A0.0.1-0.1.1-0.2.5-0.3.5-0.4.5-0.5.5-0.6.5-0.7.5-0.8.5-0.13.3-0.14.3-0.15.2-0.16.1-0.21.3-0.24.1","slots":["rolling_cutter","cross_ripper_slasher","grimtooth","sonic_blow","throw_stone","envenom"]}]</script>
   <div class="tal-layout">
    <div class="tal-side">
    <aside class="tal-box" aria-label="節點配點">
@@ -154,24 +158,11 @@
  <section id="job-changes" aria-label="職業平衡" hidden>
   <div class="row">
    <h2>職業平衡</h2>
-   <select id="jc-version" aria-label="改動版本">
-    <option value="0.34.0">12/24 · V0.34.0 職業平衡與魔法鍛造</option>
-    <option value="0.33.2">12/23 · V0.33.2 無際屬性擇優</option>
-   </select>
+   <small>12/24 · V0.34.0</small>
   </div>
-  <div id="jc-family" role="group" aria-label="職業系別"></div>
   <div id="jc-current">
    <p id="jc-summary"></p>
-   <details id="jc-filters"><summary>搜尋與進階篩選</summary><div class="jc-tools">
-    <input id="jc-query" type="search" maxlength="100" aria-label="搜尋職業、技能或效果" placeholder="搜尋職業或技能">
-    <select id="jc-job" aria-label="改動職業"><option value="">全部職業</option></select>
-    <select id="jc-mode" aria-label="改動場次"><option value="">全部場次</option></select>
-    <select id="jc-kind" aria-label="改動項目"><option value="">全部項目</option></select>
-    <button type="button" id="jc-mine">看目前職業</button>
-    <button type="button" id="jc-reset">重設</button>
-   </div></details>
    <div class="row jc-status">
-    <span id="jc-count" role="status"></span>
     <button type="button" id="jc-expand">全部展開</button><button type="button" id="jc-collapse">全部收合</button>
     <details id="jc-help"><summary>怎麼看前後值？</summary>
      <p>公告的「現」指職業強化後的數字。技能視窗仍顯示原始基值，兩者不可重複相乘。V0.33.2 缺少獨立快照，當版逐招數值待確認。</p>
@@ -183,8 +174,8 @@
    <p class="jc-legend">倍率只比較未進階的現職直擊。×1 表示未增傷，箭頭右側為達成條件後的上限。首領含菁英，副本指遠征。連動、鍛造與補傷另列。</p>
    <div id="jc-results"></div>
   </div>
-  <div id="jc-previous" hidden>
-   <h3>全職業共通 · 無際篇章</h3><div id="jc-archive"></div>
+  <details id="jc-previous">
+   <summary>12/23 · V0.33.2　無際屬性擇優 · 全職業共通</summary>
    <p>改為逐隻怪物比較攻擊屬性。同一招打到不同敵人時，可以採用不同屬性。</p>
    <dl>
     <dt>隨武器的攻擊</dt><dd>原先優先用轉換器，改為比較轉換器與武器的實際傷害。</dd>
@@ -195,7 +186,7 @@
    <strong id="jc-example" class="jc-example"></strong>
    <p class="mini">範例依公告規則和圖鑑相剋表推估，採預設倍率上限。此版獨立技能快照及逐職數值待確認。</p>
    <a href="./updates.html#news/0.33.2">查看 V0.33.2 公告 →</a>
-  </div>
+  </details>
  </section>
  <section id="methods" hidden>
   <h2>計算與核對說明</h2>

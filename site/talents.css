@@ -295,3 +295,68 @@ html[data-theme="light"] #talents .tal-next{background:var(--blue);color:white}
  .tal-layout:has(#tal-panels[data-all=false]) .tal-box{gap:6px;padding:10px 12px}
  .tal-layout:has(#tal-panels[data-all=false]) :is(.tal-act,.tal-output){padding-top:6px;gap:4px}
 }
+
+/* Quick allocation stays separate from the active tree until the player confirms. */
+#talents #tal-quick,#talents #qt-apply{background:#2354ac;color:#fff;border-color:#5387df;font-weight:700}
+#tal-quick-result:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;color:var(--mint)}
+#tal-quick-result button{flex:none}
+#tal-quick-dialog{padding:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:inherit;width:min(720px,97vw);max-width:100vw;max-height:94vh;max-height:94dvh;overflow:hidden;margin:auto;line-height:1.5}
+#tal-quick-dialog[open]{display:flex;flex-direction:column}
+#tal-quick-dialog::backdrop{background:#050e23ad}
+body:has(#tal-quick-dialog[open]){overflow:hidden}
+.qt-top,.qt-bottom,.qt-actions,.qt-check,.qt-line{display:flex;align-items:center;gap:7px}
+.qt-top,.qt-line{justify-content:space-between}
+.qt-top,.qt-bottom{flex:none;padding:10px 16px}
+.qt-bottom{border-top:1px solid var(--line);flex-wrap:wrap;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.qt-bottom .qt-check{flex-basis:100%;color:var(--gold)}
+#talents #qt-apply{min-width:110px;margin-left:auto}
+.qt-body{padding:0 16px 12px;overflow:auto;overscroll-behavior:contain}
+.qt-body .qt-top{padding:8px 0 4px}
+.qt-body .qt-top select{width:auto!important}
+.qt-tabs,.qt-fields,#qt-options{display:grid;gap:7px}
+.qt-tabs{grid-template-columns:repeat(4,1fr)}
+.qt-fields{grid-template-columns:repeat(2,minmax(0,1fr));font-size:13px}
+.qt-fields label{min-width:0}
+.qt-fields select{display:block;margin-top:3px}
+#tal-quick-dialog :is(.qt-check,label)[hidden]{display:none}
+#tal-quick-dialog input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--mint)}
+.qt-actions{justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.qt-actions .qt-check{margin-right:auto}
+#qt-hint,.qt-gain{color:var(--mint)}
+.qt-tabs button,.qt-card{background:var(--t-surface);border:1px solid var(--line);border-radius:10px;color:inherit;min-height:40px;padding:5px;font-size:14px}
+.qt-tabs button[aria-pressed=true]{background:#2354ac;color:#fff}
+#qt-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));margin:8px 0}
+.qt-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:5px;padding:10px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.qt-card[aria-pressed=true]{border-color:var(--t-power);box-shadow:inset 0 0 0 1px var(--t-power)}
+#talents .qt-card:disabled{opacity:.85}
+.qt-tag{background:#116451;color:white;align-self:flex-start;border-radius:6px;padding:1px 7px;font-size:12px}
+.qt-main,.qt-warning{color:var(--gold)}
+.qt-line{border-top:1px solid var(--line);padding-top:4px}
+#qt-current small,#qt-changes small{display:block}
+#qt-changes details{border-top:1px solid var(--line);padding:7px 0}
+#qt-changes summary{cursor:pointer;font-weight:600}
+.qt-body p,#qt-cost{font-size:13px;margin:6px 0}
+@media(max-width:650px){
+ .tal-toolbar{grid-template-columns:minmax(0,1fr) auto auto}
+ .tal-toolbar .tal-view{display:contents}
+ #tal-quick{grid-area:1/2}
+ .tal-toolbar .tal-next{grid-area:1/3}
+ .tal-toolbar #tal-all{grid-area:3/1}
+ .tal-toolbar .tal-zoom{grid-area:3/2;justify-content:center}
+ .tal-toolbar #tal-share{grid-area:3/3}
+ #tal-quick-dialog{width:100%;margin:auto 0 0;border-radius:15px 15px 0 0}
+ .qt-body,.qt-top,.qt-bottom{padding-inline:10px}
+ .qt-tabs{gap:3px}
+ .qt-tabs button{font-size:13px;padding:2px}
+ #qt-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .qt-card:only-child{grid-column:1/-1}
+ .qt-card{font-size:13px;padding:7px}
+ .qt-line{flex-wrap:wrap;gap:2px}
+ #talents #tal-quick-dialog select{font-size:16px}
+}
+#talents .qt-evidence{margin:5px 0;color:var(--t-muted);font-size:13px}
+.qt-evidence summary{cursor:pointer}
+#qt-cost{flex:1;min-width:0;overflow-wrap:anywhere}
+#talents #qt-apply{justify-content:center}
+#tal-quick-dialog button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+@media(max-width:400px){#talents #qt-apply{min-width:82px}#qt-cost{font-size:12px}}

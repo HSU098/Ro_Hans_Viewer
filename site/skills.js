@@ -69,10 +69,10 @@ const e=(tag,text,cl='')=>{
 };
 const option=(name,value)=>new Option(name,value);
 const jobChanges=HansJobChanges.mount(data,e,$,kinds);
-function changesLink(text,filter){
+function changesLink(text,target){
  const a=e('a',text,'myth-ref');
  a.href='#job-changes';
- a.onclick=()=>jobChanges.restore(filter);
+ a.onclick=()=>jobChanges.locate(target);
  return a;
 }
 const message=s=>s.support?'輔助／控制':s.value!=null?num(s.value):pending;
@@ -356,13 +356,13 @@ function calculate(link,boss=false,context={}){
  const {jobId,skillId,params={}}=link,s=byID.get(skillId);
  const t=context.talent??window.HansTalents.profile(jobId,s),c=jobs.get(jobId);
  const combat=window.HansCalc.battle(boss);
- const {delta,talent,preview,...encounter}=context;
+ const {delta,talent,preview,panelTalent,...encounter}=context;
  const setup=context.without?null:preview??outfit?.read(jobId,{...encounter,boss:combat.boss,mode:combat.id});
  const estimated=HansOutfit.apply({...activeStats(),...params,boss:combat.boss,pvp:combat.pvp,stage:c.stage},setup,s.id);
  const bow=setup?.weapon?setup.weapon.type==='弓':values.bow;
  if(bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))estimated.pierce+=20;
  const actual=actualByJob.get(jobId);
- const stat=actual?model.applyPanel(estimated,actual,commonTalents(jobId)):estimated;
+ const stat=actual?model.applyPanel(estimated,actual,panelTalent??commonTalents(jobId)):estimated;
  for(const [key,n] of Object.entries(delta||{}))if(Number.isFinite(stat[key])&&Number.isFinite(n))stat[key]+=n;
  stat.eliteTarget=!!context.elite;
  const boostMode=combat.limited?(combat.id==='worldBoss'?'wb':'excluded'):
@@ -420,7 +420,7 @@ function preview(plan,n){
 let refreshSheet=null,lastParams={};
 window.HansSkills={preview,bonuses};
 const canLink=(jobId,skillId)=>jobs.has(jobId)&&byID.has(skillId)&&canUse(byID.get(skillId),jobId,eligibleJobs(data.jobs,jobId,true));
-window.HansCalc.connect({dungeonsOnly:true,jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout,mountPanel});
+window.HansCalc.connect({dungeonsOnly:true,skills:data.skills,jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout,mountPanel});
 // Keep comparisons independent of the user's saved points and combat setup.
 let hitOptions;
 function branchPreview(s,c,prior){
@@ -571,7 +571,7 @@ function openSkill(s,prior){
    card.append(e('p','僅採現職。模式、上限與進階抵減另計，動態連動不視為常駐。','mini'));box.append(card);
  }
  if(current!=='job-changes'&&(updates.length||forgeJobs.length||s.id==='comet')){
-   box.append(changesLink('比較「'+s.name+'」各職改動 →',{q:s.name}));
+   box.append(changesLink('比較「'+s.name+'」各職改動 →',{skill:s.id}));
  }
  const stats=e('div',null,'stats');
  for(const [name,v] of [[s.support?'技能性質':(s.unit||'傷害')+'基值',message(s)],['基礎冷卻',sec(s.cd)],['基礎詠唱',sec(s.cast)]]){

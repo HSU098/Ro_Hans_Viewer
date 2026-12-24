@@ -465,7 +465,7 @@ function renderTimed(sets,combat,stage){
 }
 
 // Use the exact same ranked loadouts and equipment logic as the ten articles.
-export function renderJobComparison(data,sets=compareJobGuides(data)){
+export function renderJobComparison(data,sets=compareJobGuides(data),six=compareSix(data,sets)){
   const dps=n=>(n/1e8).toFixed(2);
   function table(stage,caption){
     const rows=Object.entries(sets).map(([id,candidates])=>{
@@ -480,7 +480,6 @@ export function renderJobComparison(data,sets=compareJobGuides(data)){
     return '<table><caption>'+caption+'</caption><thead><tr><th>職業與持武</th><th>主攻技與主套</th>'+
       '<th>基準</th><th>四加二</th><th>黑龍六件</th><th>主套六件</th><th>提升</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
   }
-  const six=compareSix(data,sets);
   return '<details id="job-compare" hidden><summary>五職配裝與輸出比較 · 六技能實戰</summary>'+
     '<p>單王全中，依 30 秒平均 DPS 排序，單位為億。先看 5 秒爆發，再看 60 秒持續輸出。每列固定同一套裝備和六招，末欄列出 30 秒卡片追加傷害占比。點職業下方的配裝明細看各招占比與另一把武器。</p>'+
     '<details><summary>比較條件與限制</summary><p>初始攻擊與魔攻各 300、DEX 150、暴擊率 40%、爆傷 180%、急速 30%、雙重 100%。固定三轉配點 50／50／70，不含進階技能組合。兩場都比較 6 組伊夫與 9 組非伊夫配卡。每職兩組八件 T10 傳說，能精煉的部位 +8，升星 +10，含固有能力與七張核心卡（改⁵或地獄 IV），其餘孔留空。自由試算階級，實際取得待確認。不計隨機詞綴、鍛造、普攻、地獄套裝與未建模的條件增幅（含收割血線及詛咒刻印疊層）。</p>'+

@@ -57,6 +57,7 @@
 !/site/talents.css
 !/site/talents.js
 !/site/talent-rules.js
+!/site/quick-talents.js
 !/site/atlas.html
 !/site/atlas.css
 !/site/atlas.js
@@ -117,6 +118,7 @@
 !/tests/raid.test.mjs
 !/tests/talent-rules.test.mjs
 !/tests/talents.test.mjs
+!/tests/quick-talents.test.mjs
 !/tests/atlas.test.mjs
 !/tests/monster-routes.test.mjs
 !/tests/equipment-model.test.mjs

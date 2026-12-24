@@ -298,54 +298,41 @@ const HansJobChanges=(()=>{
      return {mode,boss:pair(true),mob:mode==='wb'?null:pair(false)};
    });
  }
+ function familyGroups(groups){
+   const jobs=new Map(groups.map(g=>[g.job.id,g.job]));
+   const families=new Map(groups.filter(g=>!g.job.parent).map(({job})=>[job.id,{
+     id:job.id,name:job.name+(job.id==='super_novice'?'':'系'),members:[]
+   }]));
+   for(const g of groups){
+     let root=g.job;
+     while(root.parent)root=jobs.get(root.parent);
+     families.get(root.id).members.push(g);
+   }
+   for(const f of families.values())f.members.sort((a,b)=>a.job.stage-b.job.stage);
+   return [...families.values()];
+ }
  function mount(data,e,$,kindsBySkill){
    const get=id=>$('jc-'+id);
-   const results=get('results'),query=get('query'),version=get('version');
-   const controls=['job','kind','mode'];
-   const jobs=new Map(data.jobs.map(j=>[j.id,j]));
-   function root(id){while(jobs.get(id)?.parent)id=jobs.get(id).parent;return id}
-   const families=data.jobs.filter(j=>j.stage===1);
-   let family='swordsman';
-   for(const j of [...families,{id:'',name:'全部系別'}]){
-     const button=e('button',j.name+(j.id&&j.id!=='super_novice'?'系':''));
-     button.type='button';button.dataset.family=j.id;
-     button.onclick=()=>{family=j.id;get('job').value='';refresh()};
-     get('family').append(button);
-   }
-   for(const stage of [3,2,1]){
-     const group=e('optgroup');group.label=stages[stage];
-     group.append(new Option(stages[stage]+'全部',String(stage)));
-     for(const j of data.jobs.filter(j=>j.stage===stage)){
-       group.append(new Option([j.name,...j.aliases].join('／'),j.id));
-     }
-     get('job').append(group);
-   }
-   for(const [key,name] of Object.entries(modes))get('mode').append(new Option(name,key));
-   for(const [key,name] of Object.entries(kinds))get('kind').append(new Option(name,key));
-   let catalogued,inspection,dirty=true,opened;
+   const results=get('results'),jobs=new Set(data.jobs.map(j=>j.id));
+   let families,inspection,dirty=true,opened=new Set(),jump;
    function snapshot(){
-     return {family,filters:get('filters').open,version:version.value,q:query.value.slice(0,100),job:get('job').value,mode:get('mode').value,
-       kind:get('kind').value,inspection,help:get('help').open,opened:opened&&[...opened]};
+     return {inspection,help:get('help').open,archive:get('previous').open,opened:[...opened]};
    }
    function restore(state={}){
-     for(const key of [...controls,'version']){
-       const field=get(key);
-       field.selectedIndex=0;
-       if([...field.options].some(o=>o.value===state[key]))field.value=state[key];
-     }
-     query.value=typeof state.q==='string'?state.q.slice(0,100):'';
      get('help').open=state.help===true;
-     family=jobs.has(state.job)?root(state.job):state.family===''||families.some(j=>j.id===state.family)?state.family:
-       (query.value||state.job||state.mode||state.kind?'':'swordsman');
-     get('filters').open=!!(state.filters||query.value||state.job||state.mode||state.kind);
+     get('previous').open=state.archive===true||state.version==='0.33.2';
      const last=state.inspection;
      inspection=jobs.has(last?.job)&&data.skills.some(x=>x.id===last.skill)?{job:last.job,skill:last.skill}:null;
-     opened=Array.isArray(state.opened)?new Set(state.opened.filter(id=>jobs.has(id))):null;
-     dirty=true;
+     opened=new Set(Array.isArray(state.opened)?state.opened.filter(id=>jobs.has(id)):[]);
+     jump=null;dirty=true;
    }
-   function row(l,mode){
+   // Context links open matching entries without removing any other jobs.
+   function locate(target){
+     jump=target;dirty=true;
+   }
+   function row(l){
      const el=e('div',null,'jc-line');
-     const place=mode?modes[mode]:l.scope.length===6?'全部六種場次':l.scope.map(key=>modes[key]).join('、');
+     const place=l.scope.length===6?'全部六種場次':l.scope.map(key=>modes[key]).join('、');
      const label=e('div',null,'jc-label');
      label.append(e('small',l.basis),e('strong',l.label),e('span',place));
      const values=e('div',null,'jc-values');
@@ -357,7 +344,7 @@ const HansJobChanges=(()=>{
      if(l.example)el.append(e('p','例 · '+l.example,'jc-example'));
      return el;
    }
-   function detail(g,mode){
+   function detail(g){
      const node=e('div',null,'jc-list');
      if(data.balance?.[g.job.id]){
        const news=e('details',null,'jc-bulletin');
@@ -369,12 +356,14 @@ const HansJobChanges=(()=>{
      for(const l of g.links){
        const block=e('div',null,'jc-connected'),link=e('a',l.skill.name+' ↗');
        link.href='#skill-'+l.id;
+       block.dataset.jcSkill=l.id;
        block.append(e('small','技能連動'),link,e('span',l.note));
        node.append(block);
      }
      if(data.jobUpdates[g.job.id]?.combinations)node.append(e('p','以下按未進階顯示。遠征與世界王可能依進階技能組合改變，實際倍率待確認。','mini'));
      for(const item of g.items){
        const part=e('div',null,'jc-item');
+       part.dataset.jcSkill=item.id;
        if(item.skill){
          const link=e('a',null,'jc-name');
          link.href='#skill-'+item.id;
@@ -393,7 +382,7 @@ const HansJobChanges=(()=>{
          const hit=window.HansTalents.hitGuide(item.skill);
          changes.append(e('p',[hit.title,hit.talent,'基礎冷卻 '+num(item.skill.cd)+' 秒'].join(' · '),'jc-hit'));
        }
-       for(const l of item.lines)changes.append(row(l,mode));
+       for(const l of item.lines)changes.append(row(l));
        if(item.id==='judex'&&item.lines.some(l=>l.kind==='trigger'))changes.append(mechanic(e));
        if(!item.skill)changes.append(e('p','獨立傷害公式及遊戲內名稱待確認。','mini'));
        else if(!item.skill.model&&item.lines.some(l=>l.kind==='direct')){
@@ -431,7 +420,7 @@ const HansJobChanges=(()=>{
      }
      return node;
    }
-   function group(g,mode){
+   function group(g){
      const d=e('details',null,'jc-group'),summary=e('summary');
      d.dataset.job=g.job.id;
      const phrase=data.balance?.[g.job.id]?.[0]?.split(/[。；]/)[0];
@@ -439,7 +428,7 @@ const HansJobChanges=(()=>{
      summary.append(e('strong',g.job.name),e('small',stages[g.job.stage]),e('span',desc));
      d.append(summary);
      function reveal(){
-       if(d.open&&d.childElementCount===1)d.append(detail(g,mode));
+       if(d.open&&d.childElementCount===1)d.append(detail(g));
      }
      d.open=opened.has(g.job.id);
      reveal();
@@ -453,64 +442,51 @@ const HansJobChanges=(()=>{
    function render(){
      if(!dirty)return;
      dirty=false;
-     const current=version.value==='0.34.0';
-     get('current').hidden=!current;get('previous').hidden=current;
-     for(const b of get('family').children)b.setAttribute('aria-pressed',String(b.dataset.family===family));
-     if(!current){
-       const archive=get('archive');
-       archive.replaceChildren();
-       for(const j of jobs.values())if(!family||root(j.id)===family){
-         const d=e('details',null,'jc-group'),h=e('summary');
-         h.append(e('strong',j.name),e('small',stages[j.stage]),e('span','屬性擇優 · 全職共通'));
-         d.append(h,e('p','無際篇章調整攻擊屬性判定，詳見下方範例。此版各技能分場次倍率待確認。','mini'));
-         archive.append(d);
-       }
-       const hits=elementExample(data);
-       get('example').textContent=hits.map(h=>h?data.elements.names[h.attack]+'屬性 ×'+num(h.multiplier):'待確認').join(' → ');
-       return;
-     }
-     if(!catalogued){
-       catalogued=catalog(data);
-       const changed=catalogued.filter(g=>g.count);
+     if(!families){
+       const groups=catalog(data);
+       families=familyGroups(groups);
+       const changed=groups.filter(g=>g.count);
        const records=changed.reduce((n,g)=>n+g.count,0);
        const spells=Object.values(data.elements.forge.spells).flat().length;
-       get('summary').append(e('strong',changed.length+' / '+data.jobs.length+' 職有調整'),
-         e('span',records+' 筆現職增幅'),e('span',spells+' 組魔法鍛造'));
+       get('summary').append(e('strong',families.length+' 系 · '+groups.length+' 職'),
+         e('span',changed.length+' 職有調整'),e('span',records+' 筆現職增幅'),e('span',spells+' 組魔法鍛造'));
+       get('example').textContent=elementExample(data).map(h=>h?data.elements.names[h.attack]+'屬性 ×'+num(h.multiplier):'待確認').join(' → ');
      }
-     const state=snapshot(),found=select(catalogued,state).filter(g=>!family||root(g.job.id)===family).sort((a,b)=>a.job.stage-b.job.stage);
-     if(!opened)opened=new Set(state.job||state.q?found.slice(0,4).map(g=>g.job.id):[]);
-     const changed=found.filter(g=>g.count).length;
-     const total=found.reduce((n,g)=>n+g.items.length+g.links.length,0);
-     const unchanged=found.filter(g=>!g.count).map(g=>g.job.name);
-     get('count').textContent=unchanged.length&&!changed?'維持原設定 · '+unchanged.join('、'):
-       '符合篩選 · '+changed+' 職，'+total+' 項';
+     const target=jump;
+     jump=null;
+     let first;
      results.replaceChildren();
-     if(!found.length){
-       const job=jobs.get(state.job);
-       const keyword=search.normalize(state.q);
-       const skill=keyword&&data.skills.find(s=>[s.id,s.name].some(k=>search.normalize(k)===keyword));
-       const msg=job&&!data.jobUpdates[job.id]?job.name+'本批維持原設定。':
-         skill&&!state.kind&&!state.mode?'「'+skill.name+'」未列入'+(job?.name||'這次')+'的改動。技能基值可至技能圖鑑查閱。':
-         '這組條件沒有對應的改動。可切換到全部場次或清除搜尋條件。';
-       results.append(e('p',msg,'callout'));
+     for(const family of families){
+       const block=e('section',null,'jc-series');
+       const title=e('h3',family.name);
+       title.id='jc-series-'+family.id;
+       title.append(e('small',family.members.length+' 職'));
+       block.setAttribute('aria-labelledby',title.id);
+       block.append(title);
+       for(const g of family.members){
+         const match=target&&(target.job===g.job.id||target.skill&&[...g.items,...g.links].some(i=>i.id===target.skill));
+         if(match)opened.add(g.job.id);
+         const d=group(g);
+         block.append(d);
+         if(match){
+           const skill=target.skill&&[...d.querySelectorAll('[data-jc-skill]')].find(n=>n.dataset.jcSkill===target.skill);
+           first??=skill||d;
+         }
+       }
+       results.append(block);
      }
-     for(const g of found)results.append(group(g,state.mode));
+     if(first)requestAnimationFrame(()=>{
+       if(first.isConnected&&first.getClientRects().length)first.scrollIntoView({block:'center',behavior:'instant'});
+     });
    }
-   function refresh(){dirty=true;opened=null;render()}
-   for(const key of controls)get(key).onchange=refresh;
-   version.onchange=()=>{dirty=true;render()};
-   get('job').onchange=()=>{family=jobs.has(get('job').value)?root(get('job').value):'';refresh()};
-   query.oninput=()=>{if(!get('job').value)family='';refresh()};
    for(const [key,expand] of [['expand',true],['collapse',false]])get(key).onclick=()=>{
      for(const d of results.querySelectorAll('.jc-group')){
        if(expand)opened.add(d.dataset.job);else opened.delete(d.dataset.job);
        d.open=expand;
      }
    };
-   get('reset').onclick=()=>{restore();render()};
-   get('mine').onclick=()=>{restore({job:window.HansTalents.job()});render()};
-   return {render,restore,snapshot,context:id=>inspection?.skill===id?inspection.job:get('job').value};
+   return {render,restore,locate,snapshot,context:id=>inspection?.skill===id?inspection.job:''};
  }
- return {ranges,catalog,select,elementExample,mount,judex,mechanic,project,modes};
+ return {familyGroups,ranges,catalog,select,elementExample,mount,judex,mechanic,project,modes};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansJobChanges;

@@ -453,6 +453,12 @@ function run(){
   const assets=JSON.parse(manifest);
   const icons=JSON.parse(readFileSync(new URL('../site/skill-icons.json',import.meta.url),'utf8'));
   checkSkillBook(soul,skills,icons);
+  check(/Ce\('adoramus',[\s\S]{0,500}?cd: q\(9\)[\s\S]{0,130}?ticks: q\(4\)/.test(soul)&&
+    soul.includes("sn('Second Psalm', 'adoramus', 1, 2)")&&soul.includes("F.echo('adoramus.a', 'adoramus', 'Twin Adoramus'")&&
+    /echo\(t,e,a,o\).{0,70}double:1/.test(soul)&&soul.includes('同一技能的兩條路線不能混用')&&
+    main.includes('二轉的三棵天賦樹只能選一棵投點')&&main.includes('多出三棵三轉天賦樹（各 12 列），一樣只能專精一棵'),
+    '讚頌段數、連放或專精條件有異動，請重新核對快速配點');
+  console.log('讚頌 4 段、第二篇詩篇每點 +1 上限 2 點、雙重讚頌連放及二三轉專精條件相符。');
   console.log(skills.jobs.length+' 職的場次倍率與 '+checkMultipliers(main,skills)+' 組技能輸出倍率相符。');
   check(main.includes('const JUP = 5, FOLD = 6')&&main.includes('"jup":{"raid":{"mob":1,"boss":0.73},"wb":1}')&&
     main.includes("api.hits(g, 'round_trip', n >= P.max ? 15 : 12)")&&main.includes('const CD6 = 6, BITE3 = 0.45')&&

@@ -169,3 +169,17 @@ test('四種場次保留小怪與首領差異，連動與未登錄觸發技分�
  assert.equal(matrix('knight','bash')[2].boss[1],matrix('knight','bash')[2].boss[0]);
  assert.ok(select({q:'星帝降臨'}).find(g=>g.job.id==='star_emperor').links.some(l=>l.note.includes('7.5 秒')));
 });
+
+test('職業平衡依十個系別列全 40 職，不需選擇職業或篩選條件',()=>{
+  const families=changes.familyGroups(catalog);
+  assert.equal(families.length,10);
+  const ids=families.flatMap(f=>f.members.map(g=>g.job.id));
+  assert.deepEqual(ids.sort(),data.jobs.map(j=>j.id).sort());
+  const names=id=>families.find(f=>f.id===id).members.map(g=>g.job.name);
+  assert.deepEqual(names('acolyte'),['服事','祭司','武道家','大主教','修羅']);
+  assert.deepEqual(names('gunslinger'),['神槍手','叛亂者']);
+  assert.deepEqual(names('super_novice'),['超級初學者']);
+  const panel=read('skills.html').split('<section id="job-changes"')[1].split('</section>')[0];
+  assert.doesNotMatch(panel,/<select|<input|jc-family|jc-filters|jc-query|jc-mine/);
+  assert.match(panel,/jc-previous/);
+});
