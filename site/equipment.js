@@ -1,4 +1,11 @@
 'use strict';
+function rateOptions(rate){
+ return '<option value="choose" disabled selected>選擇倍率</option>'+
+   (rate!=null?'<option value="'+rate+'">追平 ×'+rate+'</option>':'')+HansGear.rateChoices.map(([v,label])=>'<option value="'+v+'">'+label+'</option>').join('');
+}
+function rateText(rate){
+ return rate==null?'×3 內無法追平':'×'+rate;
+}
 function mountEquipment(){
  const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
  const by=id=>document.getElementById(id);
@@ -258,8 +265,8 @@ function mountEquipment(){
      label=equipmentVersions[v.tier-1][1]+' 試算'+(v.difficulty?' · '+v.difficulty.label:'');
      if(v.bound)label+=' · 無際第 '+settings.trialL.value+' 階（推估 ×'+v.bound+'）';
      lines=v.lines;
-     if(v.pending)note='地獄 V 整件倍率待確認';
-     else if(v.attack)note='試算 '+Object.entries(v.attack).map(([k,n])=>k.toUpperCase()+' '+n).join(' · ');
+     if(v.pending)note='地獄 V 整件倍率待確認 · 基礎 ×1';
+     if(v.attack)note+=(v.pending?' · ':'')+'試算 '+Object.entries(v.attack).map(([k,n])=>k.toUpperCase()+' '+n).join(' · ');
      if(+settings.trialR.value&&!v.enhance)note+=(note?' · ':'')+'不可精煉';
      if(v.bound&&v.tier!==12&&!src.boundless.has(v.tier))note+=(note?' · ':'')+'無際來源待確認';
      if(v.tier===12&&!src.registered)note+=(note?' · ':'')+(src.special?'強化版待確認':'假設值，未查到無際掉落');
@@ -269,7 +276,10 @@ function mountEquipment(){
        lines=equipmentStars(x,best.tier,best.scale,!!best.raid);
      }
      if(unknown)note='地獄 V 整件倍率待確認';
-     if(!best&&raidTop)label='T'+raidTop.tier+' 地獄 V';
+     if(!best&&raidTop){
+       label='T'+raidTop.tier+' 地獄 V · 基礎 ×1';
+       lines=equipmentStars(x,raidTop.tier,1,true);
+     }
    }
    if(detail&&src.special)note+=(note?' · ':'')+src.regions.join('、')+(src.registered?' · 套裝需 T10・無際':' · 有無際候選，強化版待確認');
    return caption+'<div class="gear-main">'+(label?'<strong>'+esc(label)+'</strong>':'')+
@@ -296,11 +306,12 @@ function mountEquipment(){
    const suffix=source?'&raid='+source.id+'&difficulty='+level.id+'&quality='+row.quality:'';
    const tierLabel=x.hellSet?hellSets.get(x.hellSet).name:source?source.name+' · '+level.label:'普通裝';
    const setsOnly=power.config.pool==='sets';
-   const known=gs!=null||setsOnly&&ordinary!=null;
-   const score=setsOnly?ordinary:gs;
+   const baselineOnly=source&&level?.id==='hell5'&&gs==null;
+   const score=setsOnly||baselineOnly?ordinary:gs;
+   const known=score!=null;
    const numbers=known?'<strong>'+score+'</strong>':'<b>待確認</b>';
    const delta=gain==null?'':'<span class="power-gain">'+(gain>0?'+':'')+gain+'</span>';
-   const baseline=source||x.hellSet&&!setsOnly?'<small>'+(source?'同 T 普通':'T10 基準')+' GS '+(ordinary??'待確認')+' '+delta+'</small>':'';
+   const baseline=baselineOnly?'<small class="rate-estimate">基礎 ×1 · 不列排名</small>':source||x.hellSet&&!setsOnly?'<small>'+(source?'同 T 普通':'T10 基準')+' GS '+(ordinary??'待確認')+' '+delta+'</small>':'';
    const attr=power.lines(result||base,source&&result?base:null,row.metric);
    const set=x.hellSet?'<span class="power-set">'+esc(hellSets.get(x.hellSet).target)+' · 2／4／6 件</span>':'';
    return '<a class="tile power-tile" href="#equipment/'+x.id+esc(query+suffix)+'" aria-haspopup="dialog">'+
@@ -350,6 +361,9 @@ function mountEquipment(){
    bar.innerHTML='';
    if(!raids.length)return null;
    const levels=data.raidLevels.slice();
+   const rate=Number(params.get('h5')??params.get('rate'));
+   const h5=levels.findIndex(d=>d.id==='hell5');
+   if(h5>=0&&params.get('difficulty')==='hell5')levels[h5]=HansGear.difficultyLevel(levels[h5],rate);
    const current=!power.active&&!free?info:null;
    let useRaid=params.has('raid')||params.has('difficulty')||!!current?.best?.raid;
    const matchedTier=current?.raidTop?.stage||raids.find(s=>s.tier===Number(power.active?power.config.pt:preview.value));
@@ -375,12 +389,12 @@ function mountEquipment(){
        '整件較普通 +'+selected.increase+'%';
      const body=rows.map((r,i)=>{
        if(!r)return '<tr><th scope="row">'+esc(levels[i].label)+'</th><td colspan="2">待確認</td></tr>';
-       const score=r.level.gear==null?null:equipmentGS.value(equipmentGS.rate(x,source.tier,raidQuality,r.level.gear,true),rating);
-       const lines=r.increase===null?'待確認':r.stats.map(s=>'<div>'+esc(s.name)+' <b>'+s.value+esc(s.unit)+'</b> '+
+       const score=equipmentGS.value(equipmentGS.rate(x,source.tier,raidQuality,r.level.gear??1,true),rating);
+       const lines=r.stats.map(s=>'<div>'+esc(s.name)+' <b>'+(s.value??s.base)+esc(s.unit)+'</b> '+
          '<small>'+delta(s.change,s.unit)+'</small></div>').join('');
        const extra=r.affix?'×'+r.level.affix+'<small>暴擊率 +'+r.affix.percent+'%</small>':'無';
        return '<tr'+(r===selected?' aria-current="true"':'')+'><th scope="row">'+esc(r.level.label)+(r.level.manual?'（手填）':'')+
-         '<small>'+(r.increase===null?'待確認':r.increase?'+'+r.increase+'%':'基準')+'</small></th><td><div class="power-step">GS '+(score??'待確認')+'</div>'+(lines||'')+'</td><td>'+extra+'</td></tr>';
+         '<small>'+(r.increase===null?'基礎 ×1':r.increase?'+'+r.increase+'%':'基準')+'</small></th><td><div class="power-step">GS '+(score??'待確認')+'</div>'+(lines||'')+'</td><td>'+extra+'</td></tr>';
      }).join('');
      const special=levels.find(d=>d.special);
      return '<details class="gear-raid-gains"><summary>七階效益 <span>'+hint+'</span></summary>'+
@@ -402,20 +416,22 @@ function mountEquipment(){
      const tag='T'+source.tier+' · '+grade;
      const pending=selected.increase===null;
      const lines=stats.map(({name,base,value,unit})=>'<div><dt>'+esc(name)+'</dt><dd>'+
-       (level.affix?'<small>'+base+esc(unit)+' → </small>':'')+'<b>'+(pending?'待確認':value+esc(unit))+'</b></dd></div>').join('');
+       (level.affix&&!pending?'<small>'+base+esc(unit)+' → </small>':'')+'<b class="rate-'+(pending?'estimate':level.manual?'manual':'fact')+'">'+(value??base)+esc(unit)+'</b></dd></div>').join('');
      const extra=affix?'<div class="gear-raid-extra"><strong>難度詞綴範例 · 隨機 1 條 ×'+level.affix+'</strong>'+
        '<div class="gear-raid-rolls"><span>主屬性 <b>+'+affix.main+'</b></span><span>暴擊率 <b>+'+affix.percent+'%</b></span>'+
        '<span>最大 HP <b>+'+affix.hp+'</b></span></div>'+
        '<details class="gear-raid-rules"><summary>查看抽取規則</summary>以上是 T'+(source.tier+1)+' 詞綴表換算的範例，尚未乘整件倍率。'+
        '只從此裝備可出的非技能詞綴抽一條，50% 主屬性、25% 攻擊類、25% 生存或移動類。掉落時固定，洗鍊、刻印都不會改變。</details></div>':
        '<div class="gear-raid-extra"><strong>難度詞綴 · 無</strong></div>';
-     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'（按 '+(source.tier+1)+' 階）</strong><b>'+(pending?'整件倍率待確認':(level.manual?'手填試算 · ':'')+'整件 ×'+gear)+'</b></div>'+
-       (special?'<div class="gear-h5"><label>整件倍率 × <input type="number" inputmode="decimal" min="1" max="3" step="any" id="gear-h5-rate" placeholder="待確認" value="'+(level.manual?gear:'')+'"></label>'+
-       '<small>事實 · 主屬性按 T'+(source.tier+1)+' 取基值，×2.3 只用於一條隨機詞綴。<br>試算 · 可填遊戲顯示的「難度加成」倍率（1～3），留白不猜測。</small></div>':'')+
+     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'（按 '+(source.tier+1)+' 階）</strong><b>'+(pending?'整件倍率待確認 · 基礎 ×1':(level.manual?'手填試算 · ':'')+'整件 ×'+gear)+'</b></div>'+
+       (special?'<div class="gear-h5"><label>整件倍率 × <input type="number" inputmode="decimal" min="1" max="3" step="any" id="gear-h5-rate" placeholder="基礎 ×1" value="'+(level.manual?gear:'')+'"></label>'+
+       '<select id="gear-h5-quick" aria-label="地獄 V 倍率快選">'+rateOptions()+'</select>'+
+       '<small><span class="rate-fact">事實 · 按 T'+(source.tier+1)+' 取值，×2.3 只用於一條隨機詞綴。</span><br>'+
+       '<span class="rate-estimate">推估 · 空白顯示基礎值 ×1。</span> <span class="rate-manual">快選為假設，可改填面板的難度加成（1～3）。</span></small></div>':'')+
        (level.id==='hell4'||level.id==='hell5'?'<p class="sub">V0.34.0 之前取得的地獄 IV、V 難度裝已提升至地獄 V。只有新版地獄 IV 新掉落保留 IV。</p>':'')+
        power.detail(x,source.tier,raidQuality,level)+
        (lines?'<dl class="gear-raid-stats">'+lines+'</dl><div class="sub">'+
-       (level.affix?'普通 → '+esc(level.label)+'，同品質。':'普通難度。')+'不含精煉、升星或詞綴。</div>':
+       (pending?'基礎值，未套用地獄 V 整件加成。':level.affix?'普通 → '+esc(level.label)+'，同品質。':'普通難度。')+'不含精煉、升星或詞綴。</div>':
        '<div class="sub">可比較的基礎數值待確認。</div>')+extra+gains(rows,selected)+
        '<div class="gear-raid-drop"><a href="./atlas.html#stages/'+encodeURIComponent(source.id)+'?difficulty='+level.id+'">'+
        esc(source.name+' · '+level.label)+' →</a> <span>'+esc(boss)+' · 首件保底'+(first||'待確認')+'</span></div>'+
@@ -433,6 +449,8 @@ function mountEquipment(){
      params.set('raid',source.id);
      params.set('difficulty',level.id);
      params.set('quality',raidQuality);
+     if(level.manual)params.set('h5',level.gear);
+     else if(level.id==='hell5'&&params.has('rate'))params.set('h5','');
      const hash='#equipment/'+x.id+'?'+params;
      try{history.replaceState(history.state,'',hash)}catch{location.replace(hash);return}
      for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.stageDifficulty===level.id));
@@ -462,7 +480,12 @@ function mountEquipment(){
    function mountRate(){
      const field=by('gear-h5-rate');
      if(!field)return;
+     const quick=by('gear-h5-quick');
+     if(quick)quick.onchange=()=>{field.value=quick.value;field.onchange()};
      field.onchange=()=>{
+       if(field.value!==''&&!(Number(field.value)>=1&&Number(field.value)<=3)){
+         field.reportValidity?.();return;
+       }
        const original=data.raidLevels.find(d=>d.id==='hell5');
        level=HansGear.difficultyLevel(original,Number(field.value));
        levels[data.raidLevels.indexOf(original)]=level;
@@ -783,11 +806,25 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
  }
  function restore(input){
    config=model.settings(data,input);
+   get('rate').value=config.rate??'';
    for(const k of Object.keys(model.defaults))get(k).value=config[k];
    for(const k of model.actual)get(k).value=config[k]??'';
    toggle(model.actual.some(k=>config[k]!=null));
  }
  restore(prior);
+ get('quick').innerHTML=rateOptions();
+ get('quick').onchange=()=>{
+   get('rate').value=get('quick').value;
+   get('quick').value='choose';
+   get('rate').onchange();
+ };
+ get('rate').onchange=()=>{
+   const n=Number(get('rate').value);
+   if(n>=1&&n<=3)config.rate=String(n);
+   else{delete config.rate;get('rate').value=''}
+   delete config.hell5;get('hell5').value='';
+   update();
+ };
  get('fill').onclick=()=>toggle(get('values').hidden);
  get('clear').onclick=()=>{
    for(const k of model.actual){delete config[k];get(k).value=''}
@@ -810,22 +847,24 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
  function render(params){
    params.set('power','1');
    for(const [k,v] of Object.entries(config))if(v!==model.defaults[k])params.set(k,v);
-   const {rows,raid,stages,best,canRefine,boundItems,boundRate}=model.compare(data,config);
+   const {rows,raid,stages,best,canRefine,boundItems,boundRate,target,needed}=model.compare(data,config);
    get('bound-wrap').hidden=!boundRate;
    const {stat,part,tier,stars,refine}=config;
+   get('quick').innerHTML=rateOptions(raid.length?needed:null);
    const contenders=rows.filter(r=>r.eligible);
    const winners=contenders.filter(r=>r.winner);
    const override=rows.some(r=>r.manual);
-   const unknown=rows.find(r=>r.id==='hell5').value==null;
+   const unknown=rows.find(r=>r.id==='hell5').baseline;
    const sign=n=>n>0?'+'+n:String(n);
-   const lead=boundRate?'試算最高':contenders.length===1?'一般 T10 參考值':winners.length>1?'並列最高':'建議穿'+winners[0].label;
+   const lead=boundRate||config.rate?'試算最高':contenders.length===1?'一般 T10 參考值':winners.length>1?'並列最高':'建議穿'+winners[0].label;
    const other=contenders.filter(r=>!r.winner).sort((a,b)=>b.value-a.value)[0];
    const reason=contenders.length===1?'請填入實際裝備數值再比較。':
      winners.length>1?winners.map(r=>r.label).join('、')+' 同分。':
      '比'+other.label+' 多 '+(best-other.value)+' 點。';
-   get('winner').textContent=lead+(boundRate?' · '+winners.map(r=>r.label).join('、'):'')+' · '+stat+' '+sign(best);
-   get('why').textContent=reason+(unknown&&raid.length&&contenders.length>1?'地獄 V 要達到 '+sign(best+1)+' 才能勝出。':'')+
-     (winners.length>1?'可再看詞綴、卡槽與套裝。':'');
+   get('winner').textContent=lead+(boundRate||config.rate?' · '+winners.map(r=>r.label).join('、'):'')+' · '+stat+' '+sign(best);
+   get('why').textContent=(boundRate&&!target.eligible?'無際裝僅供參考，未列入上方排名。':reason)+(unknown&&!boundRate&&raid.length&&contenders.length>1?'地獄 V 要達到 '+sign(best+1)+' 才能勝出。':'')+
+     (winners.length>1&&!boundRate?'可再看詞綴、卡槽與套裝。':'')+
+     (raid.length?' 地獄 V 追平 '+target.label+'（'+stat+' '+sign(target.value)+'）所需倍率 · '+rateText(needed)+'。':'');
    get('refine').disabled=!canRefine;
    get('title').textContent=stat+' 單項強度 · '+stars+' 星';
    const showBase=canRefine&&refine!=='0';
@@ -833,10 +872,10 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
    get('end').textContent=override?'採用值':showBase?'精煉 +'+refine:'素質';
    get('rows').innerHTML=rows.map(r=>{
      const delta=r.delta==null?'—':r.id==='normal10'?'基準':r.delta===0?'相同':sign(r.delta);
-     const label=r.manual?'<small>手填</small>':r.id==='reference'||r.id==='bound'&&!r.eligible?'<small>參考</small>':r.id==='bound'?'<small>推估</small>':'';
+     const label=r.manual?'<small class="rate-manual">手填</small>':r.baseline?'<small class="rate-estimate">基礎 ×1</small>':r.customRate?'<small class="rate-manual">手填 ×'+r.customRate+'</small>':r.id==='reference'||r.id==='bound'&&!r.eligible?'<small>參考</small>':r.id==='bound'?'<small>推估</small>':'';
      return '<tr'+(r.winner&&contenders.length>1?' class="best"':'')+'><th scope="row">'+r.label+label+'</th>'+
        (showBase?'<td>'+(r.base==null||r.manual?'—':sign(r.base))+'</td>':'')+
-       '<td><b>'+(r.value==null?'待確認':sign(r.value))+'</b></td><td>'+delta+'</td></tr>';
+       '<td><b class="rate-'+(r.manual||r.customRate?'manual':r.baseline||r.id==='bound'?'estimate':'fact')+'">'+(r.value==null?'待確認':sign(r.value))+'</b></td><td>'+delta+'</td></tr>';
    }).join('');
    for(const k of model.actual){
      const estimate=rows.find(r=>r.id===k)?.estimate;
@@ -845,12 +884,13 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
    get('input-hint').textContent='填入裝備上顯示的 '+stat+' 總加成。手填值直接比較，不再乘精煉、星數或難度。';
    get('note').textContent=(!raid.length?'未收錄對應副本裝，地獄裝只採用手填值。':'')+(canRefine?'':'此部位不可精煉。')+
      (override?'標記「手填」的數值已取代試算。':'每 T +1 的單項素質，未含隨機詞綴與套裝。')+
-     (unknown?'地獄 V 倍率待確認，可填入實際值。':'')+
+     (unknown?'地獄 V 整件倍率待確認，基礎值不列入最高值。':'')+
+     (raid.length?'追平以 0.01 為單位，按該部位每階 +1 試算。快選為假設，手填素質優先。':'')+
      (boundRate&&config.bound===undefined?'無際為一般戰鬥推估，採公開參考值 ×'+boundRate+'，實際開關與倍率待確認。'+
        (!boundItems.length?'查無相符無際裝，僅供參考，不列入最高值。':''):'');
    const links=raid.map(x=>{
      const s=stages.find(stage=>x.direct.includes(stage.id));
-     const difficulty=rows.find(r=>r.id==='hell5').winner?'hell5':'hell4';
+     const difficulty=config.rate||rows.find(r=>r.id==='hell5').winner?'hell5':'hell4';
      return '<a class="pill" href="#equipment/'+x.id+'?'+esc(params.toString())+'&amp;raid='+esc(s.id)+
        '&amp;difficulty='+difficulty+'">'+esc(x.name)+' <small>'+esc(s.name)+'</small></a>';
    }).join('');
@@ -858,12 +898,13 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
    get('items').innerHTML=(raid.length?'<b>T'+tier+' 副本'+part+' · 含 '+stat+'</b><div class="pills">'+links+'</div>':'')+
      (boundLinks?'<b>無際來源 · 含 '+stat+'</b><div class="pills">'+boundLinks+'</div>':'');
  }
- function shortcuts(item,raidTier){
+ function shortcuts(item,raidTier,rate){
    if(active)return '';
    const stats=model.attributes.filter(stat=>model.hasStat(item,stat));
    if(!stats.length)return '';
    const links=stats.map(stat=>{
      const p=new URLSearchParams({power:'1',part:item.slot,stat,tier:raidTier??config.tier,refine:config.refine,stars:config.stars});
+     if(rate)p.set('rate',rate);
      return '<a class="pill" href="#equipment?'+esc(p.toString())+'">比較 '+stat+' →</a>';
    });
    return '<div class="pills">'+links.join('')+'</div>';
@@ -964,7 +1005,8 @@ function mountGearPower({by,data,esc,slots,controls,compare,prior,refresh}){
  }
  function detail(x,tier,quality,level){
    const base=gs.rate(x,tier,quality,1,!!level),scale=x.hellSet?null:level?level.gear:1;
-   const current=scale==null?null:scale===1?base:gs.rate(x,tier,quality,scale,!!level);
+   const baseline=level?.id==='hell5'&&scale==null;
+   const current=baseline?base:scale==null?null:scale===1?base:gs.rate(x,tier,quality,scale,!!level);
    if(!base)return '<p class="sub">單件 GS 待確認。'+(x.starter?'新手裝備不套用一般裝備公式。':'')+'</p>';
    const label=level?level.label:x.hellSet?'地獄套裝':'普通裝試算';
    const cells=gs.types.map(key=>{
@@ -972,14 +1014,14 @@ function mountGearPower({by,data,esc,slots,controls,compare,prior,refresh}){
      const delta=change>0?'+'+change:String(change);
      return '<div><span>'+key+' GS</span><strong>'+(after??'待確認')+'</strong>'+
        (!current?'<small>'+(x.hellSet?'T10 基準 ':'普通 ')+before+'</small>':
-         scale!==1?'<small>普通 '+before+' · '+(change?delta:'持平')+'</small>':'')+'</div>';
+         baseline?'<small class="rate-estimate">基礎 ×1</small>':scale!==1?'<small>普通 '+before+' · '+(change?delta:'持平')+'</small>':'')+'</div>';
    }).join('');
-   const note=!current?'整件倍率待確認，以下屬性為倍率前基準。':level&&level.gear!==1?'以同 T、同品質普通副本裝為基準。':'';
+   const note=baseline?'未套用整件加成。':!current?'整件倍率待確認，以下屬性為倍率前基準。':level&&level.gear!==1?'以同 T、同品質普通副本裝為基準。':'';
    return '<section class="power-detail"><div class="power-title">單件 GS 推估 · '+esc(label)+' · T'+tier+' · '+equipmentQualities[quality]+'</div>'+
      '<div class="power-cells">'+cells+'</div>'+
      (!level?'<div class="power-attrs">'+lines(current||base)+'</div>':'')+
      '<p class="sub">'+note+(base.two?'雙手武器基準 ×1.75。':'')+'未計卡片、強化、詞綴及套裝。</p>'+
-     (!level&&powerHasRaid(x)?'':compare.shortcuts(x,level?tier:null))+'</section>';
+     (!level&&powerHasRaid(x)?'':compare.shortcuts(x,level?tier:null,level?.manual?level.gear:null))+'</section>';
  }
  function powerHasRaid(item){return item.direct.some(id=>data.stages.some(s=>s.id===id&&s.mode==='遠征副本'))}
  return {get active(){return active},get config(){return config},restore,show,rank,lines,detail,ratingType};
@@ -1186,8 +1228,12 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    const rate=get('hellMultiplier');
    rate.disabled=difficulty.value!=='hell5';
    if(rate.disabled)rate.value='';
+   rate.placeholder=rate.disabled?'—':'基礎 ×1';
+   get('quick').disabled=rate.disabled;
+   if(rate.disabled)get('quick').value='choose';
    const hide=['a','b'].every(k=>input(k,'difficulty').value!=='hell5');
    node('h5-label').hidden=input('a','hellMultiplier').hidden=input('b','hellMultiplier').hidden=hide;
+   node('quick-label').hidden=input('a','quick').hidden=input('b','quick').hidden=hide;
    const lap=!difficulty.value&&canUseLap(Number(get('tier').value));
    for(const key of ['tier','quality','star'])get(key).disabled=!!current.starter;
    get('tier').disabled=tierChoices().length===1;
@@ -1217,16 +1263,39 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    node('pair').hidden=!compareHit||!pair;
    node('other-label').textContent=rule.forgeSlot==='offhand'?'主手鍛造屬性':'副手鍛造屬性';
    node('other-level').disabled=!rule.otherForge;
-   const {before,after,rows,gain}=sim.compare(current,read('a'),read('b'),rule);
+   const states=[read('a'),read('b')];
+   const {before,after,rows,gain,catchUp}=sim.compare(current,...states,rule);
+   const h5=states.some(v=>v.difficulty==='hell5');
+   const invalid=states.some((v,i)=>v.difficulty==='hell5'&&v.hellMultiplier==null&&input(i?'b':'a','hellMultiplier').value!=='');
+   const tone=i=>states[i].hellMultiplier?'manual':states[i].difficulty==='hell5'||states[i].lap?'estimate':'';
    if(isWeapon())showRates(rule);
    const raid=before.raid||after.raid;
    const detail=(label,show)=>'<tr><th scope="row">'+label+'</th><td>'+show(before.raid)+'</td><td>'+show(after.raid)+'</td><td>—</td></tr>';
    const context=raid?detail('副本難度',d=>d?esc(d.label):'非副本')+
-     detail('整件倍率',d=>!d?'—':d.gear==null?'待確認':(d.manual?'手填 ':'')+'×'+text(d.gear))+
-     detail('隨機詞綴',d=>d?.affix?'×'+text(d.affix):'—'):'';
-   const change=rows.map(r=>'<tr><th scope="row">'+esc(r.label)+'</th><td>'+display(r.before,r.unit)+
-     '</td><td>'+display(r.after,r.unit)+'</td><td>'+signed(r.delta,r.unit)+'</td></tr>').join('');
+     detail('整件倍率',d=>!d?'—':d.gear==null?'<b class="rate-estimate">基礎 ×1</b>':'<b class="rate-'+(d.manual?'manual':'fact')+'">'+(d.manual?'手填 ':'')+'×'+text(d.gear)+'</b>')+
+     detail('隨機詞綴',d=>d?.affix?'<span class="rate-fact">×'+text(d.affix)+'</span>':'—'):'';
+   const cell=(i,v,r)=>'<td'+(tone(i)&&r.key!=='sockets'?' class="rate-'+tone(i)+'"':'')+'>'+display(v,r.unit)+'</td>';
+   const change=rows.map(r=>'<tr><th scope="row">'+esc(r.label)+'</th>'+cell(0,r.before,r)+cell(1,r.after,r)+
+     '<td>'+signed(r.delta,r.unit)+'</td></tr>').join('');
    let result=change&&!current.starter?'<table><thead><tr><th>單件能力</th><th>目前</th><th>目標</th><th>差值</th></tr></thead><tbody>'+context+change+'</tbody></table>':'';
+   if(h5){
+     for(const [i,side] of ['a','b'].entries()){
+       const quick=input(side,'quick');
+       quick.innerHTML=rateOptions(catchUp[i]?.rate);
+       quick.value='choose';
+     }
+     if(invalid)result+='<p role="alert">請輸入 1～3，超出範圍先以基礎 ×1 推估。</p>';
+     result+=catchUp.map((goal,i)=>{
+       if(!goal)return '';
+       const other=states[1-i];
+       const name=i?'目標欄追平目前':'目前欄追平目標';
+       const target=other.difficulty==='hell5'?'（對側固定 ×'+(other.hellMultiplier??1)+'）':'';
+       return '<div class="forge-threshold"><b>'+name+target+' · '+rateText(goal.rate)+'</b>'+
+         (goal.stats.length>1?'<small>'+goal.stats.map(s=>esc(s.label)+' '+rateText(s.rate)).join('　')+'</small>':'')+'</div>';
+     }).join('');
+     if(catchUp.some(Boolean))result+='<p>推估所需整件倍率，從 ×1 至 ×3 每 0.01 比較取整後數值。以各項皆達標為準，不含卡槽、詞綴與屬性剋制。</p>';
+     result+='<p><span class="rate-fact">已核對</span> · <span class="rate-estimate">基礎／推估</span> · <span class="rate-manual">手填／快選</span></p>';
+   }
    if(compareHit){
      const comparison=h=>!h?.candidates?'':'<br><small>'+h.candidates.map(c=>
        esc(c.source)+' ×'+text(c.multiplier)).join('、')+'<br>'+
@@ -1240,8 +1309,11 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
        '<p>屬性倍率變化 '+(before.hit?.pending||after.hit?.pending?'待確認':zero?'原倍率為 0，無法計算增幅':signed(gain,'%'))+'。未計入上方攻擊力差值。</p>';
    }
    const notes=new Set([before.reason,after.reason,...before.notes,...after.notes].filter(Boolean));
-   if(raid)notes.add('副本裝備按所選 T 階再加一階計算。隨機詞綴只影響一條屬性，未計入差值。');
-   if([before,after].some(s=>s.raid?.id==='hell5'))notes.add('整件 × 只填該模式下裝備面板的難度加成（1～3），未填或超出範圍一律待確認。');
+   if(raid)notes.add('副本基值按 T＋1 計算。隨機詞綴只影響一條屬性，未計入差值。');
+   if(h5){
+     for(const note of notes)if(note.startsWith('地獄 V 整件'))notes.delete(note);
+     notes.add('地獄 V 整件倍率待確認。可填面板的「難度加成 ×」（1～3）。空白以 ×1 比較，快選為假設值。');
+   }
    const unknown=(current.stars||[]).filter(s=>!rows.some(r=>r.label===s.name));
    if(['a','b'].some(k=>read(k).lap))notes.add('無際第 1～6 階採一般戰鬥參考值，主戰場、世界王與 PvP 只計一半額外加成。實際開放與倍率待確認。');
    if(unknown.length)notes.add(unknown.map(s=>s.name).join('、')+'的強化效果待確認，未計入。');
@@ -1505,7 +1577,10 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    window.HansGuide?.forge(node('copy'),()=>({id:current.id,name:current.name,values:read('b'),rule:settings()}));
    node('source').onchange=()=>costForm();
    for(const side of ['a','b']){
-     input(side,'hellMultiplier').oninput=calculate;
+     const quick=input(side,'quick'),field=input(side,'hellMultiplier');
+     quick.innerHTML=rateOptions();
+     quick.onchange=()=>{field.value=quick.value;quick.value='choose';field.onchange()};
+     field.oninput=calculate;
      for(const key of fields){
        input(side,key).onchange=()=>{constraints(side,key);calculate();costForm()};
      }

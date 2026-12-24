@@ -376,7 +376,7 @@ html[data-theme="light"] #gear-display button[aria-pressed=true]{background:#204
 #stat-compare [hidden]{display:none!important}
 .compare-controls,.compare-inputs{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr)) 1.24fr 1.5fr}
 .compare-controls label,.compare-inputs label{min-width:0;font-size:13px;color:var(--dim)}
-.compare-controls select,.compare-inputs input{display:block;width:100%;min-width:0;min-height:38px;padding:5px 8px;margin-top:3px;font-size:15px;color:var(--ink,#f4f6ff)}
+.compare-controls select,.compare-controls input,.compare-inputs input{display:block;width:100%;min-width:0;min-height:38px;padding:5px 8px;margin-top:3px;font-size:15px;color:var(--ink,#f4f6ff)}
 .compare-verdict{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;padding:10px 14px;margin:12px 0 8px;background:color-mix(in srgb,var(--mint) 9%,var(--panel));border-left:3px solid var(--mint);border-radius:4px 12px 12px 4px}
 #compare-winner{font-size:18px;color:var(--mint)}
 .compare-data{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
@@ -479,3 +479,12 @@ html[data-theme="light"] #power-pools [aria-pressed=true]{background:#214e91;col
  .power-cells span{flex-basis:100%}
  .power-caption{font-size:12px}
 }
+
+.gear-h5 select,#compare-rate{min-height:40px;background:var(--field);border:1px solid var(--line);color:var(--ink,inherit);border-radius:8px;padding:6px;font-size:16px}
+.forge-threshold{display:grid;gap:4px;border-inline-start:3px solid var(--gold);padding:8px 10px;margin-top:10px;background:var(--field);border-radius:7px;font-variant-numeric:tabular-nums}
+.forge-threshold b{color:var(--gold)}
+.forge-threshold small{color:var(--dim)}
+#forge-output td.rate-estimate,.gear-raid .rate-estimate,.compare-data .rate-estimate,#forge-output .rate-estimate{color:var(--gold)}
+#forge-output td.rate-manual,.gear-raid .rate-manual,.compare-data .rate-manual,#forge-output .rate-manual{color:var(--violet)}
+.gear-raid .rate-fact,.compare-data .rate-fact,#forge-output .rate-fact{color:var(--mint)}
+@media(max-width:600px){.compare-controls label:nth-child(6),.compare-controls label:nth-child(7){grid-column:span 3}}

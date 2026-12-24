@@ -69,7 +69,8 @@ const HansForge=(()=>{
   }
   function create(data){
     const local=typeof module==='object'&&module.exports;
-    const gear=(local?require('./gear-bonus.js'):HansGear).create(data);
+    const gearModel=local?require('./gear-bonus.js'):HansGear;
+    const gear=gearModel.create(data);
     const model=local?require('./skill-model.js'):HansModel;
     const defenseModel=local?require('./forge-defense.js'):HansDefense;
     const {elements}=data;
@@ -91,10 +92,6 @@ const HansForge=(()=>{
       const row={id:item.id,tier,quality,refine,star,lap,difficulty:state.difficulty,hellMultiplier:state.hellMultiplier};
       const equipment=gear.compute([row],undefined,{mode});
       const {stats,sockets,notes,reason,raid}=equipment.entries[0];
-      if(raid?.gear===null){
-        const i=notes.findIndex(n=>n.includes('整件倍率待確認'));
-        if(i>=0)notes[i]=raid.label+' 整件倍率待確認。可填入面板的「難度加成 ×」數值，勿填單條詞綴倍率。';
-      }
       const element=equipment.element;
       const result={stats,sockets,notes,reason,element,hit:null,raid};
       if(reason)return result;
@@ -146,14 +143,28 @@ const HansForge=(()=>{
       const keys=new Set([...Object.keys(a.stats),...Object.keys(b.stats),'sockets']);
       const rows=[];
       if(!a.reason&&!b.reason)for(const key of keys){
-        // An unconfirmed whole-item multiplier cannot yield a stat or a delta.
-        const value=side=>key==='sockets'?side.sockets:side.raid?.gear===null?null:side.stats[key]??0;
+        const value=side=>key==='sockets'?side.sockets:side.stats[key]??0;
         const previous=value(a),next=value(b);
         rows.push({key,label:labels[key]||key.toUpperCase(),unit:flat.has(key)?'':'%',
           before:previous,after:next,delta:previous===null||next===null?null:round(next-previous)});
       }
       const gain=a.hit?.multiplier>0&&b.hit&&!a.hit.pending&&!b.hit.pending?round((b.hit.multiplier/a.hit.multiplier-1)*100):null;
-      return {before:a,after:b,rows,gain};
+      // Hold the other column fixed even when comparing two Hell V pieces.
+      function threshold(side,state,target){
+        if(side.raid?.id!=='hell5'||side.reason||target.reason)return null;
+        const cache=new Map();
+        const at=rate=>{
+          if(!cache.has(rate))cache.set(rate,evaluate(item,{...state,hellMultiplier:rate},settings).stats);
+          return cache.get(rate);
+        };
+        const stats=rows.filter(r=>r.key!=='sockets'&&target.stats[r.key]>0).map(({key,label})=>{
+          const rate=gearModel.catchUpRate(n=>(at(n)[key]??0)>=target.stats[key]);
+          return {key,label,rate};
+        });
+        if(!stats.length)return null;
+        return {stats,rate:stats.every(s=>s.rate!=null)?Math.max(...stats.map(s=>s.rate)):null};
+      }
+      return {before:a,after:b,rows,gain,catchUp:[threshold(a,before,b),threshold(b,after,a)]};
     }
     return {gear,canDual,names:elements.names,levels,recipes,supplies,evaluate,compare,cost,distribution,tryForge};
   }

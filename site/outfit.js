@@ -422,11 +422,19 @@ const HansOutfit=(()=>{
         redraw(difficulty.getAttribute('aria-label'));
       };
       if(e.difficulty==='hell5'){
-        const field=el(el(grid,'label',null,'整件倍率 ×（手填）'),'input');
+        const box=el(grid,'div','ho-h5');
+        const field=el(el(box,'label',null,'整件倍率 ×'),'input');
         field.type='number';field.inputMode='decimal';field.step='any';field.min='1';field.max='3';
-        field.placeholder='1～3，待確認';field.value=e.hellMultiplier??'';
+        field.placeholder='基礎 ×1';field.value=e.hellMultiplier??'';
         field.setAttribute('aria-label',e.slot+' 地獄 V 整件倍率');
         field.title='填目前戰鬥模式的難度加成，不含詞綴倍率';
+        const quick=select(el(box,'label',null,'倍率快選'),e.slot+' 地獄 V 倍率快選');
+        opt(quick,'choose','選擇倍率');quick.value='choose';
+        for(const [value,label] of Gear.rateChoices)opt(quick,value,label);
+        quick.onchange=()=>{if(quick.value!=='choose'){field.value=quick.value;field.onchange()}};
+        el(box,'small',e.hellMultiplier?'rate-manual':'rate-estimate',e.hellMultiplier?
+          '手填／快選 ×'+fmt(e.hellMultiplier)+' · 輸出推估':'推估 · 基礎 ×1，未含整件加成');
+        el(box,'small','rate-fact','已核對 · ×2.3 只用於單條難度詞綴');
         field.onchange=()=>{
           const v=Number(field.value);
           if(v>=1&&v<=3)e.hellMultiplier=v;else delete e.hellMultiplier;

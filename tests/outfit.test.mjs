@@ -234,6 +234,12 @@ test('手填地獄 V 整件值只用一次，難度詞綴另選，技能輸出�
   const a=mountOutfit();
   a.choose('裝備部位','盾牌');a.choose('選擇裝備名稱',2109);
   a.choose('盾牌 副本難度','hell5');
+  a.choose('盾牌 地獄 V 倍率快選','2');
+  assert.equal(a.calls.at(-1).parts.stats.int,22);
+  assert.match(a.calls.at(-1).parts.raidNote,/盾牌 ×2/);
+  a.choose('盾牌 地獄 V 倍率快選','');
+  assert.equal(a.calls.at(-1).parts.stats.int,11);
+  assert.match(a.calls.at(-1).parts.raidNote,/基礎值 ×1/);
   const field=a.find('盾牌 地獄 V 整件倍率');
   field.value='1.6';field.onchange();
   assert.equal(a.calls.at(-1).parts.stats.int,18);

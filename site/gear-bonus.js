@@ -182,6 +182,18 @@ const HansGear=(()=>{
   }
   // h5pack.dgm5 is server-configured. An observed effective value applies
   // only to this piece and scenario, never to the shared raid definition.
+  // Examples for comparison only. Never infer the live server setting.
+  const rateChoices=[['','基礎 ×1'],...[1.5,2,2.5,3].map(n=>[String(n),'假設 ×'+n])];
+  // Search displayed values (rounding can differ per stat), in 0.01 increments.
+  function catchUpRate(meets){
+    let lo=100,hi=300;
+    if(!meets(3))return null;
+    while(lo<hi){
+      const mid=(lo+hi)>>1;
+      if(meets(mid/100))hi=mid;else lo=mid+1;
+    }
+    return lo/100;
+  }
   function difficultyLevel(level,rate){
     return level?.id==='hell5'&&level.gear==null&&Number.isFinite(rate)&&rate>=1&&rate<=3?
       {...level,gear:rate,manual:true}:level;
@@ -201,7 +213,7 @@ const HansGear=(()=>{
     let factor=1.05**star*whole;
     const details=[];
     if(difficulty)details.push('副本品級 · T'+tier+' 按 '+grade+' 階計算。');
-    if(difficulty?.gear===null)notes.push('地獄 V 整件倍率待確認，暫按普通副本基準試算。×2.3 僅用於一條難度詞綴。');
+    if(difficulty?.gear===null)notes.push('地獄 V 整件倍率待確認，顯示基礎值 ×1。×2.3 僅用於一條難度詞綴。');
     else if(difficulty?.manual)notes.push('地獄 V 整件 ×'+whole+' 為手填試算。切換戰鬥模式後請確認面板倍率。');
     else if(difficulty||enhanced)details.push('整件 ×'+whole+'，已計入。');
     const affix=enhanced?1.3:difficulty?.affix;
@@ -405,13 +417,13 @@ const HansGear=(()=>{
         grip==='dual'&&off?.starter?'副手為初始武器，雙刀增傷待確認':'';
       const hands=validMain||off?{grip,blocked}:null;
       const pieces=entries.filter(e=>!e.reason&&e.raid?.id==='hell5');
-      const raidNote=[pieces.some(e=>e.raid.gear===null)?'地獄 V 整件倍率待確認，未填者按普通副本基準估算。':'',
-        pieces.some(e=>e.raid.manual)?'使用手填地獄 V 整件倍率，結果為試算。':''].filter(Boolean).join(' ');
+      const raidNote=[pieces.some(e=>e.raid.gear===null)?'推估 · 地獄 V 整件倍率待確認，未填的裝備以基礎值 ×1 計算輸出。':'',
+        pieces.some(e=>e.raid.manual)?'手填試算 · 地獄 V '+pieces.filter(e=>e.raid.manual).map(e=>e.slot+' ×'+e.raid.gear).join('、')+'。':''].filter(Boolean).join(' ');
       return {stats,sets,entries,notes,hands,...(raidNote?{raidNote}:{}),element:validMain?elements[validMain.element]||'neutral':''};
     }
     return {slots,options,compute,cleanRolls,isTwoHanded,canRefine,weaponType,versionName,difficultyLevel,sets:all.concat(hell)};
   }
   const fixedBonuses=id=>({...innate[id]});
-  return {create,battle,modes,sources,functions,limits,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded,difficultyLevel};
+  return {create,battle,modes,sources,functions,limits,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded,difficultyLevel,rateChoices,catchUpRate};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;

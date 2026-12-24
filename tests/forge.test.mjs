@@ -14,14 +14,14 @@ const blade=item(1104);
 const water={forge:'water',forgeLevel:10};
 const target={defense:'fire',level:3};
 
-test('副本整件倍率和額外詞綴分開，主屬性與防禦都套用難度，地獄 V 不假造差值',()=>{
+test('副本整件倍率和額外詞綴分開，主屬性與防禦都套用難度，地獄 V 未填時按基礎值比較',()=>{
   const book=item(2109),base={tier:8,refine:8,star:10,quality:4};
   assert.deepEqual(data.raidTiers[2109],[8,9,10]);
   const result=difficulty=>sim.compare(book,base,{...base,tier:10,difficulty});
   const stats=d=>result(d).rows.map(r=>[r.before,r.after,r.delta]);
   assert.deepEqual(stats('normal'),[[19,26,7],[57.1,78.5,21.4],[2,2,0]]);
   assert.deepEqual(stats('hell4'),[[19,30,11],[57.1,88.7,31.6],[2,2,0]]);
-  assert.deepEqual(stats('hell5'),[[19,null,null],[57.1,null,null],[2,2,0]]);
+  assert.deepEqual(stats('hell5'),stats('normal'));
   for(const row of [{tier:7},{tier:10,lap:1},{tier:12}])
     assert.match(sim.evaluate(book,{...row,difficulty:'hell4'},{}).reason,/副本難度/);
 });
@@ -157,4 +157,18 @@ test('試敲成功升一級，失敗只耗材料與點數，滿級及成功率�
   assert.equal(sim.tryForge(10,price),null);
   for(const rate of [0,-1,undefined,null,101])assert.equal(sim.tryForge(4,{rate}),null);
   assert.equal(sim.tryForge(0,{rate:100}).level,1);
+});
+
+test('追平依逐項取整後的數值判定，雙向比較、超出範圍及小於基準分開處理',()=>{
+  const book=item(2109),a={tier:8,refine:8,star:10,quality:4,difficulty:'hell5'};
+  const b={tier:12,refine:8,star:10,lap:6,quality:4};
+  const r=sim.compare(book,a,b);
+  assert.deepEqual(r.rows.map(s=>[s.before,s.after,s.delta]),[[21,57,36],[64.2,169.5,105.3],[2,2,0]]);
+  assert.deepEqual(r.catchUp[0].stats.map(s=>s.rate),[2.64,2.64]);
+  assert.equal(sim.compare(book,b,a).catchUp[1].rate,2.64);
+  assert.equal(sim.compare(book,{...a,hellMultiplier:2.63},b).rows[0].delta,1);
+  assert.equal(sim.compare(book,{...a,star:0},b).catchUp[0].rate,null);
+  assert.equal(sim.compare(book,a,{tier:6}).catchUp[0].rate,1);
+  assert.equal(sim.compare(book,a,b,{mode:'worldBoss'}).catchUp[0].rate,1.98);
+  assert.deepEqual(sim.compare(book,a,{...a,hellMultiplier:2}).catchUp.map(x=>x.rate),[2,1]);
 });
