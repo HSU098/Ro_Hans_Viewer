@@ -24,6 +24,7 @@ const HansCards=(()=>{
       if(!template||!tiers[tier]?.length)continue;
       const card={id,name,slot,tier,category:cardCategory(source)};
       if(all){
+        if(source.effect)card.special=true;
         const art=id===94441?world.cards.find(x=>x.id===4441):source;
         if(art?.image)card.art=[art.id,...art.image];
         if([4590,4376,27328,4684].includes(id))card.setValues=row.effect[1];

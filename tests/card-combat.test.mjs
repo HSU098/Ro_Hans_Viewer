@@ -191,3 +191,17 @@ test('法老王與雙子星的原卡、改⁵及後續合成等級均與本版�
     }
   }
 });
+
+test('死之烙印按最高卡等計算，僅已點燃且未到期的後續直擊受益',()=>{
+  for(const [i,pct] of world.levels.rows[4276].effect[1].entries()){
+    const rows=[pick(4276,i),pick(4276,0)],fire=[pick(4430),...rows];
+    const hit={count:2,crit:1,roleCrit:1};
+    const boosted=direct.critical*(2+pct/100);
+    assert.equal(run(rows,hit).sources.direct,32000);
+    assert.equal(run(fire,{...hit,count:1}).sources.direct,16000);
+    assert.ok(Math.abs(run(fire,hit).sources.direct-boosted)<1e-6);
+    assert.equal(run(fire,{...hit,interval:10000}).sources.direct,32000);
+    const profiles=['a','b'].map(skill=>({...direct,...Battle.deck(fire,rules),skill,crit:1,roleCrit:1,cd:60}));
+    assert.ok(Math.abs(Battle.lineup(profiles,rules,Model,1).sources.direct-boosted)<1e-6);
+  }
+});

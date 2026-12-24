@@ -11,6 +11,24 @@ const HansOutfit=(()=>{
     ...Object.fromEntries(attributes.map(k=>[k,k.toUpperCase()]))};
   const decimal=x=>Number(x.toFixed(10));
   const fmt=n=>decimal(n).toLocaleString('zh-TW',{maximumFractionDigits:4});
+  function cardEffectStatus(id,index,rules){
+    switch(id){
+      case 4430:return '實戰計入暴擊點燃，搭配封印伊夫時套用焰王。';
+      case 4487:return '實戰計入範圍暴擊火柱及燃燒，搭配伊夫時套用焰王。';
+      case 4462:return '每 8 次命中計入踐踏，依卡等與最大 HP 加成換算。';
+      case 4276:{
+        const pct=rules?.burningBonus?.[index];
+        return '燃燒可暴擊。燃燒中的後續直擊 '+(Number.isFinite(pct)?'+'+fmt(pct)+'%':'待確認')+'，首次點燃不加成。僅模擬伊夫及封印伊夫的燃燒。';
+      }
+      case 4148:case 4978:return '實戰計入五層詛咒引爆，同系列取較強效果。';
+      case 4354:case 4641:return '實戰計入每 10 次命中的殘影，閃避觸發待確認。';
+      case 4458:return '岩甲重擊僅預覽，實際觸發待確認，未納入 DPS。';
+      case 27298:return '限指定區域且無共用上限衝突時估算，其他情況待確認。';
+      case 4995:return '實戰估算紅包增傷及強化命中，抽取機率待確認。';
+      case 4994:return '搭配賀歲紅包時縮短間隔，爆竹輸出待確認。';
+      default:return '特殊效果待確認，僅計可核對的數值及符合條件的套裝加成。';
+    }
+  }
   const describe=stats=>Object.entries(stats||{}).filter(([k,n])=>labels[k]&&n).map(([k,n])=>
     labels[k]+' '+(n>0?'+':'')+fmt(n)+(attributes.includes(k)||k==='atk'||k==='matk'?'':'%')).join(' · ');
   function add(target,source,n=1){
@@ -680,6 +698,14 @@ const HansOutfit=(()=>{
         el(summary,'small',null,'已含在上方裝備數值。套裝按 2、4、6 件逐階累加，混搭按各屬性封頂。HP 加成會影響實戰模擬的猛瑪踐踏。');
       }
       line('卡片常駐',describe(plan.stats));
+      const effects=new Map();
+      for(const {card,index} of plan.applied){
+        if(card.special&&(!effects.has(card.id)||effects.get(card.id).index<index))effects.set(card.id,{card,index});
+      }
+      for(const {card,index} of effects.values()){
+        const status=cardEffectStatus(card.id,index,data.combat);
+        el(panel,'p',status.includes('待確認')?'ho-warning':'hl-note',card.name+' · '+data.cards.tiers[card.tier][index]+'　'+status);
+      }
       line('套裝與狀態',[describe(set.stats),o.multiplier!==1?'技能傷害 ×'+fmt(o.multiplier):'',
         set.cooldownMultiplier!==1?'冷卻 ×'+fmt(set.cooldownMultiplier):''].filter(Boolean).join(' · '));
       if(plan.boost.length)el(panel,'p','hl-note',plan.boost.join('、')+'卡的常駐數值已含 ×1.3。');
@@ -724,6 +750,7 @@ const HansOutfit=(()=>{
       }
       for(const r of [...set.rows].sort((a,b)=>Number(b.active)-Number(a.active))){
         const card=box(r.name,r.count+' '+r.unit+' · '+(r.active?'已湊齊':r.tiers[0].status),r.active);
+        if(r.active&&r.coverage)el(card,'p','hl-note',r.coverage);
         const desc=disclosure(card,r.id);
         el(desc,'summary',null,'門檻與效果'+(r.hint?' · '+r.hint:''));
         for(const t of r.tiers)el(desc,'p',t.active?'ho-stat':'hl-note',t.count+' '+r.unit+'（'+t.status+'）'+t.effect);
@@ -787,6 +814,6 @@ const HansOutfit=(()=>{
     return {sync,read,show,snapshot,restore,preview,gear,openCards:cardUI.open,restorePanels:cardUI.restorePanels,setRaidGrades:cardUI.setRaidGrades,
       element:()=>parts?.element||'',hands:()=>({...parts?.hands,grip:({single:'shield',bare:'single',two:'two',dual:'dual'})[maxSlots(gear,parts,job,settings.hand).hand]})};
   }
-  return {apply,evaluate,mount,describe,socketPlan,maxSlots};
+  return {apply,evaluate,mount,describe,socketPlan,maxSlots,cardEffectStatus};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansOutfit;

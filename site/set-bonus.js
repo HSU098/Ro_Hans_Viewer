@@ -77,6 +77,9 @@ const HansSetBonus=(()=>{
               notes.push(mode==='worldBoss'?'世界王須晝長疊滿才能觸發冰暴。':'開場即可觸發冰暴，威力從 80% 起，第 5 層達 100%。');
               notes.push('冰暴屬於卡片傷害，未計入技能傷害。');
               break;
+            case 4995:
+              notes.push('實戰紅包間隔由 20 秒縮為 15 秒，增傷及強化命中依主卡等級。');
+              break;
             case 4997:
               for(let n=1;n<=3;n++)condition(id+'-'+n,'大吉供品 '+n+' 層（8 秒）',value(4376)*n*2*k,id);
               notes.push('依嗒妮小姐卡片的等級計算，供品增傷加倍。'+(limited?modeName+'再減半。':''));
@@ -144,6 +147,21 @@ const HansSetBonus=(()=>{
           notes.push('減傷、護盾、回血或餘震不改變本次技能傷害。');
         }else notes.push(noStrike);
         if(limited&&controls.length)notes.push(modeName+'套裝增傷減半。');
+      }
+      if(active){
+        const context={
+          S1:'實驗技直接傷害',S2:'超頻觸發時機',S3:'流沙與沙暴覆蓋時間',S4:'強化卡追加攻擊',
+          S5:'兵蟻輸出',S6:'魔王形態覆蓋時間',S7:'巨獸餘震',S8:'狂暴與變身覆蓋時間',
+          S10:'夢魘層數與傳播',S11:'追加攻擊',S15:'時間停滯期間的變化',
+          'pair-4367':'獵鷹追擊', 'pair-4485':'永夜擴散及回打','pair-4490':'狐火彈跳',
+          'pair-4993':'冰暴及自然疊層','pair-4995':'額外爆竹','pair-4996':'冰霜新星連鎖',
+          'pair-4997':'火山爆竹','pair-27328':'濺射與開放狀態'
+        }[id];
+        if(id==='pair-4487')row.coverage='實戰依兩張卡各自等級計算火柱與燃燒。';
+        else if(context)row.coverage=context+'待確認，未自動計入。';
+        else if(s.levels)row.coverage='套裝追加輸出待確認，未計入 DPS。';
+        else if(['S9','S12','S13','S16','S17'].includes(id))row.coverage='未折算為直擊增傷。';
+        else if(id==='S14')row.coverage='符合區域限制時依件數計入最大 HP 加成。';
       }
       row.note=notes.join('');
       rows.push(row);

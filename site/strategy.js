@@ -484,7 +484,16 @@ const HansStrategy=(()=>{
        note(breakdown,'補傷按同一目標存活且留在範圍內估算。補傷能否再次觸發卡片、實際衰減及上限待確認，暫不重複觸發。');
      }
      if(result.trials>1)note(breakdown,'次數為 '+result.trials+' 次模擬平均。各列按觸發當下的技能歸屬，各招共用同一張卡的計數與冷卻。');
-     if(p.pending.length||p.duneyrr>=0||p.wootan>=0&&(!p.region||p.sharedCap))note(breakdown,'部分卡片效果或啟動條件待確認，僅納入已核對的效果。');
+     const uncertain=[...p.pending];
+     if(p.gemini>=0)uncertain.push('雙子閃避觸發');
+     if(p.packet>=0)uncertain.push('紅包機率');
+     if(p.duneyrr>=0||p.wootan>=0)uncertain.push('岩甲重擊');
+     for(const r of s.item?.setup?.set?.rows||[]){
+       if(r.active&&r.coverage?.includes('待確認'))uncertain.push('套裝「'+r.name+'」');
+     }
+     if(p.burningBonus)note(breakdown,'死之烙印 · '+(p.ifrit>=0||p.sealed>=0?
+       '點燃後，燃燒期間的後續直擊 +'+num(p.burningBonus*100)+'%，已併入各招直擊。':'缺少已模擬的點燃來源，燃燒增傷未生效。'));
+     if(uncertain.length)note(breakdown,'部分效果待確認 · '+uncertain.join('、')+'。僅計已核對的部分，詳見插卡頁。');
      for(const row of profiles)if(row.proc)note(breakdown,names.get(row.skill)+' · '+(row.proc.basic?(row.staff?'只計法杖普攻，45% 機率。':'未加入法杖普攻，無可估算的普攻追擊。'):'以技能直擊和法杖命中估算 20% 追擊，最短間隔 0.15 秒。')+'延遲 0.15 秒，假設目標存活。追擊只列基準期望，隨機屬性、爆擊及再觸發卡片待確認。');
      for(const row of profiles)if(row.pattern?.note)note(breakdown,names.get(row.skill)+' · '+row.pattern.note);
      if(profiles.some(row=>row.mark))note(breakdown,'標記命中後對後續攻擊生效，取較高加成。詛咒爆炸與艾斯帕另檢查靈魂詛咒，龍尾與神之雷鎚另檢查標記。');

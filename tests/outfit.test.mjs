@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import Cards from '../site/loadout.js';
+import createCardGS from '../site/gs.js';
 import Gear from '../site/gear-bonus.js';
 import Outfit from '../site/outfit.js';
 import Sets from '../site/set-bonus.js';
@@ -637,4 +638,74 @@ test('功能屬性自動帶入、切換強化、保留手填與回復自動',()=
    pick('功能屬性 1',key);assert.equal(+value(1).value,n,key);
  }
  pick('品質',0);assert.equal(read().stats.haste,undefined);
+});
+
+test('每張卡每一級從插孔進入實戰，常駐欄位逐項比對圖鑑',()=>{
+  const gs=createCardGS(world.gs.groups,world),lookup=id=>pick(id).card;
+  const map={傷害:'general',對頭目與菁英傷害:'elite',對頭目與不死系傷害:'undead',暴擊率:'crit',暴擊傷害:'critical',
+    雙重施放機率:'repeat',穿透機率:'pierce',急速:'haste',詠唱速度:'castHaste',STR:'str',INT:'int',AGI:'agi',VIT:'vit',DEX:'dex',LUK:'luk',
+    '最大 HP':'hp','中毒、燃燒與流血傷害':'dot',閃避:'flee',護甲:'armor'};
+  const parts=gear.compute([],'swordsman'),seen=new Set();
+  for(const source of world.cards){
+    const c=lookup(source.id);
+    assert.equal(!!c.special,!!source.effect);
+    for(const [i,grade] of catalog.tiers[c.tier].entries()){
+      const entries=Cards.entriesFor([{id:c.id,grade,copies:1,holes:[1]}],lookup,catalog.tiers);
+      const {plan}=Outfit.evaluate(gear,parts,entries,catalog.sets,{maxSockets:true,hand:'single',job:'swordsman',enhance:false});
+      assert.equal(plan.applied[0]?.index,i,c.name+' '+grade);
+      const deck=Battle.deck(plan.applied,data.combat);
+      for(const line of gs.level(source,i).stats.split(/、(?!燃燒與流血傷害)/u)){
+        const m=line.match(/^(.+) ([+−-])([\d.]+)(%?)$/u);
+        if(!m||!map[m[1]]||m[1]==='最大 HP'&&!m[4])continue;
+        const key=map[m[1]],expected=(m[2]==='+'?1:-1)*Number(m[3]);
+        seen.add(key);
+        assert.ok(Math.abs((plan.stats[key]??deck[key]??0)-expected)<=.00501,c.name+' '+grade+' '+line);
+      }
+    }
+  }
+  assert.equal(seen.size,Object.keys(map).length);
+});
+test('全套裝按不同成員計件，雙卡逐級交叉配對與主副卡順序無關',()=>{
+  const evaluate=(s,entries)=>Sets.evaluate([s],entries,{boss:true}).rows[0];
+  for(const s of catalog.sets){
+    const entries=s.cards.map(id=>pick(id));
+    const row=evaluate(s,entries);
+    assert.ok(row.active&&row.coverage,s.name);
+    assert.equal(evaluate(s,[...entries,...entries]).count,row.count);
+    if(!s.levels)continue;
+    const [main,partner]=s.cards;
+    assert.equal(evaluate(s,[pick(main,5,2)]).active,false);
+    for(const [i,grade] of catalog.tiers[pick(main).card.tier].entries()){
+      assert.equal(s.levels[i].level,grade);
+      for(const j of catalog.tiers[pick(partner).card.tier].keys()){
+        const actual=evaluate(s,[pick(partner,j),pick(main,i),pick(main,0)]);
+        assert.ok(actual.active);
+        assert.equal(actual.tiers[0].effect,s.levels[i].effect);
+        assert.ok(actual.controls.every(c=>!c.label.includes('NaN')));
+        if(main===4487){
+          const p=Battle.deck([pick(partner,j),pick(main,i)],data.combat);
+          const fire=Battle.effects(data.combat,Model).burn({...p,damage:1000,event:1});
+          near(fire.soulRate,world.levels.rows[main].effect[4][i]);
+          near(fire.pillarRate,world.levels.rows[main].effect[3][i]);
+          assert.equal(p.ifrit,j);
+        }
+      }
+    }
+  }
+});
+test('由插卡頁調整等級，還原後仍依選級套用特殊效果與混等焰王',()=>{
+  const a=mountOutfit('arch_bishop');
+  for(const id of [4430,4487,4276]){
+    const chk=a.find('勾選'+pick(id).card.name);
+    chk.checked=true;chk.onchange();
+  }
+  for(const i of [5,7,10,0]){
+    for(const [id,index] of [[4430,i],[4487,10-i],[4276,i]])a.choose(pick(id).card.name+'等級',index);
+    const b=mountOutfit('arch_bishop');
+    b.editor.restore(a.snapshot());
+    const cfg=b.editor.read('arch_bishop',{boss:true}),p=Battle.deck(cfg.plan.applied,data.combat);
+    assert.equal(p.ifrit,i);assert.equal(p.sealed,10-i);
+    near(p.burningBonus,world.levels.rows[4276].effect[1][i]/100);
+    assert.ok(cfg.set.rows.some(r=>r.id==='pair-4487'&&r.active));
+  }
 });

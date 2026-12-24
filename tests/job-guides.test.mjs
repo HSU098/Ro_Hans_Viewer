@@ -120,7 +120,11 @@ test('大主教七卡方案的副本快切與改⁵巨鱷試用按同一基底�
   close(added.p.critical/v.p.critical,(6.5076+1.356264)/6.5076*(1.15+2.26044)/1.15);
   close(v.p.castChance,.175);close(added.p.castChance,1);
   assert.equal(added.sample.events.hits,112);
-  close(added.sample.dps/v.sample.dps,6.20270464372);
+  // Isolate the old, unbranded projection from the burning-target bonus.
+  const unbranded=row=>Battle.simulate({...row.p,burningBonus:0},data.combat,Model).dps;
+  close(unbranded(added)/unbranded(v),6.20270464372);
+  close(v.p.burningBonus,.15);
+  close(added.sample.dps/v.sample.dps,6.20810671789);
 });
 test('職業推薦依相同目標排定同職路線，區分燃燒、法老、猛瑪、殘影與純直擊',()=>{
   for(const [id,rows] of Object.entries(all)){

@@ -120,12 +120,15 @@ const HansBattle=(()=>{
          if(key==='pharaoh'||key==='gemini')out[key+'Hero']=hero;
        }
      }
-     if(id===4276&&copies>1)out.duplicates.push(card.name);
-     if(id===4276)out.burnCrit=true;
+     if(id===4276){
+       if(copies>1||out.burnCrit)out.duplicates.push(card.name);
+       out.burnCrit=true;
+       out.burningBonus=Math.max(out.burningBonus||0,(rules.burningBonus?.[index]||0)/100);
+     }
      if(id===4994)out.dragon=true;
      if(rules.sharedCap?.includes(id))out.sharedCap=true;
      out.armor+=(rules.armor?.[id]?.[index]||0)*copies*factor;
-     if(rules.pending.includes(id))out.pending.push(card.name);
+     if(rules.pending.includes(id)&&!out.pending.includes(card.name))out.pending.push(card.name);
      out.hp+=(rules.hp[id]?.[index]||0)*copies*factor;
      out.dot+=(rules.dot[id]?.[index]||0)*copies*factor;
      // RO_CMFB reads card affixes at unit strength even in a one-hand or
@@ -549,7 +552,7 @@ const HansBattle=(()=>{
        }
      }
      hits.sort((a,b)=>a-b);
-     let peak=0,sample=0,remaining=0,ticks=0,nextTick=Infinity,nextPillar=0,bank=0,bankStart=0,average=0,hitsDone=0,last=-Infinity;
+     let burnUntil=0,peak=0,sample=0,remaining=0,ticks=0,nextTick=Infinity,nextPillar=0,bank=0,bankStart=0,average=0,hitsDone=0,last=-Infinity;
      let curse=0,expires=0,sync=0,nextShadow=0,until=0;
      let vortexAt=-Infinity,vortexPool=0;
      function releaseVortex(ms){
@@ -607,10 +610,12 @@ const HansBattle=(()=>{
          mark&&owner.skill==='hammer_of_god'?1.5:
          ms<soulUntil&&owner.skill==='curse_explosion'?1.6:ms<soulUntil&&owner.skill==='espa'?1.3:1;
        const crit=rod?rodCrit()<staffCrit:critical()<(blade?blade.crit:owner.crit);
-       const base=rod?(crit?staff.critical:staff.damage):
+       const unbranded=rod?(crit?staff.critical:staff.damage):
          group?(crit?owner.critical:owner.normal)*hit.factor*(1+mark/100)*follow*(owner.earthGain??1)*(ms>=40000?(owner.after40??1):1):
          blade?(crit?blade.critical:blade.normal)*hit.factor:
          (crit?p.critical:p.normal)*(hit?.factor??1)*(p.mark&&ms-last<(p.markTime||4000)?1+p.mark/100:1);
+       // #4276 checks the target before this hit applies or refreshes a burn.
+       const base=ms<burnUntil?unbranded*(1+(p.burningBonus||0)):unbranded;
        if(blade)events[hit.id?'slashDamage':'cutDamage']+=base;
        // Only the incremental portion of an empowered main hit is attributed
        // to the packet. Use the complete hit once for downstream triggers.
@@ -732,6 +737,7 @@ const HansBattle=(()=>{
            share('burn',soul);if(ready&&result.fire>0){activation('sealed',ms,owner.skill);share('ignite',result.fire)}
          }
          if(!ticks)nextTick=ms+500;
+         burnUntil=ms+10000;
          remaining+=added;ticks=20;
        }
      }
