@@ -77,6 +77,15 @@ dialog.hg-sheet #filters{overflow:auto;overscroll-behavior:contain;min-height:0;
 .hg-grid>*:nth-child(4n+1){text-align:left}
 .hg-tools{margin:10px 0;clear:both}
 .hg-tools .hg-row{margin:5px 0}
+.cd-id .hg-send{margin-left:8px;padding:4px 9px;min-height:32px;vertical-align:middle}
+dialog.hg-replace{width:min(440px,94vw);padding:18px;gap:12px}
+.hg-replace h2,.hg-replace p{margin:0}
+.hg-replace h2{font-size:19px}
+.hg-replace strong,.hg-received span{color:var(--hg-mint)}
+.hg-replace .hg-body{display:grid;gap:7px}
+.hg-replace .hg-body button{justify-content:flex-start;text-align:left;min-height:44px}
+#calculator .hg-received{padding:9px 12px;border:1px solid var(--hg-edge);border-radius:10px;background:var(--hg-panel)}
+#calculator .hg-received:not([hidden]){display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .card-catalog .hg-change{display:inline-block;color:var(--gold);font-size:12px;font-weight:650;margin:2px 0}
 @media(max-width:820px){
  header #site-menu .app-tools{gap:3px}

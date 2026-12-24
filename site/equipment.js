@@ -585,7 +585,10 @@ function mountEquipment(){
    }
    by('detail').innerHTML=html;
    raid?.mount();
-   window.HansGuide?.item(by('detail'),'gear',x);
+   window.HansGuide?.item(by('detail'),'gear',x,()=>({
+     tier:x.starter?1:Number(by('star-tier')?.value||version)||1,
+     quality:!x.starter&&power.active?Number(power.config.pq)||0:0
+   }));
    if(x.set||x.hellSet)by('gear-set-mode').onchange=event=>{
      const open=by('gear-perks').querySelector?.('details')?.open;
      switchMode(event.target.value);

@@ -118,6 +118,7 @@ const HansCards=(()=>{
       return el;
     }
     const sheet=make('details','hl-sheet');
+    sheet.open=true;
     const summary=make('summary',null,'卡片與套裝');
     const count=make('span');
     summary.append(count);
@@ -363,7 +364,7 @@ const HansCards=(()=>{
         if(copies)selected.set(pick.id,row);
       }
       setCap(state.cap);
-      sheet.open=state.open===true;
+      sheet.open=state.open!==false;
       search.value=typeof state.q==='string'?state.q.slice(0,100):'';
       slotPick.value=slots.has(state.slot)?state.slot:'';
       setPick.value=data.sets?.some(s=>s.id===state.set)?state.set:'';
@@ -394,7 +395,7 @@ const HansCards=(()=>{
       for(const {row,index} of edits){row.index=index;row.sync?.()}
       refresh();return true;
     }
-    return {snapshot,restore,restorePanels,setRaidGrades,
+    return {snapshot,restore,restorePanels,setRaidGrades,open:()=>{sheet.open=true;restorePanels()},
       setCapacity(plan,notify){
         limits=plan;slotChanged=notify;notify(slotPick.value);
         for(const row of rows)row.sync?.();

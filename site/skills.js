@@ -146,8 +146,8 @@ const values={...model.defaults,bow:false};
 let attributes=null;
 let otherAttack={atk:0,matk:0};
 let outfit,attrs,advancedStats;
-function mountLoadout(panel,catalog){
- outfit=HansOutfit.mount(panel,catalog,()=>{window.HansCalc.refresh();refreshSheet?.()});
+function mountLoadout(panel,catalog,gearPanel){
+ outfit=HansOutfit.mount(panel,catalog,()=>{window.HansCalc.refresh();refreshSheet?.()},gearPanel);
  return outfit;
 }
 function activeStats(){
@@ -312,7 +312,7 @@ function mountPanel(panel,base){
    summary.textContent='裝備 '+(setup?.parts.entries.filter(r=>!r.reason).length||0)+' 件 · 有效插卡 '+(setup?.plan.applied.reduce((sum,x)=>sum+x.copies,0)||0)+' 張 · '+s.target;
    const skips=[...(setup?.parts.entries||[]).filter(r=>r.reason).map(r=>(r.item?.name||r.slot)+'（'+r.reason+'）'),...(setup?.plan.extras||[])];
    excluded.hidden=!skips.length;
-   excluded.textContent=skips.length?'裝備資格或孔位不符，未計入 '+skips.join('、')+'。請回插卡頁調整。':'';
+   excluded.textContent=skips.length?'裝備資格或孔位不符，未計入 '+skips.join('、')+'。請到裝備或插卡頁調整。':'';
    const shared=commonTalents(job);
    const estimated={...model.panelValues(item.estimated,shared),...extra};
    const applied={...model.panelValues(item.stat,shared),...extra,...actual};
@@ -567,7 +567,7 @@ function openSkill(s,prior){
  if(!$('sheet').open)$('sheet').showModal();
  $('sheet').scrollTop=0;
 }
-const sections=['profession','talents','sockets','abilities','calculator','library','job-changes','methods'];
+const sections=['profession','talents','gear','sockets','abilities','calculator','library','job-changes','methods'];
 let current='profession';
 const manual=$('job-manual');
 const routes=$('job-routes');
@@ -590,7 +590,7 @@ for(const j of data.jobs){
  group.onclick=()=>startJob(j.id,'talents');
  routes.append(group);
 }
-$('job-direct').onclick=()=>startJob(manual.value,'sockets');
+$('job-direct').onclick=()=>startJob(manual.value,'gear');
 // These panels scroll independently of the document. Detaching the main
 // element resets their scrollTop, including lists inside an inactive section.
 const panelOffsets=new Map();
@@ -608,10 +608,12 @@ function restorePanels(){
 }
 listen('deactivate',savePanels);
 listen('activate',restorePanels);
+const setupSteps=['gear','sockets','abilities'];
 function showSection(id){
  if(id!==current)savePanels();
  current=id;
- for(const item of sections)$(item).hidden=item!==id&&!(item==='calculator'&&['sockets','abilities'].includes(id));
+ for(const item of sections)$(item).hidden=item!==id&&!(item==='calculator'&&setupSteps.includes(id));
+ $('calculator').classList.toggle('gear-step',id==='gear');
  $('calculator').classList.toggle('socket-step',id==='sockets');
  $('calculator').classList.toggle('ability-step',id==='abilities');
  if(id==='profession'){
@@ -623,9 +625,9 @@ function showSection(id){
  }
  if(id==='talents')window.HansTalents?.activate();
  if(id==='job-changes')jobChanges.render();
- if(['calculator','sockets','abilities'].includes(id)){
+ if(id==='calculator'||setupSteps.includes(id)){
    window.HansCalc.refresh(true);
-   if(id==='sockets')outfit?.restorePanels?.();
+   if(id==='sockets')outfit?.openCards?.();
  }
  if(id==='library'&&!$('list').childElementCount)render(false);
  restorePanels();
@@ -653,7 +655,7 @@ function route({restoring=false}={}){
  const part=location.hash.slice(1).split('?')[0];
  showSection(sections.includes(part)?part:'profession');
  if(part&&!restoring&&(part!=='profession'||window.scrollY>document.querySelector('.skill-sections').offsetTop)){
-   $(['sockets','abilities'].includes(current)?'calculator':current).scrollIntoView({block:'start',behavior:'instant'});
+   $(setupSteps.includes(current)?'calculator':current).scrollIntoView({block:'start',behavior:'instant'});
  }
 }
 function snapshot(){

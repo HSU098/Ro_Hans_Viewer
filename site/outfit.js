@@ -174,7 +174,7 @@ const HansOutfit=(()=>{
     return [...worn.values()];
   }
 
-  function mount(root,data,refresh){
+  function mount(root,data,refresh,gearPanel=root){
     const gear=Gear.create(data.gear);
     const hellSets=data.gear.frontier?.hellSets||[];
     const gearById=new Map(data.gear.items.map(i=>[i.id,i]));
@@ -222,8 +222,20 @@ const HansOutfit=(()=>{
       tabs.set(part,{b,number});
     }
     const ruleText=el(rack,'p','hl-note');
-    const sheet=el(root,'details','hl-sheet ho-gear');
-    const count=el(el(sheet,'summary',null,'選擇裝備'),'span');
+    const sheet=el(gearPanel,'section','hl-sheet ho-gear');
+    const overview=el(sheet,'div','ho-heading');
+    const count=el(overview,'b');
+    const positions=el(sheet,'div','ho-positions');
+    positions.setAttribute('role','group');positions.setAttribute('aria-label','選擇要調整的裝備部位');
+    const positionButtons=new Map();
+    for(const k of gear.slots){
+      const b=button(positions,'',()=>{
+        slot.value=k;slot.onchange();
+        if(choose.getBoundingClientRect?.().bottom>window.innerHeight-40)searchRow.scrollIntoView({block:'center'});
+      });
+      el(b,'small',null,k==='盾牌'?'盾牌／副手':k);
+      positionButtons.set(k,{b,name:el(b,'b'),info:el(b,'small')});
+    }
     let quickPanel;
     if(hellSets.length){
       const quick=el(sheet,'details','ho-hell');
@@ -286,8 +298,10 @@ const HansOutfit=(()=>{
     const choose=select(searchRow,'選擇裝備名稱');
     const message=el(sheet,'p','hl-matches');
     const worn=el(sheet,'div','ho-worn');
-    const removeAll=button(sheet,'卸下全部裝備',()=>{entries=[];redraw()});
-    el(sheet,'p','hl-note','精煉與升星預設為 0。孔數預設依品質，可改為打洞後的總孔數。特殊 T10 假設已啟用強化詞綴。隨機詞綴與實際開放條件待確認。');
+    const removeAll=button(overview,'卸下全部裝備',()=>{if(confirm('卸下全部裝備？已選卡片會保留。')){entries=[];redraw()}});
+    el(sheet,'p','hl-note','階級為裝備等級。精煉、升星預設 +0。總孔數依品質起算，插卡頁勾選「使用實裝孔數」才會套用。特殊 T10 為強化試算，實際開放與隨機詞綴待確認。');
+    const gearPreview=el(gearPanel,'section','ho-preview');
+    gearPreview.setAttribute('aria-label','裝備與套裝加成');
     const cardPanel=el(root,'div');
     const cardUI=cards.mount(cardPanel,data.cards,picks=>{
       selected=picks;
@@ -351,7 +365,7 @@ const HansOutfit=(()=>{
     function pieceView(entry){
       const e=entries.find(x=>x.slot===entry.slot);
       const box=el(worn,'div','ho-item'),title=el(box,'div','ho-heading');
-      el(title,'b',null,e.slot+' · '+(entry.item?.name||'#'+e.id));
+      el(title,'b',null,e.slot+' · '+(entry.item?.name||'')+' #'+e.id);
       button(title,'卸下',()=>{entries=entries.filter(x=>x!==e);redraw()}).setAttribute('aria-label','卸下'+e.slot);
       if(entry.reason){el(box,'p','ho-warning','未套用 · '+entry.reason);return}
       const grid=el(box,'div','ho-fields');
@@ -373,22 +387,37 @@ const HansOutfit=(()=>{
       el(box,'p','ho-stat',describe(entry.stats)||'未提供常駐輸出加成');
       if(entry.notes?.length)el(box,'small',null,entry.notes.join(' '));
     }
+    function displaySlot(){
+      worn.replaceChildren();
+      for(const [key,{b,name,info}] of positionButtons){
+        const piece=parts.entries.find(e=>e.slot===key);
+        b.setAttribute('aria-pressed',String(slot.value===key));
+        name.textContent=piece?.item?.name||'未裝備';
+        info.hidden=!piece;
+        if(!piece)continue;
+        const tier=piece.tier===12?'T10 無際':piece.tier===11?'T10 第五章':'T'+piece.tier;
+        info.textContent=piece.reason?'未套用':tier+' · 精煉 +'+piece.refine+' · ★'+piece.star;
+        info.className=piece.reason?'ho-warning':'';
+        if(slot.value===key)pieceView(piece);
+      }
+      options();
+    }
     function redraw(focus){
       quickPanel?.reset();
       for(const e of entries)if(![9,10,12].includes(e.tier))e.lap=0;
       parts=gear.compute(entries,job,{mode});cache.clear();lastKey='';
-      worn.replaceChildren();parts.entries.forEach(pieceView);
-      count.textContent=entries.length?'已穿 '+parts.entries.filter(e=>!e.reason).length+' / '+gear.slots.length+' 件':'武器、防具、飾品';
+      count.textContent='已裝備 '+parts.entries.filter(e=>!e.reason).length+' / '+gear.slots.length+' 件';
       removeAll.hidden=!entries.length;
-      options();
+      displaySlot();
       if(focus)Array.from(worn.querySelectorAll('select')).find(x=>x.getAttribute('aria-label')===focus)?.focus({preventScroll:true});
       if(!syncing)refresh();
     }
-    slot.onchange=()=>{query.value='';options()};
+    slot.onchange=()=>{query.value='';displaySlot()};
     query.oninput=options;
     choose.onchange=()=>{
       if(!choose.value)return;
       const item=gearById.get(Number(choose.value));
+      if(entries.some(e=>e.slot===slot.value&&e.id===item.id)){options();return}
       entries=entries.filter(e=>e.slot!==slot.value);
       entries.push(freshPiece(item,slot.value));
       query.value='';redraw();
@@ -426,7 +455,8 @@ const HansOutfit=(()=>{
         details.set(key,detail);
         return detail;
       }
-      panel.replaceChildren();
+      panel.replaceChildren();gearPreview.replaceChildren();
+      gearPreview.hidden=!o.parts.entries.length;
       if(!o.enabled){toggles={};return}
       const {parts:out,plan,set,mechanisms}=o;
       const enabled=set.rows.filter(r=>r.active);
@@ -435,15 +465,15 @@ const HansOutfit=(()=>{
       const head=el(panel,'div','ho-heading');
       el(head,'b',null,'加成明細');
       el(head,'small',null,(settings.maxSockets?'最大孔數':'實裝孔數')+' · '+total+' 張卡 · '+enabled.length+' 組卡片套裝 · '+active.length+' 組裝備套裝');
-      const line=(label,value)=>{
+      const line=(label,value,parent=panel)=>{
         if(!value)return;
-        const p=el(panel,'div','ho-source');el(p,'span',null,label);el(p,'strong',null,value);
+        const p=el(parent,'div','ho-source');el(p,'span',null,label);el(p,'strong',null,value);
       };
-      line('裝備含套裝',describe(out.stats));
+      line('裝備含套裝',describe(out.stats)||'尚無已套用的輸出加成',gearPreview);
       if(out.sets.some(s=>s.hell)){
         const hell=out.sets.filter(s=>s.hell);
         const bonus=hell.reduce((total,s)=>add(total,s.stats),{});
-        const summary=el(panel,'div','ho-hell-summary');
+        const summary=el(gearPreview,'div','ho-hell-summary');
         el(summary,'b',null,'地獄 V · '+hell.map(s=>s.name+' '+s.count+' 件').join('、'));
         el(summary,'p','ho-stat',describe(bonus)||'單套須達 2 件才有加成');
         el(summary,'small',null,'已含在上方裝備數值。套裝按 2、4、6 件逐階累加，混搭按各屬性封頂。HP 加成會影響實戰模擬的猛瑪踐踏。');
@@ -455,8 +485,8 @@ const HansOutfit=(()=>{
       if(plan.extras.length)el(panel,'p','ho-warning','超出孔數的卡已排除，優先保留先選的卡。'+plan.extras.join('、'));
       if(!plan.capacity['盾']&&selected.some(x=>x.card.slot==='盾'))
         el(panel,'p','ho-warning','V0.34.0 盾牌卡只在盾牌上生效。已保留選擇，配戴有孔盾牌後才會計算。');
-      if(out.entries.some(e=>e.reason))el(panel,'p','ho-warning','部分裝備不適用，請展開「選擇裝備」查看。');
-      if(out.notes?.length)el(panel,'p','hl-note',out.notes.join(' '));
+      if(out.entries.some(e=>e.reason))el(panel,'a','ho-warning','部分裝備不適用，請回裝備頁查看 →').href='#gear';
+      if(out.notes?.length)el(gearPreview,'p','hl-note',out.notes.join(' '));
       if(plan.applied.length){
         const detail=disclosure(panel,'cards','ho-detail');
         el(detail,'summary',null,'查看每張卡的部位、等級及加成');
@@ -484,8 +514,8 @@ const HansOutfit=(()=>{
         input.dataset.condition=c.key;
         if(focus===c.key)input.focus({preventScroll:true});
       }
-      function box(name,status,hit){
-        const box=el(rows,'div','ho-set'+(hit?' ho-active':''));
+      function box(name,status,hit,parent=rows){
+        const box=el(parent,'div','ho-set'+(hit?' ho-active':''));
         const title=el(box,'div','ho-heading');
         el(title,'b',null,name);
         el(title,'strong',null,status);
@@ -503,9 +533,10 @@ const HansOutfit=(()=>{
         if(r.controls.length)el(card,'small',null,'符合下列條件時才勾選');
         for(const c of r.controls)condition(card,c);
       }
+      const gearRows=el(gearPreview,'div','ho-sets');
       for(const r of out.sets){
         const hit=r.tiers.some(t=>t.active);
-        const card=box(r.name,r.count+' 件 · '+(hit?'已達門檻':'尚未達標'),hit);
+        const card=box(r.name,r.count+' 件 · '+(hit?'已達門檻':'尚未達標'),hit,gearRows);
         if(r.requirement)el(card,'small',null,r.requirement);
         if(r.hell)el(card,'small',null,'以下為各階新增的原值。實際合計請看上方地獄 V 摘要。');
         for(const t of r.tiers){
@@ -521,7 +552,7 @@ const HansOutfit=(()=>{
     }
     function snapshot(){
       return {
-        gear:entries.map(piece=>({...piece})),slot:slot.value,q:query.value,open:sheet.open,quick:quickPanel?.snapshot(),
+        gear:entries.map(piece=>({...piece})),slot:slot.value,q:query.value,open:true,quick:quickPanel?.snapshot(),
         ...settings,conditions:Object.keys(toggles).filter(k=>toggles[k]),expanded:expanded(),cards:cardUI.snapshot()
       };
     }
@@ -532,7 +563,6 @@ const HansOutfit=(()=>{
         entries=restoreEntries(gear,state.gear);
         slot.value=gear.slots.includes(state.slot)?state.slot:gear.slots[0];
         query.value=typeof state.q==='string'?state.q.slice(0,100):'';
-        sheet.open=state.open===true;
         settings.maxSockets=typeof state.maxSockets==='boolean'?state.maxSockets:!state.strict;
         strict.checked=!settings.maxSockets;
         settings.hand=['auto','single','bare','two','dual'].includes(state.hand)?state.hand:'auto';
@@ -560,7 +590,7 @@ const HansOutfit=(()=>{
         maxSockets:state.maxSockets??settings.maxSockets,hand:state.hand??settings.hand,
         enhance:state.enhance??settings.enhance,giftSlot:state.giftSlot??settings.giftSlot,...ctx,job:id,toggles:{...toggles}});
     }
-    return {sync,read,show,snapshot,restore,preview,gear,restorePanels:cardUI.restorePanels,setRaidGrades:cardUI.setRaidGrades,
+    return {sync,read,show,snapshot,restore,preview,gear,openCards:cardUI.open,restorePanels:cardUI.restorePanels,setRaidGrades:cardUI.setRaidGrades,
       element:()=>parts?.element||'',hands:()=>settings.maxSockets?{...parts?.hands,grip:({single:'shield',bare:'single',two:'two',dual:'dual'})[maxSlots(gear,parts,job,settings.hand).hand]}:parts?.hands};
   }
   return {apply,evaluate,mount,describe,socketPlan,maxSlots};

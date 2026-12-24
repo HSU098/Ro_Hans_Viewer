@@ -90,9 +90,74 @@ const HansLab=(()=>{
    const gearValues=item.hellSet?{tier:10,lap:0,hellSource:values.hellSource??'drop'}:
      {tier:values.tier??(item.region?12:1),lap:values.lap??0};
    const rows=o.gear.filter(e=>e.slot!==slot).concat({id:item.id,slot,quality,refine,star,...gearValues});
-   const problem=gear.compute(rows,job).entries.find(e=>e.reason);
+   // Inactive pieces left over from another job need not block a valid change.
+   const prior=gear.compute(o.gear,job).entries;
+   const problem=gear.compute(rows,job).entries.find(e=>e.reason&&(e.slot===slot||
+     !prior.some(p=>p.slot===e.slot&&p.id===e.id&&p.reason===e.reason)));
    if(problem)throw Error(problem.reason+'。原配裝已保留。');
    o.gear=rows;return slot;
+ }
+ // Prepare independent candidates. Dismissing the chooser must never mutate a saved build.
+ function atlasGear(o,gear,job,items,transfer){
+   const item=items.find(i=>i.id===transfer.id);
+   if(!item)throw Error('裝備資料待確認。');
+   const slots=gear.slots.filter(slot=>gear.options(slot,job,o.gear).some(i=>i.id===item.id));
+   if(!slots.length)throw Error('職業或持武方式不相容，請先檢查職業與主副手。');
+   const current=slot=>o.gear.find(e=>e.slot===slot);
+   const empty=slots.find(slot=>!current(slot));
+   return (empty?[empty]:slots).map(slot=>{
+     const old=current(slot),next=copy(o);
+     equip(next,gear,job,item,transfer.values,slot);
+     next.slot=slot;next.q='';
+     const worn=items.find(i=>i.id===old?.id);
+     const label=old?'替換'+slot+' · '+(worn?.name||'#'+old.id)+'（精煉 +'+(old.refine??0)+'、★'+(old.star??0)+'）':'裝備至'+slot;
+     return {next,label,auto:!old};
+   });
+ }
+ function atlasCards(o,data,plan,{id,grade}){
+   const byId=new Map(data.cards.map(c=>[c.id,c])),card=byId.get(id);
+   if(!card||!data.tiers[card.tier]?.includes(grade))throw Error('這張卡片的等級待確認。');
+   const assigned=new Map(plan.applied.map(p=>[p.card.id,p.slot]));
+   const where=p=>assigned.get(p.id)||(byId.get(p.id)?.slot==='任何部位'?o.giftSlot:byId.get(p.id)?.slot);
+   const selected=o.cards.picks.filter(p=>p.copies>0);
+   const same=selected.find(p=>p.id===id);
+   const flexible=card.slot==='任何部位';
+   const available=slot=>(plan.capacity[slot]||0)>(plan.used[slot]||0);
+   const slot=flexible?(assigned.get(id)||o.giftSlot||Object.keys(plan.capacity).find(available)):card.slot;
+   const old=selected.filter(p=>!slot||where(p)===slot);
+   if(slot&&!plan.capacity[slot])throw Error('此部位無可用孔位，請確認裝備或插卡頁的持武方式與孔數。');
+   const choices=[];
+   function option(label,remove,change=false){
+     const next=copy(o),picks=next.cards.picks;
+     const index=remove?picks.findIndex(p=>p.id===remove.id):-1;
+     if(index>=0){
+       picks[index].copies--;
+       if(!picks[index].copies)picks.splice(index,1);
+     }
+     const existing=picks.find(p=>p.id===id&&p.copies>0);
+     if(existing&&!change)existing.copies++;
+     else addCard(next,data,id,grade);
+     // Preserve socket priority even when some picks no longer fit after a gear change.
+     const added=picks.findIndex(p=>p.id===id);
+     if(index>=0&&added>index)picks.splice(index,0,...picks.splice(added,1));
+     if(flexible)next.giftSlot=slot||where(remove);
+     Object.assign(next.cards,{q:card.name,slot:card.slot,set:'',categories:[],open:true,top:0,cap:''});
+     choices.push({next,label,auto:!old.length&&!remove&&!change});
+   }
+   if(same&&same.grade!==grade){
+     option('將此卡 '+same.copies+' 張由 '+same.grade+' 改為 '+grade,null,true);
+     return choices;
+   }
+   if(same&&flexible)throw Error('已插入這張補償卡。');
+   if(same&&same.copies>=plan.capacity[slot])throw Error('已選用相同卡片及等級，沒有其他空孔。');
+   if(slot&&available(slot))option('加入'+slot+'空孔');
+   for(const pick of old){
+     if(pick.id===id||!assigned.has(pick.id)||!plan.capacity[where(pick)])continue;
+     const name=byId.get(pick.id)?.name;
+     option('替換'+where(pick)+' · '+name+'（'+pick.grade+' ×'+pick.copies+'）中的 1 張',pick);
+   }
+   if(!choices.length)throw Error(same?'已選用相同卡片及等級，沒有其他空孔。':'此部位無可用孔位，請確認裝備或插卡頁的持武方式與孔數。');
+   return choices;
  }
  function pack(obj){
    const bytes=new TextEncoder().encode(JSON.stringify(obj));
@@ -356,6 +421,49 @@ const HansLab=(()=>{
        page();
      }finally{if(seq===id)run.disabled=false}
    }
+   const picker=el(setup.closest('main'),'dialog',null,'hg hg-dialog hg-replace');
+   picker.setAttribute('aria-labelledby','replace-heading');
+   const notices={};
+   for(const step of ['gear','sockets']){
+     const target=document.getElementById(step);
+     const box=el(target,'div',null,'hg hg-row hg-received');
+     target.firstElementChild.after(box);
+     box.setAttribute('role','status');box.hidden=true;notices[step]=box;
+   }
+   function fromAtlas(transfer){
+     const equipment=transfer.atlas==='gear',box=notices[equipment?'gear':'sockets'];
+     for(const notice of Object.values(notices))notice.hidden=true;
+     const job=window.HansTalents.job(),jobName=api.jobs.find(j=>j.id===job)?.name;
+     const prev=api.outfit.snapshot();
+     const message=text=>{box.hidden=false;box.replaceChildren();el(box,'span',text)};
+     const tier=transfer.values?.tier;
+     const name=transfer.name+' · '+(equipment?(tier===12?'T10 無際':tier===11?'T10 第五章':'T'+tier):HansCards.grade(transfer.grade));
+     try{
+       const options=equipment?atlasGear(prev,gear,job,catalog.gear.items,transfer):
+         atlasCards(prev,data,api.outfit.read(job,{mode:api.battle().id}).plan,transfer);
+       function choose(option){
+         if(picker.open)picker.close();
+         api.outfit.restore(option.next);
+         app.remember();
+         message(jobName+' · 已帶入 '+name);
+         const after=JSON.stringify(api.outfit.snapshot());
+         btn(box,'復原帶入',()=>{
+           if(after!==JSON.stringify(api.outfit.snapshot())&&!confirm('帶入後已修改配裝。要將裝備與卡片還原到帶入前嗎？'))return;
+           api.outfit.restore(prev);app.remember();message('已還原帶入前的裝備與卡片。');
+         });
+       }
+       if(options.length===1&&options[0].auto){choose(options[0]);return}
+       picker.replaceChildren();
+       el(picker,'h2',equipment?'要替換目前的裝備嗎？':'選擇要替換的卡片').id='replace-heading';
+       el(picker,'strong',jobName+' · '+name);
+       el(picker,'p',equipment?'新裝備會使用圖鑑階級，精煉與升星從 +0 開始。已選卡片會保留，孔數不足的卡片暫停生效。':'每次替換一張。同名同卡號共用一個等級，調整卡等會一起更新。','hg-note');
+       const rows=el(picker,'div',null,'hg-body');
+       for(const option of options)btn(rows,option.label,()=>choose(option));
+       const cancel=btn(picker,'取消，保留原設定',()=>picker.close());
+       picker.showModal();cancel.focus({preventScroll:true});
+     }catch(error){message(jobName+' · '+name+' 未帶入。'+error.message)}
+   }
+   app.listen('deactivate',()=>{if(picker.open)picker.close()});
    let pending;
    function incomingBuild(){
      const code=new URLSearchParams(location.hash.split('?')[1]).get('build');
@@ -363,6 +471,7 @@ const HansLab=(()=>{
      if(code)say(pending?'收到分享配裝。按「套用分享方案」後才會更動目前設定。':'分享連結無效，未變更配裝。');
      const transfer=g.take();
      if(!transfer)return;
+     if(transfer.atlas){fromAtlas(transfer);return}
      if(transfer.guide){
        try{
          const b=guideBuild(capture(),transfer.guide,catalog,window.HansTalents.restoreLink,api.canLink);
@@ -412,6 +521,6 @@ const HansLab=(()=>{
    app.listen('activate',incomingBuild);app.listen('hashchange',incomingBuild);
    if(typeof HansStrategy!=='undefined')HansStrategy.mount({api,projection,catalog,lab,apply,capture,save,gear});
  }
- return {mount,valid,compact,merge,delta,addCard,guideBuild,equip,pack,unpack,costOrder,withMark};
+ return {mount,valid,compact,merge,delta,addCard,guideBuild,equip,atlasCards,atlasGear,pack,unpack,costOrder,withMark};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansLab;

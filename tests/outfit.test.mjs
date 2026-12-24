@@ -117,6 +117,8 @@ test('換分頁後重新掛載裝備、強化、插卡及套裝條件，重算�
   assert.equal(result.plan.extras.length,0);
   near(result.multiplier,1.225);
   near(calc(result).normalFull,calc(a.calls.at(-1)).normalFull);
+  assert.equal(b.find('裝備部位').value,'鞋子');
+  b.choose('裝備部位','武器');
   assert.equal(b.find('武器 總孔數').value,'5');
   assert.equal(b.find('武器 取得周目').value,'4');
   assert.equal(b.find('元靈武士卡片張數').value,'2');
@@ -419,6 +421,7 @@ test('地獄 V 套裝快選可混搭、回復、同步等級和來源。還原�
   assert.equal(current().stats.general,18);
   assert.equal(current().stats.elite,30);
   assert.equal(current().stats.hpPct,6);
+  a.choose('裝備部位','鞋子');
   assert.equal(a.find('鞋子 階級'),undefined);
   assert.equal(a.find('鞋子 取得周目'),undefined);
   assert.equal(a.find('鞋子 地獄套裝來源').value,'drop');

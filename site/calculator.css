@@ -315,11 +315,15 @@
 }
 
 #calculator [hidden]{display:none!important}
-#calculator.socket-step .hc-setup>:not(#sockets),#calculator.socket-step :is(.hp-live,.hc-report){display:none!important}
-#calculator.socket-step .hc-build{display:block}
-#calculator.ability-step .hc-setup>:not(#abilities),#calculator.ability-step :is(.hp-live,.hc-report){display:none!important}
-#calculator.ability-step .hc-build{display:block}
-#calculator.ability-step .hc-setup{margin:0}
+#calculator.gear-step .hc-setup>:not(#gear),
+#calculator.socket-step .hc-setup>:not(#sockets),
+#calculator.ability-step .hc-setup>:not(#abilities),
+#calculator:is(.gear-step,.socket-step,.ability-step) :is(.hp-live,.hc-report){display:none!important}
+#calculator:is(.gear-step,.socket-step,.ability-step) .hc-build{display:block}
+#calculator:is(.gear-step,.socket-step,.ability-step) .hc-setup{margin:0}
+#calculator :is(#gear,#sockets)>.hc-head{margin:0;gap:8px;flex-wrap:wrap}
+#calculator :is(#gear,#sockets)>.hc-head h2{margin-right:auto}
+#calculator :is(#gear,#sockets)>.hc-head a:not(.hc-next){color:var(--hc-aqua)}
 #calculator #abilities{display:grid;gap:11px}
 #abilities .hc-head{margin:0;flex-wrap:wrap;gap:6px}
 #abilities .hc-head a:not(.hc-next){color:var(--hc-aqua)}
@@ -344,9 +348,9 @@
  #calculator #abilities .ability-row input{font-size:16px;min-height:39px}
  #abilities .ability-grid section{padding:6px 8px}
 }
-#calculator #sockets{margin:0}
+#calculator :is(#gear,#sockets){margin:0}
 #calculator .hc-next{background:var(--hc-gold);color:var(--hc-field);font-weight:700;display:inline-block;padding:7px 14px;border-radius:9px}
-#calculator #sockets>.hc-next{margin-top:10px}
+#calculator :is(#gear,#sockets)>.hc-next{margin-top:6px;text-align:center}
 #calculator .hc-head select{max-width:100%}
 
 #calculator .hs-total{color:var(--hc-aqua);font-size:14px;font-weight:700;line-height:1.35;text-align:center;padding:4px 0 6px;font-variant-numeric:tabular-nums}
@@ -419,6 +423,5 @@
  #calculator .hs-insight,#calculator .hs-rod{padding:8px}
  #calculator .hs-insight>.hs-pair{font-size:13px}
 }
-#calculator.socket-step .hc-setup{margin:0}
-#calculator.socket-step .hc-head{margin:0}
+
 #calculator .ho-preview[hidden]{display:none}

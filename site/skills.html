@@ -11,44 +11,44 @@
 <meta name="apple-mobile-web-app-title" content="HANS 圖鑑">
 <meta name="description" content="查詢 HANS 職業技能與天賦，依面板和配點試算單段傷害及一次施放全段命中的合計，另可比較戰報占比與升級效益。">
 <title>職業技能、天賦樹配點與輸出試算｜RO 倖存者・HANS</title>
-<link rel="stylesheet" href="./loadout.css?v=811a53c7bd32">
+<link rel="stylesheet" href="./loadout.css?v=47b95fab9951">
 <link rel="stylesheet" href="./attributes.css?v=027e7f7a04af">
 <link rel="stylesheet" href="./talents.css?v=3ed72a4c695a">
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./skills.css?v=39266d7d5a8a">
-<link rel="stylesheet" href="./calculator.css?v=424593dd7b19">
+<link rel="stylesheet" href="./calculator.css?v=bf14c5ce5d61">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
-<link rel="stylesheet" href="./guide.css?v=da74336691cc">
-<link rel="stylesheet" href="./navigation.css?v=40102ebc0cb7">
+<link rel="stylesheet" href="./guide.css?v=634f1ba70163">
+<link rel="stylesheet" href="./navigation.css?v=9016947f4312">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=5ccfc7291eef"></script>
-<script defer src="./guide.js?v=ef991c2f9828"></script>
-<script defer src="./progress.js?v=7fc112c28c39"></script>
+<script defer src="./guide.js?v=c18983407340"></script>
+<script defer src="./progress.js?v=82fc87d998c8"></script>
 <script defer src="./app.js?v=35431f585452"></script>
 <script defer src="./attributes.js?v=66486ee47cb0"></script>
-<script defer src="./loadout.js?v=0212401c0029"></script>
+<script defer src="./loadout.js?v=2be4caff2af4"></script>
 <script defer src="./gear-bonus.js?v=cfcdc136b7a6"></script>
 <script defer src="./forge-defense.js?v=1f9706e9bb94"></script>
 <script defer src="./sets.js?v=54bf5c09233b"></script>
 <script defer src="./set-bonus.js?v=4456b1f7a9a0"></script>
-<script defer src="./outfit.js?v=d44cf4eae769"></script>
+<script defer src="./outfit.js?v=4baf70868f13"></script>
 <script defer src="./raid.js?v=2cb41a3ffbbe"></script>
 <script defer src="./projection.js?v=f7ac241aa4f4"></script>
 <script defer src="./skill-model.js?v=51aae679cf9e"></script>
 <script defer src="./combat.js?v=4543eedbf6a1"></script>
 <script defer src="./strategy.js?v=b32cac6b876c"></script>
-<script defer src="./lab.js?v=425a6fe9e1d7"></script>
-<script defer src="./calculator.js?v=a7278bd4ad54"></script>
+<script defer src="./lab.js?v=c1c349b8089e"></script>
+<script defer src="./calculator.js?v=a520afe6092b"></script>
 <script defer src="./talent-rules.js?v=2e82f511ba98"></script>
 <script defer src="./portraits.js?v=45d69301be12"></script>
 <script defer src="./talents.js?v=9d4b99d032f3"></script>
 <script defer src="./job-changes.js?v=4d3f9bc9149d"></script>
-<script defer src="./skills.js?v=960d923f6115"></script>
-<meta name="hans-assets-equipment" content="./atlas.css?v=fbe5b1faffdd ./equipment.css?v=85a7059d1801 ./gs.js?v=5b107c5ea65a ./forge.js?v=efcfb578a772 ./equipment-model.js?v=cfd03c184bf3 ./equipment.js?v=ac358fb847ad">
-<meta name="hans-release" content="88662a307491a9c1">
+<script defer src="./skills.js?v=5ebba5e3a01f"></script>
+<meta name="hans-assets-equipment" content="./atlas.css?v=fbe5b1faffdd ./equipment.css?v=85a7059d1801 ./gs.js?v=5b107c5ea65a ./forge.js?v=efcfb578a772 ./equipment-model.js?v=cfd03c184bf3 ./equipment.js?v=b62fc2224adb">
+<meta name="hans-release" content="96ce5e71b2a8e10d">
 </head>
 <body class="skills-page">
 <header><div class="wrap" id="site-menu">
@@ -71,14 +71,14 @@
  </div></div>
  <div class="wrap">
  <nav class="skill-sections" aria-label="技能頁內導覽">
-  <a href="#profession"><b>1</b>職業</a><a href="#talents"><b>2</b>天賦</a><a href="#sockets"><b>3</b>插卡</a><a href="#abilities"><b>4</b>能力值</a><a href="#calculator"><b>5</b>輸出試算</a>
+  <a href="#profession"><b>1</b>職業</a><a href="#talents"><b>2</b>天賦</a><a href="#gear"><b>3</b>裝備</a><a href="#sockets"><b>4</b>插卡</a><a href="#abilities"><b>5</b>能力值</a><a href="#calculator"><b>6</b>輸出試算</a>
   <a href="#library" aria-label="技能圖鑑"><span>技能</span>圖鑑</a><a href="#job-changes" aria-label="職業改動"><span>職業</span>改動</a><a href="#methods" aria-label="計算說明"><span>計算</span>說明</a>
  </nav>
  <section id="profession" aria-label="選擇職業">
   <div class="row"><h2>選擇職業</h2><a href="./myths.html#myths/arch_bishop">五職配點與配卡推薦 →</a></div>
   <p class="sub">選擇三轉職業後進入天賦樹。已配置的點數會依職業保留。</p>
   <div class="job-routes" id="job-routes"></div>
-  <div class="job-manual"><label>全職業試算<select id="job-manual"></select></label><button id="job-direct" class="btn">前往插卡 →</button></div>
+  <div class="job-manual"><label>全職業試算<select id="job-manual"></select></label><button id="job-direct" class="btn">前往裝備 →</button></div>
  </section>
  <section id="calculator" aria-label="技能輸出與升級效益" hidden></section>
  <section id="talents" aria-label="技能天賦樹" hidden>
@@ -99,7 +99,7 @@
    </div>
   </div>
   <div id="tal-stages" role="group" aria-label="各轉已用點數與固定上限"></div>
-  <a class="tal-next" href="#sockets">插卡 →</a>
+  <a class="tal-next" href="#gear">裝備 →</a>
   </div>
   <div class="tal-layout">
    <div class="tal-side">
@@ -229,7 +229,7 @@
    <p>技能的面板效果與實際強化項目分開。一般傷害牌依品質增加同池傷害 20%、25%、30% 或 40%，冷卻牌增加急速 6%、7.5%、9% 或 12%。傳說複合強化、特殊職業、爬塔、變換技能與額外觸發需另核對。</p>
   </details>
   <details><summary>裝備、卡片與套裝怎麼算？</summary>
-   <p>先輸入扣除所選裝備、卡片與天賦的面板。裝備的攻擊力依戰鬥類型、階級、品質、精煉和升星換算。常駐加成自動生效。清除篩選會保留已選項目，重新載入頁面會還原本機試配。</p>
+   <p>第 3 步依部位選裝備和強化等級，第 4 步選卡片、卡等及張數。第 5 步可輸入實際面板總值，留白則使用估算。裝備的攻擊力依戰鬥類型、階級、品質、精煉和升星換算。常駐加成自動生效。清除篩選會保留已選項目，重新載入頁面會還原本機試配。</p>
    <p>地獄 V 首領掉落與指定兌換的 T10 套裝可按 2、4、6 件混搭，疊加後套用各項上限。世界王及對人模式僅百分比加成減半，六圍保留。盾牌卡必須裝在盾牌上才計入。</p>
    <p>一般模式的無際四件套特殊機制須在對應區域才生效。主戰場、世界王與 PvP 停用這些機制，保留全額套裝能力值。只有無際裝備的周目額外加成減半，例如六周目由 ×2 變為 ×1.5。世界王套用頭目加成，主戰場和 PvP 套用對人溢出規則。</p>
    <p>「最大孔數」使用職業及持武方式允許的上限。「實裝孔數」依實際穿戴及打洞設定。超出孔位的卡片不列入傷害，舊版自由試配可切換至上述模式。相同卡號按所選等級與張數累計屬性，套裝只算一次。單手武器與盾牌的卡片常駐屬性預設 ×1.3，雙刀與雙手武器除外。</p>

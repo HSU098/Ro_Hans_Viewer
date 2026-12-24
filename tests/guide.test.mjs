@@ -80,6 +80,54 @@ test('帶入鍛造屬性前先檢查職業限制、雙手武器與盾牌，失�
   assert.throws(()=>lab.equip(o,gear,'mage',sword),/不相容/);
   assert.deepEqual(o,before);
 });
+test('圖鑑裝備按部位帶入，空位直接使用，已穿戴先選擇，取消保留強化與卡片',()=>{
+  const gear=gearModel.create(catalog.gear),job='arch_bishop';
+  const send=(o,id,tier=10)=>lab.atlasGear(o,gear,job,catalog.gear.items,{id,values:{tier}});
+  const empty={gear:[],cards:{picks:[{id:4487,grade:'改⁵',copies:1}]}};
+  const [first]=send(empty,1624);
+  assert.equal(first.auto,true);
+  assert.equal(first.next.gear[0].tier,10);
+  assert.deepEqual(empty.gear,[]);
+  Object.assign(first.next.gear[0],{star:4,refine:8});
+  const before=structuredClone(first.next);
+  const [replace]=send(first.next,1602,8);
+  assert.equal(replace.auto,false);
+  assert.match(replace.label,/里奇的骷髏魔杖.*8.*4/);
+  assert.equal(replace.next.gear[0].id,1602);
+  assert.equal(replace.next.gear[0].tier,8);
+  assert.equal(replace.next.gear[0].star,0);
+  assert.deepEqual(replace.next.cards,empty.cards);
+  assert.deepEqual(first.next,before);
+  const rings=gear.options('飾品1',job).slice(0,3);
+  const [one]=send(empty,rings[0].id),[two]=send(one.next,rings[1].id);
+  assert.equal(two.auto,true);
+  assert.deepEqual(send(two.next,rings[2].id).map(x=>[x.next.slot,x.auto]),[['飾品1',false],['飾品2',false]]);
+});
+test('圖鑑插卡依有效孔位提供新增或替換，保留其餘張數、卡等與原始快照',()=>{
+  const send=(o,free,id=4017,grade='改⁵')=>lab.atlasCards(o,catalog.cards,{
+    capacity:{武器:free+(o.cards.picks.length?2:0)},used:{武器:o.cards.picks.length?2:0},
+    applied:o.cards.picks.length?[{card:{id:4487},slot:'武器',copies:2}]:[]
+  },{id,grade});
+  const empty={cards:{picks:[]}};
+  assert.equal(send(empty,1)[0].auto,true);
+  assert.throws(()=>send(empty,0),/無可用孔位/);
+  const old={cards:{picks:[{id:4487,grade:'改⁵',copies:2},{id:4017,grade:'原卡',copies:0}]}};
+  const before=structuredClone(old);
+  const room=send(old,1);
+  assert.equal(room.length,2);
+  assert.ok(room.every(option=>!option.auto));
+  assert.equal(room[0].next.cards.picks[0].copies,2);
+  const full=send(old,0);
+  assert.equal(full.length,1);
+  assert.equal(full[0].auto,false);
+  assert.deepEqual(full[0].next.cards.picks,[{id:4017,grade:'改⁵',copies:1},{id:4487,grade:'改⁵',copies:1}]);
+  const [change]=send(old,0,4487,'原卡');
+  assert.equal(change.auto,false);
+  assert.deepEqual(change.next.cards.picks[0],{id:4487,grade:'原卡',copies:2});
+  assert.throws(()=>send(old,0,4487),/相同卡片/);
+  assert.throws(()=>send(old,1,4017,'改⁵+5'),/待確認/);
+  assert.deepEqual(old,before);
+});
 test('分享只帶目前職業線，備份還原配裝時保留其他技能、戰報與搜尋',()=>{
   const current={talents:{job:'arch_bishop',active:'priest',entries:{mage:{branch:1,points:{}}}},
     skills:{attrs:{str:10},stats:{crit:8},library:{query:'excluded'}},
@@ -134,7 +182,7 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
     const url=new URL('https://example.invalid/project/myths.html#myths/'+id);
     assert.equal(p.route('myths',url),url.hash);
   }
-  for(const step of ['profession','talents','sockets','abilities','calculator','library','job-changes','methods']){
+  for(const step of ['profession','talents','gear','sockets','abilities','calculator','library','job-changes','methods']){
     const url=new URL('https://example.invalid/project/skills.html#'+step);
     assert.equal(p.route('skills',url),url.hash);
   }

@@ -1092,7 +1092,16 @@ function mountAtlas(){
    if(portrait)box.querySelector('.raid-enemy-head .media')?.replaceWith(portrait);
    if(enemy)for(const fold of box.querySelectorAll('[data-raid-fold]'))fold.open=openFolds.includes(fold.dataset.raidFold);
    if(activeCard){
+     let displayedGrade=activeCard.labels[activeCard.i];
+     const toolbar=box.querySelector('.cd-id');
+     if(toolbar&&window.HansGuide?.transfer){
+       const send=window.HansGuide.transfer(toolbar,'帶入試算',()=>({
+         atlas:'card',id:row.id,name:row.name,grade:displayedGrade
+       }),'sockets');
+       send.className='hg-send';
+     }
      CardUI.bindGrades(by('detail'),dialog,row,gs,v=>app.detail('cards',row,gs,v),grade=>{
+       displayedGrade=grade;
        params.set('grade',grade);
        try{
          history.replaceState(history.state,'','#cards/'+row.id+'?'+params);

@@ -247,13 +247,21 @@ function connect(source){
   battleSelect.onchange=()=>refresh();
   for(const j of api.jobs)jobControl.append(new Option(j.name+' · '+['','基礎與擴充','二轉','三轉'][j.stage],j.id));
   jobControl.onchange=()=>{window.HansTalents.useJob(jobControl.value);refresh(true)};
+  const gearPanel=add(setup,'div','cards');
+  gearPanel.id='gear';gearPanel.hidden=true;
   const cardPanel=add(setup,'div','cards');
   if(api.dungeonsOnly){
     battleRow.hidden=false;
     cardPanel.id='sockets';cardPanel.hidden=true;
+    const gearHeading=add(gearPanel,'div','head');
+    add(gearHeading,'h2','','裝備與強化');
+    add(gearHeading,'a','','← 天賦').href='#talents';
+    add(gearHeading,'a','next','插卡 →').href='#sockets';
     const heading=add(cardPanel,'div','head');
     add(heading,'h2','','依部位插卡');
+    add(heading,'a','','← 裝備').href='#gear';
     const next=add(heading,'a','next','能力值 →');next.href='#abilities';
+    add(talentLine,'a','','調整裝備 →').href='#gear';
     const cards=add(talentLine,'a','','查看插卡 →');cards.href='#sockets';
     const edit=add(talentLine,'a','','調整能力值 →');edit.href='#abilities';
   }
@@ -266,8 +274,9 @@ function connect(source){
   base.append(basic,advanced);
   api.panel=api.mountPanel(abilityPanel,base);
   const catalog=JSON.parse(document.getElementById('encounter-data').textContent);
-  api.outfit=api.mountLoadout(cardPanel,catalog);
+  api.outfit=api.mountLoadout(cardPanel,catalog,gearPanel);
   if(api.dungeonsOnly){
+    add(gearPanel,'a','next','完成裝備，選擇卡片 →').href='#sockets';
     const more=add(cardPanel,'a','next','完成插卡，確認能力值 →');more.href='#abilities';
   }
   api.outfit.sync(window.HansTalents.job(),battle().id);

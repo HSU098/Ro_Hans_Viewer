@@ -84,8 +84,9 @@ const HansGuide=(()=>{
    state.history=state.history.filter(p=>p.type!==type||p.id!==id);
    state.history.unshift({type,name,id});state.history.length=Math.min(state.history.length,30);save();
  }
- function transfer(p,label,read){
-   const a=anchor(p,label,'skills.html#calculator');
+ function transfer(p,label,read,step='calculator'){
+   const href='skills.html#'+step;
+   const a=anchor(p,label,href);
    a.onclick=async e=>{
      e.preventDefault();
      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0){e.preventDefault();return}
@@ -93,7 +94,7 @@ const HansGuide=(()=>{
      if(!value){e.preventDefault();return}
      queued=value;
      if(dialog?.open)dialog.close();
-     await env.navigate('skills.html#calculator');
+     await env.navigate(href);
      if(queued===value)queued=null;
    };return a;
  }
@@ -116,7 +117,7 @@ const HansGuide=(()=>{
    const info=el(box,'details');el(info,'summary','未登記成員與來源 · '+missing.length);
    for(const id of missing){const x=app.members.get(id);itemLink(info,{...x,type:'card'},x.name+' · '+(x.source||'待確認'))}
  }
- function item(parent,type,x){
+ function item(parent,type,x,readValues){
    const {id,name}=x;
    recent(type,x);
    if(type!=='gear')return;
@@ -125,7 +126,7 @@ const HansGuide=(()=>{
    if(tools===parent.lastElementChild)parent.querySelector('h2')?.after(tools);
    const bar=el(tools,'div',null,'hg-row');
    const status=el(tools,'small');status.setAttribute('role','status');
-   transfer(bar,'帶入試算',()=>({id,name}));
+   transfer(bar,'帶入試算',()=>({atlas:'gear',id,name,values:readValues?.()}),'gear');
    const owned=btn(bar,'',()=>{
      const old=has(type,id);
      if(old)state.stock.splice(state.stock.indexOf(old),1);
