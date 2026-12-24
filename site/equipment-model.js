@@ -365,4 +365,53 @@ const equipmentGS=(()=>{
  }
  return {rate,rank,value,defaults,settings,fields,attrs,pools,types:Object.keys(weights)};
 })();
-if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview,raidEquipmentProgression,equipmentPowerStats,equipmentGS};
+// Compare one fixed six-stat line. Never extrapolate from a rounded item tooltip
+// or apply a random affix multiplier to the whole piece.
+const equipmentCompare=(()=>{
+ const attributes=['VIT','STR','AGI','INT','DEX','LUK'];
+ const defaults={part:'頭飾（上）',stat:'VIT',tier:'8',refine:'10',stars:'6'};
+ const actual=['normal10','hell4','hell5'];
+ const defense=()=>typeof module==='object'&&module.exports?require('./forge-defense.js'):HansDefense;
+ const hasStat=(item,stat)=>!item.starter&&!item.hellSet&&item.stars?.some(line=>line.name===stat&&line.value===1&&!line.unit);
+ function settings(data,input={}){
+   const out={...defaults};
+   if(data.items.some(x=>x.slot===input.part))out.part=input.part;
+   if(attributes.includes(input.stat))out.stat=input.stat;
+   if(data.stages.some(s=>s.mode==='遠征副本'&&String(s.tier)===String(input.tier)))out.tier=String(input.tier);
+   for(const k of ['refine','stars'])if(/^(?:[0-9]|10)$/.test(input[k]))out[k]=String(input[k]);
+   if(!defense().canRefineSlot(out.part))out.refine='0';
+   for(const k of actual)if(/^(?:0|[1-9]\d{0,3})$/.test(input[k]))out[k]=String(input[k]);
+   return out;
+ }
+ function compare(data,input={}){
+   const config=settings(data,input),{part,stat,refine,stars}=config,tier=Number(config.tier);
+   const stages=data.stages.filter(s=>s.mode==='遠征副本'&&s.tier===tier);
+   const raid=data.items.filter(x=>x.slot===part&&hasStat(x,stat)&&stages.some(s=>x.direct.includes(s.id)));
+   const starFactor=1.05**Number(stars),refineFactor=defense().refineFactor(Number(refine));
+   const rows=[];
+   function add(id,label,t,scale){
+     const raw=scale>0?t*starFactor*scale:null;
+     const base=raw===null?null:Math.round(raw);
+     const estimate=raw===null?null:Math.round(raw*refineFactor);
+     const manual=config[id]!==undefined;
+     const value=manual?Number(config[id]):estimate;
+     const eligible=id!=='reference'&&value!=null&&(id==='normal10'||manual||raid.length>0);
+     rows.push({id,label,t,base,estimate,manual,value,eligible});
+   }
+   if(tier!==10)add('reference','一般 T'+tier,tier,1);
+   add('normal10','一般 T10',10,1);
+   for(const id of ['hell4','hell5']){
+     const level=data.raidLevels.find(d=>d.id===id);
+     add(id,(level?.label||'地獄')+' T'+tier,tier,level?.gear);
+   }
+   const normal=rows.find(r=>r.id==='normal10').value;
+   const best=Math.max(...rows.filter(r=>r.eligible).map(r=>r.value));
+   for(const row of rows){
+     row.delta=row.value==null?null:row.value-normal;
+     row.winner=row.eligible&&row.value===best;
+   }
+   return {config,rows,raid,stages,normal,best,canRefine:defense().canRefineSlot(part)};
+ }
+ return {attributes,defaults,actual,settings,compare,hasStat};
+})();
+if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview,raidEquipmentProgression,equipmentPowerStats,equipmentGS,equipmentCompare};

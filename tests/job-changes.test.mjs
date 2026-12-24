@@ -83,6 +83,22 @@ test('同名技能依來源與現職區分，查詢別名、轉職、場次與�
   assert.equal(view('warlock','comet','wb').length,0);
 });
 
+test('審判庭直擊與跨專精條件分開，三倍上限不顯示為常駐增幅',()=>{
+  const [direct,conditional]=view('arch_bishop','judex','stage');
+  assert.equal(direct.delta,'+8.35%');
+  assert.match(direct.note,/不需要「讚美詩」/);
+  assert.equal(conditional.basis,'待確認');
+  assert.equal(conditional.after,'上限 ×3');
+  assert.equal(conditional.delta,undefined);
+  assert.match(conditional.note,/審判庭.*讚美詩班.*無法兼學/);
+  assert.match(changes.judex.use,/3 發.*0\.18 秒.*一半.*不死系/);
+  assert.match(changes.judex.party,/天使之賜福.*無法觸發.*讚頌/);
+  assert.match(changes.judex.rule,/第一發.*讚美詩.*存活.*1\.2 秒/);
+  assert.match(changes.judex.example,/100、300、300，共 700/);
+  assert.deepEqual(items({q:'審判庭 讚美詩'}).map(i=>i.id),['judex']);
+  for(const mode of ['raid','wb'])assert.deepEqual(view('arch_bishop','judex',mode),[]);
+});
+
 test('設定與實際段數分開，機率以百分點呈現，動態上限不填造舊值',()=>{
   const hits=(job,id,mode)=>view(job,id,mode,'hit').map(x=>[x.from,x.to]);
   assert.deepEqual(hits('archer','arrow_rain','stage'),[[10,14],[12,16]]);

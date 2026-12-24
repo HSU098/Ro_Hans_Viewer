@@ -706,18 +706,18 @@ function createAtlas(data,history){
    body+=ui.setEffects(c,scoresFor,v,sets,id=>card.get(id)?.name);
    const routes=sources.get(c.id),drops=cardDrops(c);
    body+=ui.dropAreas(drops,scoresFor,v);
-   if(!c.raidStage||c.dropRate!=='待確認')body+=para((c.dropRate.startsWith('V')?'歷史公告　':'個別掉率　')+c.dropRate+(c.dropRate.startsWith('V')?'。現行個人機率待確認。':''),'focus');
+   let supplement='';
+   if(!c.raidStage||c.dropRate!=='待確認')supplement+=para((c.dropRate.startsWith('V')?'歷史公告　':'個別掉率　')+c.dropRate+(c.dropRate.startsWith('V')?'。現行個人機率待確認。':''),'focus');
    const notes=c.notes.filter(t=>!drops.methods.includes(t)&&!(t.includes('此處列原卡數值')&&v.i));
    if(notes.length||c.raidStage||routes.some(originals)){
      const grade=v.labels[v.i],d=c.raidStage&&raidLevels.find(level=>level.grade===grade);
      const raidNote=d?'「'+d.label+'」的卡片基礎素質為原卡 ×'+d.card+'。尋寶率與特殊能力依各階卡面顯示。':
        grade.startsWith('副本+')?'副本強化以普通副本卡為基礎，掉落區域列出強化前的來源。':
        '選取上方副本難度可以查看該階卡面與取得條件。';
-     body+='<details class="cd-fold"><summary>掉落規則與效果補充</summary>'+notes.map(t=>para(t)).join('')+
-       (c.raidStage?para(raidNote):'')+(routes.some(originals)?para(basicRule):'')+'</details>';
+     supplement+='<h4>掉落規則與效果補充</h4>'+notes.map(t=>para(t)).join('')+
+       (c.raidStage?para(raidNote):'')+(routes.some(originals)?para(basicRule):'');
    }
-   return body+ui.cardHistory(history,c.id,v.labels[v.i])+
-     '<div class="cd-note">GS 依遊戲公開公式推算，未計角色、裝備與套裝修正。</div>';
+   return body+ui.cardSupplement(history,c.id,v.labels[v.i],supplement);
  }
  function detail(kind,x,scoresFor,v,source){
    if(kind==='stages')return stageDetail(x,v);

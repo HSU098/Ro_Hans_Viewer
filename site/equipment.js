@@ -119,13 +119,22 @@ function mountEquipment(){
    }
  }
  const affinity=mountAffinity({by,data,esc,item,prior:prior?.affinity});
- const power=mountGearPower({by,data,esc,slots,controls,prior:prior?.power,refresh});
+ const compare=mountStatCompare({by,data,esc,slots,prior:prior?.comparison,update});
+ const power=mountGearPower({by,data,esc,slots,controls,compare,prior:prior?.power,refresh});
+ let powerView=prior?.powerView==='power'?'power':'compare';
  function displayTool(active,id){
    if(active)openFacets(false);
    const showGuide=active==='affinity';
    simulator.show(active===true,id);
    affinity.show(showGuide);
    power.show(active==='power');
+   const strength=active==='power'||active==='compare';
+   if(strength)powerView=active;
+   compare.show(active==='compare');
+   by('power-modes').hidden=!strength;
+   by('power-tab').setAttribute('aria-pressed',String(strength));
+   by('compare-tab').setAttribute('aria-pressed',String(compare.active));
+   by('ranking-tab').setAttribute('aria-pressed',String(power.active));
    if(guideBox)guideBox.hidden=power.active;
    by('gear-list').hidden=!!active&&!power.active;
    by('gear-list-tab').setAttribute('aria-pressed',String(!active));
@@ -138,8 +147,10 @@ function mountEquipment(){
  }
  by('forge-tab').onclick=()=>switchTool(true);
  by('affinity-tab').onclick=()=>switchTool('affinity');
+ by('compare-tab').onclick=()=>switchTool('compare');
+ by('ranking-tab').onclick=()=>switchTool('power');
  by('power-tab').onclick=()=>{
-   page=1;switchTool('power');
+   page=1;switchTool(powerView);
    if(window.matchMedia?.('(max-width:760px)').matches)by('power-tab').scrollIntoView({block:'start',behavior:'instant'});
  };
  by('gear-list-tab').onclick=()=>switchTool(false);
@@ -491,7 +502,7 @@ function mountEquipment(){
      else if(lastTier?.id===x.id){tier.value=String(lastTier.value);tier.onchange()}
    }
    by('return').href='#equipment'+query;
-   by('return').textContent=affinity.active?'返回屬性說明':power.active?'返回強度排行':'返回清單';
+   by('return').textContent=affinity.active?'返回屬性說明':compare.active?'返回素質比較':power.active?'返回強度排行':'返回清單';
    by('forge-import').onclick=()=>switchTool(true,x.id);
    if(!panel.open)panel.showModal();
    panel.scrollTop=0;
@@ -501,6 +512,13 @@ function mountEquipment(){
    const params=new URLSearchParams();
    for(const [key,{value}] of Object.entries(controls)){
      if(value&&!(key==='sort'&&value==='id'))params.set(key,value);
+   }
+   if(compare.active){
+     if(tabTotal){tabTotal.textContent=String(data.items.length);tabTotal.title='全部裝備'}
+     if(page>1)params.set('page',page);
+     compare.render(params);
+     query='?'+params;
+     return;
    }
    const matches=find(Object.fromEntries(params));
    const rows=power.active?power.rank(matches,params):matches;
@@ -555,8 +573,12 @@ function mountEquipment(){
    const target=id&&item.get(Number(id));
    const params=new URLSearchParams(search??location.search);
    if(!target||!resumeList){
-     const tool=params.get('affinity')==='1'?'affinity':!target&&params.get('simulate')==='1'?true:params.get('power')==='1'?'power':false;
+     const view=params.get('power');
+     const ranking=view==='gs'||view==='1'&&Object.keys(equipmentGS.defaults).some(k=>params.has(k));
+     const tool=params.get('affinity')==='1'?'affinity':!target&&params.get('simulate')==='1'?true:
+       ranking?'power':view==='1'?'compare':false;
      if(tool==='power')power.restore(Object.fromEntries(params));
+     if(tool==='compare')compare.restore(Object.fromEntries(params));
      displayTool(tool);
      load(params);
      render();
@@ -582,10 +604,112 @@ function mountEquipment(){
  listen('hashchange',visit);
  visit();
  window.HansApp?.persist?.('equipment',()=>({
-   grid,mode:mode?.key,tier:lastTier,raidQuality,power:power.config,guide:guideBox?.open,help:help?.open,forge:simulator.snapshot(),affinity:affinity.snapshot()
+   grid,mode:mode?.key,tier:lastTier,raidQuality,power:power.config,powerView,comparison:compare.config,
+   guide:guideBox?.open,help:help?.open,forge:simulator.snapshot(),affinity:affinity.snapshot()
  }));
 }
-function mountGearPower({by,data,esc,slots,controls,prior,refresh}){
+function mountStatCompare({by,data,esc,slots,prior,update}){
+ const model=equipmentCompare,get=k=>by('compare-'+k);
+ const options=(k,values,format=String)=>{
+   get(k).innerHTML=values.map(v=>'<option value="'+esc(v)+'">'+esc(format(v))+'</option>').join('');
+ };
+ const ten=Array.from({length:11},(_,i)=>i);
+ options('part',slots);
+ options('stat',model.attributes);
+ options('tier',[...new Set(data.stages.filter(s=>s.mode==='遠征副本').map(s=>s.tier))].sort((a,b)=>a-b),v=>'T'+v);
+ options('refine',ten,v=>'+'+v);
+ options('stars',ten,v=>v+' 星');
+ let config,active=false;
+ function toggle(open){
+   get('values').hidden=!open;
+   get('fill').setAttribute('aria-expanded',String(open));
+   get('fill').textContent=open?'收合輸入':'填入實際值';
+ }
+ function restore(input){
+   config=model.settings(data,input);
+   for(const k of Object.keys(model.defaults))get(k).value=config[k];
+   for(const k of model.actual)get(k).value=config[k]??'';
+   toggle(model.actual.some(k=>config[k]!=null));
+ }
+ restore(prior);
+ get('fill').onclick=()=>toggle(get('values').hidden);
+ get('clear').onclick=()=>{
+   for(const k of model.actual){delete config[k];get(k).value=''}
+   update();
+ };
+ for(const k of Object.keys(model.defaults))get(k).onchange=()=>{
+   const next={...config,[k]:get(k).value};
+   for(const key of model.actual)delete next[key];
+   restore(next);update();
+ };
+ for(const k of model.actual)get(k).oninput=()=>{
+   const input=get(k);
+   const value=input.value.normalize('NFKC').trim().replace(/^\+/,'');
+   if(!/^\d{0,4}$/.test(value)){input.value=config[k]??'';return}
+   input.value=value===''?'':String(Number(value));
+   if(value==='')delete config[k];else config[k]=input.value;
+   update();
+ };
+ function render(params){
+   params.set('power','1');
+   for(const [k,v] of Object.entries(config))if(v!==model.defaults[k])params.set(k,v);
+   const {rows,raid,stages,normal,best,canRefine}=model.compare(data,config);
+   const {stat,part,tier,stars,refine}=config;
+   const contenders=rows.filter(r=>r.eligible);
+   const winners=contenders.filter(r=>r.winner);
+   const override=rows.some(r=>r.manual);
+   const unknown=rows.find(r=>r.id==='hell5').value==null;
+   const sign=n=>n>0?'+'+n:String(n);
+   const lead=contenders.length===1?'一般 T10 參考值':winners.length>1?'並列最高':'建議穿'+winners[0].label;
+   const other=contenders.filter(r=>!r.winner).sort((a,b)=>b.value-a.value)[0];
+   const reason=contenders.length===1?'請填入地獄裝數值再比較。':
+     winners.length>1?winners.map(r=>r.label).join('、')+' 同分。':
+     '比'+other.label+' 多 '+(best-other.value)+' 點。';
+   get('winner').textContent=lead+' · '+stat+' '+sign(best);
+   get('why').textContent=reason+(unknown&&contenders.length>1?'地獄 V 要達到 '+sign(best+1)+' 才能勝出。':'')+
+     (winners.length>1?'可再看詞綴、卡槽與套裝。':'');
+   get('refine').disabled=!canRefine;
+   get('title').textContent=stat+' 單項強度 · '+stars+' 星';
+   const showBase=canRefine&&refine!=='0';
+   get('start').hidden=!showBase;
+   get('end').textContent=override?'採用值':showBase?'精煉 +'+refine:'素質';
+   get('rows').innerHTML=rows.map(r=>{
+     const delta=r.delta==null?'—':r.id==='normal10'?'基準':r.delta===0?'相同':sign(r.delta);
+     const label=r.manual?'<small>手填</small>':r.id==='reference'?'<small>參考</small>':'';
+     return '<tr'+(r.winner&&contenders.length>1?' class="best"':'')+'><th scope="row">'+r.label+label+'</th>'+
+       (showBase?'<td>'+(r.base==null||r.manual?'—':sign(r.base))+'</td>':'')+
+       '<td><b>'+(r.value==null?'待確認':sign(r.value))+'</b></td><td>'+delta+'</td></tr>';
+   }).join('');
+   for(const k of model.actual){
+     const estimate=rows.find(r=>r.id===k).estimate;
+     get(k).placeholder=estimate==null?'待確認':'試算 '+sign(estimate);
+   }
+   get('input-hint').textContent='填入裝備上顯示的 '+stat+' 總加成。手填值直接比較，不再乘精煉、星數或難度。';
+   get('note').textContent=(!raid.length?'未收錄對應副本裝，僅用手填值與一般 T10 比較。':'')+(canRefine?'':'此部位不可精煉。')+
+     (override?'標記「手填」的數值已取代試算。':'每 T +1 的單項素質，未含隨機詞綴與套裝。')+
+     (unknown?'地獄 V 倍率待確認，可填入實際值。':'');
+   const links=raid.map(x=>{
+     const s=stages.find(stage=>x.direct.includes(stage.id));
+     const difficulty=rows.find(r=>r.id==='hell5').winner?'hell5':'hell4';
+     return '<a class="pill" href="#equipment/'+x.id+'?'+esc(params.toString())+'&amp;raid='+esc(s.id)+
+       '&amp;difficulty='+difficulty+'">'+esc(x.name)+' <small>'+esc(s.name)+'</small></a>';
+   }).join('');
+   get('items').innerHTML=raid.length?'<b>T'+tier+' 副本'+part+' · 含 '+stat+'</b><div class="pills">'+links+'</div>':'';
+ }
+ function shortcuts(item,raidTier){
+   if(active)return '';
+   const stats=model.attributes.filter(stat=>model.hasStat(item,stat));
+   if(!stats.length)return '';
+   const links=stats.map(stat=>{
+     const p=new URLSearchParams({power:'1',part:item.slot,stat,tier:raidTier??config.tier,refine:config.refine,stars:config.stars});
+     return '<a class="pill" href="#equipment?'+esc(p.toString())+'">比較 '+stat+' →</a>';
+   });
+   return '<div class="pills">'+links.join('')+'</div>';
+ }
+ function show(on){active=on;by('stat-compare').hidden=!on}
+ return {get config(){return config},get active(){return active},restore,render,show,shortcuts};
+}
+function mountGearPower({by,data,esc,slots,controls,compare,prior,refresh}){
  const get=k=>by('power-'+k);
  const gs=equipmentGS;
  const initialTip=by('tip').textContent;
@@ -633,7 +757,6 @@ function mountGearPower({by,data,esc,slots,controls,prior,refresh}){
  };
  function show(on){
    active=on;
-   get('tab').setAttribute('aria-pressed',String(active));
    get('settings').hidden=!active;
    get('metric').hidden=!active;
    controls.sort.hidden=active;
@@ -645,7 +768,7 @@ function mountGearPower({by,data,esc,slots,controls,prior,refresh}){
  }
  function rank(items,params){
    const {pool,pd,pq}=config;
-   params.set('power','1');
+   params.set('power','gs');
    for(const [k,v] of Object.entries(config))if(v!==gs.defaults[k])params.set(k,v);
    get('slot').value=controls.slot.value.includes(',')?'multi':controls.slot.value;
    const rows=gs.rank(data,items,{...config,job:controls.job.value});
@@ -693,8 +816,10 @@ function mountGearPower({by,data,esc,slots,controls,prior,refresh}){
    return '<section class="power-detail"><div class="power-title">單件 GS 推估 · '+esc(label)+' · T'+tier+' · '+equipmentQualities[quality]+'</div>'+
      '<div class="power-cells">'+cells+'</div>'+
      (!level?'<div class="power-attrs">'+lines(current||base)+'</div>':'')+
-     '<p class="sub">'+note+(base.two?'雙手武器基準 ×1.75。':'')+'未計卡片、強化、詞綴及套裝。</p></section>';
+     '<p class="sub">'+note+(base.two?'雙手武器基準 ×1.75。':'')+'未計卡片、強化、詞綴及套裝。</p>'+
+     (!level&&powerHasRaid(x)?'':compare.shortcuts(x,level?tier:null))+'</section>';
  }
+ function powerHasRaid(item){return item.direct.some(id=>data.stages.some(s=>s.id===id&&s.mode==='遠征副本'))}
  return {get active(){return active},get config(){return config},restore,show,rank,lines,detail,ratingType};
 }
 // Use the same chart as skills and forge. Player armor always uses column 1.

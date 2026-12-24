@@ -18,6 +18,8 @@ const HansDefense=(()=>{
     22847:{hpPct:8,armor:3,dr:5},1558:{regen:.6},1950:{move:3}
   };
   const steps=[.04,.04,.04,.04,.06,.06,.06,.12,.12,.12];
+  const canRefineSlot=slot=>baseDef[slot]>0||slot==='武器';
+  const refineFactor=level=>1+steps.slice(0,level).reduce((a,b)=>a+b,0);
   const limited=new Set(['pvp','worldBoss','battlefield']);
   const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
   function stats(item,row={},frontier,mode='normal',raidFactor=1){
@@ -41,9 +43,9 @@ const HansDefense=(()=>{
     const grade=enhanced?11:tier;
     const secret=item.id===2357||item.id===2410;
     const defGrade=secret&&!enhanced?Math.min(tier+1,tier<=3?3:tier<=8?8:10):grade;
-    const refinable=baseDef[item.slot]>0||item.slot==='武器';
+    const refinable=canRefineSlot(item.slot);
     if(refine&&!refinable)notes.push('此部位不可精煉，已忽略精煉值。');
-    const enhance=refinable?1+steps.slice(0,refine).reduce((a,b)=>a+b,0):1;
+    const enhance=refinable?refineFactor(refine):1;
     let scale=1.05**star*(enhanced?1.08:raidFactor);
     if(lap){
       const rate=frontier?.gradeFactors?.[lap-1];
@@ -74,6 +76,6 @@ const HansDefense=(()=>{
     return result;
   }
   const fixedBonuses=id=>({...fixed[id]});
-  return {stats,fixedBonuses};
+  return {stats,fixedBonuses,canRefineSlot,refineFactor};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansDefense;

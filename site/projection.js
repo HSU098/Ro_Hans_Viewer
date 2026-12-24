@@ -432,8 +432,7 @@ const HansProjection=(()=>{
        const learned=id=>choices.some(v=>v.s.id===id&&v.t.learned);
        const timed=HansModel.timedCast(current,skill.id,boostMode,x.count);
        if(timed?.requires==='lauda_ramus'){
-         const {extra}=timed;
-         el(result,'p',learned(timed.requires)?'讚美詩生效且鎖定同一目標時，首擊後 1.2 秒內的後續審判 ×3。依每段 0.18 秒，本次全中一般 '+fmt(x.normalHit*(x.count+extra))+'、爆擊 '+fmt(x.criticalHit*(x.count+extra))+'。不計入常駐 DPS。':'讚美詩尚未學習，不套用審判之光的限時連動。','hp-match');
+         el(result,'p','審判庭無法兼點讚美詩班。隊友分享的增益來源為「天使之賜福」，不符合「讚美詩」條件。後續命中三倍的觸發途徑待確認，試算未計入。','hp-match');
        }
        if(timed?.requires==='summon_spheres')el(result,'p',learned(timed.requires)?'元素法球觸發後，下一次彗星術詠唱約 '+fmt(v.cast*timed.cast,3)+' 秒。不視為每次觸發。':'未學習元素法球，未計入詠唱減半。','hp-match');
        if(current==='warlock'&&skill.id==='tetra_vortex')el(result,'p','四重漩渦在 1.3 秒後檢查存活目標，未達 ×1.25 才可能補傷。實際補傷待確認，未加算。','hc-note');

@@ -82,13 +82,17 @@ test('收藏與排序不更動原資料',()=>{
  assert.deepEqual(find({saved:new Set()}),[]);
  assert.equal(JSON.stringify(cards),initial);
 });
-test('王卡圖鑑橫幅下方直接顯示搜尋，說明與下載併入頁尾',()=>{
+test('王卡圖鑑橫幅下方直接顯示搜尋，頁尾保留說明並移除圖鑑資料下載入口',()=>{
  const html=read('boss.html');
  assert.match(html,/<div class="wrap page card-catalog">\s*<form id="filters"/);
  assert.doesNotMatch(html,/boss-tools|完整卡冊|id="about"/);
  const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)[1];
  assert.match(footer,/id="catalog-help"/);
- for(const ext of ['csv','json'])assert.ok(footer.includes('href="./cards.'+ext+'" download'));
+ for(const file of ['index.html','atlas.html','boss.html','equipment.html']){
+   const page=read(file);
+   assert.doesNotMatch(page,/<a\b[^>]*\bhref="\.\/(?:cards\.csv|(?:cards|world|equipment)\.json)"/);
+   assert.doesNotMatch(page.match(/<noscript>[\s\S]*?<\/noscript>/)?.[0]||'',/下載/);
+ }
 });
 test('王卡來源採用遊戲標記，分類列內取聯集，與章節、部位、效果取交集',()=>{
  const categories=['一般 BOSS 卡','英雄卡','副本卡','小王卡','特殊機制卡','世界王卡','隱藏王卡','節慶卡'];
@@ -389,7 +393,7 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.match(elements.body.innerHTML,/卡片素質.*特殊能力.*套裝效果/);
  assert.match(elements.body.innerHTML,/掉落區域.*第四章.*朱諾遺跡.*\.\/atlas\.html#monsters\/dame_of_sentinel.*\.\/atlas\.html#stages\/c4h1_juperos.*英雄改\+1.*英雄改\+2/);
  assert.match(elements.body.innerHTML,/近戰 GS <b>93.*魔法 GS <b>108.*class="chosen">遠程 GS <b>116/);
- assert.match(elements.body.innerHTML,/改版紀錄/);
+ assert.match(elements.body.innerHTML,/<details class="cd-fold cd-supplement"><summary>掉落說明與改版紀錄<\/summary>.*改版紀錄.*GS 依遊戲/);
  assert.match(elements.body.innerHTML,/GS ↑ 提升/);
  assert.equal(selected('gs-job'),'遠程');
  assert.equal(location.searchParams.get('job'),'遠程');

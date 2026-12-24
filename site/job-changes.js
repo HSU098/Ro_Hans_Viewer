@@ -9,6 +9,21 @@ const HansJobChanges=(()=>{
  const standard=['stage','hero','bd','solo'];
  const kinds={hit:'段數',cd:'冷卻',direct:'直擊倍率',effect:'範圍與效果',trigger:'觸發與上限',forge:'魔法鍛造',other:'其他設定'};
  const stages=['','一轉與擴充','二轉','三轉'];
+ const judex={
+   use:'審判庭的聖屬性魔法。鎖定視野內最強的敵人，連打 3 發，每發間隔 0.18 秒。周圍敵人受到一半傷害，對不死系傷害加倍。',
+   limit:'「審判之光」屬於審判庭，「讚美詩」屬於讚美詩班。三轉只能專精一棵樹，同一套配點無法兼學。後續命中三倍的實際觸發方式待確認。',
+   party:'「讚美詩」是輔助技，基礎效果為施放者急速 +15、暴擊率 +8%，持續 10 秒。附近隊友獲得急速 +15、傷害 +8%，遊戲把這份增益記為「天使之賜福」，因此隊友唱詩也無法觸發三倍。「讚頌」則是另一招範圍攻擊。',
+   rule:'遊戲在第一發命中時檢查自己身上是否有「讚美詩」的增益。若有，會從首批命中的存活敵人中選出受傷最多的一隻。鎖定後 1.2 秒內，只有打中牠的後續審判能套用三倍。首發照常。',
+   example:'假設每發原本打 100，三發全中是 300。只有在上述條件成立、後兩發都打中鎖定目標時，才是 100、300、300，共 700。一般配點的試算不加這筆傷害。'
+ };
+ function mechanic(e){
+   const more=e('details',null,'jc-mechanic');
+   more.append(e('summary','為什麼審判庭會提到「讚美詩」？'));
+   for(const [label,text] of [['技能差異',judex.party],['觸發條件',judex.rule],['三發範例',judex.example]]){
+     const p=e('p');p.append(e('strong',label),e('span',text));more.append(p);
+   }
+   return more;
+ }
  const weapons={bow:'弓',sword:'單手劍',twohand:'雙手劍',spear:'單手槍',lance:'雙手槍',axe:'單手斧',axe2:'雙手斧',blunt:'鈍器'};
  const num=(x,n=4)=>String(+x.toFixed(n));
  function source(id){
@@ -68,14 +83,17 @@ const HansJobChanges=(()=>{
    for(const {label,scope,values:[kind,a,b,unit]} of totals.values()){
      const initial=job.factors[id]?.[2];
      const note=label==='頭目直擊'&&initial&&initial!==1?
+       (id==='judex'?'打頭目時直接生效，不需要「讚美詩」。':'')+
        '含原有對王係數 ×'+num(initial)+' → ×'+num(initial*b)+'。':'';
      const exact=kind==='hit'&&r.hits[0]===a&&r.hits[1]===b;
      lines.push(diff(kind,label,a,b,unit,scope,note,exact?'設定':'試算'));
    }
    for(const [i,x] of (r.changes||[]).entries())lines.push(effect(id,x,i,r.modes));
    if(job.id==='arch_bishop'&&id==='judex'){
-     lines.push(diff('trigger','讚美詩連動',1,r.dynamic,'×',standard,
-       '觸發後，審判之光首擊起 1.2 秒內命中同一存活目標的後續段才適用。首段與讚頌不套用。','條件'));
+     // The game tests a buff source, not learned talent ranks. A cap is not
+     // a confirmed before/after pair, so do not show a +200% upgrade badge.
+     lines.push({kind:'trigger',label:'讚美詩連動 · 後續命中',scope:standard,basis:'待確認',
+       to:r.dynamic,after:'上限 ×'+num(r.dynamic),note:judex.limit});
    }else if(r.dynamic){
      lines.push({kind:'trigger',label:'條件上限',scope:r.modes,after:'×'+num(r.dynamic),basis:'條件',
        note:'舊值、觸發時機及各場次實際增幅待確認。'});
@@ -140,7 +158,7 @@ const HansJobChanges=(()=>{
      const items=[...list.values()];
      for(const item of items){
        item.keywords=search.normalize([job.name,...job.aliases,job.id,item.name,item.id,search.spellAliases[item.id],
-         item.id==='comet'?'元素法球':'',...item.lines.map(l=>kinds[l.kind]+l.label)].join(' '));
+         item.id==='comet'?'元素法球':item.id==='judex'?'審判庭 讚美詩班':'',...item.lines.map(l=>kinds[l.kind]+l.label)].join(' '));
      }
      return {job,items,count:Object.keys(entries).length};
    });
@@ -166,7 +184,7 @@ const HansJobChanges=(()=>{
    return [true,false].map(previous=>model.elementHit(data.elements,bash,{region:true,defense:'fire',level:3,
      forge:'water',forgeLevel:10,grip:'single',converter:'fire',previous}));
  }
- function mount(data,e,$){
+ function mount(data,e,$,kindsBySkill){
    const get=id=>$('jc-'+id);
    const results=get('results'),query=get('query'),version=get('version');
    const controls=['job','kind','mode'];
@@ -225,7 +243,13 @@ const HansJobChanges=(()=>{
          part.append(link);
        }else part.append(e('strong',item.name,'jc-name'));
        const changes=e('div');
+       if(item.skill){
+         const use=e('p',null,'jc-function');
+         use.append(e('b',kindsBySkill[item.skill.type]),e('span',item.id==='judex'?judex.use:item.skill.note));
+         changes.append(use);
+       }
        for(const l of item.lines)changes.append(row(l,mode));
+       if(item.id==='judex'&&item.lines.some(l=>l.kind==='trigger'))changes.append(mechanic(e));
        if(!item.skill)changes.append(e('p','獨立傷害公式及遊戲內名稱待確認。','mini'));
        else if(!item.skill.model&&item.lines.some(l=>l.kind==='direct')){
          changes.append(e('p','只比較技能係數，實際傷害或輔助效果待確認。','mini'));
@@ -310,6 +334,6 @@ const HansJobChanges=(()=>{
    get('mine').onclick=()=>{restore({job:window.HansTalents.job()});render()};
    return {render,restore,snapshot,context:id=>inspection?.skill===id?inspection.job:get('job').value};
  }
- return {catalog,select,elementExample,mount};
+ return {catalog,select,elementExample,mount,judex,mechanic};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansJobChanges;

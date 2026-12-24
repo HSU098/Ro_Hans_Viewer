@@ -321,7 +321,13 @@ dialog #detail .cd-caption+p,dialog .modal .cd-caption+p{margin-top:5px}
 .cd-profile .cd-note{margin:0}
 .cd-fold{border:1px solid var(--line);border-radius:9px;margin:8px 0;padding:0 11px}
 .cd-fold[open]{padding-bottom:10px}
-.cd-fold summary{padding-block:9px;cursor:pointer;color:var(--mint);font-weight:650}
+.cd-fold>summary{padding-block:9px;cursor:pointer;color:var(--mint);font-weight:650}
+.cd-supplement{margin-top:13px;font-size:14px;line-height:1.6;text-align:left}
+.cd-supplement>summary{min-height:42px}
+.cd-supplement>h4{font-size:14px;margin:10px 0 3px}
+.cd-supplement>p{margin:5px 0}
+.cd-supplement .card-history{padding-top:10px;border-top:1px solid var(--line)}
+.cd-supplement .cd-note{margin:0;font-size:12px}
 .cd-sets{--set-bg:#242243;--set-accent:#d6c7ff;--set-chip:#3e3669;--set-line:#49436d;--set-value:#ffe09c;margin:12px 0}
 html[data-theme="light"] .cd-sets{--set-bg:#f4f2ff;--set-accent:#543699;--set-chip:#e4deff;--set-line:#d7d0f0;--set-value:#924207}
 .cd-set{border:1px solid var(--set-line);background:var(--set-bg);border-radius:11px;padding:10px 12px;line-height:1.6}

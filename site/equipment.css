@@ -325,6 +325,62 @@ html[data-theme="light"] .forge-down{color:#a02a3a}
 }
 @media(max-width:359px){#results{grid-template-columns:minmax(0,1fr)}}
 
+/* Keep the single-stat comparison separate from weighted GS. */
+#power-modes:not([hidden]){display:flex;gap:5px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+#power-modes button{flex:0 1 140px;border:0;border-radius:0;background:transparent;color:var(--dim);padding:6px 12px;min-height:38px;font-weight:bold}
+#power-modes [aria-pressed=true]{box-shadow:inset 0 -3px var(--gold);color:var(--gold)}
+#stat-compare{font-variant-numeric:tabular-nums;font-size:14px}
+#stat-compare [hidden]{display:none!important}
+.compare-controls,.compare-inputs{display:grid;gap:8px;grid-template-columns:1.4fr repeat(4,minmax(0,1fr))}
+.compare-controls label,.compare-inputs label{min-width:0;font-size:13px;color:var(--dim)}
+.compare-controls select,.compare-inputs input{display:block;width:100%;min-width:0;min-height:38px;padding:5px 8px;margin-top:3px;font-size:15px;color:var(--ink,#f4f6ff)}
+.compare-verdict{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;padding:10px 14px;margin:12px 0 8px;background:color-mix(in srgb,var(--mint) 9%,var(--panel));border-left:3px solid var(--mint);border-radius:4px 12px 12px 4px}
+#compare-winner{font-size:18px;color:var(--mint)}
+.compare-data{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.compare-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 14px}
+.compare-heading button{font-size:13px;min-height:34px;padding:4px 10px;flex-shrink:0}
+#compare-title{color:var(--gold)}
+.compare-data table{width:100%;border-collapse:collapse;text-align:center}
+.compare-data :is(th,td){padding:8px 10px;border-top:1px solid var(--line)}
+.compare-data th:first-child{text-align:left;padding-left:15px}
+.compare-data :is(thead,td){color:var(--dim)}
+.compare-data thead th{font-size:13px;font-weight:500}
+.compare-data td b{font-size:17px;color:var(--ink,#f4f6ff)}
+.compare-data .best{background:color-mix(in srgb,var(--mint) 8%,transparent)}
+.compare-data .best :is(th,b){color:var(--mint)}
+.compare-data th small{font-weight:400;margin-left:6px;color:var(--gold)}
+#compare-values{padding:10px 14px;border-top:1px solid var(--line)}
+#compare-values .compare-heading{padding:8px 0 0}
+#compare-input-hint{margin:0 0 6px}
+.compare-inputs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.compare-inputs input{font-size:16px;background:var(--field,#10182c);border:1px solid var(--line);border-radius:8px}
+.compare-inputs input::placeholder{color:var(--dim);opacity:1}
+#compare-note{padding:9px 14px;margin:0;border-top:1px solid var(--line)}
+#compare-note,#compare-values,#compare-items,.compare-rules{font-size:13px;color:var(--dim);line-height:1.6}
+#compare-items,.compare-rules{margin-top:12px}
+#compare-items .pill{font-size:14px}
+#compare-items small{margin-left:6px;color:var(--dim)}
+.compare-rules summary{color:var(--gold)}
+@media(max-width:620px){
+ #power-modes button{flex:1}
+ .compare-controls{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 6px}
+ .compare-controls label{grid-column:span 2}
+ .compare-controls label:nth-child(-n+2){grid-column:span 3}
+ .compare-controls select,.compare-inputs input{font-size:16px;padding-inline:6px}
+ .compare-verdict{display:grid;padding:8px 10px;font-size:13px}
+ #compare-winner{font-size:16px}
+ .compare-heading,#compare-note,#compare-values{padding-inline:9px}
+ .compare-data th:first-child{padding-left:9px}
+ .compare-data :is(th,td){padding:8px 3px;font-size:13px;white-space:nowrap}
+ .compare-data thead th{font-size:12px}
+ .compare-data td b{font-size:15px}
+ .compare-data th small{font-size:11px;margin-left:3px}
+ .compare-inputs input::placeholder{font-size:12px}
+}
+@media(max-width:360px){
+ .compare-data th small{display:block;line-height:1.1;margin-left:0}
+ .compare-data :is(th,td){font-size:12px}
+}
 /* Equipment strength shares the album's search and filters. */
 #power-settings,.power-detail{padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel);margin-bottom:9px}
 #power-tab{scroll-margin-top:calc(var(--section-tabs-height,56px) + 12px)}

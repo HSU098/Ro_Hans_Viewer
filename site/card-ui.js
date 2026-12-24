@@ -126,7 +126,7 @@ const CardUI=(()=>{
      if(v.labels[v.i]!==grade)return;
      const state=detailState(panel),top=panel.scrollTop;
      const atEnd=top>0&&panel.scrollHeight-top-panel.clientHeight<=1;
-     const anchor=top&&!atEnd&&picker&&['.card-history','.drop-areas','.cd-sets'].find(selector=>
+     const anchor=top&&!atEnd&&picker&&['.cd-supplement[open] .card-history','.cd-supplement','.drop-areas','.cd-sets'].find(selector=>
        root.querySelector(selector)?.getBoundingClientRect().top<=bar.parentElement.getBoundingClientRect().bottom+16);
      const before=anchor&&root.querySelector(anchor).getBoundingClientRect().top;
      const html=render(v);
@@ -490,6 +490,11 @@ const CardUI=(()=>{
      '<div class="ch-foot">'+(added?'':'逐階比對從 '+escape(data.baseline)+' 起。')+
      '日期依遊戲公告或標示的核對日。升降表示同項數值變化，公式改動不直接比較強弱。</div></section>';
  }
+ function cardSupplement(data,id,grade,notes){
+   return '<details class="cd-fold cd-supplement"><summary>掉落說明與改版紀錄</summary>'+
+     notes+cardHistory(data,id,grade)+
+     '<div class="cd-note">GS 依遊戲公開公式推算，未計角色、裝備與套裝修正。</div></details>';
+ }
  // Restore disclosures before the app restores the dialog's scroll position.
  function detailState(panel){
    if(!panel.open)return;
@@ -505,6 +510,6 @@ const CardUI=(()=>{
    if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
    sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
  }
- return {defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,mythLink,detailState,restoreDetail};
+ return {defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,cardSupplement,mythLink,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;

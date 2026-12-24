@@ -836,6 +836,81 @@ test('普通裝詳情初次開啟就套用排行 T 值，固有屬性與 GS 一�
  assert.match(e.detail.innerHTML,/普通裝試算 · T10 · 普通.*魔法 GS.*178/);
 });
 
+test('素質強度逐項比較，T8 精煉 +10 仍是 T8，不從已取整的 +18 外推',()=>{
+ const {compare,attributes}=model.equipmentCompare;
+ const result=compare(data);
+ assert.deepEqual(result.raid.map(x=>x.id),[5128]);
+ assert.deepEqual(result.rows.map(r=>[r.label,r.base,r.value,r.delta,r.winner]),[
+   ['一般 T8',11,18,-5,false],['一般 T10',13,23,0,true],
+   ['地獄 IV T8',12,21,-2,false],['地獄 V T8',null,null,null,false]
+ ]);
+ assert.deepEqual(compare(data,{refine:9,stars:7}).rows.map(r=>r.value),[18,22,20,null]);
+ assert.deepEqual(compare(data,{refine:0,stars:0}).rows.map(r=>r.value),[8,10,9,null]);
+ assert.deepEqual(compare(data,{refine:10,stars:0}).rows.map(r=>r.value),[14,17,15,null]);
+ for(const x of data.items)for(const line of x.stars||[]){
+   if(attributes.includes(line.name))assert.equal(line.value,1);
+ }
+ for(const stat of ['STR','AGI']){
+   const pair=compare(data,{part:'武器',stat});
+   assert.ok(pair.raid.some(x=>x.id===1186));
+   assert.deepEqual(pair.rows.map(r=>r.value),[18,23,21,null]);
+   const end=compare(data,{part:'武器',stat,tier:10});
+   assert.deepEqual(end.rows.map(r=>r.value),[23,26,null]);
+   assert.equal(end.rows[1].winner,true);
+ }
+});
+
+test('素質比較會排除不存在的副本來源，手填值不再乘精煉、升星或地獄倍率',()=>{
+ const {compare,settings,defaults}=model.equipmentCompare;
+ const sample=compare(data,{tier:10});
+ assert.deepEqual(sample.raid,[]);
+ assert.equal(sample.rows[1].eligible,false);
+ const override=compare(data,{tier:10,normal10:18,hell4:18,hell5:19});
+ assert.deepEqual(override.rows.map(r=>r.value),[18,18,19]);
+ assert.equal(override.rows[2].winner,true);
+ assert.equal(override.rows[2].delta,1);
+ assert.equal(compare(data,{hell5:23}).rows.filter(r=>r.winner).length,2);
+ assert.equal(compare(data,{hell5:0}).rows.at(-1).value,0);
+ for(const part of ['頭飾（中）','頭飾（下）','飾品']){
+   const x=compare(data,{part,refine:10,stars:0});
+   assert.equal(x.canRefine,false);
+   assert.equal(x.config.refine,'0');
+   assert.equal(x.normal,10);
+ }
+ assert.deepEqual(settings(data,{part:'bad',stat:'bad',tier:'11',stars:-1,refine:11,hell5:'NaN',hell4:'-1',normal10:'1.5'}),defaults);
+});
+
+test('裝備強度預設素質比較，實際值可還原，切換 GS 排名後仍可返回',()=>{
+ const {nodes:e,location,events}=launch('#equipment',{});
+ e['power-tab'].onclick();
+ assert.equal(e['stat-compare'].hidden,false);
+ assert.equal(e['power-settings'].hidden,true);
+ assert.match(e['compare-winner'].textContent,/一般 T10.*VIT \+23/);
+ assert.match(e['compare-why'].textContent,/地獄 V.*\+24/);
+ e['compare-fill'].onclick();
+ e['compare-hell5'].value='２４';e['compare-hell5'].oninput();
+ assert.match(e['compare-winner'].textContent,/地獄 V T8.*VIT \+24/);
+ const saved=location.hash;
+ const again=launch(saved,events.snapshot()).nodes;
+ assert.equal(again['compare-hell5'].value,'24');
+ assert.equal(again['compare-values'].hidden,false);
+ e['ranking-tab'].onclick();
+ assert.equal(e['power-settings'].hidden,false);
+ assert.equal(e['stat-compare'].hidden,true);
+ assert.match(e.results.innerHTML,/power-tile/);
+ e['compare-tab'].onclick();
+ assert.equal(location.hash,saved);
+ const href=e['compare-items'].innerHTML.match(/href="([^"]+)"/)[1].replaceAll('&amp;','&');
+ location.replace(href);
+ assert.match(e.detail.innerHTML,/哥夫內的頭具/);
+ e.close.onclick();
+ assert.equal(location.hash,saved);
+ e['compare-stat'].value='STR';e['compare-stat'].onchange();
+ assert.equal(e['compare-hell5'].value,'');
+ assert.match(e['compare-items'].innerHTML,/魔術無邊帽/);
+ assert.match(e['compare-rows'].innerHTML,/待確認/);
+});
+
 test('強度查詢、翻頁和詳情獨立切換，回到排行保留來源、副本難度與品質',()=>{
  const {nodes:e,events,location}=launch('#equipment?power=1&pool=hell&pr=raid_r8&pq=0',{});
  assert.equal(e['power-settings'].hidden,false);

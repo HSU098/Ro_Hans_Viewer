@@ -67,7 +67,7 @@ const e=(tag,text,cl='')=>{
  return node;
 };
 const option=(name,value)=>new Option(name,value);
-const jobChanges=HansJobChanges.mount(data,e,$);
+const jobChanges=HansJobChanges.mount(data,e,$,kinds);
 function changesLink(text,filter){
  const a=e('a',text,'myth-ref');
  a.href='#job-changes';
@@ -323,6 +323,11 @@ function openSkill(s,prior){
  title.prepend(window.HansTalents.skillIcon(s.id,40));
  const attack=elementLabel(data,s);
  box.append(title,e('div',[s.id,s.stat,attack?'相剋開啟時 · '+attack:'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
+ if(s.id==='judex'){
+   box.append(e('p',HansJobChanges.judex.use),
+     e('p',HansJobChanges.judex.limit,'mini'),HansJobChanges.mechanic(e));
+ }
+ if(s.id==='lauda_ramus')box.append(e('p',HansJobChanges.judex.party),e('p',HansJobChanges.judex.limit,'mini'));
  if(attack==='隨武器屬性'&&s.stat==='魔法')box.append(e('p','未列入指定魔法鍛造名單。攻擊屬性依武器推估，鍛造增傷待確認，暫不加算。','mini'));
  else if(attack==='隨武器屬性')box.append(e('p','第一至五章與無際篇章同屬攻擊可增傷。雙手、單持或配盾 +10 為 +105%，同屬雙刀各 +10 為 +120%。第一至五章不套用相剋或轉換器。','mini'));
  else if(attack&&attack!=='無屬性'&&!s.support)box.append(e('p',s.stat==='魔法'?'無際篇章逐個目標比較技能、轉換器與武器屬性。':'無際篇章逐個目標比較技能、轉換器與武器屬性。固定屬性攻擊的鍛造增傷待確認。','mini'));
@@ -338,7 +343,7 @@ function openSkill(s,prior){
      const bits=[r.coef&&'直擊 ×'+num(r.coef),r.mob&&'小怪 ×'+num(r.mob),r.boss&&'頭目 ×'+num(r.boss),
        r.hits&&'段數參數 '+r.hits.join(' → '),r.cd&&'冷卻削減 '+num(100*r.cd)+'%',
        r.boundless?.mob&&'無際小怪 ×'+num(r.boundless.mob),r.boundless?.boss&&'無際頭目 ×'+num(r.boundless.boss),
-       r.world&&'世界王 ×'+num(r.world),r.dynamic&&'條件上限 ×'+num(r.dynamic),
+       r.world&&'世界王 ×'+num(r.world),r.dynamic&&(s.id==='judex'?'讚美詩觸發待確認，後續命中上限 ×':'條件上限 ×')+num(r.dynamic),
        ...(r.changes||[]).map(([k,a,b])=>({radius:'半徑',prob:'機率',duration:'持續',num:'效果',count:'次數'}[k]||'參數')+' '+a+' → '+b)];
      const modes=r.modes.map(m=>({stage:'一般',hero:'英雄',solo:'個人',bd:'無際',raid:'遠征',wb:'世界王'})[m]).join('、');
      card.append(e('p',jobs.get(job).name+' · '+(bits.filter(Boolean).join('、')||'連動或其他效果待確認')+'（'+modes+'）','mini'));
@@ -387,7 +392,7 @@ function openSkill(s,prior){
    };
    box.append(forecast);
  }
- if(s.note)box.append(e('p','基礎說明 · '+s.note));
+ if(s.note&&!['judex','lauda_ramus'].includes(s.id))box.append(e('p','基礎說明 · '+s.note));
  const duration=data.jobUpdates?.[c.id]?.entries[s.id]?.changes?.find(([type])=>type==='duration');
  if(duration)box.append(e('p',c.name+' · 適用模式下持續時間參數為 '+duration[2]+' 秒（基礎 '+duration[1]+' 秒）。轉職後依現職重新判定，實際跳數待確認。','callout'));
  if(c.id==='sorcerer'&&['volcano','deluge'].includes(s.id))box.append(e('p','元素使不沿用賢者的 12 秒設定。','mini'));

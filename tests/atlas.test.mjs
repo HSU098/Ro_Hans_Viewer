@@ -912,6 +912,15 @@ test('世界圖鑑不把損毀的暫存或外部連結當成分頁目標',()=>{
  assert.doesNotMatch(e.results.innerHTML,/<script>/);
  assert.equal(window.scrollY,0);
 });
+test('皮里恩的關卡與時間常駐，歷史公告至 GS 備註整合為單一預設收合區',()=>{
+ const {elements:e}=launchAtlas('#cards/4976');
+ const blocks=e.detail.innerHTML.split('<details class="cd-fold cd-supplement"><summary>掉落說明與改版紀錄</summary>');
+ assert.equal(blocks.length,2);
+ assert.match(blocks[0],/第五章.*索格拉特沙漠.*皮里恩.*英雄改\+2.*12:30/);
+ assert.doesNotMatch(blocks[0],/歷史公告|共通規則|改版紀錄|GS 依遊戲/);
+ assert.match(blocks[1],/歷史公告.*V0\.26\.0.*掉落規則與效果補充.*改版紀錄.*適用的共通規則.*GS 依遊戲.*<\/details>$/);
+ assert.doesNotMatch(blocks[1],/<summary>掉落規則與效果補充/);
+});
 test('卡片詳情恢復套裝及改版紀錄展開狀態，仍能讀取舊版單卡等級',()=>{
  const open=(prior,restoring)=>{
    const {elements:e,location,events}=launchAtlas('#cards?chapter=1',new Map(),prior);
