@@ -243,14 +243,14 @@ function createAtlas(data,history){
    {id:'hell2',min:6,hp:4.5,damage:2.75,downs:2,card:10.5,gear:1.09,affix:1.5,first:'史詩'},
    {id:'hell3',min:6,hp:5.5,damage:3.25,downs:1.5,card:12.6,gear:1.11,affix:1.9,first:'史詩'},
    {id:'hell4',min:6,hp:6.5,damage:3.75,downs:1.25,card:14,gear:1.13,affix:2.3,first:'傳說'},
-   {id:'hell5',min:6,hp:7.5,damage:4.25,downs:1,card:16.8,gear:1.13,affix:2.3,first:'傳說',gearGrade:'地獄Ⅳ'}
+   {id:'hell5',min:6,hp:7.5,damage:4.25,downs:1,card:16.8,gear:null,affix:2.3,first:'傳說'}
  ].map((d,i)=>({...d,i,...gs.raidGrades.find(g=>g.id===d.id)}));
  // Embed only the public equipment rules in the equipment tab. Raid V uses
  // the IV pool for ordinary rolls and has a separate server-controlled drop.
  const raidGearGuide={
    levels:raidLevels.map(d=>({id:d.id,label:d.label,grade:d.gearGrade?gs.gradeName(d.gearGrade):d.label,
-     gear:d.gear||1,affix:d.affix||0,first:d.first||'',
-     ...(d.id==='hell5'?{special:{name:'T11・地獄 V',gear:1.25,affix:2.7}}:{})})),
+     gear:d.gear===null?null:d.gear||1,affix:d.affix||0,first:d.first||'',
+     ...(d.id==='hell5'?{special:{name:'T11・地獄 V',gear:null,affix:2.7}}:{})})),
    perTen:Object.fromEntries(Object.entries(raidMaps).map(([id,m])=>[id,m.perTen]))
  };
  function raidLevel(s,key){
@@ -327,8 +327,11 @@ function createAtlas(data,history){
    const label='T'+s.tier+' · '+grade;
    const first=d.first?(d.first==='傳說'?'傳說':'至少'+d.first):'待確認';
    let body=stats([['擲骰裝備',label],['BOSS 首件品質',first],
-     ['整件數值',d.gear?'×'+d.gear:'×1'],['隨機難度詞綴',d.affix?'1 條 ×'+d.affix:'無']]);
-   if(d.id==='hell5')body+=para('地獄 V 擲骰沿用地獄 IV 難度裝。BOSS 掉落的每件裝備另有機會換成 T11・地獄 V，現行機率依伺服器設定，待確認。','focus');
+     ['整件數值',d.gear===null?'待確認':'×'+(d.gear||1)],['隨機難度詞綴',d.affix?'1 條 ×'+d.affix:'無']]);
+   if(d.id==='hell5')body+=para('地獄 V 整件增幅已提升，舊地獄 IV／V 難度裝追溯為地獄 V。BOSS 每件掉裝另有機會換成 T11・地獄 V 或 T10 地獄套裝，現行機率依伺服器設定，待確認。','focus')+
+     group('地獄套裝 · 18 件',para('僅地獄 V 首領掉落或指定兌換部件可計件。多餘的合格部件 3 換 1，品質取最低。')+
+       '<div class="pills">'+[[5227,'赤焰煉獄'],[5138,'墮天深淵'],[18691,'黑龍冥騎']].map(([id,name])=>'<a class="pill" href="./equipment.html#equipment/'+id+'">'+name+' →</a>').join('')+'</div>');
+   if(d.id==='hell4')body+=para('更新後新掉落的地獄 IV 裝備保留原難度，不掉地獄套裝。');
    body+=para('BOSS 每 10 人約掉落 '+map.perTen+' 件，按隊伍人數計算並無條件進位，精英另計。'+
      (d.i?'惡夢以上品質提高。首通、兌換及場內小怪掉落的裝備不帶難度加成。':''));
    const title='副本裝備池 · '+label+' · '+s.gear.length+' 件';
@@ -348,7 +351,7 @@ function createAtlas(data,history){
    const jumps=[['bosses','BOSS'],['waves','怪物'],['drops','卡片'],['gear','裝備']];
    const info=route('monsters',boss,'第 '+s.zones.length+' 區',map.room,raidQuery(s,d))+
      para('BOSS HP　'+raidBossHP(s,d),'raid-hp')+para('完成前面區域目標後進入王房。從開場到出王的時間依進度而定，確切秒數待確認。')+
-     para(s.combat+(d.id==='hell5'?'。地獄 V 追加機制 · '+map.hell5:''),'focus')+
+     para(s.combat+(d.id==='hell5'?'。地獄 V 建議戰力 15,000+ · 首領強化後數值待確認。追加機制 · '+map.hell5:''),'focus')+
      (data.forgeAreas?.[s.id]==='excluded'?para('本副本不適用同屬鍛造增傷。'):'');
    const waveInfo=para('各難度共用波次表，時間從進入各區起算。小怪數值以區域基準乘上難度倍率估算，未計其他修正。')+raidWaves(s,map,d);
    const rewards=d.i?para('勳章數量同普通。此難度的首通獎勵與素材數量待確認。'):
@@ -410,12 +413,12 @@ function createAtlas(data,history){
          '<a href="#monsters/'+esc(x.id)+query+'">'+esc(encounter.target?.room||'區域待確認')+' · '+esc(raidAlias(s,x.id))+'</a></div>';
      }).join('');
      return '<section class="plan-stop"><h3><a href="'+url+'">'+esc(s.name)+' ›</a><small>'+cap+' · '+raidMinutes(s,d)+' 分</small></h3>'+
-       '<p>'+esc(s.combat)+(d.id==='hell5'?'。地獄 V 追加「'+esc(map.hell5)+'」':'')+'</p>'+loot+
+       '<p>'+esc(s.combat)+(d.id==='hell5'?'。地獄 V 建議戰力 15,000+ · 追加「'+esc(map.hell5)+'」':'')+'</p>'+loot+
        '<details data-stop="'+s.id+'"><summary>入場、區域目標與裝備池 · '+s.gear.length+' 件</summary>'+
        '<p>隊伍 '+d.min+'～30 人 · 小怪與精英 HP ×'+d.hp+' · 怪物傷害 ×'+d.damage+'</p><ol>'+goals+'</ol>'+
        '<p><a href="#monsters/'+esc(boss)+query+'">'+esc(raidAlias(s,boss))+'</a> · HP '+esc(raidBossHP(s,d))+'</p>'+
        '<p>擲骰裝備 T'+s.tier+' · '+esc(gearLevel)+(valid?'。'+n+' 人隊伍預估 BOSS 掉落 '+Math.ceil(n*map.perTen/10)+' 件，精英另計。':'。')+
-       (d.id==='hell5'?'另有機會替換為 T11 地獄 V，機率待確認。':'')+'</p>'+
+       (d.id==='hell5'?'另有機會替換為 T11 地獄 V 或三套 T10 地獄套裝，整件倍率與掉率待確認。':'')+'</p>'+
        '<a href="'+url+'">查看怪物波次、卡片與全部裝備 →</a></details></section>';
    });
    const other=plan.stops.map(({s,targets})=>'<section class="plan-stop"><h3><a href="#stages/'+esc(s.id)+'">'+
@@ -460,6 +463,8 @@ function createAtlas(data,history){
    let body=tags([tag(s.region||chapter(s.chapter)),tag(s.hero?heroDifficulty(s):s.mode,'rare'),tag(s.id)])+'<h2 id="title">'+esc(s.name)+'</h2>'+para(s.place)+stats(props)+para(s.note,'focus');
    if(s.region){
      const f=data.frontier,z=f.zones[s.region];
+     if(f.advice?.[s.region])body+=group('無際選屬性',para(f.advice[s.region],'focus')+
+       para('攻擊無效時請檢查怪物防禦屬性。武器與有效轉換器逐個目標擇優，魔法另比技能屬性。')+para(f.treasure));
      body+=group('無際篇章 · '+s.bossType,para(f.required+'。建議戰力 '+number(f.recommended)+' 以上。下一周目需先擊敗前一周目的五區區域王。'));
      body+=group('本關建議攻擊屬性',chips((s.recommendations||[]).map(({against,attack})=>attack.join('／')+'攻 → '+against+'屬性怪')));
      if(s.region==='馬來亞區')body+=para('馬來亞怪物的攻擊也會帶屬性，請搭配對應的屬性鎧甲。');
@@ -577,7 +582,7 @@ function createAtlas(data,history){
    const jump=raidJumps([['encounter','出現'],['drops','卡片'],['gear','裝備'],['routes','關卡']]);
    const info=stats([hp,dmg,['通關時限',raidMinutes(s,d)+' 分鐘']])+
      group('出現時間與條件',enemyTimes(x,s,d,encounter))+
-     (d.id==='hell5'?para('地獄 V 追加機制 · '+map.hell5,'focus'):'');
+     (d.id==='hell5'?para('地獄 V 建議戰力 15,000+ · 首領強化後數值待確認。追加機制 · '+map.hell5,'focus'):'');
    return intro+switcher+jump+'<section class="raid-encounter" data-stage-part="encounter">'+info+'</section>'+
      '<section data-stage-part="drops">'+raidCards(s,d,x)+'</section>'+
      '<section data-stage-part="gear">'+raidGear(s,d,map,true)+'</section>';
@@ -695,6 +700,7 @@ function createAtlas(data,history){
    const meta=[c.rarity,c.slot,...c.chapters.map(chapter),c.region];
    const art=picture?'<div class="frame card" data-image="'+esc(picture.key)+'" data-mini="0"></div>':'原卡圖待確認';
    let body=ui.profile(c,scoresFor,v,art,meta,stageById.get(c.raidStage)?.name);
+   if(c.slot==='盾')body+=para('盾牌卡 · 僅裝在盾牌時生效。換裝只會轉移相容的卡片，無盾時不計入試算。');
    if(picture?.shared)body+=para('與「'+picture.alt+'」共用卡圖');
    if(v.fallback)body+=para(v.raid?'此卡沒有對應的周目等級，請從上方選擇副本難度。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。');
    body+=ui.setEffects(c,scoresFor,v,sets,id=>card.get(id)?.name);

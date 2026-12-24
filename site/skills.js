@@ -49,7 +49,7 @@ function find(data,{q='',job='',type='',model=false,casting=false,lineage=false,
  const list=data.skills.filter(s=>{
   if(job&&!canUse(s,job,chain)||type&&s.type!==type||model&&(!s.model||job==='super_novice')||casting&&!s.cast)return false;
   if(!terms.length)return true;
-  const hay=skillSearch.normalize([s.name,s.id,s.job,rowNames(data.jobs[order.get(s.job)]),kinds[s.type],s.stat,elementLabel(data,s),s.note].join(' '));
+  const hay=skillSearch.normalize([s.name,s.id,s.job,rowNames(data.jobs[order.get(s.job)]),kinds[s.type],s.stat,elementLabel(data,s),s.note,skillSearch.spellAliases[s.id],Object.values(data.elements.forge?.spells||{}).some(ids=>ids.includes(s.id))?'魔法鍛造 指定法術':''].join(' '));
   return skillSearch.matches(terms,hay);
  });
  return list.sort((a,b)=>sort==='cd'||sort==='cast'?a[sort]-b[sort]:sort==='name'?a.name.localeCompare(b.name,'zh-Hant'):order.get(a.job)-order.get(b.job));
@@ -90,6 +90,16 @@ function render(reset=true){
  $('scope').hidden=!j;
  if(j){
   $('scope').textContent=rowNames(j)+'　·　職業基礎倍率　一般 ×'+num(j.normal)+'　遠征副本 ×'+num(j.raid)+(j.parent?'　·　前置職業 '+jobs.get(j.parent).name:'')+(j.id==='super_novice'?'　·　含六個基礎職業共用的 48 招與 2 招專屬技能。特殊強化另計。':'')+'　·　天賦技能需要解鎖。';
+  const config=data.jobUpdates?.[job];
+  if(config){
+   const entries=Object.entries(config.entries),extra=entries.filter(([id])=>!byID.has(id));
+   const note=e('details');
+   note.append(e('summary','V0.34.0 · 現職增幅 '+entries.length+' 筆'));
+   note.append(e('p','職業增幅只適用符合條件的招式。無際另有 '+entries.filter(([,r])=>r.boundless).length+' 筆設定。各招請查看技能詳情。'));
+   if(extra.length)note.append(e('p','另含普攻或陷阱 '+extra.length+' 筆（'+extra.map(([id])=>id).join('、')+'）。獨立傷害公式待確認，未列入單招輸出。'));
+   if(data.elements.forge.spells[job])note.append(e('p','指定鍛造法術 · '+data.elements.forge.spells[job].map(id=>byID.get(id).name).join('、')));
+   $('scope').append(note);
+  }else $('scope').append(e('span',' V0.34.0 未列此職業的額外增幅。'));
  }
  $('count').textContent='找到 '+list.length+' 個技能';
  $('list').replaceChildren();
@@ -244,6 +254,11 @@ function calculate(link,boss=false,context={}){
  for(const [key,n] of Object.entries(delta||{}))if(Number.isFinite(stat[key])&&Number.isFinite(n))stat[key]+=n;
  const bow=setup?.weapon?setup.weapon.type==='弓':values.bow;
  if(bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))stat.pierce+=20;
+ stat.eliteTarget=!!context.elite;
+ const boostMode=combat.limited?(combat.id==='worldBoss'?'wb':'excluded'):
+   context.boostMode||(context.region?'bd':context.stageId?.startsWith('raid_')?'raid':'stage');
+ stat.jobBoost=model.jobBoost(data,c.id,s.id,{mode:boostMode,boss:combat.boss,elite:stat.eliteTarget,
+   advance:context.advance,active:context.boostActive});
  stat.fieldEstimate=s.id==='signum_crucis'&&!!params.fieldEstimate&&jobId!=='super_novice';
  const enabled=(s.model||stat.fieldEstimate)&&jobId!=='super_novice';
  const result=validStats()?model.project(enabled?s:{...s,model:false},stat,t):null;
@@ -258,7 +273,7 @@ function summaryOf({s,c,t,warning,result}){
 function oddsText(s,v){
  const a=v.odds,pct=x=>num(100*x,2)+'%';
  return '爆擊 '+pct(a.rate)+' · 爆傷 ×'+num(a.mult+a.critOver)+' · 雙重 '+(a.canRepeat?pct(a.twice):'不適用')+
-   (a.canPierce?' · 角色穿透 '+pct(a.pierce):'')+'。爆率溢出 +'+num(a.critOver)+' 倍，三項溢出 '+(values.ov?'+'+num(a.extra)+' 倍':'未開啟')+'。每段期望 ×'+num(a.hit)+'，含雙重 ×'+num(a.expected)+'。'+(attributes?'攻擊倍率 ×'+num(v.power)+'。':'')+' 每段基值期望 '+num(s.value*v.raw.perHit,2)+' → '+num(s.value*v.perHit,2)+'（含雙重，未計職業、模式與目標修正）。';
+   (a.canPierce?' · 角色穿透 '+pct(a.pierce):'')+'。爆率溢出 +'+num(a.critOver)+' 倍，三項溢出 '+(values.ov?'+'+num(a.extra)+' 倍':'未開啟')+'。每段期望 ×'+num(a.hit)+'，含雙重 ×'+num(a.expected)+'。'+(attributes?'攻擊倍率 ×'+num(v.power)+'。':'')+' 每段基值期望 '+num(s.value*v.raw.perHit,2)+' → '+num(s.value*v.perHit,2)+'（含雙重及適用的現職增幅，未計關卡相剋和副本階段倍率）。';
 }
 function linksForJob(){
  const jobId=window.HansTalents.job(),line=eligibleJobs(data.jobs,jobId,true);
@@ -299,8 +314,28 @@ function openSkill(s,prior){
  title.prepend(window.HansTalents.skillIcon(s.id,40));
  const attack=elementLabel(data,s);
  box.append(title,e('div',[s.id,s.stat,attack?'相剋開啟時 · '+attack:'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
- if(attack==='隨武器屬性')box.append(e('p','第一至五章與無際篇章同屬攻擊可增傷。雙手、單持或配盾 +10 為 +105%，同屬雙刀各 +10 為 +120%。第一至五章不套用相剋或轉換器。','mini'));
- else if(attack&&attack!=='無屬性'&&!s.support)box.append(e('p','無際篇章會比較'+attack+'與轉換器的相剋倍率，取較高者。相同時保留'+attack+'。固定屬性技能同屬增傷待確認，試算預設不計。','mini'));
+ if(attack==='隨武器屬性'&&s.stat==='魔法')box.append(e('p','未列入指定魔法鍛造名單。攻擊屬性依武器推估，鍛造增傷待確認，暫不加算。','mini'));
+ else if(attack==='隨武器屬性')box.append(e('p','第一至五章與無際篇章同屬攻擊可增傷。雙手、單持或配盾 +10 為 +105%，同屬雙刀各 +10 為 +120%。第一至五章不套用相剋或轉換器。','mini'));
+ else if(attack&&attack!=='無屬性'&&!s.support)box.append(e('p',s.stat==='魔法'?'無際篇章逐個目標比較技能、轉換器與武器屬性。':'無際篇章逐個目標比較技能、轉換器與武器屬性。固定屬性攻擊的鍛造增傷待確認。','mini'));
+ if(skillSearch.spellAliases[s.id])box.append(e('p','攻略百科別稱 · '+skillSearch.spellAliases[s.id],'mini'));
+ const forgeJobs=data.jobs.filter(j=>model.spellForge(data.elements,j.id,s.id));
+ if(forgeJobs.length)box.append(e('p','指定魔法鍛造 · '+forgeJobs.map(j=>j.name).join('、')+'。不限鍛造屬性，鍛造後倍率最高 ×1.75，遠征和世界王不適用。','mini'));
+ const updates=Object.entries(data.jobUpdates||{}).filter(([,j])=>j.entries[s.id]);
+ if(updates.length){
+   const card=e('details','','job-updates');
+   card.append(e('summary','V0.34.0 · 各現職加成（'+updates.length+'）'));
+   for(const [job,j] of updates){
+     const r=j.entries[s.id];
+     const bits=[r.coef&&'直擊 ×'+num(r.coef),r.mob&&'小怪 ×'+num(r.mob),r.boss&&'頭目 ×'+num(r.boss),
+       r.hits&&'段數參數 '+r.hits.join(' → '),r.cd&&'冷卻削減 '+num(100*r.cd)+'%',
+       r.boundless?.mob&&'無際小怪 ×'+num(r.boundless.mob),r.boundless?.boss&&'無際頭目 ×'+num(r.boundless.boss),
+       r.world&&'世界王 ×'+num(r.world),r.dynamic&&'條件上限 ×'+num(r.dynamic),
+       ...(r.changes||[]).map(([k,a,b])=>({radius:'半徑',prob:'機率',duration:'持續',num:'效果',count:'次數'}[k]||'參數')+' '+a+' → '+b)];
+     const modes=r.modes.map(m=>({stage:'一般',hero:'英雄',solo:'個人',bd:'無際',raid:'遠征',wb:'世界王'})[m]).join('、');
+     card.append(e('p',jobs.get(job).name+' · '+(bits.filter(Boolean).join('、')||'連動或其他效果待確認')+'（'+modes+'）','mini'));
+   }
+   card.append(e('p','僅採現職。模式、上限與進階抵減另計，動態連動不視為常駐。','mini'));box.append(card);
+ }
  const stats=e('div',null,'stats');
  for(const [name,v] of [[s.support?'技能性質':(s.unit||'傷害')+'基值',message(s)],['基礎冷卻',sec(s.cd)],['基礎詠唱',sec(s.cast)]]){
   const cell=e('div',name);cell.append(e('b',v));stats.append(cell);
@@ -340,7 +375,10 @@ function openSkill(s,prior){
    };
    box.append(forecast);
  }
- if(s.note)box.append(e('p',s.note));
+ if(s.note)box.append(e('p','基礎說明 · '+s.note));
+ const duration=data.jobUpdates?.[c.id]?.entries[s.id]?.changes?.find(([type])=>type==='duration');
+ if(duration)box.append(e('p',c.name+' · 適用模式下持續時間參數為 '+duration[2]+' 秒（基礎 '+duration[1]+' 秒）。轉職後依現職重新判定，實際跳數待確認。','callout'));
+ if(c.id==='sorcerer'&&['volcano','deluge'].includes(s.id))box.append(e('p','元素使不沿用賢者的 12 秒設定。','mini'));
  if(s.value>0){
   const formula=s.base!=null&&s.scale!==1?'初始值 '+num(s.base,6)+' × 冷卻補償 '+num(s.scale,6)+' ≈ '+num(s.value,6)+'。':'初始名義基值 '+num(s.value,6)+'。';
   box.append(e('div',formula+'尚未套用攻擊力、職業、目標與其他修正，最終扣血待確認。','callout'));
@@ -399,7 +437,7 @@ function openSkill(s,prior){
   if(v.gain!=null){
    result.append(e('strong','天賦直擊輸出 '+signed(v.planGain)+' · 選牌再 '+signed(v.gain)));
    result.append(e('div','含天賦同池傷害 '+signed((v.pool-1)*100)+'　急速 '+signed(v.haste*100)+(s.cast?'　詠唱加速 '+signed(v.castSpeed*100):'')));
-   result.append(e('div','配點前 → 配點後　冷卻 '+num(v.raw.before)+' → '+sec(v.before)+(s.cast?'　詠唱 '+num(v.raw.cast)+' → '+sec(v.cast):'')+(shots||model.hits[s.id]?'　全中段數 '+v.raw.count+' → '+v.count:'')));
+   result.append(e('div','配點前 → 配點後　冷卻 '+num(v.raw.before)+' → '+sec(v.before)+(s.cast?'　詠唱 '+num(v.raw.cast)+' → '+sec(v.cast):'')+(shots||model.hits[s.id]||v.count>1?'　全中段數 '+v.raw.count+' → '+v.count:'')));
    result.append(e('div',oddsText(s,v)));
    if(v.odds.canPierce)result.append(e('div','穿透判定 '+num(Math.min(.75,v.odds.pierce+(tal.skillPierce||0))*100,2)+'%，穿透其他目標的收益待確認。'));
    if(values.ov)result.append(e('div','加權前溢出　雙重 '+num(v.odds.d*100)+'%　穿透 '+num(v.odds.x*100)+'%　詠唱 '+num(v.odds.c*100)+'%'));

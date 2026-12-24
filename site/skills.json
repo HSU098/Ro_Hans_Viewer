@@ -1,43 +1,811 @@
 {
-  "version": "0.33.1",
-  "verified": "2026-12-23",
+  "version": "0.34.0",
+  "verified": "2026-12-24",
   "source": "https://ro.hans-webgametw.com/",
   "elements": {
-    "names": {"neutral":"無","water":"水","earth":"地","fire":"火","wind":"風","poison":"毒","holy":"聖","shadow":"暗","ghost":"念","undead":"不死"},
-    "raids": ["raid_r4","raid_r6"],
+    "names": {
+      "neutral": "無",
+      "water": "水",
+      "earth": "地",
+      "fire": "火",
+      "wind": "風",
+      "poison": "毒",
+      "holy": "聖",
+      "shadow": "暗",
+      "ghost": "念",
+      "undead": "不死"
+    },
+    "raids": [
+      "raid_r4",
+      "raid_r6"
+    ],
     "forge": {
-      "combat": {"version":"0.33.0","singleRate":1.75,"dual":"same-element-sum","differentConverter":"cancel-in-boundless","chapters":[1,2,3,4,5],"trials":["solo_dg","solo_dg4","solo_dg5"]},
+      "combat": {
+        "version": "0.34.0",
+        "singleRate": 1.75,
+        "dual": "same-element-sum",
+        "differentConverter": "best-per-target",
+        "chapters": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "trials": [
+          "solo_dg",
+          "solo_dg4",
+          "solo_dg5"
+        ]
+      },
       "source": "HANS 遊戲圖書館・裝備強化・屬性鍛造",
       "verified": "2026-12-23",
       "recipes": {
-        "fire": [994], "water": [995], "earth": [997], "wind": [996],
-        "holy": [995,996], "shadow": [994,997], "ghost": [996,997]
+        "fire": [
+          994
+        ],
+        "water": [
+          995
+        ],
+        "earth": [
+          997
+        ],
+        "wind": [
+          996
+        ],
+        "holy": [
+          995,
+          996
+        ],
+        "shadow": [
+          994,
+          997
+        ],
+        "ghost": [
+          996,
+          997
+        ]
       },
       "levels": {
-        "1": {"rate":100,"stones":1,"kafra":100000,"dmg":3,"gs":3},
-        "2": {"rate":95,"stones":1,"kafra":150000,"dmg":6,"gs":6},
-        "3": {"rate":90,"stones":1,"kafra":200000,"dmg":10,"gs":10},
-        "4": {"rate":80,"stones":2,"kafra":300000,"dmg":14,"gs":14},
-        "5": {"rate":70,"stones":2,"kafra":400000,"dmg":19,"gs":19},
-        "6": {"rate":60,"stones":2,"kafra":500000,"dmg":25,"gs":25},
-        "7": {"rate":50,"stones":2,"kafra":650000,"dmg":32,"gs":32},
-        "8": {"rate":40,"stones":3,"kafra":800000,"dmg":40,"gs":40},
-        "9": {"rate":32,"stones":3,"kafra":1000000,"dmg":49,"gs":49},
-        "10": {"rate":25,"stones":3,"kafra":1200000,"dmg":60,"gs":60}
+        "1": {
+          "rate": 100,
+          "stones": 1,
+          "kafra": 100000,
+          "dmg": 3,
+          "gs": 3
+        },
+        "2": {
+          "rate": 95,
+          "stones": 1,
+          "kafra": 150000,
+          "dmg": 6,
+          "gs": 6
+        },
+        "3": {
+          "rate": 90,
+          "stones": 1,
+          "kafra": 200000,
+          "dmg": 10,
+          "gs": 10
+        },
+        "4": {
+          "rate": 80,
+          "stones": 2,
+          "kafra": 300000,
+          "dmg": 14,
+          "gs": 14
+        },
+        "5": {
+          "rate": 70,
+          "stones": 2,
+          "kafra": 400000,
+          "dmg": 19,
+          "gs": 19
+        },
+        "6": {
+          "rate": 60,
+          "stones": 2,
+          "kafra": 500000,
+          "dmg": 25,
+          "gs": 25
+        },
+        "7": {
+          "rate": 50,
+          "stones": 2,
+          "kafra": 650000,
+          "dmg": 32,
+          "gs": 32
+        },
+        "8": {
+          "rate": 40,
+          "stones": 3,
+          "kafra": 800000,
+          "dmg": 40,
+          "gs": 40
+        },
+        "9": {
+          "rate": 32,
+          "stones": 3,
+          "kafra": 1000000,
+          "dmg": 49,
+          "gs": 49
+        },
+        "10": {
+          "rate": 25,
+          "stones": 3,
+          "kafra": 1200000,
+          "dmg": 60,
+          "gs": 60
+        }
+      },
+      "spells": {
+        "mage": [
+          "firebolt",
+          "coldbolt",
+          "lightning"
+        ],
+        "wizard": [
+          "firebolt",
+          "coldbolt",
+          "lightning",
+          "meteor_storm",
+          "fire_pillar",
+          "storm_gust",
+          "frost_nova",
+          "jupitel_thunder",
+          "lord_of_vermilion"
+        ],
+        "sage": [
+          "firebolt",
+          "coldbolt",
+          "lightning",
+          "heavens_drive",
+          "volcano",
+          "deluge"
+        ],
+        "warlock": [
+          "firebolt",
+          "coldbolt",
+          "lightning",
+          "meteor_storm",
+          "fire_pillar",
+          "storm_gust",
+          "frost_nova",
+          "jupitel_thunder",
+          "lord_of_vermilion"
+        ],
+        "sorcerer": [
+          "firebolt",
+          "coldbolt",
+          "lightning",
+          "heavens_drive",
+          "volcano",
+          "deluge"
+        ]
       }
     },
     "cap": 3,
     "chart": {
-      "neutral": {"neutral":[1,1,1,1],"water":[1,1,1,1],"earth":[1,1,1,1],"fire":[1,1,1,1],"wind":[1,1,1,1],"poison":[1,1,1,1],"holy":[1,1,1,1],"shadow":[1,1,1,1],"ghost":[0.25,0.25,0,0],"undead":[1,1,1,1]},
-      "water": {"neutral":[1,1,1,1],"water":[0.25,0,0,0],"earth":[1,1,1,1],"fire":[1.5,1.75,2,2],"wind":[0.5,0.25,0,0],"poison":[1,1,1,0.75],"holy":[0.75,0.5,0.25,0],"shadow":[1,0.75,0.5,0.25],"ghost":[1,1,1,1],"undead":[1,1,1.25,1.5]},
-      "earth": {"neutral":[1,1,1,1],"water":[1,1,1,1],"earth":[1,0.5,0,0],"fire":[0.5,0.25,0,0],"wind":[1.5,1.75,2,2],"poison":[1,1,1,0.75],"holy":[0.75,0.5,0.25,0],"shadow":[1,0.75,0.5,0.25],"ghost":[1,1,1,1],"undead":[1,1,0.75,0.5]},
-      "fire": {"neutral":[1,1,1,1],"water":[0.5,0.25,0,0],"earth":[1.5,1.75,2,2],"fire":[0.25,0,0,0],"wind":[1,1,1,1],"poison":[1,1,1,0.75],"holy":[0.75,0.5,0.25,0],"shadow":[1,0.75,0.5,0.25],"ghost":[1,1,1,1],"undead":[1.25,1.5,1.75,2]},
-      "wind": {"neutral":[1,1,1,1],"water":[1.75,1.75,2,2],"earth":[0.5,0.25,0,0],"fire":[1,1,1,1],"wind":[0.25,0,0,0],"poison":[1,1,1,0.75],"holy":[0.75,0.5,0.25,0],"shadow":[1,0.75,0.5,0.25],"ghost":[1,1,1,1],"undead":[1,1,1,1]},
-      "poison": {"neutral":[1,1,1,1],"water":[1,0.75,0.5,0.25],"earth":[1.25,1.25,1,0.75],"fire":[1.25,1.25,1,0.75],"wind":[1.25,1.25,1,0.75],"poison":[0,0,0,0],"holy":[0.75,0.5,0.25,0],"shadow":[0.5,0.25,0,0],"ghost":[1,0.75,0.5,0.25],"undead":[0,0,0,0]},
-      "holy": {"neutral":[1,1,1,1],"water":[1,1,1,0.75],"earth":[1,1,1,0.75],"fire":[1,1,1,0.75],"wind":[1,1,1,0.75],"poison":[1,1,1.25,1.25],"holy":[0,0,0,0],"shadow":[1.25,1.5,1.75,2],"ghost":[1,1,1,1],"undead":[1.5,1.75,2,2]},
-      "shadow": {"neutral":[1,1,1,1],"water":[1,1,1,0.75],"earth":[1,1,1,0.75],"fire":[1,1,1,0.75],"wind":[1,1,1,0.75],"poison":[0.5,0.25,0,0],"holy":[1.25,1.5,1.75,2],"shadow":[0,0,0,0],"ghost":[1,1,1,1],"undead":[0,0,0,0]},
-      "ghost": {"neutral":[0.25,0,0,0],"water":[1,0.75,0.5,0.25],"earth":[1,0.75,0.5,0.25],"fire":[1,0.75,0.5,0.25],"wind":[1,0.75,0.5,0.25],"poison":[1,0.75,0.5,0.25],"holy":[0.75,0.5,0.25,0],"shadow":[0.75,0.5,0.25,0],"ghost":[1.25,1.5,1.75,2],"undead":[1,1.25,1.5,1.75]},
-      "undead": {"neutral":[1,1,1,1],"water":[1,0.75,0.5,0.25],"earth":[1,0.75,0.5,0.25],"fire":[1,0.75,0.5,0.25],"wind":[1,0.75,0.5,0.25],"poison":[0.5,0.25,0,0],"holy":[1,1.25,1.5,1.75],"shadow":[0,0,0,0],"ghost":[1,1,1,1],"undead":[0,0,0,0]}
+      "neutral": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "earth": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "fire": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "wind": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "poison": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "holy": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "shadow": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "ghost": [
+          0.25,
+          0.25,
+          0,
+          0
+        ],
+        "undead": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "water": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          0.25,
+          0,
+          0,
+          0
+        ],
+        "earth": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "fire": [
+          1.5,
+          1.75,
+          2,
+          2
+        ],
+        "wind": [
+          0.5,
+          0.25,
+          0,
+          0
+        ],
+        "poison": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "holy": [
+          0.75,
+          0.5,
+          0.25,
+          0
+        ],
+        "shadow": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "ghost": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "undead": [
+          1,
+          1,
+          1.25,
+          1.5
+        ]
+      },
+      "earth": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "earth": [
+          1,
+          0.5,
+          0,
+          0
+        ],
+        "fire": [
+          0.5,
+          0.25,
+          0,
+          0
+        ],
+        "wind": [
+          1.5,
+          1.75,
+          2,
+          2
+        ],
+        "poison": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "holy": [
+          0.75,
+          0.5,
+          0.25,
+          0
+        ],
+        "shadow": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "ghost": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "undead": [
+          1,
+          1,
+          0.75,
+          0.5
+        ]
+      },
+      "fire": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          0.5,
+          0.25,
+          0,
+          0
+        ],
+        "earth": [
+          1.5,
+          1.75,
+          2,
+          2
+        ],
+        "fire": [
+          0.25,
+          0,
+          0,
+          0
+        ],
+        "wind": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "poison": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "holy": [
+          0.75,
+          0.5,
+          0.25,
+          0
+        ],
+        "shadow": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "ghost": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "undead": [
+          1.25,
+          1.5,
+          1.75,
+          2
+        ]
+      },
+      "wind": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          1.75,
+          1.75,
+          2,
+          2
+        ],
+        "earth": [
+          0.5,
+          0.25,
+          0,
+          0
+        ],
+        "fire": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "wind": [
+          0.25,
+          0,
+          0,
+          0
+        ],
+        "poison": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "holy": [
+          0.75,
+          0.5,
+          0.25,
+          0
+        ],
+        "shadow": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "ghost": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "undead": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "poison": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "earth": [
+          1.25,
+          1.25,
+          1,
+          0.75
+        ],
+        "fire": [
+          1.25,
+          1.25,
+          1,
+          0.75
+        ],
+        "wind": [
+          1.25,
+          1.25,
+          1,
+          0.75
+        ],
+        "poison": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "holy": [
+          0.75,
+          0.5,
+          0.25,
+          0
+        ],
+        "shadow": [
+          0.5,
+          0.25,
+          0,
+          0
+        ],
+        "ghost": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "undead": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "holy": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "earth": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "fire": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "wind": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "poison": [
+          1,
+          1,
+          1.25,
+          1.25
+        ],
+        "holy": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "shadow": [
+          1.25,
+          1.5,
+          1.75,
+          2
+        ],
+        "ghost": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "undead": [
+          1.5,
+          1.75,
+          2,
+          2
+        ]
+      },
+      "shadow": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "earth": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "fire": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "wind": [
+          1,
+          1,
+          1,
+          0.75
+        ],
+        "poison": [
+          0.5,
+          0.25,
+          0,
+          0
+        ],
+        "holy": [
+          1.25,
+          1.5,
+          1.75,
+          2
+        ],
+        "shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ghost": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "undead": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "ghost": {
+        "neutral": [
+          0.25,
+          0,
+          0,
+          0
+        ],
+        "water": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "earth": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "fire": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "wind": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "poison": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "holy": [
+          0.75,
+          0.5,
+          0.25,
+          0
+        ],
+        "shadow": [
+          0.75,
+          0.5,
+          0.25,
+          0
+        ],
+        "ghost": [
+          1.25,
+          1.5,
+          1.75,
+          2
+        ],
+        "undead": [
+          1,
+          1.25,
+          1.5,
+          1.75
+        ]
+      },
+      "undead": {
+        "neutral": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "water": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "earth": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "fire": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "wind": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "poison": [
+          0.5,
+          0.25,
+          0,
+          0
+        ],
+        "holy": [
+          1,
+          1.25,
+          1.5,
+          1.75
+        ],
+        "shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ghost": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "undead": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
     },
     "skills": {
       "adoramus": "holy",
@@ -6383,5 +7151,5323 @@
       "model": false,
       "note": "基礎可抵銷接下來 3 次受擊，天賦反擊另計。"
     }
-  ]
+  ],
+  "jobUpdates": {
+    "acolyte": {
+      "scale": {
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "holy_light": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "wb"
+          ],
+          "changes": [
+            [
+              "radius",
+              80,
+              95
+            ]
+          ]
+        },
+        "holy_smite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "wb"
+          ],
+          "changes": [
+            [
+              "count",
+              0,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "alchemist": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 0.65
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 6,
+        "wb": 2.945
+      },
+      "combinations": false,
+      "entries": {
+        "demonstration": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.55,
+          "world": 1.9,
+          "cd": 0.25,
+          "dynamic": 3.87
+        },
+        "summon_flora": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9,
+          "changes": [
+            [
+              "radius",
+              170,
+              221
+            ]
+          ]
+        },
+        "acid_terror": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9
+        },
+        "mammonite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9
+        },
+        "cart_revolution": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9
+        },
+        "call_homunculus": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9
+        }
+      }
+    },
+    "arch_bishop": {
+      "scale": {},
+      "cap": {
+        "raid": 1,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "judex": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.0835401157981803,
+          "dynamic": 3,
+          "other": true
+        }
+      }
+    },
+    "archer": {
+      "scale": {
+        "raid": 0.8333333333333334,
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1,
+        "wb": 1.25
+      },
+      "combinations": false,
+      "entries": {
+        "double_strafe": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "scale": {
+            "wb": 1
+          }
+        },
+        "arrow_shower": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "hits": [
+            2,
+            3
+          ],
+          "scale": {
+            "raid": {
+              "hits": 1
+            },
+            "wb": {
+              "hits": 1
+            }
+          }
+        },
+        "arrow_rain": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "hits": [
+            10,
+            14
+          ],
+          "scale": {
+            "raid": {
+              "hits": 1
+            },
+            "wb": {
+              "hits": 1
+            }
+          }
+        }
+      }
+    },
+    "bard": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 1
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.44,
+        "wb": 1.29
+      },
+      "combinations": false,
+      "entries": {
+        "dissonance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.07,
+          "dynamic": 1.344,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 0.56
+            },
+            "wb": 1
+          }
+        },
+        "double_strafe": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1
+            },
+            "wb": 1
+          }
+        },
+        "arrow_shower": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1
+            },
+            "wb": 1
+          }
+        },
+        "arrow_rain": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1
+            },
+            "wb": 1
+          }
+        },
+        "arcane_shot": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1
+            },
+            "wb": 1
+          }
+        },
+        "fire_arrow": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1
+            },
+            "wb": 1
+          }
+        },
+        "arrow_repel": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1
+            },
+            "wb": 1
+          }
+        },
+        "arrow_vulcan": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1
+            },
+            "wb": 1
+          }
+        }
+      }
+    },
+    "blacksmith": {
+      "scale": {
+        "raid": {
+          "mob": 0.29,
+          "boss": 1
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.1,
+        "wb": 1.64
+      },
+      "combinations": false,
+      "entries": {
+        "axe_boomerang": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.07,
+          "boss": 1.02,
+          "world": 1.5,
+          "hits": [
+            1,
+            2
+          ],
+          "scale": {
+            "raid": {
+              "mob": 0.29,
+              "boss": 1
+            }
+          },
+          "other": true
+        },
+        "mammonite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.5
+        },
+        "cart_revolution": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.5
+        },
+        "zeny_rain": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.5
+        },
+        "cart_rush": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.5
+        },
+        "axe_tornado": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.5
+        },
+        "rush_quake": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.5
+        },
+        "ore_discovery": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.5
+        }
+      }
+    },
+    "crusader": {
+      "scale": {
+        "raid": {
+          "mob": 0.654,
+          "boss": 1
+        },
+        "wb": {
+          "mob": 0.518,
+          "boss": 1
+        }
+      },
+      "cap": {
+        "raid": 3.85,
+        "wb": 3.26
+      },
+      "combinations": false,
+      "entries": {
+        "grand_cross": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.17,
+          "mob": 4.35,
+          "boss": 1.14,
+          "cd": 0.5,
+          "dynamic": 2,
+          "boundless": {
+            "boss": 1.19
+          },
+          "other": true
+        },
+        "holy_cross": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.23,
+          "mob": 4.35,
+          "boss": 1.14,
+          "hits": [
+            2,
+            4
+          ],
+          "boundless": {
+            "boss": 1.19
+          }
+        }
+      }
+    },
+    "genetic": {
+      "scale": {
+        "raid": {
+          "boss": 0,
+          "mob": 0.5,
+          "hits": 0
+        },
+        "wb": 0.92
+      },
+      "cap": {
+        "raid": 1.21,
+        "wb": 4.32
+      },
+      "combinations": false,
+      "entries": {
+        "acid_demonstration": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "hits": [
+            5,
+            7
+          ],
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "acid_terror": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.21,
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "mammonite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.05,
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "demonstration": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "cd": 0.25,
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "spore_explosion": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "cart_revolution": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.15,
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "hells_plant": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "cart_cannon": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 4.6,
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "cart_tornado": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.15,
+          "boundless": {
+            "mob": 1.76
+          }
+        },
+        "summon_flora": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.76
+          }
+        }
+      }
+    },
+    "gunslinger": {
+      "scale": {},
+      "cap": {
+        "raid": 1,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "triple_action": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          }
+        },
+        "desperado": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          }
+        }
+      }
+    },
+    "hunter": {
+      "scale": {
+        "raid": 1,
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.6,
+        "wb": 1.45
+      },
+      "combinations": false,
+      "entries": {
+        "claymore_trap": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.4492753623188406,
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 1
+          }
+        },
+        "blitz_beat": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.1532846715328466,
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 1
+          },
+          "changes": [
+            [
+              "radius",
+              50,
+              75
+            ]
+          ]
+        },
+        "atk_bow": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "double_strafe": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "arrow_shower": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "arrow_rain": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "arcane_shot": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "fire_arrow": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "arrow_repel": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "phantasmic_arrow": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "beast_strafing": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "ankle_snare": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "land_mine": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "blast_mine": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "freezing_trap": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "skid_trap": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "sandman": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "flasher": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "shockwave_trap": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        },
+        "spring_trap": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.0869565217391306,
+          "scale": {
+            "raid": 1,
+            "wb": 0
+          }
+        }
+      }
+    },
+    "kagerou": {
+      "scale": {
+        "raid": 1,
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.8,
+        "wb": 1.8
+      },
+      "combinations": true,
+      "entries": {
+        "swirling_petal": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.8,
+          "boundless": {
+            "mob": 1.38
+          }
+        },
+        "kunai_splash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "boss": 1.5,
+          "boundless": {
+            "mob": 1.656
+          }
+        },
+        "cross_slash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.38
+          }
+        },
+        "flaming_petals": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.38
+          }
+        },
+        "huuma": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.38
+          }
+        },
+        "kunai": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.38
+          }
+        },
+        "kunai_explosion": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.38
+          }
+        },
+        "lightning_strike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.38
+          }
+        },
+        "shadow_warrior": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.38
+          }
+        },
+        "shuriken": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.38
+          }
+        }
+      }
+    },
+    "knight": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 0.78,
+          "hits": 1
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.38,
+        "wb": 1.22
+      },
+      "combinations": false,
+      "entries": {
+        "pierce": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "hits": [
+            3,
+            5
+          ],
+          "dynamic": 1.16
+        },
+        "bowling_bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.19,
+          "dynamic": 1.16
+        },
+        "charge_attack": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.16
+        },
+        "brandish_spear": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.16
+        },
+        "sword_dance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.16
+        },
+        "auto_counter": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.16
+        },
+        "magnum": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.16
+        },
+        "bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.16
+        },
+        "spear_boomerang": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.16
+        }
+      }
+    },
+    "mage": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 0
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1,
+        "wb": 1.2
+      },
+      "combinations": false,
+      "entries": {
+        "firebolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "boundless": {
+            "mob": 1.37,
+            "boss": 1.08
+          },
+          "scale": {
+            "wb": {
+              "mob": 0,
+              "boss": 1
+            }
+          },
+          "other": true
+        },
+        "coldbolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "boundless": {
+            "mob": 1.37,
+            "boss": 1.08
+          },
+          "scale": {
+            "wb": {
+              "mob": 0,
+              "boss": 1
+            }
+          },
+          "other": true
+        },
+        "lightning": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.2,
+          "boundless": {
+            "mob": 1.37,
+            "boss": 1.08
+          },
+          "scale": {
+            "wb": {
+              "mob": 0,
+              "boss": 1
+            }
+          },
+          "other": true
+        },
+        "thunderstorm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "cd": 0.25,
+          "boundless": {
+            "mob": 1.37,
+            "boss": 1.08
+          },
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 0
+            }
+          },
+          "changes": [
+            [
+              "radius",
+              95,
+              99
+            ]
+          ],
+          "other": true
+        }
+      }
+    },
+    "mechanic": {
+      "scale": {
+        "raid": {
+          "boss": 0,
+          "mob": 0.3,
+          "hits": 0
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.2,
+        "wb": 3.6
+      },
+      "combinations": false,
+      "entries": {
+        "vulcan_arm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8,
+          "hits": [
+            5,
+            9
+          ]
+        },
+        "axe_boomerang": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8,
+          "hits": [
+            1,
+            2
+          ],
+          "scale": {
+            "raid": 0
+          },
+          "other": true
+        },
+        "arms_cannon": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8,
+          "dynamic": 2
+        },
+        "flame_launcher": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        },
+        "silver_sniper": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        },
+        "cold_slower": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        },
+        "axe_tornado": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        },
+        "ore_discovery": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        },
+        "cart_revolution": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        },
+        "mammonite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        },
+        "rush_quake": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        },
+        "greed": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.2,
+          "world": 1.8
+        }
+      }
+    },
+    "merchant": {
+      "scale": {
+        "raid": 1,
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.26,
+        "wb": 1.45
+      },
+      "combinations": false,
+      "entries": {
+        "mammonite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "coef": 1.05,
+          "world": 1.38,
+          "dynamic": 1.2,
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0.19230769230769232,
+              "boss": 1
+            }
+          }
+        },
+        "cart_revolution": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.38,
+          "dynamic": 1.2,
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        }
+      }
+    },
+    "minstrel": {
+      "scale": {
+        "raid": {
+          "boss": 1,
+          "mob": 1,
+          "hits": 1
+        },
+        "wb": 0.29
+      },
+      "cap": {
+        "raid": 1.34,
+        "wb": 1.1
+      },
+      "combinations": true,
+      "entries": {
+        "dissonance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "double_strafe": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "arrow_shower": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "arrow_rain": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "arcane_shot": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "fire_arrow": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "arrow_repel": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "arrow_vulcan": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "severe_rainstorm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "reverberation": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "metallic_sound": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        },
+        "great_echo": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.11,
+          "dynamic": 1.2,
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 1
+            },
+            "wb": 0.29
+          }
+        }
+      }
+    },
+    "monk": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 0
+        }
+      },
+      "cap": {
+        "raid": 1.37,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "chain_combo": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "coef": 1.08,
+          "boundless": {
+            "scale": {
+              "mob": 1,
+              "boss": 0
+            }
+          },
+          "scale": {
+            "raid": 0
+          }
+        },
+        "combo_finish": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.37,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 0
+            }
+          },
+          "changes": [
+            [
+              "radius",
+              85,
+              100
+            ]
+          ]
+        }
+      }
+    },
+    "ninja": {
+      "scale": {
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.01,
+        "wb": 1.01
+      },
+      "combinations": false,
+      "entries": {
+        "shuriken": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.01,
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "kunai": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.01,
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "huuma": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.01,
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "lightning_strike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.01,
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "flaming_petals": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.01,
+          "boundless": {
+            "scale": {
+              "boss": 0,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        }
+      }
+    },
+    "priest": {
+      "scale": {},
+      "cap": {
+        "raid": 1,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "heal": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "holy_light": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "ruwach": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "decrease_agi": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "signum_crucis": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "aqua_benedicta": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "holy_smite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "sanctuary": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "benedictio": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        },
+        "magnus_exorcismus": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "boss": 1.078
+        }
+      }
+    },
+    "ranger": {
+      "scale": {
+        "raid": {
+          "boss": 0.86,
+          "mob": 0.42
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 2.5,
+        "wb": 3.44
+      },
+      "combinations": true,
+      "entries": {
+        "warg_strike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.25,
+          "boss": 1.5,
+          "dynamic": 1.5,
+          "scale": {
+            "raid": {
+              "boss": 0.86,
+              "mob": 0.42
+            },
+            "wb": 1
+          },
+          "changes": [
+            [
+              "prob",
+              0.5,
+              1
+            ]
+          ]
+        },
+        "aimed_bolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.25,
+          "boss": 1.5,
+          "dynamic": 2.29,
+          "scale": {
+            "raid": {
+              "boss": 0.86,
+              "mob": 0.42
+            },
+            "wb": 1
+          }
+        },
+        "arrow_storm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "wb"
+          ],
+          "coef": 1.6,
+          "mob": 1.25,
+          "scale": {
+            "raid": 0,
+            "wb": 1
+          }
+        }
+      }
+    },
+    "rebellion": {
+      "scale": {
+        "raid": 1,
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.65,
+        "wb": 1.65
+      },
+      "combinations": true,
+      "entries": {
+        "round_trip": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "wb"
+          ],
+          "boss": 1.22,
+          "hits": [
+            12,
+            15
+          ],
+          "boundless": {
+            "mob": 1.43
+          },
+          "scale": {
+            "wb": {
+              "boss": 1,
+              "mob": 1,
+              "hits": 0
+            }
+          },
+          "other": true
+        },
+        "fire_dance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.65,
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "crimson_marker": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "desperado": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "dragon_tail": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "ground_drift": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "hammer_of_god": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "howling_mine": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "rapid_shower": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "spread_attack": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "tracking": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        },
+        "triple_action": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.43
+          }
+        }
+      }
+    },
+    "rogue": {
+      "scale": {
+        "raid": 1,
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.2,
+        "wb": 1.2
+      },
+      "combinations": false,
+      "entries": {
+        "back_stab": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.2,
+          "scale": {
+            "raid": 1,
+            "wb": 1
+          }
+        }
+      }
+    },
+    "royal_guard": {
+      "scale": {
+        "raid": {
+          "mob": 0.886,
+          "boss": 1
+        },
+        "wb": {
+          "mob": 1,
+          "boss": 1
+        }
+      },
+      "cap": {
+        "raid": 2,
+        "wb": 2
+      },
+      "combinations": true,
+      "entries": {
+        "shield_press": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "hits": [
+            1,
+            2
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "grand_cross": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "cd": 0.3333,
+          "dynamic": 2,
+          "boundless": {
+            "mob": 1.61
+          },
+          "other": true
+        },
+        "bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "cannon_spear": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "earth_drive": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.4109,
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "genesis_ray": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "holy_cross": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "magnum": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "shield_bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "shield_boomerang": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "shield_charge": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        },
+        "sword_dance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "mob": 1.61
+          }
+        }
+      }
+    },
+    "rune_knight": {
+      "scale": {
+        "raid": {
+          "boss": 0.147,
+          "mob": 0
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 3.04,
+        "wb": 8.16
+      },
+      "combinations": false,
+      "entries": {
+        "hundred_spear": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 3.439,
+          "world": 1.36,
+          "dynamic": 1.7446,
+          "boundless": {
+            "mob": 1.25
+          },
+          "scale": {
+            "raid": {
+              "boss": 0.836,
+              "mob": 0
+            }
+          }
+        },
+        "pierce": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "hits": [
+            3,
+            5
+          ],
+          "dynamic": 1.464,
+          "boundless": {
+            "mob": 1.25
+          },
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 0
+            }
+          }
+        },
+        "dragon_breath": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "dynamic": 1.855,
+          "boundless": {
+            "mob": 1.25
+          },
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 0
+            }
+          }
+        },
+        "ignition_break": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "dynamic": 2,
+          "boundless": {
+            "mob": 1.25
+          }
+        },
+        "wind_cutter": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "boundless": {
+            "mob": 1.25
+          }
+        },
+        "dragon_howling": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "boundless": {
+            "mob": 1.25
+          }
+        },
+        "charge_attack": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "boundless": {
+            "mob": 1.25
+          }
+        },
+        "brandish_spear": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "boundless": {
+            "mob": 1.25
+          }
+        },
+        "bowling_bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "dynamic": 1.668,
+          "boundless": {
+            "mob": 1.25
+          },
+          "scale": {
+            "raid": {
+              "boss": 1,
+              "mob": 0
+            }
+          }
+        },
+        "bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "boundless": {
+            "mob": 1.25
+          }
+        },
+        "magnum": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "boundless": {
+            "mob": 1.25
+          }
+        },
+        "sword_dance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.186,
+          "world": 1.36,
+          "boundless": {
+            "mob": 1.25
+          }
+        }
+      }
+    },
+    "sage": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 0
+        }
+      },
+      "cap": {
+        "raid": 2.05,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "heavens_drive": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "coef": 1.46,
+          "dynamic": 1.4,
+          "boundless": {
+            "boss": 1.11
+          },
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 0
+            }
+          },
+          "other": true
+        },
+        "volcano": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "boundless": {
+            "boss": 1.11
+          },
+          "changes": [
+            [
+              "duration",
+              8,
+              12
+            ]
+          ]
+        },
+        "deluge": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "boundless": {
+            "boss": 1.11
+          },
+          "changes": [
+            [
+              "duration",
+              8,
+              12
+            ]
+          ]
+        },
+        "earth_spike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "boundless": {
+            "boss": 1.11
+          }
+        },
+        "firebolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "boundless": {
+            "boss": 1.11
+          }
+        },
+        "coldbolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "boundless": {
+            "boss": 1.11
+          }
+        },
+        "lightning": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "boundless": {
+            "boss": 1.11
+          }
+        },
+        "soul_strike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "boundless": {
+            "boss": 1.11
+          }
+        },
+        "thunderstorm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "boundless": {
+            "boss": 1.11
+          }
+        }
+      }
+    },
+    "shadow_chaser": {
+      "scale": {
+        "raid": 0,
+        "wb": 0
+      },
+      "cap": {
+        "raid": 1,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "back_stab": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "boss": 1.2,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "reproduce": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          },
+          "changes": [
+            [
+              "prob",
+              0.2,
+              1
+            ],
+            [
+              "prob",
+              0.15,
+              1
+            ]
+          ]
+        },
+        "feint_bomb": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "raid": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "fatal_menace": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "triangle_shot": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "masquerade": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "auto_shadow_spell": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        },
+        "fan_of_knives": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "mob": 1.32,
+          "scale": {
+            "raid": 0,
+            "wb": 0
+          }
+        }
+      }
+    },
+    "sorcerer": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 0
+        }
+      },
+      "cap": {
+        "raid": 1.55,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "firebolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "volcano": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "fire_walk": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "coldbolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "frost_diver": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "deluge": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "diamond_dust": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "lightning": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "thunderstorm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "varetyr_spear": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "heavens_drive": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "earth_spike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "elemental_spirit": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "psychic_wave": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "vacuum_extreme": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "napalm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "soul_strike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "fire_wall": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        },
+        "sight": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "dynamic": 1.5,
+          "boundless": {
+            "mob": 1.2
+          }
+        }
+      }
+    },
+    "soul_linker": {
+      "scale": {
+        "raid": {
+          "mob": 0.76,
+          "boss": 0,
+          "hits": 0
+        },
+        "wb": {
+          "boss": 0.32,
+          "mob": 1,
+          "hits": 0.35
+        }
+      },
+      "cap": {
+        "raid": 1.77,
+        "wb": 1.55
+      },
+      "combinations": false,
+      "entries": {
+        "esma": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "hits": [
+            1,
+            2
+          ],
+          "dynamic": 1.3,
+          "changes": [
+            [
+              "num",
+              1,
+              1.25
+            ]
+          ]
+        },
+        "estin": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "hits": [
+            1,
+            3
+          ],
+          "dynamic": 1.3
+        },
+        "estun": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.3
+        },
+        "tornado_kick": {
+          "modes": [
+            "raid",
+            "wb"
+          ],
+          "coef": 1.77,
+          "scale": {
+            "raid": {
+              "boss": 0,
+              "mob": 1
+            },
+            "wb": {
+              "boss": 0.103,
+              "mob": 0.706
+            }
+          }
+        },
+        "heel_drop": {
+          "modes": [
+            "raid",
+            "wb"
+          ],
+          "coef": 1.77,
+          "scale": {
+            "raid": {
+              "boss": 0,
+              "mob": 1
+            },
+            "wb": {
+              "boss": 0.103,
+              "mob": 0.706
+            }
+          }
+        },
+        "roundhouse": {
+          "modes": [
+            "raid",
+            "wb"
+          ],
+          "coef": 1.77,
+          "scale": {
+            "raid": {
+              "boss": 0,
+              "mob": 1
+            },
+            "wb": {
+              "boss": 0.103,
+              "mob": 0.706
+            }
+          }
+        }
+      }
+    },
+    "soul_reaper": {
+      "scale": {
+        "raid": {
+          "boss": 0.3,
+          "mob": 0.03,
+          "hits": 0
+        },
+        "wb": {
+          "boss": 0.3,
+          "mob": 1,
+          "hits": 0.41
+        }
+      },
+      "cap": {
+        "raid": 1.69,
+        "wb": 3.18
+      },
+      "combinations": true,
+      "entries": {
+        "esma": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.5,
+          "world": 1.9,
+          "hits": [
+            1,
+            2
+          ],
+          "dynamic": 2.05,
+          "changes": [
+            [
+              "num",
+              1,
+              1.25
+            ]
+          ]
+        },
+        "estin": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9,
+          "hits": [
+            1,
+            3
+          ],
+          "dynamic": 2.05
+        },
+        "estun": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9,
+          "dynamic": 2.05
+        },
+        "espa": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9,
+          "dynamic": 2.05
+        },
+        "eswhoo": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9,
+          "dynamic": 2.05
+        },
+        "tornado_kick": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9
+        },
+        "heel_drop": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9
+        },
+        "roundhouse": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.9
+        }
+      }
+    },
+    "star_emperor": {
+      "scale": {
+        "raid": {
+          "boss": 0,
+          "mob": 0.12,
+          "hits": 0.25
+        },
+        "wb": {
+          "boss": 0.45,
+          "mob": 0.6,
+          "hits": 0.75
+        }
+      },
+      "cap": {
+        "raid": 1.03,
+        "wb": 1.15
+      },
+      "combinations": true,
+      "entries": {
+        "warmth_sun": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.25
+        },
+        "solar_burst": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.25
+        },
+        "prominence_kick": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.25
+        },
+        "full_moon_kick": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.25
+        },
+        "new_moon_kick": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.25
+        },
+        "falling_star": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.25
+        },
+        "nova_explosion": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.25,
+          "changes": [
+            [
+              "radius",
+              85,
+              110
+            ]
+          ]
+        },
+        "flash_kick": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "hits": [
+            2,
+            6
+          ],
+          "dynamic": 1.25
+        }
+      }
+    },
+    "star_gladiator": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 1
+        },
+        "wb": 0.75
+      },
+      "cap": {
+        "raid": 1.6,
+        "wb": 1.45
+      },
+      "combinations": false,
+      "entries": {
+        "warmth_sun": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.6
+        },
+        "solar_burst": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.6
+        },
+        "full_moon_kick": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.6
+        },
+        "new_moon_kick": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.6
+        },
+        "falling_star": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.6
+        }
+      }
+    },
+    "super_novice": {
+      "scale": {
+        "raid": 1,
+        "wb": 1
+      },
+      "cap": null,
+      "combinations": false,
+      "entries": {
+        "bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "magnum": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "sword_dance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "shield_bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "provoke": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "demoralizing_shout": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "endure": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "hp_recovery": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "firebolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "coldbolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "lightning": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "soul_strike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "napalm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "fire_wall": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "frost_diver": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "sight": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "thunderstorm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "double_strafe": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "arrow_shower": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "arrow_rain": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "arrow_repel": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "retreat": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "arcane_shot": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "fire_arrow": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "concentration": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "heal": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "holy_light": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "ruwach": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "decrease_agi": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "signum_crucis": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "aqua_benedicta": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "blessing": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "holy_smite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "envenom": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "sand_attack": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "hiding": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "throw_stone": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "poison_bomb": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "shadowstep": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "fan_of_knives": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "caltrops": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "mammonite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "cart_revolution": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "zeny_rain": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "cart_rush": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "vending": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "crazy_uproar": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        },
+        "enlarge_weight": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 1.758
+        }
+      }
+    },
+    "sura": {
+      "scale": {
+        "raid": {
+          "mob": 1,
+          "boss": 1,
+          "hits": 1
+        },
+        "wb": {
+          "mob": 0,
+          "boss": 1,
+          "hits": 0
+        }
+      },
+      "cap": {
+        "raid": 1.3,
+        "wb": 1
+      },
+      "combinations": true,
+      "entries": {
+        "tiger_cannon": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "dynamic": 1.15,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "knuckle_arrow": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "rampage_blaster": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "skynet_blow": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "howling_of_lion": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "asura_strike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "chain_combo": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "combo_finish": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "finger_offensive": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "call_spirits": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "holy_light": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        },
+        "holy_smite": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid"
+          ],
+          "mob": 1.13,
+          "scale": {
+            "raid": {
+              "mob": 1,
+              "boss": 1,
+              "hits": 1
+            },
+            "wb": {
+              "mob": 0,
+              "boss": 1,
+              "hits": 0
+            }
+          }
+        }
+      }
+    },
+    "swordsman": {
+      "scale": {
+        "raid": {
+          "mob": 0,
+          "boss": 1
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.1,
+        "wb": 1.27
+      },
+      "combinations": false,
+      "entries": {
+        "bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "sword_dance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "shield_bash": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "atk_sword": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "atk_twohand": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "atk_spear": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "atk_lance": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "atk_axe": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "atk_axe2": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        },
+        "atk_blunt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "world": 1.15,
+          "dynamic": 1.1,
+          "boundless": {
+            "scale": {
+              "boss": 0.76,
+              "mob": 1
+            }
+          },
+          "scale": {
+            "raid": {
+              "mob": 0,
+              "boss": 1
+            }
+          }
+        }
+      }
+    },
+    "taekwon": {
+      "scale": {
+        "raid": {
+          "mob": 0.55,
+          "boss": 1
+        },
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1.21,
+        "wb": 1.21
+      },
+      "combinations": false,
+      "entries": {
+        "heel_drop": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boss": 1.21,
+          "boundless": {
+            "scale": {
+              "boss": 0.307,
+              "mob": 1
+            }
+          }
+        },
+        "tornado_kick": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "scale": {
+              "boss": 0.307,
+              "mob": 1
+            }
+          }
+        },
+        "roundhouse": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "scale": {
+              "boss": 0.307,
+              "mob": 1
+            }
+          }
+        }
+      }
+    },
+    "warlock": {
+      "scale": {},
+      "cap": {
+        "raid": 1,
+        "wb": 1
+      },
+      "combinations": false,
+      "entries": {
+        "tetra_vortex": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo"
+          ],
+          "other": true
+        }
+      }
+    },
+    "wizard": {
+      "scale": {
+        "raid": 1,
+        "wb": 1
+      },
+      "cap": {
+        "raid": 1,
+        "wb": 6
+      },
+      "combinations": false,
+      "entries": {
+        "jupitel_thunder": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "dynamic": 6,
+          "boundless": {
+            "boss": 1.34
+          },
+          "other": true
+        },
+        "meteor_storm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          },
+          "other": true
+        },
+        "frost_nova": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "cd": 0.5,
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "fire_pillar": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          },
+          "other": true
+        },
+        "storm_gust": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "lord_of_vermilion": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "firebolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "coldbolt": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "lightning": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "thunderstorm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "napalm": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "soul_strike": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "frost_diver": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "fire_wall": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        },
+        "sight": {
+          "modes": [
+            "stage",
+            "hero",
+            "bd",
+            "solo",
+            "raid",
+            "wb"
+          ],
+          "boundless": {
+            "boss": 1.34
+          }
+        }
+      }
+    }
+  }
 }

@@ -190,8 +190,8 @@ test('十種攻防屬性、四級相剋表共 400 筆，可估技能皆有攻擊
  assert.deepEqual(elements.chart.water.fire,[1.5,1.75,2,2]);
  assert.deepEqual(elements.chart.neutral.ghost,[.25,.25,0,0]);
 });
-test('技能固定屬性、轉換器、鍛造與原有武器依命中來源判定，防禦等級錯誤不猜測',()=>{
- const scenario={weapon:'wind',forge:'fire',converter:'water',defense:'fire',level:3};
+test('V0.33.1 技能固定屬性、轉換器、鍛造與原有武器依命中來源判定，防禦等級錯誤不猜測',()=>{
+ const scenario={previous:true,weapon:'wind',forge:'fire',converter:'water',defense:'fire',level:3};
  const hit=(id,overrides)=>model.elementHit(db.elements,get(id),{...scenario,...overrides});
  assert.equal(hit('firebolt').attack,'fire');
  assert.equal(hit('firebolt').multiplier,0);
@@ -216,26 +216,26 @@ test('無際鍛造的單持增幅，0 點還原武器，先乘鍛造再取保底
  assert.equal(hit({converter:'water',level:1}).multiplier,3);
  assert.equal(hit({converter:'neutral'}).attack,'water');
  assert.equal(hit({converter:'neutral',forge:''}).attack,'wind');
- assert.equal(hit({converter:'fire'}).forgeBonus,0);
- assert.equal(hit({converter:'fire'}).multiplier,0);
+ assert.equal(hit({converter:'fire'}).forgeBonus,105);
+ assert.equal(hit({converter:'fire'}).multiplier,3);
  assert.equal(hit({forgeSlot:'offhand'}).attack,'wind');
  assert.equal(hit({forgeSlot:'offhand',converter:'water'}).multiplier,2);
- assert.equal(hit({region:false}).multiplier,2);
+ assert.equal(hit({region:false}).attack,'wind');
  assert.equal(hit({forgeLevel:0,forgeBonus:49}).multiplier,2);
  assert.equal(hit({defense:'water',boss:true,floor:.35,floorScope:'all'}).multiplier,.35);
  assert.equal(hit({defense:'water'}).multiplier,0);
  for(let forgeLevel=1;forgeLevel<10;forgeLevel++){
    const expected=[0,3,6,10,14,19,25,32,40,49][forgeLevel]*1.75;
    assert.equal(hit({forgeLevel}).forgeBonus,expected);
-   assert.equal(hit({forgeLevel,converter:'fire'}).multiplier,0);
+   assert.equal(hit({forgeLevel,converter:'fire'}).multiplier,Math.min(3,2*(1+expected/100)));
    assert.equal(hit({forgeLevel,forgeBonus:13.5}).multiplier,Math.min(3,2*(1+expected/100)));
  }
  for(const forgeLevel of [1.1,-1,NaN,11])assert.equal(hit({forgeLevel}),null);
  for(const forge of ['poison','undead','constructor'])assert.equal(hit({forge}),null);
 });
-test('無際固定技能只比較相剋倍率，平手保留原屬性，不享鍛造也不套用於召喚物',()=>{
+test('V0.33.1 無際固定技能只比較相剋倍率，平手保留原屬性，不享鍛造也不套用於召喚物',()=>{
  const hit=(overrides={},s=get('firebolt'))=>model.elementHit(db.elements,s,{
-   region:true,converter:'water',forge:'water',forgeLevel:10,defense:'fire',level:3,...overrides});
+   previous:true,region:true,converter:'water',forge:'water',forgeLevel:10,defense:'fire',level:3,...overrides});
  assert.equal(hit().attack,'water');
  assert.equal(hit().multiplier,2);
  assert.equal(hit().forgeBonus,0);
@@ -272,6 +272,7 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
  const controls=new Map();
  function make(tag){
    return {tag,children:[],value:'',validity:{valid:true},classList:{add(){}},
+     get selectedOptions(){return this.children.filter(x=>x.value===this.value)},
      get valueAsNumber(){return this.value===''?NaN:Number(this.value)},
      setAttribute(k,v){this[k]=v;if(k==='aria-label')controls.set(v,this)},
      append(n){if(!this.children.length&&tag==='select')this.value=n.value;this.children.push(n);n.parentElement=this},
@@ -283,7 +284,7 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
    Option:class{constructor(name,value){this.value=value}},
    document:{createElement:make,getElementById:()=>({textContent:JSON.stringify({stages,bosses})})}};
  const s=get('bash'),c=jobs.find(j=>j.id===s.job);
- const item={s,c,enabled:true,result:model.project(s,{crit:0,critical:200},{}),t:{learned:true,applied:[],omitted:[]}};
+ const item={s,c,stat:{jobBoost:{factor:1}},enabled:true,result:model.project(s,{crit:0,critical:200},{}),t:{learned:true,applied:[],omitted:[]}};
  ctx.api.canLink=(id,skill)=>id===c.id&&skill===s.id;
  ctx.api.calculate=()=>item;
  const ui=runInNewContext(['skill-model.js','raid.js','projection.js'].map(read).join('\n')+'\nHansProjection.mount(root,api,build)',ctx);
@@ -366,14 +367,16 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
  ui.refresh(mage,[magic]);
  assert.equal(el('有效轉換器').parentElement.hidden,false);
  assert.equal(el('主手鍛造等級').parentElement.hidden,false);
- assert.deepEqual(numbers(),[0,0,0,0]);
+ const spellByWeapon=numbers();
+ assert.ok(spellByWeapon.every(n=>n>0));
  choose('有效轉換器','water');
+ assert.deepEqual(numbers(),spellByWeapon);
  assert.ok(numbers().every(n=>n>0));
- assert.match(root.children.at(-1).children[1].textContent,/技能（火）×0.*轉換器（水）×2.*採用轉換器/);
+ assert.match(root.children.at(-1).children[1].textContent,/技能（火）×0.*轉換器（水）×2.49.*採用轉換器/);
  ctx.api.calculate=()=>item;
  ui.refresh(c,[item]);
  choose('有效轉換器','fire');
- assert.deepEqual(numbers(),[0,0,0,0]);
+ assert.deepEqual(numbers(),expectedHit(2.49));
  choose('主手鍛造等級','0');choose('鍛造屬性','');
  choose('關卡模式','一般');
  assert.deepEqual(numbers(),initial);
@@ -383,9 +386,12 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
  assert.equal(el('敵人防禦屬性').value,'');
  assert.match(root.children.at(-1).children.at(-1).textContent,/屬性倍率待確認/);
  choose('敵人防禦屬性','neutral');choose('防禦屬性等級','1');
+ assert.equal(el('有效轉換器').parentElement.hidden,true);
  choose('有效轉換器','shadow');
+ choose('武器原有屬性','shadow');
  assert.deepEqual(numbers(),[0,0,0,0]);
  choose('有效轉換器','holy');
+ choose('武器原有屬性','holy');
  assert.deepEqual(numbers(),[324,648,324,648]);
  const bonus=el('同技增傷 %（不含天賦）');
  bonus.value='13.25';bonus.oninput();

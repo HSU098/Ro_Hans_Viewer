@@ -5,6 +5,11 @@ const HansStrategy=(()=>{
  const signed=n=>(n>0?'+':'')+num(n,2);
  const pct=(n,base)=>base>0?signed(100*(n/base-1))+'%':'待確認';
  const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
+ function qualifiesForSet(set,piece){
+   if(!set.pieces.some(group=>group.includes(piece.id)))return false;
+   if(set.hell)return piece.tier===10&&['drop','exchange'].includes(piece.hellSource??'drop');
+   return piece.tier>=set.min&&(set.min!==11||piece.tier===11);
+ }
  // Keep the scale stable throughout a drag. Typed values and a pinned
  // break-even point can extend it beyond the selected preset.
  const plotLimits=[50,100,300,500,1000,2000,5000,10000,20000,50000,100000];
@@ -390,6 +395,13 @@ const HansStrategy=(()=>{
      for(const [k,v] of [['期間平均 DPS',x.dps],['期間總傷害',x.damage],['有效命中',x.events.hits+x.events.staffHits]]){
        const box=el(head,'div');el(box,'small',k);el(box,'b',num(v));
      }
+     if(s.context?.training){
+       const training=el(outcome,'div',null,'hs-insight');
+       el(training,'strong','修煉場 · 滿血木樁');
+       report(training,'最後 5 秒 DPS',num(x.lastFiveDps));
+       report(training,'單下最高傷害（各場平均）',num(x.peakHit));
+       note(training,'單人測試，不組隊、無傭兵。木樁保持滿血，不觸發斬殺。');
+     }
      for(const [k,name] of Object.entries(labels)){
        if(!x.sources[k]&&k!=='direct'&&!(k==='pharaoh'&&p.pharaoh>=0||k==='gemini'&&p.gemini>=0||k==='stomp'&&p.stomp>=0||k==='burn'&&(p.ifrit>=0||p.sealed>=0)||k==='pillar'&&p.sealed>=0))continue;
        meter(outcome,name,x.sources[k],x.damage,num(x.sources[k])+' · '+num(x.damage>0?100*x.sources[k]/x.damage:0)+'%','hs-'+k);
@@ -455,6 +467,8 @@ const HansStrategy=(()=>{
      if(![p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
      if(p.duplicates.length)warnings.push(p.duplicates.join('、')+'同種效果只保留一份，常駐加成按實際張數計入。');
      if(s.match?.conditional||s.match?.pending)warnings.push('鍛造適用性待確認，沿用上方直擊設定。');
+     if(s.item.stat.jobBoost?.pending)warnings.push('職業強化另有條件或限制，未計入的連動傷害待確認。');
+     if(p.skill==='shield_press'&&p.count>1)warnings.push('盾壓多段暫以同時命中推估，實際段距待確認。');
      if(s.match?.forgeBonus)warnings.push('直擊已計鍛造，卡片觸發依該次傷害推估，沒有再加一次鍛造。');
      if(p.pending.length)warnings.push('其他機制待確認或未計入，包括 '+p.pending.join('、')+'。保留可核對的常駐及已勾選條件。');
      if(p.mode!=='normal'||s.context.region)warnings.push('場次特有減傷、其他機制及無際特殊縮放待確認。');
@@ -474,7 +488,7 @@ const HansStrategy=(()=>{
      let matchInput=s.matchInput;
      if(outfit){
        const preview=api.outfit.preview(link.jobId,{...s.context,boss,mode:modeOf(s)},outfit,old?.cards);
-       if(preview.parts.entries.some(e=>e.reason)||preview.plan.extras.length&&outfit.strict)return;
+       if(preview.parts.entries.some(e=>e.reason)||preview.plan.extras.length&&(outfit.strict||preview.plan.strict))return;
        context.preview=preview;
      }
      // A card-only change keeps the live hand/forge selection, including a
@@ -485,6 +499,7 @@ const HansStrategy=(()=>{
        if(offLevel!==undefined)input.offLevel=offLevel;
        if(old){
          input.legacy=!old.version.startsWith('0.33.');
+         input.previous=true;
          if(/^0\.2\d\./.test(old.version)){input.forge='';input.forgeLevel=0}
        }
        const hit=HansModel.elementHit(api.elements,s.item.s,input);
@@ -495,6 +510,7 @@ const HansStrategy=(()=>{
      const item=api.calculate(link,boss,context);
      if(old){
        const {skill,job}=old;
+       item.stat={...item.stat,jobBoost:undefined};
        item.s={...item.s,value:skill[0],cd:skill[1],cast:skill[2],castKind:skill[3]};
        item.c={...item.c,normal:job[0],raid:job[1],factors:job[2]};
        item.result=HansModel.project(item.s,item.stat,item.t);
@@ -654,7 +670,11 @@ const HansStrategy=(()=>{
        const sample=live&&trials?HansBattle.simulate(scenario(next),rules,HansModel,trials):null;
        const value=live&&trials?sample?.dps:direct(next);
        if(!Number.isFinite(value))return;
-       return {value,free:next.item.setup.plan.extras.length,sets:next.item.setup.set.rows.filter(r=>r.active).map(r=>r.name),
+       const sets=next.item.setup.set.rows.filter(r=>r.active).map(r=>r.name);
+       for(const set of next.item.setup.parts.sets||[]){
+         if(set.hell&&set.tiers.some(t=>t.active))sets.push(set.name+' '+set.count+' 件');
+       }
+       return {value,free:next.item.setup.plan.extras.length,sets,
          sources:sample?.sources};
      };
      const prior=evaluate(base,live?160:0);
@@ -691,7 +711,7 @@ const HansStrategy=(()=>{
          available.get(item.id).push({slot,item});
        }
        for(const set of gear.sets){
-         const worn=base.gear.filter(e=>set.pieces.some(group=>group.includes(e.id))&&e.tier>=set.min&&(set.min!==11||e.tier===11));
+         const worn=base.gear.filter(e=>qualifiesForSet(set,e));
          const used=new Set(worn.map(e=>e.slot));
          const missing=set.pieces.filter(group=>!worn.some(e=>group.includes(e.id)));
          const edits=[];
@@ -795,7 +815,7 @@ const HansStrategy=(()=>{
        if(!winner){note(ranking,'查無可用配置。請確認已登記的收藏、實際孔位與職業。');return}
        el(ranking,'strong',winner.value>prior.value?'優先比較 '+winner.title+' · '+pct(winner.value,prior.value):'這批候選沒有提升，建議保留原配裝。','hg-up');
        note(ranking,(cardsOnly?'每組加一張新卡或同部位換一張，維持原裝備、套裝條件與目前配點。':
-         '換裝以未強化品比較，裝備套裝採最低適用階級。武器沿用目前鍛造條件。')+
+         '換裝以未強化品比較，套裝採最低適用階級。地獄套裝以地獄 V 掉落的 T10 部件比較，同外觀的其他來源不計件。武器沿用目前鍛造條件。')+
          '已排除孔位不足的組合。'+(live?'期間 DPS 計入已支援的追擊與法杖設定。':'只比較技能直擊。')+'未建模的卡片特效待確認。');
        // Start with the advertised candidate so its assumptions and trial
        // button are immediately visible on a small screen.
@@ -927,7 +947,10 @@ const HansStrategy=(()=>{
           skill[6]!==current.model||skill[7]!==current.job)throw Error();
        const cards=new Map();
        for(const ver of versions.slice(i+1).reverse())for(const [id,row] of ver.reverse)cards.set(id,row);
-       const outfit=api.outfit.snapshot(),prev=forecast(s,{outfit,old:{skill,job,cards,version:v.version}});
+       const outfit=api.outfit.snapshot();
+       if(outfit.gear.some(e=>e.hellSource||gear.sets.some(set=>set.hell&&qualifiesForSet(set,e))))
+         return note(changed,'舊版沒有地獄套裝。請先移除這些部件再比同一配裝，跨版效益待確認。');
+       const prev=forecast(s,{outfit,old:{skill,job,cards,version:v.version}});
        if(!prev)throw Error();
        el(changed,'h3',v.label+' → '+versions.at(-1).label+' · '+s.item.s.name);
        for(const [k,title] of [['normalHit','單段一般'],['criticalFull','全中爆擊'],['dps','直擊 DPS']]){
@@ -940,7 +963,7 @@ const HansStrategy=(()=>{
            report(changed,title,num(aa)+' → '+num(bb)+(aa>0?' · '+pct(bb,aa):''));
          }
        }else note(changed,'舊版卡片觸發待確認。');
-       note(changed,'比較技能、職業、卡片及焰王係數。V0.31.x 僅無際篇章的隨武器攻擊計主手基礎鍛造，V0.29.x 以前不加算鍛造。其餘沿用現行天賦、配裝與目標，舊版完整實戰待確認。');
+       note(changed,'舊版不套用 V0.34.0 職業增幅與指定法術鍛造。V0.33.1 及更早使用當時的屬性規則，V0.31.x 僅無際隨武器攻擊計主手基礎鍛造，V0.29.x 以前不加算鍛造。其餘沿用現行天賦、配裝與目標，舊版完整實戰待確認。');
      }catch{note(changed,'舊版技能、卡片等級或相容性待確認。請檢查快照版本與配裝。')}
      finally{compare.disabled=false}
    }
@@ -994,6 +1017,6 @@ const HansStrategy=(()=>{
      invalidate();
    });
  }
- return {needed,portfolios,plotLimit,pickPoint,changeRaid,priorDeck,finalists,sourceDelta,mount};
+ return {needed,portfolios,plotLimit,pickPoint,changeRaid,priorDeck,finalists,sourceDelta,qualifiesForSet,mount};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansStrategy;

@@ -82,6 +82,15 @@
 #calculator .ho-search input{cursor:text}
 #calculator .hl-sheet>button{margin:6px 0}
 .ho-worn,.ho-sets{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr))}
+.ho-hell,.ho-hell-summary{margin:6px 0 10px;padding:6px 10px;background:var(--hc-field);border:1px solid var(--hc-line);border-radius:9px}
+#calculator .ho-hell>summary{font-size:14px;color:var(--hc-gold);cursor:pointer;padding:4px 0;min-height:34px}
+#calculator .ho-hell .ho-actions{gap:6px}
+#calculator .ho-hell-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:6px;margin:4px 0}
+#calculator .ho-hell-fields label{min-width:0;color:var(--hc-muted);font-size:13px}
+#calculator .ho-hell-fields select{width:100%;min-width:0;color:var(--hc-ink,inherit)}
+#calculator .ho-hell-summary{font-size:14px;border-left:3px solid var(--hc-aqua)}
+#calculator .ho-hell-summary small{color:var(--hc-muted);display:block}
+#calculator .ho-fields .ho-origin{grid-column:1/-1}
 .ho-item,.ho-set{border:1px solid var(--hc-line);border-radius:9px;padding:8px 10px;background:var(--hc-field)}
 .ho-heading,.ho-rules,.ho-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
 .ho-heading{justify-content:space-between}
@@ -121,6 +130,9 @@
   #calculator .hl-filter{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container (max-width:390px){
+  #calculator .ho-hell-fields label{display:grid;grid-template-columns:6em minmax(0,1fr);align-items:center}
+  #calculator .ho-hell-fields{grid-template-columns:1fr}
+  #calculator .ho-hell .ho-actions button{min-height:40px;flex:1 1 120px}
   #calculator .hl-levels:has(select:nth-child(2):not([hidden])){grid-template-columns:1.4fr 1fr}
   #calculator .hl-sheet .hl-list .hl-levels select{width:100%;margin-left:0}
 }

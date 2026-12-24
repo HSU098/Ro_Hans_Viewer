@@ -288,7 +288,8 @@ const HansCards=(()=>{
           const own=limits.applied.find(x=>x.card.id===card.id)?.copies||0;
           const free=card.slot==='任何部位'?1:Math.max(0,cap-taken+own);
           check.disabled=!check.checked&&!free;
-          if(check.disabled)preview.textContent=(cap?'孔位已滿':'此部位無孔位')+' · '+preview.textContent;
+          if(card.slot==='盾'&&!cap)preview.textContent=check.checked?'暫停生效 · 需要有孔盾牌':'需要有孔盾牌';
+          else if(check.disabled)preview.textContent=(cap?'孔位已滿':'此部位無孔位')+' · '+preview.textContent;
           for(const opt of quantity.children)opt.disabled=Number(opt.value)>free;
         }
       };

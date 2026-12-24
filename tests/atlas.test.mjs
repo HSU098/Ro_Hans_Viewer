@@ -599,11 +599,12 @@ test('八座遠征的七種難度都列出對應區域、怪物、實際卡等�
    assert.ok(html.includes('第 '+s.zones.length+' 區'));
    assert.match(html,/BOSS 出現條件.*確切秒數待確認/);
    assert.ok(html.includes('不適用同屬鍛造增傷'));
-   assert.ok(html.includes('副本裝備池 · T'+s.tier+' · '+(j===6?'地獄 IV':label)+' · '+s.gear.length+' 件'));
+   assert.ok(html.includes('副本裝備池 · T'+s.tier+' · '+label+' · '+s.gear.length+' 件'));
    const minutes=j?[15,15,15,20,20,25,25,25][i]:s.runLength/60;
    assert.ok(html.includes('通關時限</dt><dd>'+minutes+' 分鐘'));
    const gearLinks=Array.from(html.matchAll(/href="\.\/equipment\.html#equipment\/([^"]+)"/g),m=>m[1]);
-   assert.deepEqual(gearLinks,s.gear.map(id=>id+'?raid='+s.id+'&amp;difficulty='+key));
+   const setLinks=key==='hell5'?['5227','5138','18691']:[];
+   assert.deepEqual(gearLinks,setLinks.concat(s.gear.map(id=>id+'?raid='+s.id+'&amp;difficulty='+key)));
    const links=Array.from(html.matchAll(/href="#cards\/(\d+)\?grade=([^"]+)"/g));
    assert.deepEqual(links.map(m=>6000000+Number(m[1])),s.cards);
    for(const [,id,grade] of links){
@@ -612,9 +613,11 @@ test('八座遠征的七種難度都列出對應區域、怪物、實際卡等�
      visits++;
    }
    if(j===6){
-     assert.ok(html.includes('地獄 V 追加機制 · '+extras[i]));
-     assert.match(html,/BOSS HP.*依伺服器設定，待確認.*擲骰裝備.*地獄 IV.*T11・地獄 V.*現行機率依伺服器設定/);
-   }else assert.doesNotMatch(html,/T11・地獄 V|地獄 V 追加機制/);
+     assert.ok(html.includes('地獄 V 建議戰力 15,000+ · 首領強化後數值待確認。追加機制 · '+extras[i]));
+     assert.match(html,/BOSS HP.*依伺服器設定，待確認.*擲骰裝備.*地獄 V.*舊地獄 IV／V 難度裝追溯為地獄 V.*T11・地獄 V 或 T10 地獄套裝.*現行機率依伺服器設定，待確認/);
+     assert.match(html,/地獄套裝 · 18 件.*地獄 V 首領掉落或指定兌換.*3 換 1，品質取最低.*赤焰煉獄.*墮天深淵.*黑龍冥騎/);
+   }else assert.doesNotMatch(html,/T11・地獄 V|追加機制 · |地獄套裝 · 18 件/);
+   assert.equal(html.includes('新掉落的地獄 IV 裝備保留原難度，不掉地獄套裝'),key==='hell4');
    if(j)assert.doesNotMatch(html,/普通難度。BOSS|通關素材（遊戲標示值）|傳說品質 T\d+・副本裝備/);
    else assert.ok(html.includes(s.first)&&s.ores.every(t=>html.includes(t)));
  }
@@ -627,7 +630,7 @@ test('難度表同步血量、卡片素質、GS、擲骰和裝備品質，王房
    assert.ok(txt.includes('GS '+[252,378,504,630,756,840,1008][i]));
    assert.ok(txt.includes('小怪與精英 HP ×'+[1,2.5,3.5,4.5,5.5,6.5,7.5][i]));
    assert.ok(txt.includes('怪物傷害 ×'+[1,1.75,2.25,2.75,3.25,3.75,4.25][i]));
-   assert.ok(txt.includes('整件數值 ×'+[1,1.05,1.07,1.09,1.11,1.13,1.13][i]));
+   assert.ok(txt.includes('整件數值 '+['×1','×1.05','×1.07','×1.09','×1.11','×1.13','待確認'][i]+' 隨機難度詞綴'));
    if(i>0&&i<6)assert.ok(txt.includes('BOSS HP '+[null,'16,000','24,000','29,000','32,000','35,000'][i]+' 億'));
  }
  assert.match(raidMarkup(s,'hell5'),/小怪 HP 412,500 · 傷害 807\.5.*\+50\.4.*\+672.*傳說.*1 條 ×2\.3/);
@@ -1103,7 +1106,7 @@ test('世界圖鑑的資料、編譯產物與版本紀錄一致',()=>{
  assert.equal(world.version,JSON.parse(read('skills.json')).version);
  assert.ok(!('news' in world)&&!('news' in a.tabs));
  assert.deepEqual(Object.keys(a.tabs),['stages','monsters','cards']);
- assert.match(html,/data-equipment="900"/);
+ assert.match(html,/data-equipment="918"/);
  assert.doesNotMatch(html,/id="images"|載入本頁圖像/);
  for(const f of ['boss.html','skills.html','updates.html'])assert.ok(read(f).includes('./atlas.html'));
  // The public monster ID "cookie" is 綠餅人. Reject credential fields and browser access.
@@ -1189,7 +1192,11 @@ test('原卡、改造、難度效果數列和套裝成員完整',()=>{
  for(const s of sets)for(const id of s.cards)assert.ok(card(id).sets.includes(s.name),id+' '+s.name);
 });
 test('裝備、蛋、成就、卡片的對應與反查',()=>{
- assert.equal(Object.keys(gear).length,952);
+ assert.equal(Object.keys(gear).length,970);
+ const equipment=JSON.parse(read('equipment.json')).items;
+ assert.equal(equipment.length,918);
+ assert.equal(equipment.filter(x=>x.hellSet).length,18);
+ for(const item of equipment)assert.equal(gear[item.id],item.name);
  assert.equal(monsters.flatMap(x=>x.gear).length,2576);
  assert.equal(monsters.filter(x=>x.egg).length,52);
  assert.equal(monsters.filter(x=>x.achievement).length,35);
@@ -1202,10 +1209,10 @@ test('裝備、蛋、成就、卡片的對應與反查',()=>{
 });
 test('PNG 座標均有效。圖像僅指向同站素材，無未隔離的跨站載入',()=>{
  assert.equal(cards.filter(c=>c.image).length,467);
- assert.equal(Object.keys(sprites).length,463);
+ assert.equal(Object.keys(sprites).length,464);
  for(const x of [...monsters,...cards.filter(c=>c.image)]){
    const info=a.media(x,!!x.image);
-   if(!info){assert.equal(x.id,'skogul_b1');continue}
+   assert.ok(info,x.id);
    const [W,H]=info.size;
    assert.ok(W>0&&H>0);
    if(!x.image){

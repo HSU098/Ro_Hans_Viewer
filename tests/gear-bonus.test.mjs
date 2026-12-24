@@ -12,7 +12,7 @@ const picks=(slot,job,input)=>g.options(slot,job,input).map(i=>i.id);
 
 test('十個欄位可涵蓋全部裝備，40 個職業皆可取得對應清單',()=>{
   assert.equal(g.slots.length,10);
-  assert.equal(new Set(g.slots.flatMap(s=>picks(s))).size,900);
+  assert.equal(new Set(g.slots.flatMap(s=>picks(s))).size,918);
   assert.equal(data.items.filter(g.isTwoHanded).length,239);
   const jobsByItem=new Set();
   for(const job of jobs){
@@ -20,16 +20,71 @@ test('十個欄位可涵蓋全部裝備，40 個職業皆可取得對應清單',
     assert.ok(picks('武器',job.id).length);
     for(const id of ids)jobsByItem.add(id);
   }
-  assert.equal(jobsByItem.size,900);
+  assert.equal(jobsByItem.size,918);
   const sets=new Set();
   for(const i of data.items){
-    const r=equip([i.id],12);
+    const r=equip([i.id],i.hellSet?10:12);
     assert.equal(r.entries[0].reason,'',i.name);
     if(i.slot==='武器'&&!i.starter)assert.ok(r.stats.atk>0,i.name);
     if(i.element)assert.ok(i.defaultElement||r.element!=='neutral',i.name);
     for(const s of r.sets)sets.add(s.id);
   }
-  assert.equal(sets.size,24);
+  assert.equal(sets.size,27);
+});
+
+test('地獄 V 三套 T10 的各階加成逐階累計，僅計入首領掉落或兌換的不同部件',()=>{
+  const sets=data.frontier.hellSets;
+  assert.deepEqual(sets.map(s=>s.name),['赤焰煉獄','墮天深淵','黑龍冥騎']);
+  const expected=[
+    {hpPct:6,reduction:3,general:18,elite:30,str:5,dex:5,vit:4},
+    {hpPct:6,reduction:3,general:18,elite:30,int:5,vit:5,dex:4},
+    {hpPct:10,reduction:5,general:18,elite:30,str:3,vit:3}
+  ];
+  for(const [i,s] of sets.entries()){
+    const rows=s.pieces.map((id,index)=>({id,hellSource:index%2?'exchange':'drop'}));
+    for(const n of [1,2,3,4,5,6]){
+      const worn=g.compute(rows.slice(0,n),'arch_bishop');
+      assert.equal(worn.entries.every(e=>e.tier===10&&!e.reason),true);
+      const [set]=worn.sets;
+      assert.equal(set.hell,true);
+      assert.equal(set.count,n);
+      assert.equal(set.tiers.filter(t=>t.active).length,Math.floor(n/2));
+      assert.equal(set.stats.elite||0,n===6?30:n>=4?14:0);
+      if(n===6)assert.deepEqual(set.stats,expected[i]);
+    }
+    const changed=rows.slice();
+    changed[1]={...changed[1],hellSource:'other'};
+    assert.equal(g.compute(changed).sets[0].count,5);
+    for(const bad of [{tier:12},{tier:9},{lap:1},{hellSource:'forged'}]){
+      assert.ok(g.compute([{...rows[0],...bad}]).entries[0].reason);
+    }
+    const twice=g.compute([rows[4],rows[4]]);
+    assert.equal(twice.sets[0].count,1);
+    assert.deepEqual(twice.sets[0].stats,{});
+  }
+});
+
+test('地獄套裝 4+2 及 2+2+2 先合計封頂再折半，六圍保留',()=>{
+  const [red,blue,black]=data.frontier.hellSets.map(s=>s.pieces);
+  const combo=[...red.slice(0,4),...black.slice(4)];
+  const expected={hpPct:10,reduction:5,general:9,elite:14,str:5,dex:5,vit:4};
+  assert.deepEqual(HansGear.hellBonus(data.frontier,combo).stats,expected);
+  for(const mode of ['worldBoss','battlefield','guildWar','pvp']){
+    const {stats}=HansGear.hellBonus(data.frontier,combo,{mode});
+    assert.deepEqual(stats,{...expected,hpPct:5,reduction:2.5,general:4.5,elite:7});
+    const limited=g.compute(combo.map(id=>({id})),'royal_guard',{mode});
+    for(const [k,v] of Object.entries(stats))assert.equal(limited.stats[k],v);
+  }
+  const combo222=[...red.slice(0,2),...blue.slice(2,4),...black.slice(4)];
+  for(const mode of ['normal','worldBoss']){
+    const worn=g.compute(combo222.map(id=>({id})),'warlock',{mode});
+    const rate=mode==='normal'?1:.5;
+    assert.equal(worn.stats.hpPct,10*rate);
+    assert.equal(worn.stats.reduction,5*rate);
+    assert.equal(worn.stats.general,undefined);
+    assert.equal(worn.sets.length,3);
+    assert.match(worn.notes[0],/封頂/);
+  }
 });
 
 test('選擇裝備遵守轉職路線、限定職業及特殊武器規則',()=>{

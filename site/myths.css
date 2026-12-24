@@ -132,8 +132,35 @@ html[data-theme="light"] .myths-page{
 .job-cards b{color:var(--case-accent);margin-right:5px}
 .job-cards a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--case-border)}
 .job-cards a:hover{color:var(--gold)}
+.job-upgrade{display:grid;gap:5px;margin-top:10px;padding:10px 12px;border:1px solid var(--case-border);border-radius:10px;font-size:14px;line-height:1.5}
+.job-upgrade span{display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap}
+.job-upgrade strong{margin-inline-start:auto;color:var(--case-accent);font-variant-numeric:tabular-nums}
+.job-upgrade small,.job-pending{color:var(--dim);font-size:13px}
+.myth-choice p+p{margin-top:6px}
 .job-method{font-size:13px;line-height:1.7;color:var(--dim);margin-top:10px}
 .job-guide .myth-links{margin-top:auto}
+#job-compare{margin:0 0 14px;padding:0 14px;background:var(--case-surface);border:1px solid var(--case-border);border-radius:12px;font-size:14px;line-height:1.6}
+#job-compare summary{padding:10px 0;color:var(--case-accent);font-weight:700;cursor:pointer}
+#job-compare p{margin:0 0 10px;color:var(--dim);font-size:13px}
+#job-compare table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:0 0 8px}
+#job-compare caption{text-align:left;padding:6px 0;color:var(--gold);font-weight:700}
+#job-compare :is(th,td){text-align:right;padding:7px 6px;border-bottom:1px solid var(--case-border)}
+#job-compare :is(th,td):nth-child(-n+2){text-align:left}
+#job-compare :is(thead,small){color:var(--dim);font-size:12px}
+#job-compare small{display:block;font-weight:400}
+#job-compare a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#job-compare td:nth-last-child(-n+2){color:var(--case-accent);font-weight:700}
+@media(max-width:760px){
+ #job-compare{padding:0 9px}
+ #job-compare :is(table,tbody,caption){display:block}
+ #job-compare thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #job-compare tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 0;border-bottom:1px solid var(--case-border);row-gap:6px}
+ #job-compare :is(th,td){padding:0;border:0;font-size:clamp(11px,3.46vw,14px)}
+ #job-compare th{grid-column:span 2}
+ #job-compare td:nth-child(2){grid-column:span 3;text-align:right}
+ #job-compare td[data-stat]{text-align:center}
+ #job-compare td[data-stat]::before{content:attr(data-stat);display:block;color:var(--dim);font-size:clamp(10px,2.9vw,12px);font-weight:400}
+}
 @media(max-width:760px){
  .myth-subjects[aria-label="職業"]{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
  .myth-subjects[aria-label="職業"] a{font-size:clamp(11px,3.3vw,13px)}

@@ -147,3 +147,6 @@
 !/tests/job-guides.test.mjs
 !/tests/card-combat.test.mjs
 !/docs/JOB_GUIDES.md
+
+!/tools/job-updates.mjs
+!/tests/v034.test.mjs

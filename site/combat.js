@@ -129,6 +129,7 @@ const HansBattle=(()=>{
      if(!entry.reason)total+=defense.stats(entry.item,entry,frontier,mode).stats.hpPct||0;
    }
    for(const set of setup?.parts?.sets||[]){
+     if(set.hell){total+=set.stats.hpPct||0;continue}
      for(const tier of set.tiers)if(tier.active)total+=Number(tier.effect.match(/最大 HP \+([\d.]+)%/u)?.[1]||0);
    }
    for(const set of setup?.set?.rows||[])total+=set.hpPct||0;
@@ -186,7 +187,7 @@ const HansBattle=(()=>{
    const sources={direct:0,staff:0,burn:0,pillar:0,stomp:0,pharaoh:0,gemini:0};
    const events={casts:0,repeat:0,hits:0,crits:0,staffHits:0,staffCrits:0,staffRepeats:0,pillars:0,stomps:0,explosions:0,shadows:0,copies:0};
    const bins=Array.from({length:12},()=>({...sources})),samples=[];
-   let unpaid=0,unspent=0;
+   let unpaid=0,unspent=0,lastFive=0,peaks=0;
    const fixed=[p.crit,p.castChance,staffCrit,staffRepeat].every(n=>n===0||n===1);
    if(fixed)trials=1;
    for(let n=0;n<trials;n++){
@@ -216,10 +217,12 @@ const HansBattle=(()=>{
        }
      }
      hits.sort((a,b)=>a-b);
-     let sample=0,remaining=0,ticks=0,nextTick=Infinity,nextPillar=0,bank=0,bankStart=0,average=0,hitsDone=0,last=-Infinity;
+     let peak=0,sample=0,remaining=0,ticks=0,nextTick=Infinity,nextPillar=0,bank=0,bankStart=0,average=0,hitsDone=0,last=-Infinity;
      let curse=0,expires=0,sync=0,nextShadow=0,until=0;
      function add(key,damage,ms){
        sources[key]+=damage;sample+=damage;
+       if(ms>=end-5000&&ms<=end)lastFive+=damage;
+       peak=Math.max(peak,damage);
        bins[Math.min(11,Math.floor(ms*12/end))][key]+=damage;
      }
      function settle(ms){
@@ -285,12 +288,12 @@ const HansBattle=(()=>{
      }
      settle(end);unpaid+=remaining*tickFactor;
      unspent+=end-bankStart<=2000?bank:0;
-     samples.push(sample);
+     samples.push(sample);peaks+=peak;
    }
    for(const group of [sources,events,...bins])for(const k of Object.keys(group))group[k]/=trials;
    const damage=Object.values(sources).reduce((a,b)=>a+b,0);
    samples.sort((a,b)=>a-b);
-   return {seconds,trials,sources,events,bins,damage,dps:damage/seconds,unpaid:unpaid/trials,unspent:unspent/trials,
+   return {seconds,trials,sources,events,bins,damage,dps:damage/seconds,lastFiveDps:lastFive/trials/5,peakHit:peaks/trials,unpaid:unpaid/trials,unspent:unspent/trials,
      low:samples[Math.floor(.1*trials)],high:samples[Math.ceil(.9*trials)-1]};
  }
  return {effects,deck,inputs,simulate,equipmentHP,timing,hpTradeoff,hpToMatch};

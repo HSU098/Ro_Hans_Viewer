@@ -22,6 +22,24 @@ const close=(a,b,t=1e-7)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b);
 const base={mode:'normal',area:true,skill:'test',seconds:30,cycle:60,cast:0,delay:0,interval:0,count:1,
   crit:1,castChance:0,roleCrit:1,mult:1.6,normal:5000,critical:10000,ifrit:0,sealed:0,stomp:-1,hp:0,dot:0};
 const run=(p={},r=rules)=>battle.simulate({...base,...p},r,model);
+test('修煉場最後五秒 DPS 僅取視窗內的命中，最高單下傷害按每場各取一次後平均',()=>{
+  const direct={ifrit:-1,sealed:-1};
+  const steady=run({...direct,cycle:2});
+  assert.equal(steady.events.hits,15);
+  assert.equal(steady.lastFiveDps,4000); // Only t=26 and t=28.
+  assert.equal(steady.peakHit,10000);
+  const once=run({...direct,crit:.5,cycle:60});
+  assert.ok(once.trials>1&&once.peakHit>5000&&once.peakHit<10000);
+  assert.equal(once.peakHit,once.damage);
+  assert.equal(once.lastFiveDps,0);
+});
+test('套裝推薦限合格地獄 V 來源，不以同外觀、非 T10 或無關裝備計件',()=>{
+  const set={hell:true,min:10,pieces:[[5227],[15008]]};
+  for(const hellSource of [undefined,'drop','exchange'])assert.ok(strategy.qualifiesForSet(set,{id:5227,tier:10,hellSource}));
+  for(const piece of [{id:5227,tier:10,hellSource:'other'},{id:5227,tier:11},{id:999,tier:10}])
+    assert.equal(strategy.qualifiesForSet(set,piece),false);
+  assert.equal(strategy.qualifiesForSet({min:11,pieces:[[123]]},{id:123,tier:12}),false);
+});
 test('副本卡 DPS 差異還原前次卡等並沿用當下配裝，單卡與整批切換不更動其他卡',()=>{
   const a={id:4601,copies:3,grade:'地獄Ⅳ'},b={id:4143,copies:1,grade:'改⁵'},other={id:4462,copies:1,grade:'改⁵'};
   const single=strategy.changeRaid([a,b],a.id,'副本');
@@ -276,7 +294,7 @@ test('變動的規則只讓相關迷思顯示待重新核對',()=>{
   const page=stamp(html,mageOnly,archive.review);
   assert.match(page.split('data-myth="firebolt"')[1].split('</section>')[0],/待重新核對/);
   assert.doesNotMatch(page.split('data-myth="skill"')[1].split('</section>')[0],/待重新核對/);
-  assert.match(page.split('data-myth="forge"')[1].split('</section>')[0],/V0\.33\.1.*已核對規則/);
+  assert.ok(page.split('data-myth="forge"')[1].split('</section>')[0].includes('V'+current.world.version+' · 已核對規則'));
 });
 
 test('猛瑪、讚頌與光耀之堂異動會提示雙子星複製及對應技能範例重核',()=>{

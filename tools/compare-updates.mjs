@@ -35,7 +35,8 @@ function grouped(data){
     labels:w.levels.tiers[w.levels.rows[c.id]?.levels]}));
   return {
     關卡:group(w.stages),怪物與首領:group(w.monsters),世界卡片:group(cards),王卡:group(data.cards.cards),
-    卡片套裝:group(w.sets),裝備:group(e.items),裝備套裝:group(e.frontier?.sets),職業:group(s.jobs),
+    卡片套裝:group(w.sets),裝備:group(e.items),裝備套裝:group(e.frontier?.sets?.concat(e.frontier.hellSets||[])),
+    職業:group(s.jobs.map(j=>s.jobUpdates?.[j.id]?{...j,boost:s.jobUpdates[j.id]}:j)),
     職業技能:group(s.skills.map(x=>({...x,icon:icons.skills[x.id]}))),天賦:group(nodes),
     鍛造:group(Object.entries(s.elements.forge?.levels||{}).map(([k,x])=>({id:'+'+k,...x}))),
     圖像:group(Object.entries(w.sprites).map(([id,x])=>({id,...x}))),
@@ -115,7 +116,12 @@ export function compare(before,after,download){
       if(equal(a,b))continue;
       const action=!a?'新增':!b?'移除':'變更';
       stats[action]++;
-      changes.push({scope,id,name:(b||a).name||id,action,fields:fields(a,b)});
+      const diff=fields(a,b);
+      changes.push({scope,id,name:(b||a).name||id,action,fields:diff});
+      const art=/^(?:image|icon|art|sprite)(?:\.|$)/;
+      if(a&&b&&diff.some(f=>art.test(f.path))&&diff.every(f=>art.test(f.path)||f.path==='note'&&scope==='怪物與首領')){
+        affected.add('圖片快取');continue;
+      }
       for(const item of checks[scope])affected.add(item);
       const label=JSON.stringify([a,b]);
       if(/伊夫利特|焰王/.test(label))affected.add('雙伊夫燃燒與火柱');

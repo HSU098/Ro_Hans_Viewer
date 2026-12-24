@@ -39,11 +39,14 @@ test('遠征 80 組出場關係逐一核對七段難度、對應卡、團隊卡�
        assert.doesNotMatch(html,/undefined|NaN|Infinity/);
        assert.ok(html.includes('href="#stages/'+s.id+'?difficulty='+d.id+'"'));
        const info=part(html,'encounter'),cards=part(html,'drops'),gear=part(html,'gear');
-       assert.equal(info.includes('地獄 V 追加機制'),d.id==='hell5');
+       assert.equal(info.includes('地獄 V 建議戰力 15,000+ · 首領強化後數值待確認。追加機制 · '),d.id==='hell5');
        assert.equal(gear.includes('T11・地獄 V'),d.id==='hell5');
-       assert.ok(gear.includes('T'+s.tier+' · '+(d.id==='hell5'?'地獄 IV':d.label)));
+       assert.equal(gear.includes('地獄套裝 · 18 件'),d.id==='hell5');
+       assert.equal(text(gear).includes('整件數值 待確認'),d.id==='hell5');
+       assert.ok(gear.includes('T'+s.tier+' · '+d.label));
        const linked=Array.from(gear.matchAll(/href="\.\/equipment\.html#equipment\/([^"]+)"/g),m=>m[1]);
-       assert.deepEqual(linked,s.gear.map(id=>id+'?raid='+s.id+'&amp;difficulty='+d.id));
+       const setLinks=d.id==='hell5'?['5227','5138','18691']:[];
+       assert.deepEqual(linked,setLinks.concat(s.gear.map(id=>id+'?raid='+s.id+'&amp;difficulty='+d.id)));
        const cardIds=block=>Array.from(block.matchAll(/href="#cards\/(\d+)\?grade=([^"]+)"/g),m=>{
          assert.equal(decodeURIComponent(m[2]),d.grade);
          return Number(m[1]);

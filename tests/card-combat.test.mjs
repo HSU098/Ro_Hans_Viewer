@@ -21,7 +21,8 @@ const run=(cards,values={})=>Battle.simulate({...direct,...Battle.deck(cards,rul
 test('最大插槽模式依職業與有效武器決定，頭飾三件、飾品兩件、同部位合併',()=>{
   const regular=setup('arch_bishop','two').plan;
   assert.equal(regular.hand,'single');
-  assert.deepEqual(regular.allowedHands,['single']);
+  assert.deepEqual(regular.allowedHands,['single','bare']);
+  assert.ok(regular.assumedShield);
   assert.deepEqual(regular.capacity,{'武器':6,'盾':5,'頭飾':12,'盔甲':4,'披風':4,'鞋':4,'飾品':8});
   for(const [job,hand,amount] of [['royal_guard','single',43],['royal_guard','two',40],
     ['guillotine_cross','dual',44],['rebellion','two',40]]){
@@ -30,7 +31,7 @@ test('最大插槽模式依職業與有效武器決定，頭飾三件、飾品�
     assert.equal(Object.values(plan.capacity).reduce((a,b)=>a+b),amount);
   }
   const one=setup('royal_guard','two',[],[{id:1104}]).plan;
-  assert.equal(one.hand,'single');
+  assert.equal(one.hand,'bare');
   const two=setup('royal_guard','single',[pick(4462)],[{id:1117},{id:2101}]).plan;
   assert.equal(two.hand,'two');
   assert.equal(two.capacity['盾'],0);
@@ -40,9 +41,30 @@ test('最大插槽模式依職業與有效武器決定，頭飾三件、飾品�
   assert.equal(dual.capacity['盾'],0);
   assert.equal(dual.hand,'dual');
   const staff=gear.options('武器','warlock').find(i=>i.type==='雙手杖');
-  assert.equal(setup('warlock','two',[],[{id:staff.id}]).plan.hand,'single');
+  assert.equal(setup('warlock','two',[],[{id:staff.id}]).plan.hand,'bare');
   const starter=setup('royal_guard','single',[],[{id:1101},{id:2101},{id:2301}]).plan;
   assert.deepEqual(['武器','盾','盔甲'].map(k=>starter.capacity[k]),[0,0,0]);
+});
+
+test('V0.34.0 全部 39 張盾牌卡須有有效盾孔，空副手、雙刀、雙手及錯插均不生效',()=>{
+  const shields=catalog.cards.filter(x=>x.slot==='盾');
+  assert.equal(shields.length,39);
+  const items=[{id:1104,quality:2}],worn=gear.compute(items,'royal_guard');
+  for(const c of shields){
+    const picks=[pick(c.id,0)];
+    for(const plan of [setup('royal_guard','auto',picks,items).plan,setup('royal_guard','bare',picks).plan,
+      setup('royal_guard','two',picks).plan,setup('guillotine_cross','dual',picks).plan,
+      Outfit.socketPlan(gear,worn,picks,{strict:false})]){
+      assert.equal(plan.applied.length,0,c.name);
+      assert.deepEqual(plan.stats,{});
+    }
+    assert.equal(setup('royal_guard','single',picks,items).plan.applied.length,1);
+  }
+  const stomp=[pick(4462)];
+  assert.equal(Battle.deck(setup('arch_bishop','auto',stomp,[{id:1602}]).plan.applied,rules).stomp,-1);
+  const active=setup('arch_bishop','auto',stomp,[{id:1602},{id:2116}]);
+  assert.equal(active.plan.assumedShield,false);
+  assert.equal(Battle.deck(active.plan.applied,rules).stomp,5);
 });
 
 test('最大插槽先放固定部位再放補償卡，超過上限的張數不影響屬性、特效與套裝',()=>{

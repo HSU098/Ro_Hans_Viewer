@@ -249,7 +249,7 @@ function connect(source){
   jobControl.onchange=()=>{window.HansTalents.useJob(jobControl.value);refresh(true)};
   const cardPanel=add(setup,'div','cards');
   if(api.dungeonsOnly){
-    battleRow.hidden=true;
+    battleRow.hidden=false;
     cardPanel.id='sockets';cardPanel.hidden=true;
     const heading=add(cardPanel,'div','head');
     add(heading,'h2','','依部位插卡');
@@ -300,7 +300,7 @@ function snapshot(){
 function restore(state){
   if(!state||typeof state!=='object')return;
   if(api.jobs.some(j=>j.id===state.job))window.HansTalents.useJob(state.job);
-  if(!api.dungeonsOnly&&HansGear.modes.some(m=>m.id===state.battle))battleSelect.value=state.battle;
+  if(HansGear.modes.some(m=>m.id===state.battle))battleSelect.value=state.battle;
   // The shared stat editor may have requested a preview during setup. Do not
   // save that temporary report over a real report for the same job.
   saved.clear();lastJob=undefined;
@@ -345,8 +345,8 @@ function refresh(enter=false){
   api.outfit?.sync(window.HansTalents.job(),combat.id);
   battleNote.textContent=combat.limited?
     (combat.boss?'按頭目計算，溢出全額。':'按對人計算，溢出加成減半，不套用對王增傷。')+
-    '無際裝備只減半周目額外加成，套裝能力值全額，四件區域機制不觸發。場次與目標減傷待確認。':
-    '可在下方選擇一般單體、指定頭目或自訂屬性單體。指定頭目後依關卡判斷套裝效果。';
+    '無際裝備的周目額外加成減半，套裝能力值保留，四件區域機制停用。地獄套裝百分比減半，六圍保留。'+(combat.boss?'世界王每秒傷害上限已放寬，實際上限待確認。':'場次與目標減傷待確認。'):
+    '可在下方選擇一般單體、指定頭目、自訂無際目標或修煉場。指定頭目後依關卡判斷套裝效果。';
   options=api.linksForJob();
   const job=options[0]?.c;
   const spent=options[0]?.t.spent||0;
@@ -389,7 +389,7 @@ function syncRows(){
       continue;
     }
     const v=x.result,valid=v?.gain!=null&&x.t.learned;
-    const info=valid?' 直擊 '+pct(read(asText(v.planGain),'天賦增幅'),true)+'。':' 升級效益待確認。';
+    const info=valid?' 直擊 '+pct(read(asText(v.planGain),'天賦增幅',-full),true)+'。':' 升級效益待確認。';
     row.talent.textContent=api.summaryOf(x)+info;
     if(valid)row.talent.textContent+=' '+api.oddsText(x.s,v);
     if(!o)continue;

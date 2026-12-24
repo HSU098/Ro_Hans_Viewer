@@ -3,12 +3,12 @@ function mountEquipment(){
  const listen=typeof window!=='undefined'&&window.HansApp?.listen||((type,fn)=>window.addEventListener(type,fn));
  const by=id=>document.getElementById(id);
  const data=JSON.parse(by('equipment-data').textContent);
- const {item,monster,stage,sets,find,findMaterials,listedJobsFor,dropRoutes}=createEquipmentIndex(data);
+ const {item,monster,stage,sets,hellSets,find,findMaterials,listedJobsFor,dropRoutes}=createEquipmentIndex(data);
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const chapter=n=>n===6?'無際篇章':n?'第'+'一二三四五'[n-1]+'章':'跨章／其他';
  const chapters=[1,2,3,4,5,6,0].map(n=>[String(n),chapter(n)]);
  const slots=['武器','盾牌','頭飾（上）','頭飾（中）','頭飾（下）','盔甲','披肩','鞋子','飾品'];
- const origins=['一般怪物','BOSS','遠征副本','區域套裝','世界王限定','新手裝備','怪物不掉落','來源待確認'];
+ const origins=['一般怪物','BOSS','遠征副本','地獄套裝','區域套裝','世界王限定','新手裝備','怪物不掉落','來源待確認'];
  const elements=['水','地','火','風','毒','聖','暗','念','不死','無'];
  const areas=[...sets.values()].map(s=>s.region);
  const types=[...new Set(data.items.map(x=>x.type))];
@@ -24,7 +24,8 @@ function mountEquipment(){
    lastTier={id:prior.tier.id,value:prior.tier.value};
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
  by('type').innerHTML='<option value="">全部類型</option>'+types.map(t=>'<option>'+esc(t)+'</option>').join('');
- by('set').innerHTML='<option value="">不限套裝</option>'+[...sets.values()].map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+ by('set').innerHTML='<option value="">不限套裝</option>'+[...hellSets.values(),...sets.values()].map(s=>
+   '<option value="'+esc(s.id)+'">'+(s.target?'地獄 V · ':'')+esc(s.name)+'</option>').join('');
  const jobStages=['一轉','二轉','三轉'];
  by('job').innerHTML='<option value="">全部職業</option>'+jobStages.map((label,i)=>
    '<optgroup label="'+label+'">'+data.jobs.filter(j=>j.stage===i+1).map(j=>
@@ -34,7 +35,8 @@ function mountEquipment(){
  const forge=guide?.forge;
  function forgeBonus(){
    return forge?'<p><b class="gear-trigger">主手鍛造 +'+forge.maxLevel+' · 基礎增傷 +'+forge.maxBonus+'%</b>'+
-     '第一至五章與無際篇章符合條件時，單持、配盾或雙手武器 +10 增傷 105%，同屬雙刀各 +10 合計 120%。固定屬性技能及異屬雙刀待確認。</p>':'';
+     '第一至五章與無際篇章符合條件時，單持、配盾或雙手武器 +10 增傷 105%，同屬雙刀各 +10 合計 120%。異屬雙刀待確認。'+
+     '指定法術不必同屬，鍛造倍率最高 ×1.75（+75%）。遠征副本、世界王、PvP、公會戰、主戰場與無盡之塔不計入。</p>':'';
  }
  function materialList(materials){
    const regions=[...new Set(materials.map(m=>m.region))];
@@ -45,15 +47,16 @@ function mountEquipment(){
  }
  function forgeGuide(){
    if(!forge)return '';
-   return forgeBonus()+'<p>第一至五章不套用轉換器及相剋。無際篇章轉換器改成其他屬性時，跟隨武器的攻擊會失去鍛造增傷。選「無屬性」花費 0 點，回到武器原本屬性。</p>'+
+   return forgeBonus()+'<p>第一至五章不套用轉換器及相剋。無際篇章逐一比對目標，普攻與隨武器技能在武器和轉換器間擇優，選到鍛造屬性才有同屬增傷。選「無屬性」花費 0 點，仍會保留武器的鍛造屬性。</p>'+
+     '<p>魔法技能另外比較技能屬性。火箭術、冰箭術、雷擊術適用魔法師、巫師、賢者、咒術士與元素使的鍛造加成。巫師與咒術士另有隕石術、火柱攻擊、暴風雪、霜凍之術、雷鳴術、怒雷強擊。賢者與元素使另有崩裂術、火元素領域、水元素領域。</p>'+
      '<p>聖、暗、念每一級都要兩種屬性石。聖用水與風、暗用火與地、念用風與地，兩種各消耗表列顆數。<a href="#equipment?simulate=1">查看 +1～+10 成功率、費用、增傷與戰力 →</a></p>'+
      '<h3>背包材料 · 屬性石與屬性材料</h3><p>屬性石可鍛造或兌換。用 '+forge.exchange+' 顆可換 1 顆指定屬性石，能混用，但不能含目標屬性。手續費與每日兌換上限待確認。其餘六種屬性材料目前沒有消耗用途。</p>'+
      materialList(forge.materials)+'<p>聖骸遺跡與幽冥幻境也會掉落屬性石，種類待確認。每日達上限後掉率降低，各區實際掉率及上限待確認。可在遊戲背包「材料」查看交易方式。</p>';
  }
  let mode=guide&&equipmentMode(guide,typeof prior?.mode==='string'?prior.mode:'normal');
- function modePicker(id){
+ function modePicker(id,hell=false){
    return '<label class="gear-mode">適用模式<select id="'+id+'">'+Object.entries(equipmentModes).map(([key,name])=>
-     '<option value="'+key+'"'+(key===mode.key?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+     '<option value="'+key+'"'+(key===mode.key?' selected':'')+'>'+(hell&&key==='pvp'?'PvP／公會戰':name)+'</option>').join('')+'</select></label>';
  }
  function gradeList(){
    return mode.factors.map((f,i)=>'<span>第 '+(i+1)+' 階<b>×'+f.toFixed(3).replace(/0$/,'')+'</b></span>').join('');
@@ -64,7 +67,11 @@ function mountEquipment(){
    by('gear-grades').innerHTML=gradeList();
  }
  if(guide){
-   by('guide').innerHTML='<h3>周目與裝備階級</h3><p>'+esc(guide.gradeNote)+'</p>'+
+   by('guide').innerHTML='<h3>地獄 V 裝備與 T11</h3>'+
+     '<p>更新前的地獄 IV、V 難度裝已升為地獄 V。更新後地獄 IV 新掉落維持 IV。地獄 V、新舊轉蛋 T11 與 T11・地獄 V 整件增幅已提高，實際倍率待確認。一般 T11 詞綴 ×1.3，T11・地獄 V 詞綴 ×2.7。</p>'+
+     '<div class="pills"><a class="pill" href="#equipment?source=地獄套裝">地獄套裝 · 18 件</a>'+[...hellSets.values()].map(s=>
+       '<a class="pill" href="#equipment?set='+esc(s.id)+'">'+esc(s.name+' · '+s.target)+'</a>').join('')+'</div>'+
+     '<h3>周目與裝備階級</h3><p>'+esc(guide.gradeNote)+'</p>'+
      modePicker('guide-mode')+'<div class="gear-grades" id="gear-grades" aria-live="polite">'+gradeList()+'</div>'+
      '<p>'+esc(guide.modeNote)+'例如六周目的一般倍率為 ×2.00，改用世界王時為 ×1.50。</p>'+
      '<p>階級依取得周目判定，與裝備的 T 值分開。上述倍率不計入圖鑑數值。</p>'+
@@ -137,15 +144,17 @@ function mountEquipment(){
    page=Math.max(1,parseInt(params.get('page'),10)||1);
  }
  function stats(x){
+   if(x.hellSet)return '<div class="gear-stats"><span>T10 固有 <b>'+esc(equipmentStars(x,10).join('、'))+'</b></span></div>';
    if(!x.base)return '<small>基礎能力待確認</small>';
    const labels={atk:'物理攻擊',matk:'魔法攻擊',def:'防禦'};
    return '<div class="gear-stats">'+Object.entries(labels).map(([key,label])=>
      '<span title="'+label+'">'+key.toUpperCase()+' <b>'+esc(x.base[key]??'待確認')+'</b></span>').join('')+'</div>';
  }
  const category=x=>x.slot==='武器'?x.slot+' · '+x.type:x.slot;
- const origin=x=>x.worldBoss?esc(x.worldBoss)+'限定頭飾'+(x.appearance?' · 外觀 '+esc(x.appearance.name):''):x.set?esc(sets.get(x.set).name):x.starter?'新手裝備':x.unavailableDrop?'怪物不掉落':'來源待確認';
+ const origin=x=>x.hellSet?'地獄 V 首領掉落或 3 換 1':x.worldBoss?esc(x.worldBoss)+'限定頭飾'+(x.appearance?' · 外觀 '+esc(x.appearance.name):''):x.set?esc(sets.get(x.set).name):x.starter?'新手裝備':x.unavailableDrop?'怪物不掉落':'來源待確認';
  const image=x=>x.icon?'<span class="gear-icon" data-gear="'+x.id+'"></span>':'<span class="gear-icon gear-missing">圖示<br>待確認</span>';
- const badges=x=>x.region?'<div class="gear-badges"><span>'+esc(x.region)+'</span>'+
+ const badges=x=>x.hellSet?'<div class="gear-badges"><strong>'+esc(hellSets.get(x.hellSet).name)+'</strong><span>'+esc(hellSets.get(x.hellSet).target)+'</span></div>':
+   x.region?'<div class="gear-badges"><span>'+esc(x.region)+'</span>'+
    (x.element?'<strong>'+esc(x.element)+'屬性</strong>':x.set?'<strong>套裝部件</strong>':'')+'</div>':'';
  const simulator=mountForge({by,data,item,slots,esc,stats,image,draw,prior:prior?.forge});
  function draw(root,mini){
@@ -175,6 +184,7 @@ function mountEquipment(){
      badges(x)+stats(x)+'<div class="gear-source">'+(sources.join(' · ')||origin(x))+'</div></a>';
  }
  function starInfo(x){
+   if(x.hellSet)return '<p class="sub">限 T10，模板 DEF '+esc(x.base.def)+'。上方列出未強化固有加成，實際防禦與整件數值待確認。</p>';
    if(!x.stars)return '<p class="sub">★ 固有加成待確認</p>';
    return '<div class="gear-star"><label>★ 固有加成 <select id="star-tier" aria-label="固有加成的有效裝備等級">'+
      Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">T'+(i+1)+'</option>').join('')+'</select></label>'+
@@ -218,15 +228,15 @@ function mountEquipment(){
      const delta=(change,unit)=>change==null?'':!change?'持平':
        (change>0?'+':'')+change+esc(unit==='%'?' 點':unit);
      const main=selected.stats.find(s=>s.name==='MATK')||selected.stats[0];
-     const hint=!selected.previous?'普通為基準':main?'較'+esc(selected.previous)+' · '+esc(main.name)+' '+delta(main.change,main.unit):
+     const hint=selected.increase===null?'整件增幅待確認':!selected.previous?'普通為基準':main?'較'+esc(selected.previous)+' · '+esc(main.name)+' '+delta(main.change,main.unit):
        '整件較普通 +'+selected.increase+'%';
      const body=rows.map((r,i)=>{
        if(!r)return '<tr><th scope="row">'+esc(levels[i].label)+'</th><td colspan="2">待確認</td></tr>';
-       const lines=r.stats.map(s=>'<div>'+esc(s.name)+' <b>'+s.value+esc(s.unit)+'</b> '+
+       const lines=r.increase===null?'待確認':r.stats.map(s=>'<div>'+esc(s.name)+' <b>'+s.value+esc(s.unit)+'</b> '+
          '<small>'+delta(s.change,s.unit)+'</small></div>').join('');
        const extra=r.affix?'×'+r.level.affix+'<small>暴擊率 +'+r.affix.percent+'%</small>':'無';
        return '<tr'+(r===selected?' aria-current="true"':'')+'><th scope="row">'+esc(r.level.label)+
-         '<small>'+(r.increase?'+'+r.increase+'%':'基準')+'</small></th><td>'+(lines||'待確認')+'</td><td>'+extra+'</td></tr>';
+         '<small>'+(r.increase===null?'待確認':r.increase?'+'+r.increase+'%':'基準')+'</small></th><td>'+(lines||'待確認')+'</td><td>'+extra+'</td></tr>';
      }).join('');
      const special=levels.find(d=>d.special);
      return '<details class="gear-raid-gains"><summary>七階效益 <span>'+hint+'</span></summary>'+
@@ -235,9 +245,8 @@ function mountEquipment(){
        '<table aria-label="各難度擲骰裝備基礎數值與詞綴"><thead><tr><th scope="col">難度<small>整件增幅</small></th>'+
        '<th scope="col">基礎值 · 較前階</th><th scope="col">難度詞綴<small>隨機一條</small></th></tr></thead><tbody>'+
        body+'</tbody></table><p>暴擊率是詞綴範例，未乘整件倍率。實際詞綴由裝備可抽取的項目決定。</p>'+
-       (special?'<p><b>'+esc(special.label)+' 一般擲骰與'+esc(special.grade)+' 相同。</b>只追一般裝備可先刷'+
-         esc(special.grade)+'。挑戰'+esc(special.label)+' 才有機會取得特殊 T11 裝備，整件 ×'+special.special.gear+
-         '，詞綴 ×'+special.special.affix+'。轉換機率與實際數值待確認。</p>':'')+'</details>';
+       (special?'<p><b>地獄 V 整件增幅已提高，倍率待確認。</b>新版地獄 IV 僅代表更新後的新掉落。舊地獄 IV、V 難度裝統一升為地獄 V。'+
+         '特殊 T11 地獄 V 裝備的詞綴 ×'+special.special.affix+'，整件倍率與取得率待確認。</p>':'')+'</details>';
    }
    function preview(){
      const rows=raidEquipmentProgression(x,source,levels,raidQuality);
@@ -246,24 +255,26 @@ function mountEquipment(){
      const {stats,affix}=selected;
      const {gear,grade,first,special}=level;
      const boss=monster.get(source.boss)?.name||'待確認';
-     const tag='T'+source.tier+' · '+(special?level.label+' 掉 '+grade+' 裝':grade);
+     const tag='T'+source.tier+' · '+grade;
+     const pending=selected.increase===null;
      const lines=stats.map(({name,base,value,unit})=>'<div><dt>'+esc(name)+'</dt><dd>'+
-       (level.affix?'<small>'+base+esc(unit)+' → </small>':'')+'<b>'+value+esc(unit)+'</b></dd></div>').join('');
+       (level.affix?'<small>'+base+esc(unit)+' → </small>':'')+'<b>'+(pending?'待確認':value+esc(unit))+'</b></dd></div>').join('');
      const extra=affix?'<div class="gear-raid-extra"><strong>難度詞綴範例 · 隨機 1 條 ×'+level.affix+'</strong>'+
        '<div class="gear-raid-rolls"><span>主屬性 <b>+'+affix.main+'</b></span><span>暴擊率 <b>+'+affix.percent+'%</b></span>'+
        '<span>最大 HP <b>+'+affix.hp+'</b></span></div>'+
        '<details class="gear-raid-rules"><summary>查看抽取規則</summary>以上是 T'+(source.tier+1)+' 詞綴表換算的範例，尚未乘整件倍率。'+
        '只從此裝備可出的非技能詞綴抽一條，50% 主屬性、25% 攻擊類、25% 生存或移動類。掉落時固定，洗鍊、刻印都不會改變。</details></div>':
        '<div class="gear-raid-extra"><strong>難度詞綴 · 無</strong></div>';
-     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'</strong><b>整件 ×'+gear+'</b></div>'+
+     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'</strong><b>'+(pending?'整件倍率待確認':'整件 ×'+gear)+'</b></div>'+
+       (level.id==='hell4'||level.id==='hell5'?'<p class="sub">V0.34.0 之前取得的地獄 IV、V 難度裝已提升至地獄 V。只有新版地獄 IV 新掉落保留 IV。</p>':'')+
        (lines?'<dl class="gear-raid-stats">'+lines+'</dl><div class="sub">'+
        (level.affix?'普通 → '+esc(level.label)+'，同品質。':'普通難度。')+'不含精煉、升星或詞綴。</div>':
        '<div class="sub">可比較的基礎數值待確認。</div>')+extra+gains(rows,selected)+
        '<div class="gear-raid-drop"><a href="./atlas.html#stages/'+encodeURIComponent(source.id)+'?difficulty='+level.id+'">'+
        esc(source.name+' · '+level.label)+' →</a> <span>'+esc(boss)+' · 首件保底'+(first||'待確認')+'</span></div>'+
        '<div class="sub">BOSS 每 10 人約 '+source.perTen+' 件，依隊伍人數無條件進位。精英另計，單件取得率待確認。</div>'+
-       (special?'<div class="gear-raid-special">BOSS 每件裝備另有機會換成 <b>'+esc(special.name)+
-         '</b>（整件 ×'+special.gear+'、詞綴 ×'+special.affix+'），機率依伺服器設定，待確認。</div>':'')+
+       (special?'<div class="gear-raid-special">BOSS 掉落有機會換成 <b>'+esc(special.name)+
+         '</b>（整件倍率待確認、詞綴 ×'+special.affix+'），另有機會取得 <a href="#equipment?source=地獄套裝">地獄套裝 T10</a>。各自機率待確認。</div>':'')+
        (level.affix?'<div class="sub">惡夢以上品質提高。首通、兌換及場內小怪掉落不帶難度加成。</div>':'');
    }
    const pools=()=>raids.map(s=>'<a class="pill"'+(s===source?' aria-current="true"':'')+
@@ -359,6 +370,46 @@ function mountEquipment(){
      '<p class="sub">機率按套裝部件計算。指定部位與個人取得率待確認。</p>'+
      '<div class="pills">'+s.stages.filter(id=>stage.has(id)).map(id=>stageLink(stage.get(id))).join('')+'</div></section>';
  }
+ function hellPerks(s){
+   const labels={general:'傷害',elite:'對王與菁英傷害',hpPct:'最大 HP',reduction:'減傷'};
+   const bonuses=ids=>{
+     const {stats}=HansGear.hellBonus(guide,ids,{mode:mode.key});
+     return Object.keys(guide.hellCap).filter(k=>stats[k]).map(k=>
+       '<span>'+esc(labels[k]||k.toUpperCase())+' <b>+'+stats[k]+(labels[k]?'%':'')+'</b></span>').join('');
+   };
+   const others=[...hellSets.values()].filter(set=>set!==s);
+   // Mix on distinct slots (top/armor/cloak/shoes, then the two accessories).
+   const compare=(title,ids)=>'<div><strong>'+esc(title)+'</strong><div class="gear-hell-stats">'+bonuses(ids)+'</div></div>';
+   return s.bonus.map(({pieces})=>compare(pieces+' 件',s.pieces.slice(0,pieces))).join('')+
+     '<details class="gear-hell-more"><summary>比較其他滿套與 4＋2 混搭</summary>'+
+     '<div class="gear-perks">'+others.map(t=>compare(t.name+' 6 件',t.pieces)).join('')+
+     others.map(t=>compare(s.name+' 4 件 ＋ '+t.name+' 2 件',[...s.pieces.slice(0,4),...t.pieces.slice(4)])).join('')+
+     '</div><p class="sub">混搭分開計件，再合併各項上限。傷害最多 +18%、對王與菁英 +30%、最大 HP +10%、減傷 +5%，STR、DEX、INT、VIT 各 +5。世界王與對戰模式的百分比再減半。</p></details>';
+ }
+ function hellInfo(x,s){
+   const links=s.pieces.map(id=>{
+     const part=item.get(id);
+     const content='<small>'+esc(part.slot)+'</small> '+esc(part.name);
+     return id===x.id?'<b aria-current="true">'+content+'</b>':'<a href="#equipment/'+id+esc(query)+'">'+content+'</a>';
+   }).join('');
+   const raids=x.stages.map(id=>{
+     const r=stage.get(id),boss=monster.get(r.boss);
+     return '<li><div class="drop-head">'+areaTitle(r.mode,r.name)+
+       '<div class="drop-residents">'+(boss?'<a href="./atlas.html#monsters/'+encodeURIComponent(boss.id)+
+       '?raid='+encodeURIComponent(id)+'&amp;difficulty=hell5">'+esc(boss.name)+' · 首領</a>':'首領待確認')+'</div></div>'+
+       '<a class="pill" href="./atlas.html#stages/'+encodeURIComponent(id)+'?difficulty=hell5">地獄 V · 關卡 →</a></li>';
+   }).join('');
+   return '<section class="gear-hell"><h3>'+esc(s.name)+' · 地獄套裝</h3><div class="gear-parts">'+links+'</div>'+
+     modePicker('gear-set-mode',true)+'<p class="sub">以下為累計套裝效果。世界王、PvP、公會戰與主戰場的百分比減半，六圍不減。</p>'+
+     '<div class="gear-perks" id="gear-perks" aria-live="polite">'+hellPerks(s)+'</div>'+
+     '<p class="sub">限定地獄 V 首領掉落或兌換的 T10 部件。舊地獄 IV 升階裝、其他來源及相同外觀物品不計件。</p>'+
+     '<div class="pills"><a class="pill" href="#equipment?source=地獄套裝">全部地獄套裝</a>'+
+     [...hellSets.values()].map(t=>'<a class="pill" href="#equipment?set='+esc(t.id)+'">'+esc(t.name)+'</a>').join('')+'</div></section>'+
+     '<section class="drop-areas"><h3>掉落區域 · 遠征地獄 V</h3>'+
+     '<p>八座副本的首領每件掉裝均有機會轉成套裝，三套均分、部位隨機。實際取得率待確認。地獄 IV 不掉落。建議戰力 15,000 以上。</p>'+
+     '<h4>兌換 · 3 換 1</h4><p>遠征副本管理員可將 3 件換成指定部件，品質取三件最低值，新裝不帶卡。請保留未綁定、未鎖定、未穿戴、未強化、未打孔及未插卡的部件。</p>'+
+     '<ul class="drop-routes">'+raids+'</ul></section>';
+ }
  function detail(x,params){
    const raid=raidPanel(x,params);
    const others=idsByName.get(x.name).filter(id=>id!==x.id);
@@ -377,18 +428,21 @@ function mountEquipment(){
    }
    html+=affinity.note(x,query);
    if(x.set)html+=setInfo(x,sets.get(x.set));
+   if(x.hellSet)html+=hellInfo(x,hellSets.get(x.hellSet));
    if(x.worldBoss)html+='<h3>世界王限定頭飾</h3><p><a href="./atlas.html#monsters/wb_lost_dragon">'+esc(x.worldBoss)+'</a> · 每週四、週日出現。實際取得條件與機率待確認。</p>';
    if(x.appearance)html+='<p>同一世界王另有外觀「'+esc(x.appearance.name)+'」 #'+x.appearance.id+'。本頁能力值屬於頭飾「'+esc(x.name)+'」。</p>';
    if(x.direct.length||x.monsters.length)html+=dropInfo(x,raid);
-   else if(!x.set&&!x.worldBoss){
+   else if(!x.set&&!x.worldBoss&&!x.hellSet){
      html+='<h3>取得來源</h3><p>'+origin(x)+(x.unavailableDrop?'，取得方式待確認':'')+'</p>';
    }
    by('detail').innerHTML=html;
    raid?.mount();
    window.HansGuide?.item(by('detail'),'gear',x);
-   if(x.set)by('gear-set-mode').onchange=event=>{
+   if(x.set||x.hellSet)by('gear-set-mode').onchange=event=>{
+     const open=by('gear-perks').querySelector?.('details')?.open;
      switchMode(event.target.value);
-     by('gear-perks').innerHTML=setPerks(sets.get(x.set));
+     by('gear-perks').innerHTML=x.hellSet?hellPerks(hellSets.get(x.hellSet)):setPerks(sets.get(x.set));
+     if(open&&x.hellSet)by('gear-perks').querySelector('details').open=true;
    };
    const tier=by('star-tier');
    if(tier){
@@ -494,6 +548,13 @@ function mountAffinity({by,data,esc,item,prior}){
  const keys=Object.keys(names);
  const shields={2145:'無屬性抗性 10%',2159:'火抗 10%，受惡魔族接觸傷害增加 5%',
    2169:'水抗 10%、暗抗 5%',2193:'聖抗 10%、不死抗性 5%',28907:'風抗 15%'};
+ const zoneTips={
+   馬來亞區:'通用選地。打巨鱷或巴科納瓦時可改用風。',
+   熔岩谷:'優先選水，避開火屬性目標的火傷免疫。',
+   風暴沼澤:'優先選地，對付風屬性目標。',
+   聖骸遺跡:'對不死屬性用聖或火，對天使用暗。',
+   幽冥幻境:'可選火、水、聖或暗。部分念屬性目標免疫無屬性攻擊。'
+ };
  const armors=rules.filter(c=>c.elementRule.startsWith('鎧甲為'));
  const resist=rules.filter(c=>!armors.includes(c));
  const armor=key=>armors.find(c=>c.elementRule==='鎧甲為'+names[key]+'屬性');
@@ -532,6 +593,7 @@ function mountAffinity({by,data,esc,item,prior}){
  function chooseZone(){
    const z=regions[Number(area.value)];
    ref('armor').innerHTML='<p>區域屬性 '+z.elements.join('、')+'　<a href="./atlas.html#stages/'+z.boss+'">區域王關卡 ↗</a></p>'+
+    '<p>建議攻擊屬性　'+esc(zoneTips[z.region]||'待確認')+'</p>'+
     '<p>'+(z.armor.length?'建議鎧甲卡　'+z.armor.map(id=>card(armors.find(c=>c.id===id))).join(' · '):
     '本區沒有建議的轉屬鎧甲卡，可另查念與無屬性抗性。')+'</p>';
  }
@@ -557,7 +619,7 @@ function mountAffinity({by,data,esc,item,prior}){
    if(x.element)return '<p>'+link+'</p>';
    let text=shields[x.id];
    if(x.slot==='盔甲')text='未插轉屬卡時，鎧甲為無屬性 Lv.1。多張轉屬卡以最後一張有效卡為準，精煉與升星不改變防禦屬性。';
-   if(x.slot==='武器')text='第一至五章不套用轉換器及相剋。無際篇章跟隨武器屬性的技能依序採用有效轉換器、主手鍛造、武器原始屬性。固定屬性技能會與轉換器擇優，鍛造增傷待確認。';
+   if(x.slot==='武器')text='第一至五章不套用轉換器及相剋。無際篇章依目標比較武器與轉換器，魔法另比較技能屬性。普攻與隨武器技能選到鍛造屬性才享有同屬增傷。指定法術不必同屬，仍須鍛造武器。';
    if(!text)return '';
    return '<h3>無際篇章 · '+(x.slot==='武器'?'攻擊屬性':'防禦屬性')+'</h3><p>'+text+
     '　'+link+'</p>';
@@ -576,7 +638,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
  const panel=node('simulator');
  let sim,current,prices={},trial,priceKey='';
  // Only keep one price book. Inactive builds use compact records so that
- // even 900 items fit in the existing per-page progress budget.
+ // inactive equipment fits in the existing per-page progress budget.
  const builds=new Map();
  const fields=['tier','quality','refine','star','lap','forge','forgeLevel'];
  const unpack=values=>Object.fromEntries(fields.map((field,i)=>[field,values[i]]));
@@ -627,7 +689,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
  const isWeapon=()=>current.slot==='武器'&&!current.starter;
  function configure(side,state={}){
    const id=key=>side+'-'+key;
-   options(id('tier'),tiers,state.tier);
+   options(id('tier'),current.hellSet?[[10,'T10・地獄 V']]:tiers,state.tier);
    options(id('quality'),qualities,state.quality);
    options(id('refine'),levels,state.refine);
    options(id('star'),levels,state.star);
@@ -645,8 +707,9 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
  function constraints(side,changed){
    const get=key=>input(side,key);
    const refine=sim.gear.canRefine(current);
-   const lap=[9,10,12].includes(Number(get('tier').value));
+   const lap=!current.hellSet&&[9,10,12].includes(Number(get('tier').value));
    for(const key of ['tier','quality','star'])get(key).disabled=!!current.starter;
+   if(current.hellSet)get('tier').disabled=true;
    get('refine').disabled=!refine;
    if(!refine)get('refine').value='0';
    get('lap').disabled=!lap||!!current.starter;
@@ -679,10 +742,13 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
      '</td><td>'+display(r.after,r.unit)+'</td><td>'+signed(r.delta,r.unit)+'</td></tr>').join('');
    let result=change&&!current.starter?'<table><thead><tr><th>單件能力</th><th>目前</th><th>目標</th><th>差值</th></tr></thead><tbody>'+change+'</tbody></table>':'';
    if(compareHit){
+     const comparison=h=>!h?.candidates?'':'<br><small>'+h.candidates.map(c=>
+       esc(c.source)+' ×'+text(c.multiplier)).join('、')+'<br>'+
+       (h.candidates[0].multiplier===h.candidates[1].multiplier?'同倍率，實際選用順序待確認':'採用'+esc(h.source))+'</small>';
      const hit=(which,h)=>'<div><small>'+which+' · '+esc(h?sim.names[h.attack]+'屬性':'待確認')+'</small>'+
        '<strong>'+(h?'×'+text(h.multiplier):'待確認')+'</strong>'+
        (h?'<small>'+(h.plain?'不套用相剋':'剋制 ×'+text(h.chart))+' · '+(h.pending?'增傷待確認':'增傷 '+text(h.forgeBonus)+'%')+
-          (h.chart*(1+h.forgeBonus/100)>h.cap?' · 已達倍率上限':'')+'</small>':'')+'</div>';
+          (h.chart*(1+h.forgeBonus/100)>h.cap?' · 已達倍率上限':'')+'</small>':'')+comparison(h)+'</div>';
      const zero=before.hit?.multiplier===0;
      result+='<h3>跟隨武器的攻擊 · 屬性倍率</h3><div class="forge-hits">'+hit('目前',before.hit)+hit('目標',after.hit)+'</div>'+
        '<p>屬性倍率變化 '+(before.hit?.pending||after.hit?.pending?'待確認':zero?'原倍率為 0，無法計算增幅':signed(gain,'%'))+'。未計入上方攻擊力差值。</p>';
@@ -847,7 +913,9 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
    if(x.starter)rules.push('初始裝備無法進行屬性鍛造。');
    else if(!sim.gear.canRefine(x))rules.push('此部位不可精煉。');
    if(isWeapon()&&x.element&&!x.defaultElement)rules.push('固定屬性武器僅供假設試算，鍛造開放狀態待確認。');
-   if(!x.starter)rules.push('周目加成僅適用無際 T9、T10 與 T10・無際。');
+   if(x.hellSet)rules.push('地獄套裝限 T10，不計無際周目。這裡只比較單件，套裝加成請在職業技能配裝查看。');
+   else if(!x.starter)rules.push('周目加成僅適用無際 T9、T10 與 T10・無際。');
+   if(isWeapon())rules.push('移除鍛造屬性後回復武器原屬性，材料不退。移除費用待確認，未計入成本。');
    node('rule').textContent=rules.join('');
    priceKey='';trial=null;
    calculate();costForm(saved?.trial);
@@ -870,7 +938,8 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,prior}){
  function filter(preferred){
    const q=HansSearch.terms(node('q').value),slot=node('slot').value;
    const list=data.items.filter(x=>(!slot||slot===x.slot)&&(!q.length||
-     HansSearch.matches(q,HansSearch.normalize(x.name+' '+x.type+' '+x.id),x.id)));
+     HansSearch.matches(q,HansSearch.normalize([x.name,x.type,x.id,
+       x.hellSet?'地獄套裝 地獄 V '+data.frontier.hellSets.find(s=>s.id===x.hellSet).name:''].join(' ')),x.id)));
    const choices=list.map(x=>[x.id,x.name+' · #'+x.id]);
    node('found').textContent='（'+list.length+' 件）';
    node('item').disabled=!list.length;

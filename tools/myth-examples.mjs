@@ -405,6 +405,8 @@ export function fillExamples(html,guide,model){
   const strike=input=>fmt(10000*model.elementHit(guide.elements,{id:'weapon_attack',element:'neutral'},input).multiplier);
   const trial={chapter:true,forge:'fire',forgeLevel:10};
   const boundless={region:true,forge:'water',defense:'fire',level:3};
+  const spell={jobId:'mage',grip:'shield',forge:'water',forgeLevel:10};
+  const boltHit=input=>fmt(10000*model.elementHit(guide.elements,{id:'firebolt',element:'fire'},{...spell,...input}).multiplier);
   const plusOne=guide.tiers.indexOf('改⁵+1'),plusTwo=guide.tiers.indexOf('改⁵+2');
   const current=outcome(plusOne,baseline).total;
   const raiseSeal=outcome(plusOne,plusOne).total-current;
@@ -424,6 +426,8 @@ export function fillExamples(html,guide,model){
     ...mixedValues('mixed',mixedHits),...mixedValues('field',fieldFirst),
     raiseSeal:fmt(raiseSeal),raiseFire:fmt(raiseFire),
     forgeTen:strike(trial),forgePair:strike({...trial,grip:'dual',offForge:'fire',offLevel:10}),
+    forgeSpell:boltHit({chapter:true}),forgeRaid:boltHit({affinityOff:true}),
+    forgeChoose:strike({...boundless,forgeLevel:10,converter:'fire'}),
     cappedNine:strike({...boundless,forgeLevel:9}),cappedTen:strike({...boundless,forgeLevel:10}),
     leftCd:fmt(left.cd),rightCd:fmt(right.cd),leftCast:fmt(left.total),rightCast:fmt(right.total),
     leftDps:fmt(left.dps),rightDps:fmt(right.dps),splitLead:fmt(100*(right.dps/left.dps-1)),

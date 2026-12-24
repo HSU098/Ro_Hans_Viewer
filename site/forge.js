@@ -87,7 +87,7 @@ const HansForge=(()=>{
     const offhands=new Set(gear.options('盾牌','assassin').filter(x=>x.slot==='武器'&&!x.starter).map(x=>x.id));
     const canDual=item=>offhands.has(item.id);
     function evaluate(item,state,{otherForge='',otherLevel=0,mode='normal',forgeSlot='main',converter='',defense='fire',level=3}){
-      const {tier=1,quality=0,star=0,refine=0,lap=0,forge='',forgeLevel=0}=state;
+      const {tier=item.hellSet?10:1,quality=0,star=0,refine=0,lap=0,forge='',forgeLevel=0}=state;
       const row={id:item.id,tier,quality,refine,star,lap};
       const equipment=gear.compute([row],undefined,{mode});
       const {stats,sockets,notes,reason}=equipment.entries[0];

@@ -32,7 +32,7 @@ test('公開資料結構與 ID',()=>{
  assert.deepEqual(Object.keys(data).sort(),['cards','groups','source','verified','version']);
  assert.equal(cards.length,239);
  assert.deepEqual(['MVP','隱藏王','小王'].map(rarity=>find({rarity}).length),[74,15,150]);
- assert.deepEqual(cards.filter(c=>!c.sprite).map(c=>c.id).sort(),[27328,4667,4668]);
+ assert.deepEqual(cards.filter(c=>!c.sprite).map(c=>c.id).sort(),[4667,4668]);
  assert.deepEqual(cards.filter(c=>!c.stageId).map(c=>c.id).sort(),[300251,4463,4998]);
  assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
  for(const c of cards){

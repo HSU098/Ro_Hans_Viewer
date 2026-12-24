@@ -9,7 +9,8 @@ test('同版比較沒有誤判，補償卡共用墮落大神官，缺圖仍標�
   assert.equal(report.affected.length,0);
   assert.ok(!report.images.issues.some(x=>x.includes('漢斯先生')));
   assert.ok(report.images.issues.every(x=>x.includes('待確認')));
-  assert.ok(report.images.files>3000);
+  assert.deepEqual(report.images.issues,[]);
+  assert.equal(report.images.files,4125);
 });
 test('逐筆比較數值增減、增刪名單、鍛造、冷卻、天賦與分支影響範圍',()=>{
   const after=structuredClone(base);

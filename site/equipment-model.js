@@ -38,6 +38,8 @@ function buildEquipment(world,items=[],frontier,jobs,raidGuide){
    // A monster being present in a stage is distinct from an item in that stage's own pool.
    const related=new Set(links.direct);
    for(const mid of links.monsters)for(const sid of monster.get(mid).stages)related.add(sid);
+   // The Hell V replacement roll is separate from each stage's normal gear pool.
+   if(extra.hellSet)for(const s of stages)if(s.mode==='遠征副本')related.add(s.id);
    const routes=stages.filter(s=>related.has(s.id));
    const chapters=[...new Set([...routes.map(s=>s.chapter),...(extra.region?[6]:[])])].sort((a,b)=>a-b);
    equipment.push({...extra,id,name:world.gear[id]||extra.name||'待確認',
@@ -61,8 +63,9 @@ const equipmentQualities=['普通','優良','稀有','史詩','傳說'];
 // description. The public library gives examples for ONE random affix, shown
 // on the item before the whole-piece multiplier, not three extra bonuses.
 function raidEquipmentPreview(item,stage,level,quality=0){
+ const pending=level?.id==='hell5'&&level.gear===null;
  if(!item.direct.includes(stage?.id)||stage.mode!=='遠征副本'||!Number.isInteger(stage.tier)||
-    stage.tier<1||stage.tier>10||!level||!Number.isFinite(level.gear))return null;
+    stage.tier<1||stage.tier>10||!level||(!pending&&!Number.isFinite(level.gear)))return null;
  const gear=typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear;
  const defense=typeof module==='object'&&module.exports?require('./forge-defense.js'):HansDefense;
  const {tier}=stage;
@@ -83,7 +86,10 @@ function raidEquipmentPreview(item,stage,level,quality=0){
    return stats;
  }
  const ordinary=values(1);
- const stats=values(level.gear).map((line,i)=>({...line,base:ordinary[i].value}));
+ // No confirmed whole-item multiplier for V0.34.0 Hell V. Keep the base
+ // comparison and the independently known affix without fabricating a total.
+ const stats=pending?ordinary.map(line=>({...line,base:line.value,value:null})):
+   values(level.gear).map((line,i)=>({...line,base:ordinary[i].value}));
  const roll=(tier+1)*level.affix;
  const affix=roll?{main:Math.max(1,Math.round(roll)),percent:Math.round(roll*10)/10,
    hp:Math.round(5*(tier+1)*level.affix)}:null;
@@ -99,10 +105,11 @@ function raidEquipmentProgression(item,stage,levels,quality){
    if(!preview){previous=null;return null}
    const stats=preview.stats.map(line=>{
      const prior=previous?.stats.find(s=>s.name===line.name&&s.unit===line.unit);
-     return {...line,change:prior?Number((line.value-prior.value).toFixed(3)):null};
+     return {...line,change:Number.isFinite(prior?.value)&&Number.isFinite(line.value)?
+       Number((line.value-prior.value).toFixed(3)):null};
    });
    const row={...preview,stats,level,previous:previous?.level.label,
-     increase:Number(((level.gear-1)*100).toFixed(3))};
+     increase:Number.isFinite(level.gear)?Number(((level.gear-1)*100).toFixed(3)):null};
    previous=row;
    return row;
  });
@@ -124,6 +131,7 @@ function createEquipmentIndex(data){
  const index=list=>new Map(list.map(x=>[x.id,x]));
  const monster=index(data.monsters),stage=index(data.stages),item=index(data.items);
  const sets=index(data.frontier?.sets||[]);
+ const hellSets=index(data.frontier?.hellSets||[]);
  const jobs=index(data.jobs||[]);
  const gear=jobs.size&&(typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear);
  // Item captions follow the registry. The filter below also checks inherited jobs.
@@ -159,7 +167,8 @@ function createEquipmentIndex(data){
  const {normalize:norm,terms}=search;
  const rows=data.items.map(x=>{
    const mobs=x.monsters.map(id=>monster.get(id)),routes=x.stages.map(id=>stage.get(id));
-   const set=sets.get(x.set);
+   const hell=hellSets.get(x.hellSet);
+   const set=hell||sets.get(x.set);
    const regions=new Set([x.region,...routes.filter(s=>s.chapter===6).map(s=>s.region)].filter(Boolean));
    const sources=new Set(mobs.map(equipmentMonsterSource));
    for(const id of x.direct)sources.add(stage.get(id).mode);
@@ -167,9 +176,11 @@ function createEquipmentIndex(data){
    if(x.starter===true)sources.add('新手裝備');
    if(x.unavailableDrop===true)sources.add('怪物不掉落');
    if(x.set)sources.add('區域套裝');
+   if(hell){sources.add('地獄套裝');sources.add('遠征副本')}
    if(x.worldBoss)sources.add('世界王限定');
    if(!sources.size)sources.add('來源待確認');
    const fields=[x.id,x.name,x.slot,x.type,x.rarity,x.effect,x.desc,x.note,x.stats,...sources,
+     ...(hell?['地獄 V','地獄5','地獄五','地獄Ⅴ','T10',hell.target,hell.name+'套裝','兌換',...routes.map(s=>monster.get(s.boss)?.name)]:[]),
      x.appearance?.name,x.appearance?.id,...regions,regions.has('馬來亞')?'馬來亞區':null,x.element&&x.element+'屬性',x.worldBoss,set?.name,set?.drop,
      ...((set?.bonus||[]).flatMap(b=>[b.effect,b.mechanism,b.cooldownNote])),...(x.stars||[]).map(s=>s.name),
      ...((set?.stages||[]).map(id=>stage.get(id)?.name)),
@@ -177,7 +188,7 @@ function createEquipmentIndex(data){
      ...mobs.flatMap(m=>[m.id,m.name,m.type]),...routes.flatMap(s=>[s.id,s.name,s.mode,s.place]),
      ...x.chapters.flatMap(n=>n===6?['無際篇章']:n?['第'+n+'章','第'+('一二三四五'[n-1]||n)+'章']:['跨章','其他'])];
    const text=fields.flat().filter(v=>v!=null).map(norm).join(' ');
-   return {x,sources,regions,text,count:x.monsters.length+x.direct.length};
+   return {x,sources,regions,text,count:hell?routes.length:x.monsters.length+x.direct.length};
  });
  function find({q='',chapter='',slot='',type='',source='',sort='id',region='',element='',group='',set='',job=''}={}){
    const words=terms(q);
@@ -186,8 +197,8 @@ function createEquipmentIndex(data){
    const result=rows.filter(({x,text,sources:origin,regions:areas})=>
      (!jobs.has(job)||gear.canEquip(x,job))&&
      (!group||(group==='new'&&(x.region||x.worldBoss))||(group==='weapon'&&x.element)||
-       (group==='shield'&&x.region&&x.slot==='盾牌')||(group==='set'&&x.set))&&
-     (!set||set===x.set)&&(!elements.size||elements.has(x.element))&&
+       (group==='shield'&&x.region&&x.slot==='盾牌')||(group==='set'&&x.set)||(group==='hell'&&x.hellSet))&&
+     (!set||set===x.set||set===x.hellSet)&&(!elements.size||elements.has(x.element))&&
      (!regions.size||[...areas].some(n=>regions.has(n)))&&
      (!chapters.size||x.chapters.some(n=>chapters.has(String(n))))&&
      (!slots.size||slots.has(x.slot))&&(!types.size||types.has(x.type))&&
@@ -208,7 +219,7 @@ function createEquipmentIndex(data){
      return search.matches(words,text,m.id);
    });
  }
- return {find,findMaterials,monster,stage,item,sets,listedJobsFor,dropRoutes};
+ return {find,findMaterials,monster,stage,item,sets,hellSets,listedJobsFor,dropRoutes};
 }
 
 if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview,raidEquipmentProgression};

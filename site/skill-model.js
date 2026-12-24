@@ -28,7 +28,45 @@ const HansModel=(()=>{
    return {...input,weapon:parts?.element||input.manualWeapon||input.weapon,
      grip:hands?.grip||input.manualGrip||input.grip||'single',blocked:hands?.blocked||''};
  }
+ // Each preview uses the active job, never a sum over its ancestors. Only
+ // model the constant part until the encounter supplies a conditional proc.
+ function jobBoost(data,jobId,skillId,{mode='stage',boss=false,elite=false,advance=1,active=true}={}){
+   const job=data.jobUpdates?.[jobId],row=job?.entries?.[skillId];
+   const none={factor:1,hits:0,cdCut:0,cast:1,pending:false,applied:false,mode};
+   if(!active||!job)return none;
+   const limited=mode==='raid'||mode==='wb';
+   if(!row?.modes.includes(mode))return none;
+   const bd=mode==='bd'?row.boundless:null;
+   const scale=limited?(row.scale?.[mode]??job.scale?.[mode]??0):bd?.scale??1;
+   const mob=typeof scale==='number'?scale:scale.mob??scale.boss??0;
+   const big=typeof scale==='number'?scale:scale.boss??scale.mob??0;
+   const low=Math.min(mob,big),c=boss||elite?big:mob;
+   const target=boss||elite?(bd?.boss??row.boss??1):(bd?.mob??row.mob??1);
+   const maximum=job.cap?.[mode]??Infinity;
+   const raw=Math.min(6,(row.coef??1)*target);
+   const world=mode==='wb'&&c>0?row.world??1:1;
+   const factor=Math.max(1,Math.min(maximum,(1+(raw-1)*c)*world)/Math.max(1,advance));
+   const cdCut=low>0?(row.cd||0)*(limited?low:1):0;
+   const step=limited?(scale.hits??low):1;
+   // Boomerangs count both directions. Keep the existing extra two
+   // arrows of Arrow Shower's rain variant outside its adjustable volley.
+   const passes=['axe_boomerang','round_trip'].includes(skillId)?2:1;
+   const hits=row.hits?Math.round((row.hits[1]-row.hits[0])*step)*passes:0;
+   return {factor,hits,cdCut,cast:1,applied:true,mode,
+     pending:!!(limited||row.dynamic||row.other||row.changes?.length||job.combinations&&limited)};
+ }
+ // Show timed conditions as a one-cast preview, independent of sustained DPS.
+ function timedCast(job,id,mode,count){
+   if(!['stage','hero','bd','solo'].includes(mode))return null;
+   if(job==='arch_bishop'&&id==='judex')return {requires:'lauda_ramus',extra:2*Math.max(0,Math.min(count-1,Math.floor(1200/180)))};
+   if(job==='warlock'&&id==='comet')return {requires:'summon_spheres',cast:.5};
+   return null;
+ }
+ function spellForge(elements,job,id){
+   return elements.forge.spells?.[job]?.includes?.(id)===true;
+ }
  function elementHit(elements,skill,{weapon='neutral',forge='',forgeSlot='main',forgeLevel=0,
+   job='',jobId=job||skill.job,previous=false,
    grip='single',offForge='',offLevel=0,fixedForge=false,blocked='',chapter=false,affinityOff=false,legacy=false,
    converter='',defense,level,boss=false,region=false,floor=0,floorScope='neutral',cap=elements.cap}={}){
    const rule=elementType(elements,skill),plain=chapter||affinityOff;
@@ -37,11 +75,16 @@ const HansModel=(()=>{
    if(!Object.hasOwn(elements.names,defense)||!Number.isInteger(level)||level<1||level>4||
      !Number.isFinite(floor)||floor<0||floor>1||!['neutral','all'].includes(floorScope)||
      !Number.isFinite(cap)||cap<1||cap>elements.cap)return null;
-   const converted=plain||converter==='neutral'?'':converter;
+   const modern=!legacy&&!previous&&!!elements.forge.spells;
+   const converted=plain||converter==='neutral'||modern&&!region?'':converter;
+   const magic=modern&&spellForge(elements,jobId,skill.id);
+   // A neutral spell can inherit a weapon element without being a confirmed
+   // weapon hit. Avoid crediting the physical bonus to unlisted magic.
+   const unknownSpell=modern&&rule==='weapon'&&skill.stat==='魔法'&&!skill.id.startsWith('atk_')&&!magic;
    const valid=(attr,n)=>!attr||Object.hasOwn(elements.forge.recipes,attr)&&Number.isInteger(n)&&
      (n===0||n>0&&Number.isFinite(elements.forge.levels[n]?.dmg));
    const dual=!legacy&&grip==='dual',eligible=legacy?region&&!affinityOff:chapter||region;
-   const main=forgeSlot==='main'&&!blocked?forge:'';
+   const main=forgeSlot==='main'&&!blocked&&(!modern||eligible)?forge:'';
    if(!valid(main,forgeLevel)||dual&&!valid(offForge,offLevel))return null;
    const grade=(attr,n)=>attr&&n?elements.forge.levels[n].dmg:0;
    const base=grade(main,forgeLevel),off=dual?grade(offForge,offLevel):0;
@@ -51,15 +94,38 @@ const HansModel=(()=>{
      const chart=plain?1:elements.chart[attack]?.[defense]?.[level-1];
      if(!Object.hasOwn(elements.names,attack)||!Number.isFinite(chart))return null;
      const fixed=rule!=='weapon'&&rule!=='neutral';
-     const matched=eligible&&main===attack&&!uncertain&&(!region||!converted||converted===main);
-     const conditional=matched&&fixed&&!legacy;
-     const active=matched&&(rule==='weapon'||conditional&&fixedForge);
-     const bonus=active?possible:0;
+     const matched=eligible&&main===attack&&!uncertain&&(modern||!region||!converted||converted===main);
+     const conditional=matched&&fixed&&!legacy&&!modern;
+     const active=matched&&!unknownSpell&&(rule==='weapon'||conditional&&fixedForge);
+     // Spell clamp applies to the complete forging multiplier (1 + bonus).
+     const castForge=magic&&eligible&&attack!=='neutral'&&!uncertain&&!!main;
+     const bonus=castForge?Math.min(75,possible):active?possible:0;
      const minimum=boss&&(attack==='neutral'||floorScope==='all')?floor:0;
      const multiplier=Math.min(cap,Math.max(0,chart*(1+bonus/100),minimum));
      return {attack,source,defense,level,chart,multiplier,cap,forgeBonus:bonus,
-       grip,plain,conditional,pending:eligible&&uncertain&&!blocked,blocked,base,off,
-       canUpgrade:active&&(!dual||off>0)&&forgeLevel<10,canUpgradeOff:active&&dual&&base>0&&offLevel<10};
+       grip,plain,conditional,magic,pending:eligible&&(uncertain||unknownSpell&&!!base)&&!blocked,unknownSpell,blocked,base,off,
+       canUpgrade:(active||castForge)&&(!dual||off>0)&&forgeLevel<10,canUpgradeOff:(active||castForge)&&dual&&base>0&&offLevel<10};
+   }
+   if(modern&&region&&!plain){
+     const native=main||weapon;
+     const arm=hit(native,main?'鍛造':'武器');
+     const swap=converted?hit(converted,'轉換器'):null;
+     if(!arm||converted&&!swap)return null;
+     if(rule==='weapon'){
+       if(!swap||swap.attack===arm.attack)return arm;
+       const chosen=arm.multiplier>swap.multiplier?arm:swap;
+       return {...chosen,comparison:{own:arm,other:swap},candidates:[arm,swap],
+         canUpgrade:arm.canUpgrade,canUpgradeOff:arm.canUpgradeOff};
+     }
+     if(rule!=='neutral'){
+       const own=hit(rule,'技能');
+       if(!own)return null;
+       const candidates=[own];
+       for(const e of [swap,arm])if(e&&!candidates.some(z=>z.attack===e.attack))candidates.push(e);
+       const raw=e=>Math.min(cap,Math.max(0,e.chart,boss&&(e.attack==='neutral'||floorScope==='all')?floor:0));
+       const chosen=candidates.reduce((a,b)=>raw(b)>raw(a)?b:a);
+       return {...chosen,candidates,comparison:candidates.length>1?{own,other:candidates[1]}:null};
+     }
    }
    if(rule!=='weapon'){
      const own=hit(rule,'技能');
@@ -144,8 +210,9 @@ const HansModel=(()=>{
    const odds=chance(s,p,tal);
    const haste=p.haste/100+(p.derive?p.agi*(1/.6-1)/99:0)+(tal.cd||0);
    const castSpeed=odds.cast+(tal.skillCast||0);
-   const cast=s.cast*Math.max(0,1-dex/(s.castKind==='area'?150:100))/(1+Math.max(0,castSpeed));
-   const cd=h=>s.cd*(p.loadoutCooldown??1)/(1+Math.max(0,h));
+   const boost=p.jobBoost;
+   const cast=s.cast*Math.max(0,1-dex/(s.castKind==='area'?150:100))/(1+Math.max(0,castSpeed))*(boost?.cast??1);
+   const cd=h=>s.cd*(p.loadoutCooldown??1)*(1-(boost?.cdCut??0))/(1+Math.max(0,h));
    const before=cd(haste);
    const out={cast,before,odds,haste,castSpeed,gain:null};
    const field=s.id==='signum_crucis'&&p.fieldEstimate;
@@ -155,7 +222,7 @@ const HansModel=(()=>{
    const pool=1+p.bonus/100+(tal.dmg||0);
    const magnitude=aspect===0?1+added/pool:1;
    // Both base and talent hits count every outbound and returning hit on the same target.
-   const count=s.rankStep?shots+(tal.bolts||0):hits[s.id]?shots+(tal.hits||0):1;
+   const count=(s.rankStep?shots+(tal.bolts||0):hits[s.id]?shots+(tal.hits||0):1)+(boost?.hits||0);
    const countFactor=s.rankStep?(count+1)/count:1;
    const frequency=(before+cast)/(after+cast);
    const gain=100*(magnitude*countFactor*frequency-1);
@@ -163,7 +230,7 @@ const HansModel=(()=>{
    const factor=key=>1+p[key]/100+(tal[key]||0);
    const independent=factor('general')*(s.area?factor('area'):1)*(s.stat==='混合'?factor('hybrid'):1)
      *(p.stat2&&p.attributes?.vit?1+(p.attributes.vit+(p.extraAttributes?.vit||0))*.002:1)
-     *(p.boss?factor('elite')*factor('undead'):1)*(tal.direct??1)*(p.loadoutFactor??1);
+     *(p.boss||p.eliteTarget?factor('elite'):1)*(p.boss?factor('undead'):1)*(tal.direct??1)*(p.loadoutFactor??1)*(boost?.factor??1);
    const power=sourcePower(s,p,tal);
    const beast=p.boss&&s.id==='beast_strafing'?(tal.heavy?2.5:1.5):1;
    const basePerHit=pool*independent*power*beast;
@@ -178,6 +245,6 @@ const HansModel=(()=>{
    const factor=now.weight==null?null:now.weight/raw.weight;
    return {...now,raw,factor,planGain:factor==null?null:(factor-1)*100};
  }
- return {defaults,cards,hits,chance,critOverflow,simulate,project,attackStats,attackPower,elementType,elementHit,forgeArea,grips,withHands};
+ return {defaults,cards,hits,chance,critOverflow,simulate,project,attackStats,attackPower,elementType,elementHit,forgeArea,grips,withHands,jobBoost,timedCast,spellForge};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansModel;

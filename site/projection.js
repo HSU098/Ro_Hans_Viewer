@@ -40,7 +40,7 @@ const HansProjection=(()=>{
  function staffAttack(s,t,model,raid,elements){
    if(t.infused)return null;
    const {item,opts,matchInput}=s;
-   const stat={...item.stat,bonus:0,shots:1,loadoutCooldown:1};
+   const stat={...item.stat,jobBoost:null,bonus:0,shots:1,loadoutCooldown:1};
    const result=model.simulate(rod,stat,t);
    if(!result)return null;
    const match=matchInput?model.elementHit(elements,rod,matchInput):null;
@@ -82,6 +82,9 @@ const HansProjection=(()=>{
    const targetMode=control(selection,'輸出目標');
    opt(targetMode,'normal','一般單體（第一至五章）');opt(targetMode,'boss','指定頭目');
    opt(targetMode,'custom','自訂屬性單體（無際）');
+   opt(targetMode,'elite','自訂菁英（無際）');
+   opt(targetMode,'training','修煉場 · 大型天使波利');
+   const manualTarget=()=>['custom','elite'].includes(targetMode.value);
    const dungeons=api.dungeonsOnly;
    if(dungeons)targetMode.value='boss';
    let expanded=false;
@@ -126,8 +129,14 @@ const HansProjection=(()=>{
    const forgeLevel=grades('主手鍛造等級');
    const offForge=elementControl('副手鍛造屬性','未使用','forge');
    const offLevel=grades('副手鍛造等級');
-   const fixedForge=control(elementGrid,'固定屬性技能（待確認）');
-   opt(fixedForge,'off','暫不加算鍛造');opt(fixedForge,'on','假設同屬可增傷');
+   const tuning=el(root,'details',null,'hp-elements');
+   el(tuning,'summary','職業增幅與進階抵減');
+   const tuningGrid=el(tuning,'div',null,'hp-element-grid');
+   const boostActive=control(tuningGrid,'V0.34.0 職業增幅');
+   opt(boostActive,'on','套用現職公開設定');opt(boostActive,'off','關閉增幅以對照');
+   const advance=control(tuningGrid,'已套用進階倍率',false,1);
+   advance.min=1;advance.max=100;
+   el(tuning,'p','已套用進階倍率只用來抵減新職業增幅，未進階時留 1。未確認的進階組合、臨時增幅與伺服器調整不列入常駐傷害。','hc-note');
    let manualWeapon=weapon.value,manualGrip=grip.value;
    const hint=el(affinityBox,'p',null,'hc-note');
    const limits=el(affinityBox,'details');
@@ -190,7 +199,7 @@ const HansProjection=(()=>{
    const which=()=>data.stages.find(x=>x.id===stage.value);
    const who=()=>data.bosses.find(x=>x.id===enemy.value);
    function updateDefense(){
-     const manual=targetMode.value==='custom';
+     const manual=manualTarget();
      const target=who();
      const key=Object.keys(elements.names).find(k=>k===target?.element||elements.names[k]===target?.element);
      defense.value=manual?'neutral':key||'';
@@ -203,29 +212,29 @@ const HansProjection=(()=>{
      if(!grip.disabled)manualGrip=grip.value;
      weapon.disabled=!!innate;weapon.value=innate||manualWeapon;
      grip.disabled=!!hands;grip.value=hands?.grip||manualGrip;
-     const manual=targetMode.value==='custom';
+     const manual=manualTarget();
      const area=manual?'region':!boss?'chapter':HansModel.forgeArea(s,elements.forge.combat);
      const chapter=area==='chapter',region=area==='region',canForge=chapter||region;
      const raid=boss&&elements.raids.includes(s?.id);
      const chart=manual||!chapter&&active.value==='on'&&(region||raid);
      const enabled=canForge||chart;
      const rule=HansModel.elementType(elements,skill),needsWeapon=rule==='weapon';
+     const magic=HansModel.spellForge(elements,current,skill.id);
      const fixed=!!rule&&rule!=='neutral'&&!needsWeapon,dual=grip.value==='dual';
      const grade=forge.value?Number(forgeLevel.value):0,blocked=hands?.blocked||'';
      affinityBox.hidden=false;
      active.parentElement.hidden=manual||!(region||raid);
      for(const field of [defense,level])field.parentElement.hidden=!chart;
-     weapon.parentElement.hidden=!enabled||!needsWeapon;
-     converter.parentElement.hidden=!chart||!(needsWeapon||region&&fixed);
+     weapon.parentElement.hidden=!enabled||!(needsWeapon||region&&fixed);
+     converter.parentElement.hidden=!chart||!region||!(needsWeapon||fixed);
      grip.parentElement.hidden=!canForge;
      forge.parentElement.hidden=!canForge||!!blocked;
      forgeLevel.parentElement.hidden=!canForge||!forge.value||!!blocked;
      offForge.parentElement.hidden=!canForge||!dual||!!blocked;
      offLevel.parentElement.hidden=!canForge||!dual||!offForge.value||!!blocked;
-     fixedForge.parentElement.hidden=!canForge||!fixed||!grade||!!blocked;
      for(const field of [floor,scope])field.parentElement.hidden=!boss;
      limits.hidden=!chart;
-     const notes=[chapter?(s?.id?.startsWith('solo_dg')?'試煉洞窟':'第一至五章')+' · 只套用同屬鍛造，無相剋及轉換器。':
+     const notes=[chapter?(s?.id?.startsWith('solo_dg')?'試煉洞窟':'第一至五章')+' · 套用符合條件的鍛造，無相剋及轉換器。':
        region?(manual?'自訂單體採無際篇章規則。':'無際篇章 · 同屬鍛造與相剋分開判定。')+
          (chart?'實際倍率上限與保底待確認。':'已關閉相剋及轉換器。'):
        area==='pending'?'本關鍛造增傷待確認，暫不計入。':'此模式不套用本次鍛造增傷。'];
@@ -235,25 +244,27 @@ const HansProjection=(()=>{
      if(canForge){
        notes.push((hands?'自動判定':'手動試配')+' · '+HansModel.grips[grip.value]+'。');
        if(blocked)notes.push(blocked+'，未計鍛造。');
-       else notes.push(dual?'兩把同屬時加總各自加成。':'同屬鍛造增幅 ×'+elements.forge.combat.singleRate+'。');
+       else if(magic)notes.push('指定法術 · 不限鍛造屬性，鍛造後倍率上限 ×1.75（+75%）。');
+       else if(skill.stat==='魔法')notes.push(needsWeapon?'此招未列入指定法術。攻擊元素可隨武器，額外增傷待確認，暫不計入。':'不在此現職的指定法術名單，未加算魔法鍛造。');
+       else if(fixed)notes.push('固定屬性攻擊，額外鍛造增傷待確認。');
+       else if(needsWeapon)notes.push(dual?'兩把同屬時加總各自加成。':'同屬鍛造增幅 ×'+elements.forge.combat.singleRate+'。');
      }
-     if(fixed&&chart&&region)notes.push('技能與轉換器擇優，同倍率保留技能屬性。');
-     if(rule==='neutral')notes.push('此攻擊固定無屬性，沒有同屬鍛造加成。');
+     if(chart&&region)notes.push(fixed?'逐目標比較技能、有效轉換器、武器的相剋倍率，再判斷鍛造資格。':'逐目標比較武器與有效轉換器。');
      const matchInput={boss,defense:defense.value,level:Number(level.value),chapter,region,affinityOff:!chart,
        grip:grip.value,manualGrip,manualWeapon,blocked,forgeLevel:grade,
        offForge:offForge.value,offLevel:offForge.value?Number(offLevel.value):0,
-       fixedForge:fixedForge.value==='on',weapon:weapon.value,forge:forge.value,
+       jobId:current,weapon:weapon.value,forge:forge.value,
        converter:converter.value,cap:cap.valueAsNumber,floor:boss?floor.valueAsNumber:0,floorScope:scope.value};
      const match=HansModel.elementHit(elements,skill,matchInput);
-     if(match?.pending)notes.push('雙刀異屬或僅一把鍛造的增傷待確認，暫不加算。');
+     if(match?.pending&&dual&&!match.unknownSpell)notes.push('雙刀異屬或僅一把鍛造的增傷待確認，暫不加算。');
      else if(match?.conditional)notes.push('固定技能同屬增傷待確認，'+(match.forgeBonus?'本次假設生效。':'預設不加算。'));
-     else if(match&&canForge&&!blocked&&grade&&!match.forgeBonus)notes.push('本次攻擊與鍛造不同屬，沒有鍛造增傷。');
+     else if(match&&needsWeapon&&!match.unknownSpell&&canForge&&!blocked&&grade&&!match.forgeBonus)notes.push('本次攻擊與鍛造不同屬，沒有鍛造增傷。');
      if(match?.forgeBonus)notes.push('本次鍛造增傷 +'+fmt(match.forgeBonus,4)+'%。');
      hint.textContent=notes.join(' ');
      return {enabled,match,matchInput,next:match?.canUpgrade?grade+1:null,
        nextOff:match?.canUpgradeOff?matchInput.offLevel+1:null};
    }
-   for(const type of dungeons?['遠征副本','個人副本']:new Set(data.stages.map(x=>x.mode)))opt(mode,type,type);
+   for(const type of ['遠征副本','個人副本','無際篇章','一般','英雄','每日王'])opt(mode,type,type);
    mode.value='遠征副本';
    function updateStage(){
      const s=which();
@@ -343,12 +354,12 @@ const HansProjection=(()=>{
    const observers=new Set();
    function render(){
      if(!selected()){scenario=null;for(const observe of observers)observe(null);return}
-     const selectedBoss=dungeons||targetMode.value==='boss';
+     const selectedBoss=targetMode.value==='boss';
      const combat=api.battle?.(selectedBoss)??{boss:selectedBoss,limited:false};
      const {boss,limited}=combat,stageBound=boss&&!limited;
      const s=stageBound?which():null,raid=s?.mode==='遠征副本';
      const target=stageBound?who():null;
-     targetMode.parentElement.hidden=limited||dungeons;
+     targetMode.parentElement.hidden=limited;
      difficulty.parentElement.hidden=!raid||!dungeons;
      settings.hidden=!stageBound;
      more.textContent=target?[target.name,target.type,target.race||'種族待確認',target.element?target.element+'屬性 '+(target.elementLv??'待確認'):'屬性待確認'].join(' · ')+'。額外倍率預設 1，請勿重複計入屬性。':'頭目資料待確認。';
@@ -360,24 +371,29 @@ const HansProjection=(()=>{
      const params={bonus:bonus.valueAsNumber,fieldEstimate:field};
      if(skill.rankStep)params.shots=shots.valueAsNumber;
      const link={jobId:current,skillId:skill.id,params};
-     const context=stageBound?{stageId:s?.id,region:s?.mode==='無際篇章',regionName:s?.region}:{};
+     const training=!limited&&targetMode.value==='training';
+     const region=!limited&&(stageBound?s?.mode==='無際篇章':manualTarget());
+     const boostMode=limited?(combat.id==='worldBoss'?'wb':'excluded'):region?'bd':raid?'raid':
+       s?.mode==='個人副本'?'solo':s?.mode==='英雄'?'hero':'stage';
+     const context={stageId:s?.id,region,regionName:s?.region,training,boostMode,
+       elite:!limited&&targetMode.value==='elite',advance:advance.valueAsNumber,boostActive:boostActive.value==='on'};
      const item=api.calculate(link,boss,context);
      api.outfit?.show(item.setup);
      const {t,result:v}=item;
      const lane=raid?HansRaid.factor(s.id,phase.value,skill.id,current,match&&{element:match.attack,cap:match.cap}):1;
      const opts={boss,raid,lane,affinity:enabled?match?.multiplier??null:1,correction:stageBound?correction.valueAsNumber:1,enemyId:target?.id||''};
-     const valid=bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!stageBound||correction.validity.valid);
+     const valid=advance.validity.valid&&bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!stageBound||correction.validity.valid);
      const x=valid&&(!stageBound||target)?singleCast(item,opts):null;
      const long=x?predict(item,opts):null;
      scenario={link,context,boss,item,opts,x,long,next,nextOff,match,matchInput,manualWeapon,mode:combat.id,phase:phase.value,
-       target:[dungeons?s?.mode:combat.name,s?.name,grade,target?.name,match&&!match.plain?elements.names[match.defense]+' Lv.'+match.level:''].filter(Boolean).join(' · ')||'一般單體'};
+       target:[limited?combat.name:s?.mode||targetMode.selectedOptions[0]?.textContent,s?.name,grade,target?.name,match&&!match.plain?elements.names[match.defense]+' Lv.'+match.level:''].filter(Boolean).join(' · ')||'一般單體'};
      for(const observe of observers)observe(scenario);
      expanded=result.querySelector('details')?.open??expanded;
      result.replaceChildren();
      const heading=el(result,'div',null,'hp-strike-head');
      heading.append(window.HansTalents.skillIcon(skill.id,32));
      el(heading,'b',skill.name);
-     el(heading,'small',skill.stat+' · '+(limited?combat.name+(boss?' · 頭目':' · 對人'):boss?target?.name||'待確認':targetMode.value==='custom'?'自訂屬性單體':'一般單體'));
+     el(heading,'small',skill.stat+' · '+(limited?combat.name+(boss?' · 頭目':' · 對人'):boss?target?.name||'待確認':targetMode.selectedOptions[0]?.textContent));
      const edit=el(heading,'a',t.learned?'查看天賦 →':'前往學習 →');
      edit.href='#talents';
      edit.onclick=event=>{event.preventDefault();window.HansTalents.focus(current,skill.id)};
@@ -395,7 +411,7 @@ const HansProjection=(()=>{
        if(match.comparison){
          const {own,other}=match.comparison;
          const label=h=>h.source+'（'+names[h.attack]+'）×'+fmt(h.multiplier,4);
-         el(result,'p',label(own)+'　'+label(other)+'　→ 採用'+match.source,'hc-note');
+         el(result,'p',(match.candidates||[own,other]).map(label).join('　')+'　→ 試算採用'+match.source,'hc-note');
        }
        el(result,'p',match.source+' · '+names[match.attack]+'攻擊'+(match.plain?'':' → '+names[match.defense]+'防禦 Lv.'+match.level)+
          '　屬性 ×'+fmt(x.affinity,4)+(match.forgeBonus?'（原倍率 ×'+fmt(match.chart,4)+'，'+HansModel.grips[match.grip]+' 增傷 '+fmt(match.forgeBonus,4)+'%'+(match.conditional?' · 假設生效':'')+
@@ -405,8 +421,26 @@ const HansProjection=(()=>{
      }
      showDamage(x,field);
      updateLive(item,x,field);
+     if(training)el(result,'p','修煉場 · 第一章滿血木樁。無傭兵、相剋與斬殺。下方戰鬥試算可看近 5 秒、平均 DPS 及各來源占比。','hp-match');
+     const boost=item.stat.jobBoost;
+     const factors=[boost.factor!==1?'直擊 ×'+fmt(boost.factor,4):'',boost.hits?'段數 +'+boost.hits:'',
+       boost.cdCut?'冷卻 −'+fmt(boost.cdCut*100)+'%':''].filter(Boolean);
+     el(result,'p',item.c.name+' · '+(!context.boostActive?'已關閉職業增幅':factors.join('、')||'此招未計入額外常駐增幅')+
+       (boost.pending?'。條件連動、進階組合或場次限制待確認。':''),'hc-note');
+     // Timed effects apply to a single cast. Do not inflate the sustained DPS.
+     if(context.boostActive&&!limited&&!raid){
+       const learned=id=>choices.some(v=>v.s.id===id&&v.t.learned);
+       const timed=HansModel.timedCast(current,skill.id,boostMode,x.count);
+       if(timed?.requires==='lauda_ramus'){
+         const {extra}=timed;
+         el(result,'p',learned(timed.requires)?'讚美詩生效且鎖定同一目標時，首擊後 1.2 秒內的後續審判 ×3。依每段 0.18 秒，本次全中一般 '+fmt(x.normalHit*(x.count+extra))+'、爆擊 '+fmt(x.criticalHit*(x.count+extra))+'。不計入常駐 DPS。':'讚美詩尚未學習，不套用審判之光的限時連動。','hp-match');
+       }
+       if(timed?.requires==='summon_spheres')el(result,'p',learned(timed.requires)?'元素法球觸發後，下一次彗星術詠唱約 '+fmt(v.cast*timed.cast,3)+' 秒。不視為每次觸發。':'未學習元素法球，未計入詠唱減半。','hp-match');
+       if(current==='warlock'&&skill.id==='tetra_vortex')el(result,'p','四重漩渦在 1.3 秒後檢查存活目標，未達 ×1.25 才可能補傷。實際補傷待確認，未加算。','hc-note');
+       if(current==='royal_guard'&&['shield_press','earth_drive','cannon_spear'].includes(skill.id))el(result,'p','加農矛與盾壓、大地衝擊有條件連動。只計所選技能，重置時機、段距與追加傷害待確認。','hc-note');
+     }
      if(item.setup?.enabled){
-       const baseline=api.calculate(link,boss,{without:true});
+       const baseline=api.calculate(link,boss,{...context,without:true});
        const raw=singleCast(baseline,opts);
        const change=(from,to)=>from>0?(to>from?'+':'')+fmt(100*(to/from-1),2)+'%':'待確認';
        if(raw)el(result,'p','同屬性、同目標，與未加裝備及卡片相比　一般 '+change(raw.normalHit,x.normalHit)+'　爆擊 '+change(raw.criticalHit,x.criticalHit),'ho-stat');
@@ -422,7 +456,7 @@ const HansProjection=(()=>{
      el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+'，另套用職業、卡片及目標修正。','hc-note');
      el(details,'p','一般 ×'+fmt(v.odds.normal,4)+'　爆擊 ×'+fmt(v.odds.critical,4)+'。兩欄均含已啟用的溢出加成，爆擊欄另含爆率溢出。','hc-note');
      el(details,'a','爆擊、雙重、穿透與詠唱溢出的效果 →','myth-ref').href='./myths.html#myths/overflow';
-     el(details,'p','職業 ×'+fmt(x.job,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　屬性 ×'+fmt(x.affinity,4)+'　額外 ×'+fmt(opts.correction,5),'hc-note');
+     el(details,'p','職業 ×'+fmt(x.job,5)+'　現職增幅 ×'+fmt(boost.factor,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　屬性 ×'+fmt(x.affinity,4)+'　額外 ×'+fmt(opts.correction,5),'hc-note');
      el(details,'p','依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(x.hit,3)+'，全中平均 '+fmt(x.full,3)+'。單次施放不含雙重施放。合計採未取整的平均倍率，不含逐擊約 ±10% 的隨機浮動。','hc-note');
      if(long)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');
      if(t.omitted.length)el(details,'p','條件或換算待確認 · '+t.omitted.join('、'),'hc-note');
@@ -430,7 +464,8 @@ const HansProjection=(()=>{
    mode.onchange=()=>{updateMode();render()};
    stage.onchange=()=>{updateStage();render()};
    enemy.onchange=targetMode.onchange=()=>{updateDefense();render()};
-   for(const input of [difficulty,phase,active,weapon,forge,grip,offForge,offLevel,fixedForge,converter,defense,level,scope])input.onchange=render;
+   for(const input of [difficulty,phase,active,weapon,forge,grip,offForge,offLevel,boostActive,converter,defense,level,scope])input.onchange=render;
+   advance.oninput=render;
    forgeLevel.onchange=render;
    cap.oninput=floor.oninput=render;
    correction.oninput=render;
@@ -439,7 +474,7 @@ const HansProjection=(()=>{
      bySkill.set(current+'/'+pick.value,{bonus:bonus.value,shots:shots.value});
      render();
    };
-   const targetFields={targetMode,mode,stage,enemy,difficulty,phase,active,defense,level,forge,grip,forgeLevel,offForge,offLevel,fixedForge,converter,scope,cap,floor,correction};
+   const targetFields={targetMode,mode,stage,enemy,difficulty,phase,active,defense,level,forge,grip,forgeLevel,offForge,offLevel,boostActive,advance,converter,scope,cap,floor,correction};
    function snapshot(){
      const target=Object.fromEntries(Object.entries(targetFields).map(([key,input])=>[key,input.value]));
      target.grip=manualGrip;
@@ -476,7 +511,7 @@ const HansProjection=(()=>{
      // when the shared stat form has already rendered the same default job.
      current=undefined;pending=null;
      const target=saved.target||{};
-     if(dungeons)targetMode.value='boss';else select(targetMode,target.targetMode);
+     if(!select(targetMode,target.targetMode))targetMode.value=dungeons?'boss':'normal';
      select(difficulty,target.difficulty);
      const sameMode=select(mode,target.mode);
      updateMode();
@@ -485,8 +520,8 @@ const HansProjection=(()=>{
      const sameTarget=sameStage&&select(enemy,target.enemy);
      updateDefense();
      if(sameTarget)select(phase,target.phase);
-     if(sameTarget||targetMode.value==='custom'){
-       if(targetMode.value!=='custom')select(active,target.active);
+     if(sameTarget||manualTarget()){
+       if(!manualTarget())select(active,target.active);
        // Old snapshots may have blanks for bosses whose affinities are now known.
        const legacyBoss=targetMode.value==='boss'&&target.forgeLevel===undefined;
        if(!legacyBoss||target.defense)select(defense,target.defense);
@@ -499,7 +534,8 @@ const HansProjection=(()=>{
      if(!select(forgeLevel,target.forgeLevel))forgeLevel.value='0';
      if(!select(offForge,target.offForge))offForge.value='';
      if(!select(offLevel,target.offLevel))offLevel.value='0';
-     if(!select(fixedForge,target.fixedForge))fixedForge.value='off';
+     if(!select(boostActive,target.boostActive))boostActive.value='on';
+     advance.value=numeric(advance,target.advance,'1');
      // A legacy offhand was a separate single field. Never turn it into a main-hand bonus.
      if(target.forgeSlot==='offhand'&&target.offForge===undefined){
        offForge.value=forge.value;offLevel.value=forgeLevel.value;forge.value='';forgeLevel.value='0';

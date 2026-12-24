@@ -14,7 +14,7 @@ const {skills,elements}=JSON.parse(read('skills.json'));
 const equipment=JSON.parse(read('equipment.json'));
 const gearModel=gear.create(equipment),sim=forge.create({...equipment,elements});
 const hit=(options={},id='bash')=>model.elementHit(elements,skills.find(s=>s.id===id),
-  {chapter:true,forge:'fire',forgeLevel:10,...options});
+  {previous:true,chapter:true,forge:'fire',forgeLevel:10,...options});
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b);
 
 test('109 關的鍛造適用範圍涵蓋三座試煉洞窟，劇情及季節活動待確認',()=>{
@@ -64,7 +64,7 @@ test('七屬性十級的單持、配盾、雙手和同屬雙刀，增幅隨逐�
   assert.equal(hit({grip:'dual',offForge:'fire',offLevel:-1}),null);
 });
 
-test('無際的異屬轉換器取消鍛造，固定屬性需另選假設，歷史版保留原倍率',()=>{
+test('V0.33.1 無際的異屬轉換器取消鍛造，固定屬性需另選假設，歷史版保留原倍率',()=>{
   const boundless={chapter:false,region:true,defense:'earth',level:3};
   assert.equal(hit({...boundless,converter:'fire'}).forgeBonus,105);
   assert.equal(hit({...boundless,converter:'water'}).forgeBonus,0);

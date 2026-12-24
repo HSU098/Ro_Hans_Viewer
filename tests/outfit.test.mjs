@@ -9,6 +9,8 @@ import Sets from '../site/set-bonus.js';
 import Model from '../site/skill-model.js';
 import Projection from '../site/projection.js';
 import Battle from '../site/combat.js';
+import Defense from '../site/forge-defense.js';
+import Lab from '../site/lab.js';
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8');
 const world=JSON.parse(read('world.json')),skills=JSON.parse(read('skills.json'));
 const data=JSON.parse(read('skills.html').match(/id="encounter-data">([\s\S]*?)<\/script>/)[1]);
@@ -25,7 +27,7 @@ const calc=(cfg,{skill='bash',boss=false,extra={},t={learned:true}}={})=>{
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7, x+' != '+y);
 
 // Exercise mounting a fresh calculator with the actual catalogue and callbacks.
-function mountOutfit(job='swordsman'){
+function mountOutfit(job='swordsman',source=data){
   const document={createElement(tag){
     return {
       tag,ownerDocument:document,dataset:{},children:[],value:'',open:false,scrollTop:0,
@@ -42,7 +44,7 @@ function mountOutfit(job='swordsman'){
     document,Option,HansCards:Cards,HansSetBonus:Sets,HansGear:Gear
   });
   const calls=[],root=document.createElement('div');
-  const editor=module.mount(root,data,()=>{
+  const editor=module.mount(root,source,()=>{
     const value=editor.read(job);
     calls.push(value);editor.show(value);
   });
@@ -143,8 +145,9 @@ test('還原時移除失效的裝備、越界數值與無法觸發的開關，�
   assert.ok(editor.read('assassin').parts.entries.every(e=>!e.reason));
 });
 
-test('離線試算的 468 張卡、32 組套裝與 900 件裝備和原圖鑑一致',()=>{
+test('離線試算的 468 張卡、32 組卡片套裝與 918 件裝備和原圖鑑一致',()=>{
   assert.deepEqual(data.gear,JSON.parse(read('equipment.json')));
+  assert.equal(data.gear.items.length,918);
   assert.deepEqual(catalog,Cards.extract(world,{all:true}));
   assert.equal(catalog.cards.length,468);
   assert.equal(catalog.sets.length,32);
@@ -263,7 +266,8 @@ test('齊爾只計面板急速，卡片代價與幽冥區域冷卻在對應情�
   const curse=setup([],[pick(4686)]);
   near(calc(curse).result.before,5*1.08/(1+(curse.stats.haste||0)/100));
   const members=[4626,4627,4629].map(id=>pick(id));
-  const outside=calc(setup([],members)),inside=calc(setup([],members,{region:true,regionName:'幽冥幻境',stageId:'bd1_phant_b'}));
+  const shield=[{id:2116,holes:1}];
+  const outside=calc(setup(shield,members)),inside=calc(setup(shield,members,{region:true,regionName:'幽冥幻境',stageId:'bd1_phant_b'}));
   near(inside.result.haste-outside.result.haste,.04/.96);
   near(inside.normalHit,outside.normalHit);
   assert.ok(inside.result.before<outside.result.before);
@@ -377,4 +381,75 @@ test('插卡預設滿孔，雙刀切回單手排除超量卡，恢復時保留�
   assert.equal(b.calls.at(-1).plan.applied[0].copies,6);
   b.choose('插卡持武方式','dual');
   assert.equal(b.calls.at(-1).plan.applied[0].copies,12);
+});
+
+test('空副手不會自動套用猛瑪，明確選擇模擬配盾才計算，還原後可切回無盾',()=>{
+  const a=mountOutfit('arch_bishop');
+  a.choose('選擇裝備名稱',1602);
+  const tick=a.find('勾選硬石猛瑪卡片');
+  assert.equal(tick.disabled,true);
+  assert.equal(a.editor.hands().grip,'single');
+  a.choose('插卡持武方式','single');
+  assert.equal(a.editor.hands().grip,'shield');
+  assert.ok(a.all().some(x=>x.textContent?.includes('假設配戴滿孔盾牌')));
+  assert.equal(tick.disabled,false);
+  tick.checked=true;tick.onchange();
+  assert.equal(a.calls.at(-1).plan.applied.length,1);
+  a.choose('插卡持武方式','bare');
+  assert.equal(a.calls.at(-1).plan.applied.length,0);
+  const b=mountOutfit('arch_bishop');b.editor.restore(a.snapshot());
+  assert.equal(b.snapshot().hand,'bare');
+  assert.equal(b.snapshot().cards.picks[0].id,4462);
+  assert.equal(b.calls.at(-1).plan.applied.length,0);
+  b.choose('裝備部位','盾牌');
+  b.choose('選擇裝備名稱',2116);
+  assert.equal(b.calls.at(-1).plan.applied[0].card.id,4462);
+  assert.equal(b.calls.at(-1).plan.assumedShield,false);
+});
+
+test('地獄 V 套裝快選可混搭、回復、同步等級和來源。還原與分享沿用同一組試算結果',()=>{
+  const source={...data,gear:JSON.parse(read('equipment.json'))};
+  const a=mountOutfit('arch_bishop',source);
+  a.choose('選擇裝備名稱',1602);
+  const click=name=>a.all().find(x=>x.tag==='button'&&x.textContent===name).onclick();
+  const current=()=>a.calls.at(-1);
+  click('墮天深淵 6 件');
+  assert.equal(current().stats.matk,31);
+  assert.equal(current().stats.int,5);
+  assert.equal(current().stats.general,18);
+  assert.equal(current().stats.elite,30);
+  assert.equal(current().stats.hpPct,6);
+  assert.equal(a.find('鞋子 階級'),undefined);
+  assert.equal(a.find('鞋子 取得周目'),undefined);
+  assert.equal(a.find('鞋子 地獄套裝來源').value,'drop');
+  const panel=Outfit.apply({...Model.defaults,matk:1000},current());
+  assert.equal(panel.extraAttributes.int,5);
+  assert.equal(panel.general,18);
+  assert.equal(panel.elite,30);
+  near(calc(current(),{boss:true}).normalHit/calc(current()).normalHit,1.30);
+  a.choose('地獄套裝 兩件飾品','hell_dragon');
+  click('套用選取部位');
+  assert.equal(current().stats.general,9);
+  assert.equal(current().stats.hpPct,10);
+  click('復原上次快選');
+  assert.equal(current().stats.general,18);
+  a.choose('鞋子 地獄套裝來源','other');
+  assert.equal(current().parts.sets[0].count,5);
+  a.choose('鞋子 地獄套裝來源','exchange');
+  a.all().find(x=>x.className==='ho-hell').open=true;
+  a.choose('地獄套裝 頭飾與盔甲','hell_dragon');
+  const saved=a.snapshot();
+  const b=mountOutfit('arch_bishop',source);b.editor.restore(saved);
+  assert.deepEqual(b.snapshot().gear,saved.gear);
+  assert.deepEqual(b.snapshot().quick,{open:true,groups:['hell_dragon','','']});
+  assert.equal(b.calls.at(-1).stats.general,18);
+  const mixed=b.editor.preview('arch_bishop',{mode:'worldBoss'},saved);
+  assert.equal(mixed.stats.hpPct,3);
+  assert.equal(mixed.stats.elite,15);
+  assert.equal(mixed.stats.int,5);
+  assert.equal(Battle.equipmentHP(mixed,Defense,source.gear.frontier,'worldBoss'),3);
+  const item=source.gear.items.find(i=>i.id===5227),o={gear:[]};
+  Lab.equip(o,b.editor.gear,'arch_bishop',item);
+  assert.equal(o.gear[0].tier,10);
+  assert.equal(o.gear[0].hellSource,'drop');
 });

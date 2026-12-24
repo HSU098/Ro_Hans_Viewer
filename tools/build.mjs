@@ -8,7 +8,7 @@ import createAtlas from '../site/atlas.js';
 import createCardGS from '../site/gs.js';
 import EquipmentModel from '../site/equipment-model.js';
 import HansModel from '../site/skill-model.js';
-import {renderJobGuides} from './job-guides.mjs';
+import {renderJobGuides,renderJobComparison,compareJobGuides} from './job-guides.mjs';
 import {fillExamples,renderRaidGuide} from './myth-examples.mjs';
 import {stamp} from './editions.mjs';
 
@@ -306,7 +306,10 @@ export function compile(){
       ({id,name,job:jobs.get(job),type,cast,castKind})),
     adoramus:database.skills.find(s=>s.id==='adoramus'),
     firebolt:database.skills.find(s=>s.id==='firebolt').value};
-  const guides=renderJobGuides({world,skills:database,talents,combat:encounters.combat});
+  const guideData={world,skills:database,talents,combat:encounters.combat,equipment:gear};
+  const plans=compareJobGuides(guideData);
+  const guides=renderJobGuides(guideData,plans);
+  const comparison=renderJobComparison(guideData,plans);
   const jobNames={"arch_bishop":"大主教","royal_guard":"皇家禁衛隊","warlock":"咒術士","sorcerer":"元素使（妖術師）","guillotine_cross":"十字斬首者（刺客）"};
   const guidePages=Object.entries(guides).map(([id,html])=>{
     const header='<section data-myth="'+id+'" aria-labelledby="'+id+'-title" hidden>\n'+
@@ -314,11 +317,11 @@ export function compile(){
       '<div><small>職業 · 技能評價與七孔配裝</small><h2 id="'+id+'-title">'+jobNames[id]+'的兩套輸出方案</h2></div></div>\n';
     const intro=html.replace('<div class="job-guide-intro">','<aside class="myth-verdict"><small class="myth-proof">結論與推薦</small>')
       .replace('</div><div class="myth-grid">','</aside><div class="myth-grid">');
-    return header+'   '+intro+'\n   <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在配裝方案中復原。第五章方案改以第五章個人副本為試算目標，與章節王的傷害可能不同。</p>\n  </section>';
+    return header+'   '+intro+'\n   <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在配裝方案中復原。第五章方案選莫洛克化身・真，遠征方案選地獄 IV 森靈皇后。</p>\n  </section>';
   }).join('\n  ');
   const myths=fillExamples(readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
     .replace(/<!-- raid-guide -->[\s\S]*?<!-- \/raid-guide -->/,()=>renderRaidGuide(sourceIndex))
-    .replace(/<!-- job-guides -->[\s\S]*?<!-- \/job-guides -->/,()=>'<!-- job-guides -->\n  '+guidePages+'\n  <!-- /job-guides -->')
+    .replace(/<!-- job-guides -->[\s\S]*?<!-- \/job-guides -->/,()=>'<!-- job-guides -->\n  '+comparison+'\n  '+guidePages+'\n  <!-- /job-guides -->')
     .replace(/<p class="section-meta">HANS [^<]*<\/p>/,'<p class="section-meta">HANS V'+world.version+'　·　'+world.verified+' 核對</p>'),guide,HansModel);
   const reviewed=stamp(myths,{world,skills:database,equipment:gear,talents},JSON.parse(readFileSync(site('editions.json'),'utf8')).review);
   const pages=priorityAssets({

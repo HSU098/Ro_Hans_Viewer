@@ -5,12 +5,14 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {crc32} from 'node:zlib';
-const version='0.33.1';
+import {publicJobSettings} from './job-updates.mjs';
+import {isDeepStrictEqual as same} from 'node:util';
+const version='0.34.0';
 const host='https://ro.hans-webgametw.com/';
 const expected=[
-  ['build/main-BNOcv2PN.hz9f03c621.js','a208952b2925e9b750dffd7d39b3e8436f383fd3b4d13298396bc07fecade417'],
-  ['build/soul_linker-DllBVIRO.hzf2e49e6f.js','27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196'],
-  ['assets/manifest.json?v=1b3ae686','f22f5aeec6dc2cb6146c06b010b258bf9009137a86509e6f89c211b1ba017762']
+  ['build/main-BNOcv2PN.hza8263724.js','b6a2111dc8ddba725c15774e96fbcad2a15c9b2a0abf670c90b947710c2292e8'],
+  ['build/soul_linker-DllBVIRO.hz792c7ac4.js','eac854b247c4e64fcd2451407d19fd17f20019a6d8658c81b0c3d617c01d553a'],
+  ['assets/manifest.json?v=1b3ae686','edc5a2b7ec1402cab709d06fe4dff401b7b52e4390564eeafc103ede584ad9bd']
 ];
 // The manifest metadata and the actual image files can be released independently.
 const restored=[4220,4246,4305,4311,4331,4582,4583,4584,4585,4586,4587,4588,4589,4590,4591,4592];
@@ -32,33 +34,26 @@ function readPublic(path){
   }
   return proc.stdout.subarray(0,-3);
 }
-export function checkRelease(news,{baseline=false}={}){
-  // The homepage notice is not a release feed and may still describe a prior chapter.
+const notices=[
+  ['V0.34.0','2026-12-24',22,'94f385ecba582420'],
+  ['V0.33.2','2026-12-23',13,'c79714072be79fd1']
+];
+export function checkRelease(news,{baseline=false,rules=notices}={}){
   const feed=Array.isArray(news)?news:news?.news;
   check(Array.isArray(feed)&&feed.length,'找不到遊戲更新紀錄');
-  // The news feed may pin a future change above the latest deployed version.
-  const offset=baseline?feed.findIndex(row=>row.ver==='V'+version):feed.findIndex(row=>row?.ver!=='即將更新');
-  if(!baseline)check(offset>=0,'目前只有預告，最新正式版待確認');
-  check(offset>=0,'遊戲公告已無 V'+version);
-  const rows=feed.slice(offset);
-  if(!baseline)check(rows[0]?.ver==='V'+version,'公告最新為 '+rows[0]?.ver+(offset?'，另有 '+offset+' 筆預告':'')+'，圖鑑核對基準為 V'+version);
-  const rules=[
-    ['V'+version,'盾牌卡','短劍、單手劍','轉換器不生效','手別倍率','手機'],
-    ['V0.33.0','火、水、風、地、聖、暗、念','試煉洞窟','雙手','1.75','+105%','盾牌','雙刀','+120%','世界王','無盡之塔','不受屬性轉換器與屬性相剋影響'],
-    ['V0.32.0','伺服器','等級與加成都不變'],
-    ['V0.31.3','世界王','轉換器券','回收員','左右滑動'],
-    ['V0.31.2','最新動態','鍛造 +1～+10','成功率','費用','卡片套裝'],
-    ['V0.31.1','材料','屬性石','主手'],
-    ['V0.31.0','74 張','轉換器','傷害較高'],
-    ['V0.30.1','鍛造','戰力','副手'],
-    ['V0.30.0','+10','60%','暴擊系 6 張','馬來亞']
-  ];
-  for(const [i,[ver,...terms]] of rules.entries()){
-    const entry=rows?.[i];
-    check(entry?.ver===ver&&entry.date==='2026-12-23','遊戲更新紀錄版號或日期不符，預期 '+ver);
-    check(Array.isArray(entry.highlights)&&terms.every(term=>entry.highlights.some(x=>x.includes(term))),
-      ver+' 公告內容已變動');
-  }
+  const rows=feed.filter(row=>/^V\d+\.\d+\.\d+$/.test(row?.ver));
+  if(!baseline)check(rows.length,'最新正式版待確認');
+  const index=baseline?rows.findIndex(row=>row.ver==='V'+version):0;
+  check(index>=0,'遊戲公告已無 V'+version);
+  if(!baseline)check(rows[0].ver==='V'+version,'公告最新為 '+rows[0].ver+'，圖鑑核對基準為 V'+version);
+  const verify=(entry,[ver,date,count,hash])=>{
+    check(entry?.ver===ver&&entry.date===date,'遊戲更新紀錄版號或日期不符，預期 '+ver);
+    check(Array.isArray(entry.highlights)&&entry.highlights.length===count&&
+      createHash('sha256').update(JSON.stringify([entry.title,entry.highlights])).digest('hex').startsWith(hash),ver+' 公告內容已變動');
+  };
+  rules.forEach((rule,i)=>verify(rows[index+i],rule));
+  const pinned=feed.find(row=>row?.ver==='公告'&&row.title==='無際篇章・屬性說明');
+  if(pinned)verify(pinned,['公告','2026-12-23',10,'bda616a1e9a1be43']);
 }
 const columns={
   4147:['pct','xK'],4430:['pct','xK'],
@@ -257,7 +252,7 @@ function run(){
   const news=JSON.parse(readPublic('hans-news.json'));
   if(!baseline&&(news?.news||news)?.[0]?.ver==='即將更新')console.log('有即將更新預告，正式版本及預告分開核對。');
   checkRelease(news,{baseline});
-  console.log('V0.30.0 至 V0.33.1 九則公告的版號、日期與更新項目相符。');
+  console.log('V0.33.2 與 V0.34.0 兩則正式公告的版號、日期和 35 項內容相符。');
   if(!baseline){
     const homepage=readPublic('').toString('utf8');
     for(const [path] of expected.slice(0,2)){
@@ -279,6 +274,27 @@ function run(){
     main.includes('第一～五章轉換器不生效、照樣加成'),'持武倍率或轉換器條件已變動');
   console.log('圖書館鍛造表的欄位與用量規則相符。此檢查不讀取伺服器下發的各級數字。');
   const gear=JSON.parse(readFileSync(new URL('../site/equipment.json',import.meta.url),'utf8'));
+  const skills=JSON.parse(readFileSync(new URL('../site/skills.json',import.meta.url),'utf8'));
+  const {jobs,spells}=publicJobSettings(main);
+  check(same(jobs,skills.jobUpdates)&&same(spells,skills.elements.forge.spells),'職業增幅或魔法鍛造資料不符');
+  const assets=JSON.parse(manifest);
+  const actor=world.monsters.find(x=>x.id==='skogul_b1');
+  const animation=JSON.parse(readPublic('assets/sprites/skogul.json'));
+  const frame=animation.frames?.[animation.actions?.idle?.dirs?.[0]?.[0]]?.slice(0,4);
+  check(assets.sprites?.skogul==='sprites/skogul.json'&&animation.image==='skogul.png'&&
+    soul.includes('id:"skogul_b1",name:"Skogul"')&&soul.includes('"Skogul":"皮影魔"')&&
+    actor?.sprite==='skogul'&&same(frame,world.sprites.skogul?.rect)&&
+    same(catalog.cards.find(x=>x.id===27328)?.sprite,{id:'skogul',...world.sprites.skogul}),'皮影魔圖集或裁切範圍待確認');
+  checkPublicImage('sprites/skogul.png',world.sprites.skogul.size);
+  console.log('皮影魔同名圖集與待機首格相符，實戰外觀待確認。');
+  const pieces=gear.frontier.hellSets.flatMap(set=>set.pieces);
+  check(new Set(pieces).size===18&&gear.items.length===918,'地獄套裝件數或裝備數異動');
+  for(const id of [...pieces,2169,2491,2590,2907,2910,2911,5263,13469,15051,18537,21055,26138,28023]){
+    const item=gear.items.find(x=>x.id===id),meta=assets.items[id];
+    check(item?.icon&&item.art&&item.icon===meta?.icon&&item.art===meta?.art,'裝備圖像登錄異動 #'+id);
+    if(pieces.includes(id))check(gear.frontier.hellSets.some(set=>set.id===item.hellSet&&set.pieces.includes(id))&&item.tier===10,'地獄套裝異動 #'+id);
+  }
+  console.log('37 職 321 筆增幅、33 組指定魔法與 31 件裝備圖像登錄相符。');
   const hat=gear.items.find(x=>x.id===19295);
   check(main.includes('"heads":["寶貝紅龍帽（頭飾）","黃龍天翼（外觀）"]')&&main.includes('"head":19295,"look":19104')&&
     hat?.name==='寶貝紅龍帽'&&hat.name===world.gear[19295]&&hat.appearance?.id===19104&&hat.appearance.name==='黃龍天翼',
@@ -288,7 +304,7 @@ function run(){
   console.log('焰王的跨級組合、兩張卡各自的效果來源與合成歷史公告相符。');
   checkElements(main,soul,world);
   console.log('6 張爆擊卡共 66 個卡級、89 筆無際怪物屬性及 13 關攻擊建議均相符。');
-  checkData(main,soul,JSON.parse(manifest),world,catalog);
+  checkData(main,soul,assets,world,catalog);
   for(const id of restored)checkCardArt(readPublic('assets/cards/'+id+'.png'),id);
   console.log('馬來亞區補齊的 16 張原卡圖均可讀取，PNG 結構、校驗值與 300 × 400 尺寸相符。');
   console.log(baseline?'HANS V'+version+' 指定版核對通過。此結果僅適用於指定版。':

@@ -18,6 +18,8 @@ const HansSearch=(()=>{
       return Array.isArray(id)?id.some(x=>String(x)===number):String(id)===number;
     });
   }
-  return {normalize,terms,matches};
+  // The public forging guide uses alternate names for three Sage spells.
+  const spellAliases={heavens_drive:'天地崩裂',volcano:'熔岩',deluge:'洪水'};
+  return {normalize,terms,matches,spellAliases};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansSearch;

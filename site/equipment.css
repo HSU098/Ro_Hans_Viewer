@@ -245,6 +245,26 @@ html[data-theme="light"] .forge-down{color:#a02a3a}
 .gear-parts{margin-top:5px}
 .gear-parts a,.gear-parts b{border-radius:6px;padding:3px 7px;border:1px solid var(--line);color:var(--violet)}
 .gear-parts b{color:var(--mint);background:var(--field,#10182c);border-color:currentColor}
+.gear-hell{margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:14px}
+.gear-hell h3{margin-top:0}
+.gear-hell .gear-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+.gear-hell .gear-parts>*{display:flex;align-items:center;gap:6px;min-height:38px}
+.gear-hell .gear-parts small{font-size:12px;color:var(--dim)}
+.gear-hell .gear-perks strong{color:var(--gold)}
+.gear-hell-stats{display:flex;flex-wrap:wrap;gap:3px 12px;font-variant-numeric:tabular-nums}
+.gear-hell-stats span{white-space:nowrap}
+.gear-hell-stats b,.gear-hell-more summary{color:var(--mint)}
+.gear-hell-more{margin-top:4px;padding-top:7px;border-top:1px solid var(--line)}
+.gear-hell-more summary{cursor:pointer;font-weight:600}
+.gear-hell-more .gear-perks{margin:2px 0;padding:0}
+.gear-hell-more .gear-perks>div{grid-template-columns:1fr;gap:3px}
+@media(max-width:480px){
+ .gear-hell{padding:9px;font-size:13px}
+ .gear-hell .gear-parts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gear-hell .gear-parts>*{flex-direction:column;align-items:start;gap:0;padding:4px 6px}
+ .gear-hell .gear-perks{padding-inline:6px}
+ .gear-hell-stats span{white-space:normal}
+}
 #results{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 #results .tile{gap:6px;padding:10px}
 .gear-icon{

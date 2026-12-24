@@ -115,7 +115,7 @@ test('戰報僅還原有效職業、技能和允許的強化欄位，超大傷�
 
 // Mount the actual report editor twice so a change in the lifecycle order
 // cannot silently replace a restored job with a transient default preview.
-function editor(){
+function editor(planGain=0){
   const nodes=[],events=[],controls=new Map();
   function node(tag){
     const n={tag,children:[],dataset:{},style:{},value:'',open:false,checked:false,events:{},
@@ -145,7 +145,7 @@ function editor(){
   runInNewContext(readFileSync(new URL('../site/calculator.js',import.meta.url),'utf8'),ctx);
   const jobs=[{id:'swordsman',name:'劍士',stage:1},{id:'mage',name:'法師',stage:1}];
   const skill=link=>({link,c:jobs.find(j=>j.id===link.jobId),s:{name:'火箭術',id:link.skillId},
-    t:{learned:true,specific:1},result:{gain:25,before:1,cast:0,pool:1,planGain:0}});
+    t:{learned:true,specific:1},result:{gain:25,before:1,cast:0,pool:1,planGain}});
   const api={jobs,calculate:skill,linksForJob:()=>[skill({jobId:job,skillId:'firebolt'})],
     canLink:(id,s)=>id==='mage'&&s==='firebolt',summaryOf:()=>'',oddsText:()=>'',
     mountAttributes(){},makeStats:()=>({}),mountLoadout:()=>({
@@ -162,6 +162,16 @@ function editor(){
   const click=label=>nodes.find(n=>n.tag==='button'&&n.textContent===label).onclick();
   return {events,controls,set,click,restore,save:()=>JSON.parse(JSON.stringify(save()))};
 }
+test('負天賦增幅仍可連動、切換模式及還原，保留單次升級效益',()=>{
+  const old=editor(-12.345);
+  old.set('試算職業','mage');
+  old.set('連動技能 A','firebolt');
+  old.set('戰鬥模式','worldBoss');
+  const next=editor(-12.345);
+  next.restore(old.save());
+  assert.equal(next.controls.get('連動技能 A').value,'firebolt');
+  assert.equal(next.controls.get('方案 A 該招增幅百分比').value,'25');
+});
 test('重開後各職業的戰報和方案獨立，先還原目標與裝備，再依最新倍率重算',()=>{
   const old=editor();
   old.set('來源 1名稱','手動來源');

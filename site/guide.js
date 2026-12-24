@@ -174,10 +174,14 @@ const HansGuide=(()=>{
    const monsters=new Map(w.monsters.map(m=>[m.id,m.name]));
    for(const x of w.cards)add('card',x,[x.rarity,x.stats,x.effect,x.sets,x.notes,x.sources,monsters.get(x.monsterId)],x.slot+' · #'+x.id+(changes.has(x.id)?' · '+changes.get(x.id):''));
    for(const x of w.sets)add('set',x,[x.effect,x.note,x.cards,...x.cards.map(id=>w.cards.find(c=>c.id===id)?.name)],x.kind);
-   for(const x of e.items)add('gear',x,[x.slot,x.type,x.element,x.set],x.slot);
+   for(const x of e.items){
+     const set=x.hellSet&&e.frontier?.hellSets?.find(v=>v.id===x.hellSet);
+     add('gear',x,[x.slot,x.type,x.element,x.set,set?.name,set?'地獄 V 套裝 T10':''],set?x.slot+' · '+set.name:x.slot);
+   }
    for(const x of s.skills){
      const job=s.jobs.find(j=>j.id===x.job),nodes=(t[x.job]||[]).flatMap(b=>b.nodes.filter(n=>n.skill===x.id).map(n=>n.name));
-     add('skill',x,[x.stat,x.type,x.element,...nodes,job?.aliases],job?.name);
+     const spell=Object.values(s.elements?.forge?.spells||{}).some(list=>list.includes(x.id));
+     add('skill',x,[x.stat,x.type,x.element,...nodes,job?.aliases,searchRules.spellAliases[x.id],spell?'魔法鍛造 指定法術':''],job?.name);
    }
    for(const job of s.jobs){
      add('job',job,job.aliases||[],job.stage+' 轉 · 技能天賦樹');
@@ -806,7 +810,7 @@ const HansGuide=(()=>{
        if(prior?.revision===version.revision&&await caches.has(prefix()+prior.id)){
          status.textContent='本機已是這個版本。';return;
        }
-       await navigator.serviceWorker.register(new URL('image-cache.js?v=8',env.root),{scope:env.root.href});
+       await navigator.serviceWorker.register(new URL('image-cache.js?v=9',env.root),{scope:env.root.href});
        const id=version.revision+'-'+Date.now();staging=prefix()+id;
        const cache=await caches.open(staging);
        meter.max=version.files.length;meter.value=0;

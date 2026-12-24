@@ -490,13 +490,12 @@ test('舊版低等級連結先驗證原點數，再套用固定上限，重新�
  assert.equal(params.get('stage2'),'1:50:1.0.1');
  assert.ok(p.restore(hash.replace('0:1:0.1.1','0:1:0.1.2')).error);
 });
-test('V0.31.3 可讀回 V0.28.42、V0.29.0 及 V0.31.1～2 的配點，保留節點及前置驗證，重新分享採本版',()=>{
+test('V0.34.0 可讀回 V0.28.42、V0.29.0 及 V0.31.1 至 V0.33.2 的配點，保留節點及前置驗證，重新分享採本版',()=>{
  const old='#talents?v=0.28.42&job=arch_bishop&branch=0&lv=70&p=0.0.1&active=acolyte&stage1=0:50:0.1.1&stage2=1:50:1.0.1';
  const prior=p.restore(old);
  assert.deepEqual(prior,p.restore(old.replace('0.28.42',version)));
- assert.deepEqual(prior,p.restore(old.replace('0.28.42','0.29.0')));
- assert.deepEqual(prior,p.restore(old.replace('0.28.42','0.31.1')));
- assert.deepEqual(prior,p.restore(old.replace('0.28.42','0.31.2')));
+ for(const priorVersion of ['0.29.0','0.31.1','0.31.2','0.31.3','0.32.0','0.33.0','0.33.1','0.33.2'])
+   assert.deepEqual(prior,p.restore(old.replace('0.28.42',priorVersion)),priorVersion);
  assert.equal(prior.active,'acolyte');
  assert.equal(new URLSearchParams(p.share(prior.plans,prior.job).split('?')[1]).get('v'),version);
  assert.ok(p.restore(old.replace('0.28.42','0.28.41')).error);
@@ -681,7 +680,9 @@ test('技能試算離線資料涵蓋全部關卡與首領，所有可估技能�
  assert.equal(source.stages.filter(s=>s.mode!=='無際篇章').length,96);
  assert.equal(source.cards.cards.length,468);
  assert.deepEqual(source.cards.sets,world.sets);
- assert.equal(source.gear.items.length,900);
+ assert.equal(source.gear.items.length,918);
+ assert.equal(source.gear.items.filter(x=>x.hellSet).length,18);
+ assert.deepEqual(source.gear.frontier.hellSets,JSON.parse(read('equipment.json')).frontier.hellSets);
  for(const stage of source.stages)assert.ok(stage.bosses.every(id=>source.bosses.some(b=>b.id===id)));
  const regions=source.stages.filter(s=>s.mode==='無際篇章');
  assert.equal(regions.length,13);

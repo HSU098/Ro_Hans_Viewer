@@ -6,6 +6,7 @@ const HansOutfit=(()=>{
   const Gear=node?require('./gear-bonus.js'):HansGear;
   const attributes=['str','agi','vit','int','dex','luk'];
   const labels={atk:'ATK',matk:'MATK',crit:'爆擊率',critical:'爆傷',general:'全域傷害',elite:'頭目與菁英',undead:'頭目與不死系',
+    hpPct:'最大 HP',reduction:'減傷',
     haste:'急速',castHaste:'詠唱加速',repeat:'雙重',pierce:'穿透',melee:'近戰攻擊',area:'範圍增傷',hybrid:'混合增傷',
     ...Object.fromEntries(attributes.map(k=>[k,k.toUpperCase()]))};
   const decimal=x=>Number(x.toFixed(10));
@@ -45,10 +46,13 @@ const HansOutfit=(()=>{
     const single=main?!gear.isTwoHanded(main.item):profile.single;
     const allowedHands=[];
     if(single&&off?.item.slot!=='武器')allowedHands.push('single');
+    if(single&&!off)allowedHands.push('bare');
     if(!off&&(main?gear.isTwoHanded(main.item):profile.two))allowedHands.push('two');
     if(single&&profile.dual&&(!off||off.item.slot==='武器'))allowedHands.push('dual');
     if(!allowedHands.length)allowedHands.push(off?.item.slot==='武器'?'dual':'single');
-    if(!allowedHands.includes(hand))hand=allowedHands[0];
+    // A blank form models a full build. With a chosen weapon and empty
+    // off-hand, a virtual shield requires an explicit "single" selection.
+    if(!allowedHands.includes(hand))hand=main&&allowedHands.includes('bare')?'bare':allowedHands[0];
     const weapon=main?maxHoles(main,gear):hand==='two'?8:profile.single?6:0;
     const capacity={'武器':weapon,'盾':0,'頭飾':12,'盔甲':4,'披風':4,'鞋':4,'飾品':8};
     if(hand==='dual')capacity['武器']+=off?maxHoles(off,gear):6;
@@ -56,8 +60,8 @@ const HansOutfit=(()=>{
     for(const e of equipped){
       if(e.item.starter&&e.slot!=='武器'&&e.slot!=='盾牌')capacity[slotOf(e)]-=4;
     }
-    const boost=hand==='single'?['武器','盾'].filter(slot=>capacity[slot]>0):[];
-    return {capacity,hand,allowedHands,boost};
+    const boost=hand==='single'||hand==='bare'?['武器','盾'].filter(slot=>capacity[slot]>0):[];
+    return {capacity,hand,allowedHands,boost,assumedShield:hand==='single'&&!off};
   }
   function socketPlan(gear,parts,entries,{strict=false,enhance=true,giftSlot='',maxSockets=false,job,hand}={}){
     const equipped=parts.entries.filter(e=>e.item&&!e.reason);
@@ -79,7 +83,9 @@ const HansOutfit=(()=>{
       const slot=card.slot!=='任何部位'?card.slot:giftSlot||Object.keys(capacity).find(k=>capacity[k]>(used[k]||0))||'任何部位';
       const free=Math.max(0,(capacity[slot]||0)-(used[slot]||0));
       if(copies>free)extras.push(card.name+'（'+slot+'缺 '+(copies-free)+' 孔）');
-      const n=strict?Math.min(copies,free):copies;
+      // Shield cards never work in a vacant off hand or on another weapon,
+      // even in the legacy card-only preview that relaxes other slot limits.
+      const n=strict||slot==='盾'?Math.min(copies,free):copies;
       if(!n)continue;
       used[slot]=(used[slot]||0)+n;
       const factor=boosted(slot)?1.3:1;
@@ -96,7 +102,8 @@ const HansOutfit=(()=>{
       add(stats,bonus,n);
       applied.push({card,index,copies:n,slot,bonus,factor});
     }
-    return {capacity,used,extras,applied,stats,boost:[...boost],strict,maxSockets,hand:full?.hand,allowedHands:full?.allowedHands};
+    return {capacity,used,extras,applied,stats,boost:[...boost],strict,maxSockets,hand:full?.hand,
+      allowedHands:full?.allowedHands,assumedShield:!!full?.assumedShield};
   }
   function evaluate(gear,parts,entries,catalog,settings={}){
     const plan=socketPlan(gear,parts,entries,settings);
@@ -151,12 +158,15 @@ const HansOutfit=(()=>{
       const {slot,id,tier,quality,star,refine,lap=0,holes}=row;
       if(![tier,quality,star,refine,lap].every(Number.isInteger))continue;
       const piece={slot,id,tier,quality,star,refine,lap};
+      if(row.hellSource!=null)piece.hellSource=row.hellSource;
       let [entry]=gear.compute([piece],'').entries;
       if(entry.reason&&slot==='盾牌'&&entry.item?.slot==='武器'){
         // A dagger or sword in the off hand requires the assassin lineage.
         [entry]=gear.compute([piece],'assassin').entries;
       }
       if(entry.reason||refine&&!gear.canRefine(entry.item))continue;
+      if(entry.item.hellSet)piece.hellSource=entry.hellSource;
+      else delete piece.hellSource;
       if(entry.item.starter&&(tier!==1||quality||star||lap))continue;
       if(Number.isInteger(holes)&&holes>=entry.sockets&&holes<=maxHoles(entry,gear))piece.holes=holes;
       worn.set(slot,piece);
@@ -166,6 +176,11 @@ const HansOutfit=(()=>{
 
   function mount(root,data,refresh){
     const gear=Gear.create(data.gear);
+    const hellSets=data.gear.frontier?.hellSets||[];
+    const gearById=new Map(data.gear.items.map(i=>[i.id,i]));
+    const setNames=new Map(hellSets.map(s=>[s.id,s.name]));
+    const freshPiece=(item,slot)=>({slot,id:item.id,tier:item.hellSet?10:item.region?12:1,
+      quality:0,refine:0,star:0,lap:0,...(item.hellSet?{hellSource:'drop'}:{})});
     const el=(parent,tag,cls,text)=>{
       const n=document.createElement(tag);
       if(cls)n.className=cls;
@@ -197,7 +212,7 @@ const HansOutfit=(()=>{
     const rack=el(root,'div','ho-rack');
     const top=el(rack,'div','ho-heading');
     const title=el(top,'b'),hands=select(top,'插卡持武方式');
-    const handNames={single:'單手配盾',dual:'雙刀',two:'雙手武器'};
+    const handNames={single:'單手配盾',bare:'單手無盾',dual:'雙刀',two:'雙手武器'};
     hands.onchange=()=>{settings.hand=hands.value;request()};
     const partsBar=el(rack,'div','ho-capacity');
     const tabs=new Map();
@@ -209,6 +224,60 @@ const HansOutfit=(()=>{
     const ruleText=el(rack,'p','hl-note');
     const sheet=el(root,'details','hl-sheet ho-gear');
     const count=el(el(sheet,'summary',null,'選擇裝備'),'span');
+    let quickPanel;
+    if(hellSets.length){
+      const quick=el(sheet,'details','ho-hell');
+      el(quick,'summary',null,'地獄 V 套裝快選 · 2／4／6 件混搭');
+      el(quick,'p','hl-note','只替換指定部位，保留武器與插卡。新部件採 T10 普通品質、未強化的首領掉落品。升星、品質與來源可在下方調整。');
+      const fields=el(quick,'div','ho-hell-fields');
+      const selects=['頭飾與盔甲','披肩與鞋子','兩件飾品'].map(label=>{
+        const field=select(el(fields,'label',null,label),'地獄套裝 '+label);
+        opt(field,'','保留原裝');
+        for(const s of hellSets)opt(field,s.id,s.name+' · '+s.target);
+        return field;
+      });
+      const buttons=el(quick,'div','ho-actions');
+      let previous;
+      function applyQuick(){
+        const next=new Map(entries.map(e=>[e.slot,e]));
+        selects.forEach((field,i)=>{
+          const set=hellSets.find(s=>s.id===field.value);
+          if(!set)return;
+          set.pieces.slice(i*2,i*2+2).forEach((id,j)=>{
+            const item=gearById.get(id);
+            const slot=i===2?'飾品'+(j+1):item.slot;
+            const old=next.get(slot);
+            if(old?.id!==id||old.hellSource==='other')next.set(slot,freshPiece(item,slot));
+          });
+        });
+        if(next.size===entries.length&&entries.every(e=>next.get(e.slot)===e))return;
+        const before=entries;
+        entries=[...next.values()];
+        redraw();
+        previous=before;undo.hidden=false;
+      }
+      const change=button(buttons,'套用選取部位',applyQuick);
+      for(const s of hellSets)button(buttons,s.name+' 6 件',()=>{
+        for(const field of selects)field.value=s.id;
+        applyQuick();
+      });
+      const undo=button(buttons,'復原上次快選',()=>{if(previous){entries=previous;redraw()}});
+      const reset=()=>{
+        previous=null;undo.hidden=true;change.disabled=true;
+        for(const field of selects)field.value='';
+      };
+      const changed=()=>{change.disabled=selects.every(x=>!x.value)};
+      for(const field of selects)field.onchange=changed;
+      quickPanel={reset,snapshot:()=>({open:quick.open,groups:selects.map(x=>x.value)}),restore:state=>{
+        quick.open=state?.open===true;
+        selects.forEach((x,i)=>{
+          const id=state?.groups?.[i];
+          x.value=setNames.has(id)?id:'';
+        });
+        changed();
+      }};
+      reset();
+    }
     const searchRow=el(sheet,'div','ho-search');
     const slot=select(searchRow,'裝備部位');
     for(const k of gear.slots)opt(slot,k,k==='盾牌'?'盾牌／副手':k);
@@ -249,7 +318,9 @@ const HansOutfit=(()=>{
         b.setAttribute('aria-label',slot+'，已插 '+left+'，上限 '+cap);
         b.setAttribute('data-fill',!cap?'none':left===cap?'full':'some');
       }
-      ruleText.textContent=(plan.maxSockets?'依職業與持武方式模擬滿孔，無須穿滿裝備。頭飾上中下、兩件飾品各自合計。':'請先選擇裝備，按已穿部位與打洞設定分配。')+'點部位可快速選卡。';
+      const shield=plan.assumedShield?'目前假設配戴滿孔盾牌。未配盾請改選「單手無盾」。':
+        !plan.capacity['盾']?'無有效盾孔，盾牌卡與猛瑪踐踏不生效。':'';
+      ruleText.textContent=(plan.maxSockets?'依職業與持武方式模擬滿孔。':'按實裝與打洞設定分配。')+shield+'點部位可快速選卡。';
       cardUI.setCapacity(plan,slot=>{
         for(const [key,{b}] of tabs)b.setAttribute('aria-pressed',String(key===slot));
       });
@@ -259,10 +330,11 @@ const HansOutfit=(()=>{
     function options(){
       const words=searchRules.terms(query.value);
       const all=gear.options(slot.value,job,entries);
-      const available=all.filter(i=>searchRules.matches(words,searchRules.normalize([i.id,i.name,i.type,i.region].join(' ')),i.id));
+      const available=all.filter(i=>searchRules.matches(words,searchRules.normalize([i.id,i.name,i.type,i.region,
+        i.hellSet?'地獄 V 套裝 '+setNames.get(i.hellSet):''].join(' ')),i.id));
       choose.replaceChildren();
       opt(choose,'',available.length?'選擇裝備（'+available.length+' 件）':'無符合裝備');
-      for(const i of available)opt(choose,i.id,i.name+' · '+i.type+' #'+i.id);
+      for(const i of available)opt(choose,i.id,i.name+' · '+(setNames.get(i.hellSet)||i.type)+' #'+i.id);
       choose.disabled=!available.length;
       message.textContent=!all.length?'目前職業或主手武器不適用此部位。':!available.length?'未找到裝備，請檢查部位及關鍵字。':'選擇名稱即可裝備或替換。切換職業時，不相容的裝備會暫停計算。';
     }
@@ -284,12 +356,17 @@ const HansOutfit=(()=>{
       if(entry.reason){el(box,'p','ho-warning','未套用 · '+entry.reason);return}
       const grid=el(box,'div','ho-fields');
       if(!entry.item.starter){
-        property(grid,e,'tier','階級',[...Array.from({length:10},(_,i)=>'T'+(i+1)),'T10・第五章','T10・無際'],1);
+        if(entry.item.hellSet){
+          const source=select(el(grid,'label','ho-origin',setNames.get(entry.item.hellSet)+' · T10'),e.slot+' 地獄套裝來源');
+          for(const [key,name] of Object.entries(Gear.hellSources))opt(source,key,name);
+          source.value=entry.hellSource;
+          source.onchange=()=>{e.hellSource=source.value;redraw(source.getAttribute('aria-label'))};
+        }else property(grid,e,'tier','階級',[...Array.from({length:10},(_,i)=>'T'+(i+1)),'T10・第五章','T10・無際'],1);
         property(grid,e,'quality','品質',['普通','優良','稀有','史詩','傳說']);
         const plus=Array.from({length:11},(_,i)=>'+'+i);
         if(gear.canRefine(entry.item))property(grid,e,'refine','精煉',plus);
         property(grid,e,'star','升星',plus);
-        if([9,10,12].includes(e.tier))property(grid,e,'lap','取得周目',['不計','一周目','二周目','三周目','四周目','五周目','六周目']);
+        if(!entry.item.hellSet&&[9,10,12].includes(e.tier))property(grid,e,'lap','取得周目',['不計','一周目','二周目','三周目','四周目','五周目','六周目']);
         const base=entry.sockets||0;
         property(grid,e,'holes','總孔數',Array.from({length:maxHoles(entry,gear)-base+1},(_,i)=>base+i+' 孔'),base);
       }
@@ -297,6 +374,7 @@ const HansOutfit=(()=>{
       if(entry.notes?.length)el(box,'small',null,entry.notes.join(' '));
     }
     function redraw(focus){
+      quickPanel?.reset();
       for(const e of entries)if(![9,10,12].includes(e.tier))e.lap=0;
       parts=gear.compute(entries,job,{mode});cache.clear();lastKey='';
       worn.replaceChildren();parts.entries.forEach(pieceView);
@@ -310,9 +388,9 @@ const HansOutfit=(()=>{
     query.oninput=options;
     choose.onchange=()=>{
       if(!choose.value)return;
-      const item=data.gear.items.find(i=>i.id===Number(choose.value));
+      const item=gearById.get(Number(choose.value));
       entries=entries.filter(e=>e.slot!==slot.value);
-      entries.push({slot:slot.value,id:item.id,tier:item.region?12:1,quality:0,refine:0,star:0,lap:0});
+      entries.push(freshPiece(item,slot.value));
       query.value='';redraw();
     };
     let syncing=false;
@@ -362,13 +440,21 @@ const HansOutfit=(()=>{
         const p=el(panel,'div','ho-source');el(p,'span',null,label);el(p,'strong',null,value);
       };
       line('裝備含套裝',describe(out.stats));
+      if(out.sets.some(s=>s.hell)){
+        const hell=out.sets.filter(s=>s.hell);
+        const bonus=hell.reduce((total,s)=>add(total,s.stats),{});
+        const summary=el(panel,'div','ho-hell-summary');
+        el(summary,'b',null,'地獄 V · '+hell.map(s=>s.name+' '+s.count+' 件').join('、'));
+        el(summary,'p','ho-stat',describe(bonus)||'單套須達 2 件才有加成');
+        el(summary,'small',null,'已含在上方裝備數值。套裝按 2、4、6 件逐階累加，混搭按各屬性封頂。HP 加成會影響實戰模擬的猛瑪踐踏。');
+      }
       line('卡片常駐',describe(plan.stats));
       line('套裝與狀態',[describe(set.stats),o.multiplier!==1?'技能傷害 ×'+fmt(o.multiplier):'',
         set.cooldownMultiplier!==1?'冷卻 ×'+fmt(set.cooldownMultiplier):''].filter(Boolean).join(' · '));
       if(plan.boost.length)el(panel,'p','hl-note',plan.boost.join('、')+'卡的常駐數值已含 ×1.3。');
       if(plan.extras.length)el(panel,'p','ho-warning','超出孔數的卡已排除，優先保留先選的卡。'+plan.extras.join('、'));
-      if(o.parts.hands?.grip==='dual'&&selected.some(x=>x.card.slot==='盾'))
-        el(panel,'p','ho-warning','V0.33.1 換裝時盾牌卡只能轉到盾牌，無法轉到副手武器。原已插入的卡不受影響。');
+      if(!plan.capacity['盾']&&selected.some(x=>x.card.slot==='盾'))
+        el(panel,'p','ho-warning','V0.34.0 盾牌卡只在盾牌上生效。已保留選擇，配戴有孔盾牌後才會計算。');
       if(out.entries.some(e=>e.reason))el(panel,'p','ho-warning','部分裝備不適用，請展開「選擇裝備」查看。');
       if(out.notes?.length)el(panel,'p','hl-note',out.notes.join(' '));
       if(plan.applied.length){
@@ -421,6 +507,7 @@ const HansOutfit=(()=>{
         const hit=r.tiers.some(t=>t.active);
         const card=box(r.name,r.count+' 件 · '+(hit?'已達門檻':'尚未達標'),hit);
         if(r.requirement)el(card,'small',null,r.requirement);
+        if(r.hell)el(card,'small',null,'以下為各階新增的原值。實際合計請看上方地獄 V 摘要。');
         for(const t of r.tiers){
           el(card,'p',t.active?'ho-stat':'hl-note',t.pieces+' 件 · '+(t.statsText||t.effect));
           if(t.mechanism)el(card,'p','hl-note',t.mechanism);
@@ -434,7 +521,7 @@ const HansOutfit=(()=>{
     }
     function snapshot(){
       return {
-        gear:entries.map(piece=>({...piece})),slot:slot.value,q:query.value,open:sheet.open,
+        gear:entries.map(piece=>({...piece})),slot:slot.value,q:query.value,open:sheet.open,quick:quickPanel?.snapshot(),
         ...settings,conditions:Object.keys(toggles).filter(k=>toggles[k]),expanded:expanded(),cards:cardUI.snapshot()
       };
     }
@@ -448,7 +535,7 @@ const HansOutfit=(()=>{
         sheet.open=state.open===true;
         settings.maxSockets=typeof state.maxSockets==='boolean'?state.maxSockets:!state.strict;
         strict.checked=!settings.maxSockets;
-        settings.hand=['auto','single','two','dual'].includes(state.hand)?state.hand:'auto';
+        settings.hand=['auto','single','bare','two','dual'].includes(state.hand)?state.hand:'auto';
         settings.enhance=enhance.checked=state.enhance!==false;
         settings.giftSlot=gift.value=giftSlots.has(state.giftSlot)?state.giftSlot:'';
         const keys=list=>Array.isArray(list)?list.slice(0,64).filter(k=>typeof k==='string'&&/^[a-zA-Z0-9-]{1,48}$/.test(k)):[];
@@ -457,6 +544,7 @@ const HansOutfit=(()=>{
         reopen=keys(state.expanded);
         cardUI.restore(state.cards);
         redraw();
+        quickPanel?.restore(state.quick);
       }finally{syncing=false}
       if(notify)refresh();
     }
@@ -473,7 +561,7 @@ const HansOutfit=(()=>{
         enhance:state.enhance??settings.enhance,giftSlot:state.giftSlot??settings.giftSlot,...ctx,job:id,toggles:{...toggles}});
     }
     return {sync,read,show,snapshot,restore,preview,gear,restorePanels:cardUI.restorePanels,setRaidGrades:cardUI.setRaidGrades,
-      element:()=>parts?.element||'',hands:()=>settings.maxSockets?{...parts?.hands,grip:({single:'shield',two:'two',dual:'dual'})[maxSlots(gear,parts,job,settings.hand).hand]}:parts?.hands};
+      element:()=>parts?.element||'',hands:()=>settings.maxSockets?{...parts?.hands,grip:({single:'shield',bare:'single',two:'two',dual:'dual'})[maxSlots(gear,parts,job,settings.hand).hand]}:parts?.hands};
   }
   return {apply,evaluate,mount,describe,socketPlan,maxSlots};
 })();

@@ -15,7 +15,7 @@ const water={forge:'water',forgeLevel:10};
 const target={defense:'fire',level:3};
 
 test('裝備頁共用職業技能相剋表，全部裝備均可比較，限制新手裝備與非武器',()=>{
-  assert.equal(data.items.length,900);
+  assert.equal(data.items.length,918);
   assert.deepEqual(data.elements.chart,JSON.parse(read('skills.json')).elements.chart);
   for(const x of data.items){
     const {before,after,rows}=sim.compare(x,{},water,target);
@@ -24,6 +24,17 @@ test('裝備頁共用職業技能相剋表，全部裝備均可比較，限制�
     assert.deepEqual(after.stats,before.stats);
     if(x.starter||x.slot!=='武器')assert.equal(after.hit,null);
     else assert.equal(after.hit?.multiplier,3,x.id+' '+x.name);
+  }
+});
+test('18 件地獄套裝預設 T10，不接受 T11 或無際周目',()=>{
+  const items=data.items.filter(x=>x.hellSet);
+  assert.equal(items.length,18);
+  for(const x of items){
+    const {before,after}=sim.compare(x,{},{tier:10});
+    assert.equal(before.reason,'');
+    assert.deepEqual(before.stats,after.stats);
+    assert.match(sim.compare(x,{},{tier:11}).after.reason,/地獄套裝限 T10/);
+    assert.match(sim.compare(x,{},{tier:10,lap:6}).after.reason,/不套用無際周目/);
   }
 });
 test('盔甲合併防禦與 HP，不將防禦、固定護甲或 HP 百分比混同',()=>{
@@ -79,7 +90,12 @@ test('遊戲圖書館 +1～+10 全欄位與職業技能一致，舊手填值不�
     const view=sim.compare(blade,{},w,target);
     assert.equal(view.after.hit.forgeBonus,dmg*1.75);
     assert.equal(view.after.hit.multiplier,Math.min(3,2*(1+dmg*1.75/100)));
-    assert.equal(sim.compare(blade,{},w,{...target,converter:'fire'}).after.hit.forgeBonus,0);
+    const keep=sim.compare(blade,{},w,{...target,converter:'fire'}).after.hit;
+    assert.equal(keep.source,'鍛造');
+    assert.equal(keep.forgeBonus,dmg*1.75);
+    const swap=sim.compare(blade,{},w,{...target,defense:'water',converter:'wind'}).after.hit;
+    assert.equal(swap.source,'轉換器');
+    assert.equal(swap.forgeBonus,0);
   });
   assert.equal(sim.compare(blade,{}, {forge:'water',forgeLevel:0},target).after.hit.attack,'neutral');
 });

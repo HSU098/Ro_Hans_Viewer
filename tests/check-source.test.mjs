@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -7,21 +8,22 @@ import {checkCardArt,checkManifest,checkRelease,checkCoreCards,checkElements} fr
 // Only use local catalog data and synthetic public records. CI never contacts HANS.
 const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
 test('指定版本可獨立核對，正常更新檢查仍須通報新版、缺筆與內容異動',()=>{
-  const news=['盾牌卡 短劍、單手劍 轉換器不生效 手別倍率 手機','火、水、風、地、聖、暗、念 試煉洞窟 雙手 1.75 +105% 盾牌 雙刀 +120% 世界王 無盡之塔 不受屬性轉換器與屬性相剋影響',
-   '伺服器 等級與加成都不變','世界王 轉換器券 回收員 左右滑動','最新動態 鍛造 +1～+10 成功率 費用 卡片套裝','材料 屬性石 主手','74 張 轉換器 傷害較高','鍛造 戰力 副手','+10 60% 暴擊系 6 張 馬來亞']
-    .map((text,i)=>({ver:['V0.33.1','V0.33.0','V0.32.0','V0.31.3','V0.31.2','V0.31.1','V0.31.0','V0.30.1','V0.30.0'][i],date:'2026-12-23',highlights:[text]}));
-  checkRelease({news});
-  const newer=[{ver:'V0.31.4'},...news];
-  assert.throws(()=>checkRelease(newer),/最新為 V0.31.4/);
-  const teaser={ver:'即將更新',date:'2026-12-23'};
-  checkRelease([teaser,...news]);
-  assert.throws(()=>checkRelease([teaser,{ver:'V0.34.0'},...news]),/最新為 V0.34.0，另有 1 筆預告/);
-  assert.throws(()=>checkRelease([teaser]),/正式版待確認/);
-  assert.throws(()=>checkRelease([{ver:'未辨識'},...news]),/最新為 未辨識/);
-  checkRelease(newer,{baseline:true});
-  assert.throws(()=>checkRelease(news.slice(1),{baseline:true}),/已無/);
-  news[1].highlights=['74 張'];
+  const news=['V0.34.0','V0.33.2'].map((ver,i)=>({ver,title:'標題'+i,date:'2026-12-2'+(4-i),highlights:['測試'+i]}));
+  const rules=news.map(x=>[x.ver,x.date,1,createHash('sha256').update(JSON.stringify([x.title,x.highlights])).digest('hex').slice(0,16)]);
+  const verify=(data,baseline=false)=>checkRelease(data,{rules,baseline});
+  verify({news});
+  const newer=[{ver:'V0.34.1'},...news];
+  assert.throws(()=>verify(newer),/最新為 V0.34.1/);
+  const teaser={ver:'即將更新'},notice={ver:'公告'};
+  verify([teaser,notice,...news]);
+  assert.throws(()=>verify([teaser,notice,...newer]),/最新為 V0.34.1/);
+  assert.throws(()=>verify([teaser]),/正式版待確認/);
+  assert.throws(()=>verify([news[0]]),/預期 V0.33.2/);
+  verify(newer,true);
+  assert.throws(()=>verify(news.slice(1),true),/已無/);
   assert.throws(()=>checkRelease(news),/公告內容/);
+  news[1].highlights=['更動'];
+  assert.throws(()=>verify(news),/公告內容/);
 });
 test('逐級核對六張爆擊卡，排除非玩家階級，拒絕混用欄位與缺少卡號',()=>{
   const keys={4147:'pct xK',4430:'pct xK',4485:'dmg bounce pct setDmg xK ov',

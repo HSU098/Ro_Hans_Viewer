@@ -11,6 +11,7 @@ const HansGear=(()=>{
     {id:'pvp',name:'PvP',limited:true,pvp:true,boss:false}
   ];
   function battle({pvp=false,mode=pvp?'pvp':'normal',boss=false}={}){
+    if(mode==='guildWar')return {id:mode,name:'公會戰',limited:true,pvp:true,boss:false};
     return {boss,...(modes.find(m=>m.id===mode)||modes[0])};
   }
   const slots=['武器','盾牌','頭飾（上）','頭飾（中）','頭飾（下）','盔甲','披肩','鞋子','飾品1','飾品2'];
@@ -175,7 +176,7 @@ const HansGear=(()=>{
     ['frostbound','冰原長夜',10,[2283,15036,2574,2475,2883],{hp:6,vit:4},{dr:4},{general:10,elite:6},{general:8,critical:10}],
     ['lunarfair','新春聚會',10,[5271,15039,2578,2478,2887],{crit:4,luk:4},{critical:12},{general:10,elite:6},{general:8,exp:5}]
   ];
-  const label={general:'傷害',elite:'對頭目與菁英傷害',crit:'暴擊率',critical:'暴擊傷害',hp:'最大 HP',dr:'減傷',exp:'經驗值',flee:'閃避'};
+  const label={general:'傷害',elite:'對頭目與菁英傷害',crit:'暴擊率',critical:'暴擊傷害',hp:'最大 HP',dr:'減傷',hpPct:'最大 HP',reduction:'減傷',exp:'經驗值',flee:'閃避'};
   function describe(bonus){
     return Object.entries(bonus).map(([k,v])=>flat.has(k)?k.toUpperCase()+' +'+v:label[k]+' +'+v+'%').join('、');
   }
@@ -214,8 +215,42 @@ const HansGear=(()=>{
     }
     return sets;
   }
+  // Only specific T10 drops and exchanges qualify. The base item templates
+  // shared with other equipment must never grant membership by themselves.
+  const hellSources={drop:'地獄 V 首領掉落',exchange:'地獄 V 兌換',other:'其他來源（不計件）'};
+  function hellSets(frontier){
+    return (frontier?.hellSets||[]).map(({id,name,pieces,bonus})=>({
+      id,name,hell:true,min:10,pieces:pieces.map(id=>[id]),tiers:bonus
+    }));
+  }
+  function hellBonus(frontier,ids,settings={},all=hellSets(frontier)){
+    const worn=new Set(ids),sets=[],stats={},raw={};
+    const combat=battle(settings);
+    const limited=combat.limited;
+    for(const {id,name,pieces,tiers} of all){
+      const count=pieces.filter(group=>group.some(k=>worn.has(k))).length;
+      if(!count)continue;
+      const bonus={};
+      const progress=tiers.map(t=>{
+        const active=count>=t.pieces;
+        if(active)for(const [key,value] of Object.entries(t.stats)){
+          // Cap the total from all three sets only. Credit each active
+          // threshold with its marginal contribution to avoid double HP.
+          const cap=frontier.hellCap[key],before=raw[key]||0;
+          add(raw,key,value);
+          const delta=Math.min(raw[key],cap)-Math.min(before,cap);
+          add(bonus,key,limited&&!flat.has(key)?delta/2:delta);
+        }
+        return {...t,active};
+      });
+      merge(stats,bonus);
+      sets.push({id,name,hell:true,pieces,count,tiers:progress,stats:bonus,requirement:'限地獄 V 首領掉落或兌換的 T10 部件'});
+    }
+    const capped=Object.keys(raw).filter(k=>raw[k]>frontier.hellCap[k]);
+    return {sets,stats,capped,limited};
+  }
   function create({items,frontier}){
-    const byId=new Map(items.map(i=>[i.id,i])),all=makeSets(frontier);
+    const byId=new Map(items.map(i=>[i.id,i])),all=makeSets(frontier),hell=hellSets(frontier);
     function options(slot,job,selected=[]){
       if(slot==='盾牌'&&selected.some(r=>{
         const item=byId.get(Number(r.id));
@@ -230,14 +265,16 @@ const HansGear=(()=>{
       for(const row of selected){
         const id=Number(row.id),item=byId.get(id);
         const slot=row.slot||(item?.slot==='飾品'?(used.has('飾品1')?'飾品2':'飾品1'):item?.slot);
-        const tier=Number(row.tier??1),quality=Number(row.quality??0),star=Number(row.star??0),
+        const tier=Number(row.tier??(item?.hellSet?10:1)),quality=Number(row.quality??0),star=Number(row.star??0),
           refine=Number(row.refine??0),lap=Number(row.lap??0);
         const entry={id,item,slot,tier,quality,refine,star,lap,stats:{},notes:[],reason:'',sockets:0};
+        if(item?.hellSet)entry.hellSource=row.hellSource??'drop';
         if(Number.isInteger(row.holes))entry.holes=row.holes;
         entries.push(entry);
         if(!item)entry.reason='裝備資料待確認';
         else if(!fits(item,slot,job))entry.reason='目前的職業或部位無法使用此裝備';
         else if(used.has(slot))entry.reason='此部位已有裝備';
+        else if(item.hellSet&&(tier!==10||lap!==0||typeof entry.hellSource!=='string'||!Object.hasOwn(hellSources,entry.hellSource)))entry.reason='地獄套裝限 T10，不套用無際周目。請確認裝備來源。';
         else if(!within(tier,1,12)||!within(quality,0,4)||!within(refine,0,10)||!within(star,0,10)||!within(lap,0,6))entry.reason='裝備階級、品質或強化數值無效';
         else used.add(slot);
       }
@@ -248,6 +285,7 @@ const HansGear=(()=>{
         if(!entry.reason){
           statsOf(entry,frontier,combat);
           if(!entry.reason){
+            if(entry.hellSource==='other')entry.notes.push('其他來源僅模擬同外觀，未計入地獄套裝。');
             entry.sockets=item.starter?0:item.slot==='武器'?quality:[0,0,1,1,2][quality];
             merge(stats,entry.stats);
           }
@@ -255,6 +293,14 @@ const HansGear=(()=>{
         for(const message of entry.notes)notes.push(item.name+' · '+message);
       }
       const sets=evaluateSets(all,entries,stats);
+      const ids=entries.filter(e=>!e.reason&&e.hellSource&&e.hellSource!=='other').map(e=>e.id);
+      if(ids.length){
+        const result=hellBonus(frontier,ids,settings,hell);
+        sets.push(...result.sets);
+        merge(stats,result.stats);
+        if(result.capped.length)notes.push('地獄套裝合計已封頂 · '+result.capped.map(k=>label[k]||k.toUpperCase()).join('、')+'。');
+        if(result.sets.some(s=>s.count>=2)&&combat.limited)notes.push(combat.name+'中地獄套裝百分比加成減半，六圍全額計入。');
+      }
       const validMain=entries.find(e=>!e.reason&&e.slot==='武器')?.item;
       const off=entries.find(e=>!e.reason&&e.slot==='盾牌')?.item;
       const grip=isTwoHanded(validMain)?'two':off?.slot==='武器'?'dual':off?'shield':'single';
@@ -263,8 +309,8 @@ const HansGear=(()=>{
       const hands=validMain||off?{grip,blocked}:null;
       return {stats,sets,entries,notes,hands,element:validMain?elements[validMain.element]||'neutral':''};
     }
-    return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all};
+    return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all.concat(hell)};
   }
-  return {create,battle,modes,listedJobs,canEquip:allowed,weaponStats};
+  return {create,battle,modes,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;

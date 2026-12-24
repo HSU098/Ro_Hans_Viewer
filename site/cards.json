@@ -1,6 +1,6 @@
 {
-  "version": "0.33.1",
-  "verified": "2026-12-23",
+  "version": "0.34.0",
+  "verified": "2026-12-24",
   "source": "https://ro.hans-webgametw.com/",
   "groups": [
     {
@@ -11667,7 +11667,19 @@
         "資源"
       ],
       "monsterId": "skogul_b1",
-      "sprite": null,
+      "sprite": {
+        "id": "skogul",
+        "size": [
+          2034,
+          354
+        ],
+        "rect": [
+          1709,
+          0,
+          63,
+          117
+        ]
+      },
       "image": [
         300,
         400

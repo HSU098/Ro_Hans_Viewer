@@ -23,11 +23,11 @@ test('建置裝備頁、圖片清單與編號對應一致，屬性缺值與零�
  assert.equal(gear.source,world.source);
  assert.equal(gear.version,world.version);
  assert.equal(gear.verified,world.verified);
- assert.equal(data.items.length,900);
- assert.equal(data.items.filter(x=>x.icon).length,887);
- assert.equal(data.items.filter(x=>x.art).length,875);
- assert.equal(data.items.filter(x=>x.base).length,770);
- assert.equal(data.items.filter(x=>x.region||x.worldBoss).filter(x=>x.icon).length,41);
+ assert.equal(data.items.length,918);
+ assert.equal(data.items.filter(x=>x.icon).length,918);
+ assert.equal(data.items.filter(x=>x.art).length,906);
+ assert.equal(data.items.filter(x=>x.base).length,788);
+ assert.equal(data.items.filter(x=>x.region||x.worldBoss).filter(x=>x.icon).length,54);
  assert.equal(new Set(data.items.map(x=>x.slot)).size,9);
  const paths=new Set();
  for(const x of data.items){
@@ -137,7 +137,7 @@ test('遠征擲骰裝備依副本 T 與難度換算，每件普通基準符合�
  const sim=HansGear.create(gear);
  assert.deepEqual(data.raidLevels.map(d=>[d.id,d.gear,d.affix,d.first]),[
    ['normal',1,0,''],['nightmare',1.05,0.7,''],['hell1',1.07,1.1,'史詩'],['hell2',1.09,1.5,'史詩'],
-   ['hell3',1.11,1.9,'史詩'],['hell4',1.13,2.3,'傳說'],['hell5',1.13,2.3,'傳說']
+   ['hell3',1.11,1.9,'史詩'],['hell4',1.13,2.3,'傳說'],['hell5',null,2.3,'傳說']
  ]);
  for(const s of raids){
    const pool=stage.get(s.id);
@@ -160,10 +160,11 @@ test('遠征擲骰裝備依副本 T 與難度換算，每件普通基準符合�
          if(i)assert.ok(p.affix.main>0&&p.affix.percent>0&&p.affix.hp>0);
          for(const [k,line] of p.stats.entries()){
            assert.equal(line.base,lines[k].value);
+           if(i===6){assert.equal(line.value,null);continue}
            assert.ok(Number.isFinite(line.value)&&line.value>=(previews[i-1]?.stats[k].value??0));
          }
        }
-       assert.deepEqual(previews[6],previews[5]);
+       assert.deepEqual(previews[6].affix,previews[5].affix);
      }
    }
  }
@@ -184,13 +185,14 @@ test('裝備詳情切換七種難度與來源，連結、首件、詞綴、品�
  assert.equal(bar.hidden,false);
  assert.equal(bar.innerHTML.match(/data-stage-difficulty=/g).length,7);
  assert.match(bar.innerHTML,/hell5"[^>]*aria-pressed="true"/);
- assert.match(e.detail.innerHTML,/封印神殿 · T10.*地獄 V 掉 地獄 IV 裝.*別西卜.*首件保底傳說.*7\.5 件.*T11・地獄 V.*×1\.25.*×2\.7/);
+ assert.match(e.detail.innerHTML,/封印神殿 · T10.*地獄 V.*整件倍率待確認.*別西卜.*首件保底傳說.*7\.5 件.*T11・地獄 V.*整件倍率待確認.*×2\.7/);
  assert.equal(events.snapshot().raidQuality,0);
  const viaStage=launch('#equipment/1143?raid=raid_r8&difficulty=hell3',events.snapshot());
  assert.match(viaStage.nodes.detail.innerHTML,/75 → .*84/);
  for(const d of data.raidLevels){
    choose(d.id);
-   assert.ok(body().includes('整件 ×'+d.gear));
+   assert.ok(body().includes(d.id==='hell5'?'整件倍率待確認':'整件 ×'+d.gear));
+   assert.doesNotMatch(body(),/NaN|null|undefined|×1\.25|地獄 V 掉 地獄 IV/);
    assert.ok(body().includes('首件保底'+(d.first||'待確認')));
    assert.equal(body().includes('T11・地獄 V'),d.id==='hell5');
    if(d.affix)assert.ok(body().includes('隨機 1 條 ×'+d.affix));
@@ -199,10 +201,10 @@ test('裝備詳情切換七種難度與來源，連結、首件、詞綴、品�
    assert.equal(location.hash,'#equipment/1143?q=%231143&raid=raid_r8&difficulty='+d.id+'&quality=0');
  }
  e['gear-raid-source'].onchange({target:{value:'raid_r4'}});
- assert.match(body(),/T8.*62 → .*70.*尼德霍格之巢 · 地獄 V.*尼德霍格之影.*6 件/);
+ assert.match(body(),/T8.*62 → .*待確認.*尼德霍格之巢 · 地獄 V.*尼德霍格之影.*6 件/);
  assert.match(e['gear-raid-pools'].innerHTML,/aria-current="true" href="\.\/atlas\.html#stages\/raid_r4\?difficulty=hell5"/);
  e['gear-raid-quality'].onchange({target:{value:'4'}});
- assert.match(body(),/75 → .*85/);
+ assert.match(body(),/75 → .*待確認/);
  const saved=location.hash;
  choose('invalid');
  e['gear-raid-source'].onchange({target:{value:'raid_r3'}});
@@ -224,23 +226,54 @@ test('七階效益以相鄰的實際數值相減，百分比用百分點，地�
  const {item,stage}=model.createEquipmentIndex(data);
  const gains=(id,raid,q=0)=>model.raidEquipmentProgression(item.get(id),stage.get(raid),data.raidLevels,q);
  const rows=gains(1104,'raid_r2');
- assert.deepEqual(rows.map(r=>r.increase),[0,5,7,9,11,13,13]);
- assert.deepEqual(rows.map(r=>r.stats[0].value),[52,54,55,56,57,58,58]);
- assert.deepEqual(rows.map(r=>r.stats[0].change),[null,2,1,1,1,1,0]);
- assert.deepEqual(rows.map(r=>r.stats[1].change),[null,.3,.12,.12,.12,.12,0]);
+ assert.deepEqual(rows.map(r=>r.increase),[0,5,7,9,11,13,null]);
+ assert.deepEqual(rows.map(r=>r.stats[0].value),[52,54,55,56,57,58,null]);
+ assert.deepEqual(rows.map(r=>r.stats[0].change),[null,2,1,1,1,1,null]);
+ assert.deepEqual(rows.map(r=>r.stats[1].change),[null,.3,.12,.12,.12,.12,null]);
  assert.deepEqual(rows.map(r=>r.affix?.percent),[undefined,4.9,7.7,10.5,13.3,16.1,16.1]);
  assert.deepEqual(gains(2604,'raid_r1').map(r=>r.stats.length),Array(7).fill(0));
  assert.deepEqual(gains(2604,'raid_r8'),Array(7).fill(null));
- assert.equal(gains(1143,'raid_r8')[6].stats[0].value,85);
- assert.equal(gains(1143,'raid_r4',4)[6].stats[0].change,0);
+ assert.equal(gains(1143,'raid_r8')[6].stats[0].value,null);
+ assert.equal(gains(1143,'raid_r4',4)[6].stats[0].change,null);
  const {nodes:e}=launch('#equipment/1104?raid=raid_r2&difficulty=hell5&quality=0',{});
  const chart=html=>html.match(/<details class="gear-raid-gains">([\s\S]*?)<\/details>/)[1];
  const table=chart(e.detail.innerHTML);
  assert.equal((table.match(/<th scope="row">/g)||[]).length,7);
- assert.match(table,/較地獄 IV · ATK 持平.*6\.42%.*\+0\.12 點/);
- assert.match(table,/aria-current="true"><th scope="row">地獄 V.*特殊 T11.*×1\.25.*×2\.7/);
+ assert.match(table,/整件增幅待確認.*6\.42%.*\+0\.12 點/);
+ assert.match(table,/aria-current="true"><th scope="row">地獄 V.*特殊 T11.*×2\.7.*整件倍率與取得率待確認/);
+ assert.match(e.detail.innerHTML,/地獄套裝 T10/);
+ assert.doesNotMatch(e.detail.innerHTML,/NaN|null|undefined|×1\.25|地獄 V 掉 地獄 IV|較地獄 IV · ATK 持平/);
  e['stage-switch'].onclick({target:{closest:()=>({dataset:{stageDifficulty:'nightmare'}})}});
  assert.match(chart(e['gear-raid-preview'].innerHTML),/較普通 · ATK \+2.*aria-current="true"><th scope="row">惡夢/);
+});
+test('地獄 V 套裝能依來源與套別查找，顯示累計效果、混搭、限制與出處',()=>{
+ const {nodes:e,location}=launch('#equipment?source=地獄套裝',{});
+ assert.match(e.count.textContent,/共 18 件/);
+ assert.match(e.results.innerHTML,/T10 固有.*地獄 V 首領掉落或 3 換 1/);
+ assert.match(e.set.innerHTML,/赤焰煉獄.*墮天深淵.*黑龍冥騎/);
+ location.replace('#equipment?set=hell_crimson');
+ assert.match(e.count.textContent,/共 6 件/);
+ location.replace('#equipment/5227?set=hell_crimson');
+ const html=e.detail.innerHTML;
+ assert.match(html,/業火小惡魔帽.*T10 固有.*減傷 \+10%.*最大 HP \+50/);
+ assert.match(html,/2 件.*4 件.*6 件.*傷害 <b>\+18%.*對王與菁英傷害 <b>\+30%/);
+ assert.match(html,/赤焰煉獄 4 件 ＋ 黑龍冥騎 2 件.*最大 HP <b>\+10%.*減傷 <b>\+5%/);
+ assert.match(html,/3 換 1.*品質取三件最低.*打孔.*未插卡/);
+ assert.match(html,/monsters\/orc_hero\?raid=raid_r1&amp;difficulty=hell5/);
+ assert.equal((html.match(/atlas\.html#stages\/raid_r\d\?difficulty=hell5/g)||[]).length,8);
+ assert.match(html,/#equipment\/15008\?set=hell_crimson/);
+ assert.doesNotMatch(html,/來源待確認|擲骰裝備|無際套裝|NaN|null|undefined/);
+ assert.equal(e['stage-switch'].hidden,true);
+ e['gear-set-mode'].onchange({target:{value:'worldBoss'}});
+ assert.match(e['gear-perks'].innerHTML,/6 件.*傷害 <b>\+9%.*對王與菁英傷害 <b>\+15%.*STR <b>\+5/);
+ assert.equal(e.return.href,'#equipment?set=hell_crimson');
+ e['forge-import'].onclick();
+ for(const side of ['a','b']){
+   assert.equal(e['forge-'+side+'-tier'].value,'10');
+   assert.equal(e['forge-'+side+'-tier'].disabled,true);
+   assert.equal(e['forge-'+side+'-lap'].disabled,true);
+ }
+ assert.match(e['forge-rule'].textContent,/地獄套裝限 T10/);
 });
 test('裝備圖鑑重開後保留檢視、模式及固有加成等級，捨棄超界資料',()=>{
  const {nodes:e,location,events}=launch('#equipment/1729',{});
@@ -260,7 +293,7 @@ test('裝備圖鑑重開後保留檢視、模式及固有加成等級，捨棄�
  assert.match(bad.nodes.guide.innerHTML,/value="normal" selected/);
  assert.equal(bad.events.snapshot().tier,undefined);
 });
-test('裝備職業篩選與配裝試算在全部職業及 900 件裝備上一致',()=>{
+test('裝備職業篩選與配裝試算在全部職業及 918 件裝備上一致',()=>{
  const ix=model.createEquipmentIndex(data),fitting=HansGear.create(gear);
  assert.equal(data.jobs.length,40);
  const matching=new Map(data.items.map(x=>[x.id,new Set()]));
@@ -275,7 +308,7 @@ test('裝備職業篩選與配裝試算在全部職業及 900 件裝備上一致
  assert.equal(matching.get(1616).has('arch_bishop'),false);
  assert.equal(matching.get(1616).has('warlock'),true);
  assert.equal(matching.get(2277).has('ranger'),false);
- assert.equal(ix.find({job:'unknown'}).length,900);
+ assert.equal(ix.find({job:'unknown'}).length,918);
 });
 
 test('裝備詳情在名稱旁依遊戲登錄順序簡列職業，未限制職業則省略',()=>{
@@ -287,7 +320,7 @@ test('裝備詳情在名稱旁依遊戲登錄順序簡列職業，未限制職�
  assert.deepEqual(names(1550),['賢者','祭司']);
  assert.deepEqual(names(2406),['劍士','弓箭手','盜賊','商人','跆拳少年','神槍手']);
  assert.deepEqual(names(2101),[]);
- assert.equal(data.items.filter(x=>!names(x.id).length).length,394);
+ assert.equal(data.items.filter(x=>!names(x.id).length).length,412);
  const {nodes:e,location}=launch('#equipment/1624');
  assert.match(e.detail.innerHTML,/class="gear-heading".*里奇的骷髏魔杖.*class="gear-jobs"[^>]*>魔法師, 服事<\/span><\/div><\/div>.*固有加成/s);
  assert.doesNotMatch(e.detail.innerHTML,/13 職|超級初學者|大主教|咒術士|一轉|二轉|三轉/);
@@ -322,12 +355,12 @@ test('裝備篩選可收合、保留轉職繼承且不改變裝備職業標示�
  e.clear.onclick();
  assert.equal(e.job.value,'');
  assert.ok(e['gear-applied'].hidden);
- assert.match(e.count.textContent,/共 900 件/);
+ assert.match(e.count.textContent,/共 918 件/);
 });
 
 test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設恢復全部裝備',()=>{
  const {nodes:e,location}=launch('#equipment?source=遠征副本');
- assert.match(e.count.textContent,/1–24 件，共 299 件/);
+ assert.match(e.count.textContent,/1–24 件，共 317 件/);
  e.next.onclick();
  assert.match(e.count.textContent,/25–48 件/);
  assert.match(location.hash,/page=2/);
@@ -346,7 +379,7 @@ test('裝備頁依來源換頁與搜尋，關閉詳情後保留條件，重設�
  e.q.value='找不到的裝備';e.q.oninput();
  assert.match(e.results.innerHTML,/清除篩選/);
  e.clear.onclick();
- assert.match(e.count.textContent,/共 900 件/);
+ assert.match(e.count.textContent,/共 918 件/);
  assert.match(e.results.innerHTML,/基礎能力待確認/);
 });
 
@@ -417,15 +450,15 @@ test('無際裝備說明區分鍛造等級、主副手與轉換器',()=>{
  const {maxLevel,maxBonus,exchange}=data.frontier.forge;
  assert.deepEqual([maxLevel,maxBonus,exchange],[10,60,3]);
  for(const content of [e.guide.innerHTML,e.detail.innerHTML]){
-   assert.match(content,/主手鍛造 \+10.*基礎增傷 \+60%.*105%.*同屬雙刀.*120%.*固定屬性技能.*待確認/);
-   assert.match(content,/失敗只消耗材料.*不降級.*不損壞.*回到 \+1/);
+   assert.match(content,/主手鍛造 \+10.*基礎增傷 \+60%.*105%.*同屬雙刀.*120%.*異屬雙刀待確認.*指定法術.*1\.75/);
+   assert.match(content,/失敗只消耗材料.*不降級.*不損壞.*移除鍛造屬性.*材料不退/);
    assert.doesNotMatch(content,/成功率 100%|每次消耗 1 顆/);
  }
  assert.match(e.guide.innerHTML,/無屬性.*0 點.*聖、暗、念.*兩種屬性石.*聖用水與風.*暗用火與地.*念用風與地.*\+1～\+10/);
  assert.match(e.guide.innerHTML,/3 顆可換 1 顆.*不能含目標屬性.*六種屬性材料目前沒有消耗用途/);
 });
 
-test('四種屬性石與六種屬性材料可反查來源，未計入 900 件裝備',()=>{
+test('四種屬性石與六種屬性材料可反查來源，未計入 918 件裝備',()=>{
  const {nodes:e}=launch('#equipment');
  const {findMaterials}=model.createEquipmentIndex(data);
  const entries=data.frontier.forge.materials;
@@ -443,13 +476,13 @@ test('四種屬性石與六種屬性材料可反查來源，未計入 900 件裝
  e.q.value='#7306';e.q.oninput();
  assert.match(e.results.innerHTML,/幽冥幻境.*靈魂的碎片.*屬性材料（念屬性）/);
  e.clear.onclick();
- assert.match(e.count.textContent,/共 900 件/);
+ assert.match(e.count.textContent,/共 918 件/);
 });
 
 const edit=(e,key,value)=>{
  const n=e['forge-'+key];n.value=String(value);(n.oninput||n.onchange)();
 };
-test('900 件裝備都能帶入模擬，武器、其他裝備、初始裝備依適用條件顯示',()=>{
+test('918 件裝備都能帶入模擬，武器、其他裝備、初始裝備依適用條件顯示',()=>{
  const {nodes:e}=launch('#equipment?simulate=1',{});
  const ids=Array.from(e['forge-item'].innerHTML.matchAll(/<option value="(\d+)"/g),m=>Number(m[1]));
  assert.deepEqual(ids,data.items.map(x=>x.id));
@@ -470,7 +503,7 @@ test('裝備詳情帶入鍛造模擬，支援全部裝備、主副手與轉換�
  assert.equal(e.panel.open,false);
  assert.ok(location.hash.includes('simulate=1'));
  assert.equal(e['gear-list'].hidden,true);
- assert.equal(e['forge-found'].textContent,'（900 件）');
+ assert.equal(e['forge-found'].textContent,'（918 件）');
  assert.equal(e['forge-item'].value,'1104');
  assert.match(e['forge-preview'].innerHTML,/圓月刀.*單手劍/);
  const output=()=>e['forge-output'].innerHTML;
@@ -479,6 +512,9 @@ test('裝備詳情帶入鍛造模擬，支援全部裝備、主副手與轉換�
  assert.equal(e['forge-b-gs'].textContent,'+25%');
  assert.match(output(),/×2\.1563.*增傷 43\.75%/);
  edit(e,'converter','wind');
+ assert.match(output(),/目標 · 火屬性.*增傷 43\.75%.*鍛造 ×2\.1563、轉換器 ×0\.5.*採用鍛造/);
+ edit(e,'defense','water');
+ assert.match(output(),/目標 · 風屬性.*增傷 0%.*採用轉換器/);
  assert.match(output(),/轉換後攻擊與鍛造屬性不同/);
  edit(e,'hand','offhand');
  assert.match(output(),/僅單邊鍛造.*待確認/);
@@ -652,8 +688,10 @@ test('裝備屬性說明從相剋表帶出所有防禦等級、24 把武器與�
  assert.match(output(),/×0<\/td><td>×0\.5<\/td><td>.*天使波利/);
  assert.equal(e['affinity-resist'].innerHTML.match(/#cards\//g).length,7);
  assert.equal(e['affinity-resist'].innerHTML.match(/#equipment\//g).length,5);
- choose('region','4');
- assert.match(e['affinity-armor'].innerHTML,/念、無.*沒有建議/);
+ for(const [i,tip] of [/通用選地.*巴科納瓦/,/優先選水/,/優先選地/,/不死屬性用聖或火/,/念、無.*部分念屬性.*沒有建議/].entries()){
+   choose('region',String(i));
+   assert.match(e['affinity-armor'].innerHTML,tip);
+ }
  const back=launch(location.hash,events.snapshot()).nodes;
  assert.equal(back['affinity-output'].innerHTML,output());
  assert.equal(back['affinity-region'].value,'4');
@@ -668,9 +706,14 @@ test('武器、防具、屬性盾的詳情分別列出適用規則，屬性說�
  location.replace('#equipment/2311');
  assert.match(nodes.detail.innerHTML,/鎧甲為無屬性 Lv.1.*最後一張有效卡/);
  location.replace('#equipment/1104');
- assert.match(nodes.detail.innerHTML,/有效轉換器、主手鍛造、武器原始屬性/);
+ assert.match(nodes.detail.innerHTML,/依目標比較武器與轉換器.*魔法另比較技能屬性.*指定法術不必同屬/);
 });
-test('無際武器篩選、圖示缺值與固有加成詳情',()=>{
+test('無際武器篩選、補齊 13 件圖像與固有加成詳情',()=>{
+ for(const id of [2169,2491,2590,2907,2910,2911,5263,13469,15051,18537,21055,26138,28023]){
+   const x=data.items.find(g=>g.id===id);
+   assert.equal(x.icon,'items/'+id+'.png');
+   assert.equal(x.art,'items/'+id+'_art.png');
+ }
  const {nodes:e,location}=launch('#equipment?group=weapon&region=馬來亞');
  assert.match(e.count.textContent,/共 9 件/);
  assert.match(e.guide.innerHTML,/預設關閉.*待確認.*鍛造.*T10・無際/s);
@@ -682,8 +725,8 @@ test('無際武器篩選、圖示缺值與固有加成詳情',()=>{
  assert.match(e['star-values'].textContent,/30%.*INT \+10/);
  location.replace('#equipment/15051?set=south_sea');
  assert.match(e.count.textContent,/共 8 件/);
- assert.match(e.detail.innerHTML,/圖示<br>待確認.*南海秘境套裝.*5 個部位.*T10・無際.*5 件.*25%/s);
- assert.doesNotMatch(e.detail.innerHTML,/data-gear="15051"|undefined/);
+ assert.match(e.detail.innerHTML,/data-gear="15051".*南海秘境套裝.*5 個部位.*T10・無際.*5 件.*25%/s);
+ assert.doesNotMatch(e.detail.innerHTML,/圖示<br>待確認|undefined/);
  location.replace('#equipment/15378?set=b1_lava');
  assert.match(e.detail.innerHTML,/熔岩護體.*每場最多掉落 1 件.*#stages\/bd1_lava/s);
  e.close.onclick();

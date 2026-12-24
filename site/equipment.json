@@ -1,7 +1,7 @@
 {
   "source": "https://ro.hans-webgametw.com/",
-  "version": "0.33.1",
-  "verified": "2026-12-23",
+  "version": "0.34.0",
+  "verified": "2026-12-24",
   "frontier": {
     "gradeFactors": [
       1.15,
@@ -14,7 +14,7 @@
     "gradeNote": "無際裝備依取得周目分為第 1 至 6 階。下列為 T9、T10 的周目參考倍率，試算預設關閉。伺服器實際啟用狀態與倍率待確認。",
     "modeNote": "主戰場、世界王與 PvP 不觸發四件套裝的區域機制。無際裝備的周目額外加成減半，套裝能力值不減半。",
     "setNote": "僅計入升級為「T10・無際」的部件。一般 T10 不計，同一組替代部件只算一件。套裝部件可在拍賣所或擺攤交易。",
-    "forgeNote": "解鎖無際篇章後，可在遠征結算後找鐵匠鍛造。初始武器與倉庫內的武器不能鍛造，固定屬性武器是否開放待確認。鍛造失敗只消耗材料與卡普拉點數，不降級、不損壞。更換屬性沿用圖書館回到 +1 的範例，伺服器是否啟用保留原等級待確認。",
+    "forgeNote": "解鎖無際篇章後，可在遠征結算後找鐵匠鍛造。初始武器與倉庫內的武器不能鍛造，固定屬性武器是否開放待確認。失敗只消耗材料與卡普拉點數，不降級、不損壞。可付費移除鍛造屬性並恢復武器原屬性，材料不退，費用待確認。",
     "forge": {
       "maxLevel": 10,
       "maxBonus": 60,
@@ -296,6 +296,149 @@
           }
         ],
         "drop": "區域王夜勝魔 25%、副王墨蛇君 15%、每隻小王 3%。每場最多掉落 1 件，部位隨機。"
+      }
+    ],
+    "hellCap": {
+      "general": 18,
+      "elite": 30,
+      "hpPct": 10,
+      "reduction": 5,
+      "str": 5,
+      "dex": 5,
+      "int": 5,
+      "vit": 5
+    },
+    "hellSets": [
+      {
+        "id": "hell_crimson",
+        "name": "赤焰煉獄",
+        "target": "物理",
+        "pieces": [
+          5227,
+          15008,
+          2568,
+          2469,
+          2861,
+          2894
+        ],
+        "bonus": [
+          {
+            "pieces": 2,
+            "effect": "最大 HP +4%、減傷 +2%",
+            "stats": {
+              "hpPct": 4,
+              "reduction": 2
+            }
+          },
+          {
+            "pieces": 4,
+            "effect": "傷害 +9%、對頭目與菁英傷害 +14%、STR +5、DEX +5、VIT +4",
+            "stats": {
+              "general": 9,
+              "elite": 14,
+              "str": 5,
+              "dex": 5,
+              "vit": 4
+            }
+          },
+          {
+            "pieces": 6,
+            "effect": "傷害 +9%、對頭目與菁英傷害 +16%、最大 HP +2%、減傷 +1%",
+            "stats": {
+              "general": 9,
+              "elite": 16,
+              "hpPct": 2,
+              "reduction": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "hell_abyss",
+        "name": "墮天深淵",
+        "target": "魔法",
+        "pieces": [
+          5138,
+          15055,
+          2589,
+          2447,
+          2891,
+          2858
+        ],
+        "bonus": [
+          {
+            "pieces": 2,
+            "effect": "最大 HP +4%、減傷 +2%",
+            "stats": {
+              "hpPct": 4,
+              "reduction": 2
+            }
+          },
+          {
+            "pieces": 4,
+            "effect": "傷害 +9%、對頭目與菁英傷害 +14%、INT +5、VIT +5、DEX +4",
+            "stats": {
+              "general": 9,
+              "elite": 14,
+              "int": 5,
+              "vit": 5,
+              "dex": 4
+            }
+          },
+          {
+            "pieces": 6,
+            "effect": "傷害 +9%、對頭目與菁英傷害 +16%、最大 HP +2%、減傷 +1%",
+            "stats": {
+              "general": 9,
+              "elite": 16,
+              "hpPct": 2,
+              "reduction": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "hell_dragon",
+        "name": "黑龍冥騎",
+        "target": "生存",
+        "pieces": [
+          18691,
+          15014,
+          2532,
+          2483,
+          2779,
+          2780
+        ],
+        "bonus": [
+          {
+            "pieces": 2,
+            "effect": "最大 HP +6%、減傷 +3%",
+            "stats": {
+              "hpPct": 6,
+              "reduction": 3
+            }
+          },
+          {
+            "pieces": 4,
+            "effect": "傷害 +9%、對頭目與菁英傷害 +14%、STR +3、VIT +3",
+            "stats": {
+              "general": 9,
+              "elite": 14,
+              "str": 3,
+              "vit": 3
+            }
+          },
+          {
+            "pieces": 6,
+            "effect": "傷害 +9%、對頭目與菁英傷害 +16%、最大 HP +4%、減傷 +2%",
+            "stats": {
+              "general": 9,
+              "elite": 16,
+              "hpPct": 4,
+              "reduction": 2
+            }
+          }
+        ]
       }
     ]
   },
@@ -696,7 +839,7 @@
     {"id":2145,"name":"時間的守護者鋼盾","slot":"盾牌","type":"盾牌","base":{"atk":0,"matk":0,"def":7},"region":"幽冥幻境","dropMonster":"evil_snake_lord_b1","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/2145.png","art":"items/2145_art.png"},
     {"id":2153,"name":"帝國黃金盾","slot":"盾牌","type":"盾牌","icon":"items/2153.png","art":"items/2153_art.png","base":{"atk":0,"matk":0,"def":7},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":2159,"name":"抗火屬性神盾","slot":"盾牌","type":"盾牌","base":{"atk":0,"matk":0,"def":7},"region":"熔岩谷","dropMonster":"bradium_king","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/2159.png","art":"items/2159_art.png"},
-    {"id":2169,"name":"魔幻紫藤盾","slot":"盾牌","type":"盾牌","base":{"atk":0,"matk":0,"def":7},"region":"馬來亞","dropMonster":"turtle_general","stars":[{"name":"減傷","value":1,"unit":"%"}]},
+    {"id":2169,"name":"魔幻紫藤盾","slot":"盾牌","type":"盾牌","base":{"atk":0,"matk":0,"def":7},"region":"馬來亞","dropMonster":"turtle_general","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/2169.png","art":"items/2169_art.png"},
     {"id":2193,"name":"墮落天使神盾","slot":"盾牌","type":"盾牌","base":{"atk":0,"matk":0,"def":7},"region":"聖骸遺跡","dropMonster":"dead_king","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/2193.png","art":"items/2193_art.png"},
     {"id":2201,"name":"太陽眼鏡","slot":"頭飾（中）","type":"頭飾","icon":"items/2201.png","art":"items/2201_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"閃避","value":1,"unit":"%"}]},
     {"id":2203,"name":"眼鏡","slot":"頭飾（中）","type":"頭飾","icon":"items/2203.png","art":"items/2203_art.png","base":{"atk":0,"matk":0,"def":0}},
@@ -826,15 +969,18 @@
     {"id":2432,"name":"抗魔鞋","slot":"鞋子","type":"鞋子","icon":"items/2432.png","art":"items/2432_art.png","base":{"atk":0,"matk":0,"def":2},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":2433,"name":"魔王的長靴","slot":"鞋子","type":"鞋子","icon":"items/2433.png","art":"items/2433_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"最大 HP","value":5}]},
     {"id":2441,"name":"海灘鞋","slot":"鞋子","type":"鞋子","icon":"items/2441.png","art":"items/2441_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"STR","value":1}]},
+    {"id":2447,"name":"深淵行軍靴","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"護甲","value":0.4},{"name":"移動速度","value":1,"unit":"%"}],"tier":10,"hellSet":"hell_abyss","icon":"items/2447.png","art":"items/2447_art.png"},
     {"id":2450,"name":"生命樹枝鞋","slot":"鞋子","type":"鞋子","icon":"items/2450.png","art":"items/2450_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"最大 HP","value":5}]},
     {"id":2459,"name":"強化長靴","slot":"鞋子","type":"鞋子","icon":"items/2459.png","art":"items/2459_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"最大 HP","value":5}]},
     {"id":2467,"name":"鈦合金風靴","slot":"鞋子","type":"鞋子","icon":"items/2467.png","art":"items/2467_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
+    {"id":2469,"name":"赤獄炎靴","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"護甲","value":0.4},{"name":"移動速度","value":1,"unit":"%"}],"tier":10,"hellSet":"hell_crimson","icon":"items/2469.png","art":"items/2469_art.png"},
     {"id":2475,"name":"烏勒戰靴","slot":"鞋子","type":"鞋子","icon":"items/2475.png","art":"items/2475_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"最大 HP","value":5}]},
     {"id":2476,"name":"費歐茲戰靴","slot":"鞋子","type":"鞋子","icon":"items/2476.png","art":"items/2476_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"AGI","value":1}]},
     {"id":2477,"name":"沙巴赫戰靴","slot":"鞋子","type":"鞋子","icon":"items/2477.png","art":"items/2477_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"LUK","value":1}]},
     {"id":2478,"name":"納福戰靴","slot":"鞋子","type":"鞋子","icon":"items/2478.png","art":"items/2478_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"閃避","value":1,"unit":"%"}]},
     {"id":2480,"name":"惡魔羽翼戰靴","slot":"鞋子","type":"鞋子","icon":"items/2480.png","art":"items/2480_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"INT","value":1}]},
-    {"id":2491,"name":"噩夢死神戰靴","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":10},"region":"馬來亞","set":"south_sea","stars":[{"name":"減傷","value":1,"unit":"%"}]},
+    {"id":2483,"name":"冥騎脛甲","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"護甲","value":0.4},{"name":"移動速度","value":1,"unit":"%"}],"tier":10,"hellSet":"hell_dragon","icon":"items/2483.png","art":"items/2483_art.png"},
+    {"id":2491,"name":"噩夢死神戰靴","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":10},"region":"馬來亞","set":"south_sea","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/2491.png","art":"items/2491_art.png"},
     {"id":2501,"name":"連帽披肩","slot":"披肩","type":"披肩","icon":"items/2501.png","art":"items/2501_art.png","base":{"atk":0,"matk":0,"def":1}},
     {"id":2503,"name":"披肩","slot":"披肩","type":"披肩","icon":"items/2503.png","art":"items/2503_art.png","base":{"atk":0,"matk":0,"def":1},"stars":[{"name":"每秒回復 HP","value":0.1}]},
     {"id":2504,"name":"披肩","slot":"披肩","type":"披肩","icon":"items/2504.png","art":"items/2504_art.png","base":{"atk":0,"matk":0,"def":2},"stars":[{"name":"每秒回復 HP","value":0.1}]},
@@ -851,6 +997,7 @@
     {"id":2521,"name":"天使的溫氣","slot":"披肩","type":"披肩","icon":"items/2521.png","art":"items/2521_art.png","base":{"atk":0,"matk":0,"def":2},"stars":[{"name":"每秒回復 HP","value":0.1}]},
     {"id":2524,"name":"巴基力的斗篷","slot":"披肩","type":"披肩","icon":"items/2524.png","art":"items/2524_art.png","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"閃避","value":1,"unit":"%"},{"name":"最大 HP","value":5}]},
     {"id":2529,"name":"騎乘之徽章","slot":"披肩","type":"披肩","icon":"items/2529.png","art":"items/2529_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"AGI","value":1}]},
+    {"id":2532,"name":"冥夜斗篷","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"AGI","value":1}],"tier":10,"hellSet":"hell_dragon","icon":"items/2532.png","art":"items/2532_art.png"},
     {"id":2536,"name":"魔王的表皮披肩","slot":"披肩","type":"披肩","icon":"items/2536.png","art":"items/2536_art.png","base":{"atk":0,"matk":0,"def":2},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":2537,"name":"魔王的斗篷","slot":"披肩","type":"披肩","icon":"items/2537.png","art":"items/2537_art.png","base":{"atk":0,"matk":0,"def":5},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":2542,"name":"夜勝魔的火焰斗篷","slot":"披肩","type":"披肩","icon":"items/2542.png","art":"items/2542_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"減傷","value":1,"unit":"%"},{"name":"詠唱急速","value":1,"unit":"%"}]},
@@ -858,6 +1005,7 @@
     {"id":2546,"name":"海灘斗篷","slot":"披肩","type":"披肩","icon":"items/2546.png","art":"items/2546_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"STR","value":1},{"name":"INT","value":1}]},
     {"id":2550,"name":"釣客圍巾","slot":"披肩","type":"披肩","icon":"items/2550.png","art":"items/2550_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"閃避","value":1,"unit":"%"}]},
     {"id":2554,"name":"代行刑者皮膚披肩","slot":"披肩","type":"披肩","icon":"items/2554.png","art":"items/2554_art.png","base":{"atk":0,"matk":0,"def":5},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
+    {"id":2568,"name":"業火圍巾","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"AGI","value":1}],"tier":10,"hellSet":"hell_crimson","icon":"items/2568.png","art":"items/2568_art.png"},
     {"id":2570,"name":"審判披巾","slot":"披肩","type":"披肩","icon":"items/2570.png","art":"items/2570_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"閃避","value":1,"unit":"%"}]},
     {"id":2574,"name":"烏勒斗篷","slot":"披肩","type":"披肩","icon":"items/2574.png","art":"items/2574_art.png","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"最大 HP","value":5}]},
     {"id":2575,"name":"費歐茲斗篷","slot":"披肩","type":"披肩","icon":"items/2575.png","art":"items/2575_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"閃避","value":1,"unit":"%"}]},
@@ -865,7 +1013,8 @@
     {"id":2578,"name":"納福披風","slot":"披肩","type":"披肩","icon":"items/2578.png","art":"items/2578_art.png","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"閃避","value":1,"unit":"%"}]},
     {"id":2580,"name":"天使羽翼斗篷","slot":"披肩","type":"披肩","icon":"items/2580.png","art":"items/2580_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"AGI","value":1}]},
     {"id":2581,"name":"惡魔羽翼斗篷","slot":"披肩","type":"披肩","icon":"items/2581.png","art":"items/2581_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"INT","value":1}]},
-    {"id":2590,"name":"巨鱷皮囊披肩","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":8},"region":"馬來亞","set":"south_sea","stars":[{"name":"肉類回復量","value":5,"unit":"%"}]},
+    {"id":2589,"name":"墮天黑翼","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"AGI","value":1}],"tier":10,"hellSet":"hell_abyss","icon":"items/2589.png","art":"items/2589_art.png"},
+    {"id":2590,"name":"巨鱷皮囊披肩","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":8},"region":"馬來亞","set":"south_sea","stars":[{"name":"肉類回復量","value":5,"unit":"%"}],"icon":"items/2590.png","art":"items/2590_art.png"},
     {"id":2601,"name":"力量戒指","slot":"飾品","type":"飾品","icon":"items/2601.png","art":"items/2601_art.png","base":{"atk":0,"matk":0,"def":0}},
     {"id":2602,"name":"智力耳環","slot":"飾品","type":"飾品","icon":"items/2602.png","art":"items/2602_art.png","base":{"atk":0,"matk":0,"def":0}},
     {"id":2603,"name":"項鍊","slot":"飾品","type":"飾品","icon":"items/2603.png","art":"items/2603_art.png","stars":[{"name":"VIT","value":1}]},
@@ -916,14 +1065,20 @@
     {"id":2748,"name":"詛咒之星","slot":"飾品","type":"飾品","icon":"items/2748.png","art":"items/2748_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":2749,"name":"亞麻手套","slot":"飾品","type":"飾品","icon":"items/2749.png","art":"items/2749_art.png","base":{"atk":0,"matk":0,"def":1},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":2762,"name":"龍騎兵之戒","slot":"飾品","type":"飾品","icon":"items/2762.png","art":"items/2762_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"LUK","value":1}]},
+    {"id":2779,"name":"暗黑騎士腰帶","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"LUK","value":1}],"tier":10,"hellSet":"hell_dragon","icon":"items/2779.png","art":"items/2779_art.png"},
+    {"id":2780,"name":"暗黑騎士臂甲","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"LUK","value":1}],"tier":10,"hellSet":"hell_dragon","icon":"items/2780.png","art":"items/2780_art.png"},
     {"id":2788,"name":"鈽鐳耳環","slot":"飾品","type":"飾品","icon":"items/2788.png","art":"items/2788_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"詠唱急速","value":1,"unit":"%"}]},
     {"id":2790,"name":"鈽鐳別針","slot":"飾品","type":"飾品","icon":"items/2790.png","art":"items/2790_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"閃避","value":1,"unit":"%"}]},
     {"id":2802,"name":"自爆器","slot":"飾品","type":"飾品","icon":"items/2802.png","art":"items/2802_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"LUK","value":1}]},
+    {"id":2858,"name":"冥蝠墜子","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"LUK","value":1}],"tier":10,"hellSet":"hell_abyss","icon":"items/2858.png","art":"items/2858_art.png"},
+    {"id":2861,"name":"業火靈球","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"LUK","value":1}],"tier":10,"hellSet":"hell_crimson","icon":"items/2861.png","art":"items/2861_art.png"},
     {"id":2883,"name":"烏勒印鑑","slot":"飾品","type":"飾品","icon":"items/2883.png","art":"items/2883_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"最大 HP","value":5}]},
     {"id":2887,"name":"納福魔戒","slot":"飾品","type":"飾品","icon":"items/2887.png","art":"items/2887_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"詠唱急速","value":1,"unit":"%"}]},
-    {"id":2907,"name":"巨鱷護身符刺青","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"region":"馬來亞","set":"south_sea","stars":[{"name":"詠唱急速","value":1,"unit":"%"}]},
-    {"id":2910,"name":"巴科納瓦護身符刺青","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"region":"馬來亞","set":"south_sea","stars":[{"name":"對頭目與不死系傷害","value":3,"unit":"%"}]},
-    {"id":2911,"name":"噩夢死神護身符刺青","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"region":"馬來亞","set":"south_sea","stars":[{"name":"肉類回復量","value":5,"unit":"%"}]},
+    {"id":2891,"name":"墮羽胸針","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"LUK","value":1}],"tier":10,"hellSet":"hell_abyss","icon":"items/2891.png","art":"items/2891_art.png"},
+    {"id":2894,"name":"修羅血手","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"LUK","value":1}],"tier":10,"hellSet":"hell_crimson","icon":"items/2894.png","art":"items/2894_art.png"},
+    {"id":2907,"name":"巨鱷護身符刺青","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"region":"馬來亞","set":"south_sea","stars":[{"name":"詠唱急速","value":1,"unit":"%"}],"icon":"items/2907.png","art":"items/2907_art.png"},
+    {"id":2910,"name":"巴科納瓦護身符刺青","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"region":"馬來亞","set":"south_sea","stars":[{"name":"對頭目與不死系傷害","value":3,"unit":"%"}],"icon":"items/2910.png","art":"items/2910_art.png"},
+    {"id":2911,"name":"噩夢死神護身符刺青","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"region":"馬來亞","set":"south_sea","stars":[{"name":"肉類回復量","value":5,"unit":"%"}],"icon":"items/2911.png","art":"items/2911_art.png"},
     {"id":2957,"name":"增強型火焰國王戒指","slot":"飾品","type":"飾品","base":{"atk":0,"matk":0,"def":0},"region":"熔岩谷","set":"b1_lava","stars":[{"name":"STR","value":1}],"icon":"items/2957.png","art":"items/2957_art.png"},
     {"id":5002,"name":"首領冠冕","slot":"頭飾（上）","type":"頭飾","icon":"items/5002.png","art":"items/5002_art.png","base":{"atk":0,"matk":0,"def":4},"stars":[{"name":"INT","value":1},{"name":"LUK","value":1}]},
     {"id":5003,"name":"小丑帽","slot":"頭飾（上）","type":"頭飾","icon":"items/5003.png","art":"items/5003_art.png","base":{"atk":0,"matk":0,"def":1},"stars":[{"name":"LUK","value":1}]},
@@ -978,6 +1133,7 @@
     {"id":5128,"name":"哥夫內的頭具","slot":"頭飾（上）","type":"頭飾","icon":"items/5128.png","art":"items/5128_art.png","base":{"atk":0,"matk":0,"def":5},"stars":[{"name":"VIT","value":1}]},
     {"id":5130,"name":"獅子面具","slot":"頭飾（上）","type":"頭飾","icon":"items/5130.png","art":"items/5130_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":5136,"name":"路易士聖誕帽","slot":"頭飾（上）","type":"頭飾","icon":"items/5136.png","art":"items/5136_art.png","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"LUK","value":1}]},
+    {"id":5138,"name":"深淵魔眼帽","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":1},"stars":[{"name":"減傷","value":1,"unit":"%"},{"name":"最大 HP","value":5}],"tier":10,"hellSet":"hell_abyss","icon":"items/5138.png","art":"items/5138_art.png"},
     {"id":5141,"name":"傀儡娃娃頭飾","slot":"頭飾（上）","type":"頭飾","icon":"items/5141.png","art":"items/5141_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"STR","value":1}]},
     {"id":5142,"name":"上弦月頭具","slot":"頭飾（上）","type":"頭飾","icon":"items/5142.png","art":"items/5142_art.png","base":{"atk":0,"matk":0,"def":8},"stars":[{"name":"VIT","value":1}]},
     {"id":5143,"name":"歌舞伎面具","slot":"頭飾（上）","type":"頭飾","icon":"items/5143.png","art":"items/5143_art.png","base":{"atk":0,"matk":0,"def":5},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
@@ -996,8 +1152,9 @@
     {"id":5214,"name":"月夜貓帽子","slot":"頭飾（上）","type":"頭飾","icon":"items/5214.png","art":"items/5214_art.png","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"DEX","value":1}]},
     {"id":5225,"name":"神聖遊行者帽","slot":"頭飾（上）","type":"頭飾","icon":"items/5225.png","art":"items/5225_art.png","base":{"atk":0,"matk":0,"def":2},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":5226,"name":"夢想升空竹蜻蜓","slot":"頭飾（上）","type":"頭飾","icon":"items/5226.png","art":"items/5226_art.png","base":{"atk":0,"matk":0,"def":2},"stars":[{"name":"AGI","value":1}]},
+    {"id":5227,"name":"業火小惡魔帽","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":1},"stars":[{"name":"減傷","value":1,"unit":"%"},{"name":"最大 HP","value":5}],"tier":10,"hellSet":"hell_crimson","icon":"items/5227.png","art":"items/5227_art.png"},
     {"id":5252,"name":"下垂的九尾狐","slot":"頭飾（上）","type":"頭飾","icon":"items/5252.png","art":"items/5252_art.png","base":{"atk":0,"matk":0,"def":1},"stars":[{"name":"AGI","value":1}]},
-    {"id":5263,"name":"阿蒂阿蒂漢祭典帽","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":1},"region":"馬來亞","set":"south_sea","stars":[{"name":"減傷","value":1,"unit":"%"}]},
+    {"id":5263,"name":"阿蒂阿蒂漢祭典帽","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":1},"region":"馬來亞","set":"south_sea","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/5263.png","art":"items/5263_art.png"},
     {"id":5271,"name":"鳳冠","slot":"頭飾（上）","type":"頭飾","icon":"items/5271.png","art":"items/5271_art.png","base":{"atk":0,"matk":0,"def":5},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":5284,"name":"睡蓮王冠","slot":"頭飾（上）","type":"頭飾","icon":"items/5284.png","art":"items/5284_art.png","base":{"atk":0,"matk":0,"def":0},"stars":[{"name":"DEX","value":1}]},
     {"id":5292,"name":"龍的骷髏","slot":"頭飾（上）","type":"頭飾","icon":"items/5292.png","art":"items/5292_art.png","base":{"atk":0,"matk":0,"def":5},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
@@ -1112,11 +1269,14 @@
     {"id":13412,"name":"夜勝魔的雙子銳劍(藍)","slot":"武器","type":"單手劍","icon":"items/13412.png","art":"items/13412_art.png","base":{"atk":150,"matk":0,"def":0},"stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"}]},
     {"id":13413,"name":"夜勝魔的雙子銳劍(紅)","slot":"武器","type":"單手劍","icon":"items/13413.png","art":"items/13413_art.png","base":{"atk":160,"matk":0,"def":0},"stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"}]},
     {"id":13414,"name":"四大屬性魔劍","slot":"武器","type":"單手劍","icon":"items/13414.png","art":"items/13414_art.png","base":{"atk":105,"matk":0,"def":0},"stars":[{"name":"STR","value":1}]},
-    {"id":13469,"name":"幻影聖劍渾沌","slot":"武器","type":"單手劍","base":{"atk":105,"matk":0,"def":0},"region":"幽冥幻境","dropMonster":"naght_sieger","element":"念","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"}]},
+    {"id":13469,"name":"幻影聖劍渾沌","slot":"武器","type":"單手劍","base":{"atk":105,"matk":0,"def":0},"region":"幽冥幻境","dropMonster":"naght_sieger","element":"念","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"}],"icon":"items/13469.png","art":"items/13469_art.png"},
     {"id":15000,"name":"骷髏鎧甲","slot":"盔甲","type":"盔甲","icon":"items/15000.png","art":"items/15000_art.png","base":{"atk":0,"matk":0,"def":7},"stars":[{"name":"STR","value":1},{"name":"減傷","value":1,"unit":"%"}]},
+    {"id":15008,"name":"煉獄炎鎧","slot":"盔甲","type":"盔甲","base":{"atk":0,"matk":0,"def":10},"stars":[{"name":"減傷","value":1,"unit":"%"}],"tier":10,"hellSet":"hell_crimson","icon":"items/15008.png","art":"items/15008_art.png"},
+    {"id":15014,"name":"漆黑之鎧","slot":"盔甲","type":"盔甲","base":{"atk":0,"matk":0,"def":10},"stars":[{"name":"減傷","value":1,"unit":"%"}],"tier":10,"hellSet":"hell_dragon","icon":"items/15014.png","art":"items/15014_art.png"},
     {"id":15036,"name":"烏勒鎧甲","slot":"盔甲","type":"盔甲","icon":"items/15036.png","art":"items/15036_art.png","base":{"atk":0,"matk":0,"def":6},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
     {"id":15039,"name":"納福風衣","slot":"盔甲","type":"盔甲","icon":"items/15039.png","art":"items/15039_art.png","base":{"atk":0,"matk":0,"def":6},"stars":[{"name":"STR","value":1}]},
-    {"id":15051,"name":"巴科納瓦鱗甲","slot":"盔甲","type":"盔甲","base":{"atk":0,"matk":0,"def":55},"region":"馬來亞","set":"south_sea","stars":[{"name":"STR","value":1}]},
+    {"id":15051,"name":"巴科納瓦鱗甲","slot":"盔甲","type":"盔甲","base":{"atk":0,"matk":0,"def":55},"region":"馬來亞","set":"south_sea","stars":[{"name":"STR","value":1}],"icon":"items/15051.png","art":"items/15051_art.png"},
+    {"id":15055,"name":"霧中暗影","slot":"盔甲","type":"盔甲","base":{"atk":0,"matk":0,"def":10},"stars":[{"name":"減傷","value":1,"unit":"%"}],"tier":10,"hellSet":"hell_abyss","icon":"items/15055.png","art":"items/15055_art.png"},
     {"id":15068,"name":"改良型天使之守護","slot":"盔甲","type":"盔甲","base":{"atk":0,"matk":0,"def":6},"region":"聖骸遺跡","set":"b1_relic","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/15068.png","art":"items/15068_art.png"},
     {"id":15378,"name":"熔岩獸皮鎧甲","slot":"盔甲","type":"盔甲","base":{"atk":0,"matk":0,"def":6},"region":"熔岩谷","set":"b1_lava","stars":[{"name":"VIT","value":1}],"icon":"items/15378.png","art":"items/15378_art.png"},
     {"id":15383,"name":"時間超越外袍","slot":"盔甲","type":"盔甲","base":{"atk":0,"matk":0,"def":6},"region":"幽冥幻境","set":"b1_phantom","stars":[{"name":"最大 HP","value":5}],"icon":"items/15383.png","art":"items/15383_art.png"},
@@ -1125,10 +1285,11 @@
     {"id":16001,"name":"紅手提包","slot":"武器","type":"鈍器","icon":"items/16001.png","art":"items/16001_art.png","base":{"atk":130,"matk":0,"def":0},"stars":[{"name":"最大 HP","value":5},{"name":"範圍","value":1,"unit":"%"}]},
     {"id":18111,"name":"束縛之弓","slot":"武器","type":"弓","icon":"items/18111.png","art":"items/18111_art.png","base":{"atk":150,"matk":0,"def":0},"stars":[{"name":"DEX","value":1}]},
     {"id":18505,"name":"汶巴拉之魂","slot":"頭飾（下）","type":"頭飾","icon":"items/18505.png","art":"items/18505_art.png","base":{"atk":0,"matk":0,"def":1},"stars":[{"name":"VIT","value":1}]},
-    {"id":18537,"name":"馬朗島紀念帽","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":5},"region":"馬來亞","set":"south_sea","stars":[{"name":"閃避","value":1,"unit":"%"}]},
+    {"id":18537,"name":"馬朗島紀念帽","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":5},"region":"馬來亞","set":"south_sea","stars":[{"name":"閃避","value":1,"unit":"%"}],"icon":"items/18537.png","art":"items/18537_art.png"},
     {"id":18612,"name":"無常帽","slot":"頭飾（上）","type":"頭飾","icon":"items/18612.png","art":"items/18612_art.png","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"STR","value":1}]},
     {"id":18613,"name":"黑無常帽","slot":"頭飾（上）","type":"頭飾","icon":"items/18613.png","art":"items/18613_art.png","base":{"atk":0,"matk":0,"def":3},"stars":[{"name":"INT","value":1}]},
     {"id":18656,"name":"魔女南瓜帽","slot":"頭飾（上）","type":"頭飾","icon":"items/18656.png","art":"items/18656_art.png","base":{"atk":0,"matk":0,"def":10},"stars":[{"name":"減傷","value":1,"unit":"%"}]},
+    {"id":18691,"name":"昇天黑龍","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":1},"stars":[{"name":"減傷","value":1,"unit":"%"},{"name":"最大 HP","value":5}],"tier":10,"hellSet":"hell_dragon","icon":"items/18691.png","art":"items/18691_art.png"},
     {"id":18776,"name":"改良型天使之吻","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":5},"region":"聖骸遺跡","set":"b1_relic","stars":[{"name":"最大 HP","value":5}],"icon":"items/18776.png","art":"items/18776_art.png"},
     {"id":18941,"name":"疾風狩獵帽","slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":5},"region":"風暴沼澤","set":"b1_marsh","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/18941.png","art":"items/18941_art.png"},
     {"id":19295,"name":"寶貝紅龍帽","appearance":{"id":19104,"name":"黃龍天翼"},"slot":"頭飾（上）","type":"頭飾","base":{"atk":0,"matk":0,"def":3},"worldBoss":"巨大失落之龍","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/19295.png","art":"items/19295_art.png"},
@@ -1136,15 +1297,15 @@
     {"id":20935,"name":"熔岩獸皮斗篷","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"region":"熔岩谷","set":"b1_lava","stars":[{"name":"投射物速度","value":3,"unit":"%"}],"icon":"items/20935.png","art":"items/20935_art.png"},
     {"id":20939,"name":"時間超越披肩","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"region":"幽冥幻境","set":"b1_phantom","stars":[{"name":"閃避","value":1,"unit":"%"}],"icon":"items/20939.png","art":"items/20939_art.png"},
     {"id":20945,"name":"雷吉亞狩獵斗篷","slot":"披肩","type":"披肩","base":{"atk":0,"matk":0,"def":4},"region":"風暴沼澤","set":"b1_marsh","stars":[{"name":"閃避","value":1,"unit":"%"}],"icon":"items/20945.png","art":"items/20945_art.png"},
-    {"id":21055,"name":"守護騎士十字巨劍","slot":"武器","type":"雙手劍","base":{"atk":200,"matk":0,"def":0},"region":"聖骸遺跡","dropMonster":"valkyrie_b1","element":"聖","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"}]},
+    {"id":21055,"name":"守護騎士十字巨劍","slot":"武器","type":"雙手劍","base":{"atk":200,"matk":0,"def":0},"region":"聖骸遺跡","dropMonster":"valkyrie_b1","element":"聖","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"}],"icon":"items/21055.png","art":"items/21055_art.png"},
     {"id":22015,"name":"改良型天使之降臨","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":4},"region":"聖骸遺跡","set":"b1_relic","stars":[{"name":"最大 HP","value":5}],"icon":"items/22015.png","art":"items/22015_art.png"},
     {"id":22199,"name":"熔岩獸皮長靴","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":4},"region":"熔岩谷","set":"b1_lava","stars":[{"name":"移動速度","value":1,"unit":"%"}],"icon":"items/22199.png","art":"items/22199_art.png"},
     {"id":22204,"name":"時間超越長靴","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":4},"region":"幽冥幻境","set":"b1_phantom","stars":[{"name":"暴擊率","value":1,"unit":"%"}],"icon":"items/22204.png","art":"items/22204_art.png"},
     {"id":22206,"name":"雷吉亞狩獵長靴","slot":"鞋子","type":"鞋子","base":{"atk":0,"matk":0,"def":4},"region":"風暴沼澤","set":"b1_marsh","stars":[{"name":"急速","value":1,"unit":"%"}],"icon":"items/22206.png","art":"items/22206_art.png"},
     {"id":22847,"name":"普隆德拉巡邏徽章","slot":"飾品","type":"飾品","icon":"items/22847.png","art":"items/22847_art.png"},
     {"id":26007,"name":"幻影妖怪的槍","slot":"武器","type":"雙手矛","base":{"atk":180,"matk":0,"def":0},"region":"聖骸遺跡","dropMonster":"dead_king","element":"不死","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"},{"name":"對頭目與不死系傷害","value":3,"unit":"%"}],"icon":"items/26007.png","art":"items/26007_art.png"},
-    {"id":26138,"name":"業火魔杖","slot":"武器","type":"法杖","base":{"atk":70,"matk":0,"def":0},"region":"熔岩谷","dropMonster":"boitata","element":"火","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"},{"name":"INT","value":1}]},
-    {"id":28023,"name":"幻影骸靈拳刃","slot":"武器","type":"拳刃","base":{"atk":179,"matk":0,"def":0},"region":"聖骸遺跡","dropMonster":"dead_king","element":"不死","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"},{"name":"暴擊率","value":1,"unit":"%"}]},
+    {"id":26138,"name":"業火魔杖","slot":"武器","type":"法杖","base":{"atk":70,"matk":0,"def":0},"region":"熔岩谷","dropMonster":"boitata","element":"火","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"},{"name":"INT","value":1}],"icon":"items/26138.png","art":"items/26138_art.png"},
+    {"id":28023,"name":"幻影骸靈拳刃","slot":"武器","type":"拳刃","base":{"atk":179,"matk":0,"def":0},"region":"聖骸遺跡","dropMonster":"dead_king","element":"不死","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"},{"name":"暴擊率","value":1,"unit":"%"}],"icon":"items/28023.png","art":"items/28023_art.png"},
     {"id":28223,"name":"終結者狙擊步槍","slot":"武器","type":"步槍","base":{"atk":150,"matk":0,"def":0},"region":"風暴沼澤","dropMonster":"mistress_b1","element":"風","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"}],"icon":"items/28223.png","art":"items/28223_art.png"},
     {"id":28224,"name":"火焰四射霰彈槍","slot":"武器","type":"霰彈槍","base":{"atk":200,"matk":0,"def":0},"region":"熔岩谷","dropMonster":"bradium_king","element":"火","stars":[{"name":"中毒、燃燒與流血傷害","value":3,"unit":"%"}],"icon":"items/28224.png","art":"items/28224_art.png"},
     {"id":28907,"name":"疾風之盾","slot":"盾牌","type":"盾牌","base":{"atk":0,"matk":0,"def":7},"region":"風暴沼澤","dropMonster":"ungoliant_b1","stars":[{"name":"減傷","value":1,"unit":"%"}],"icon":"items/28907.png","art":"items/28907_art.png"},

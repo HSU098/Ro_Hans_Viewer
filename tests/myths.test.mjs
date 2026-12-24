@@ -427,7 +427,7 @@ test('猛瑪分支圖只放在猛瑪主題，十六個主題的範例、結果�
       assert.doesNotMatch(staticBody,/<(?:input|button|select|form|textarea)\b/);
     }
     const cases=[...body.matchAll(/<article [\s\S]*?<\/article>/g)];
-    assert.equal(cases.length,({burn:6,skill:3,mammoth:6,gemini:3})[topic]??2,topic);
+    assert.equal(cases.length,({burn:6,skill:3,mammoth:6,gemini:3,forge:4,gear:4})[topic]??2,topic);
     for(const [item] of cases){
       assert.deepEqual([...item.matchAll(/<h4>([^<]+)<\/h4>/g)].map(m=>m[1]),['範例','結果','推薦']);
       assert.doesNotMatch(item,/<(?:input|button|select|form|textarea|details)\b/);
@@ -436,6 +436,14 @@ test('猛瑪分支圖只放在猛瑪主題，十六個主題的範例、結果�
   }
   assert.doesNotMatch(myths,/id="myth-data"|<script [^>]*src="\.\/skill-model/);
   for(const s of ['12,814.88','14,862','69,523','33,500','8.27','data-example="hero">7</b>'])assert.ok(myths.includes(s),s);
+});
+test('指定魔法與隨武器攻擊區分鍛造上限、轉換器擇優和排除模式',()=>{
+  assert.match(myths,/data-example="forgeSpell">17,500</);
+  assert.match(myths,/data-example="forgeRaid">10,000</);
+  assert.match(myths,/data-example="forgeChoose">30,000</);
+  assert.match(myths,/硬石猛瑪是盾牌卡.*空副手、雙刀、雙手武器/);
+  assert.match(myths,/四加二為傷害 \+9%.*對王及菁英 \+14%.*最大 HP \+10%/);
+  assert.match(myths,/世界王每秒傷害上限暫時放寬，實際上限待確認/);
 });
 test('讚頌預設值及翻轉點，右線只有首擊不吃烙印，左線保證雙重不再疊加',()=>{
   const {left,right,winner,cross}=subject.adoramus();

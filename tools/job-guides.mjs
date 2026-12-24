@@ -7,6 +7,7 @@ import Outfit from '../site/outfit.js';
 import Projection from '../site/projection.js';
 import Raid from '../site/raid.js';
 import Battle from '../site/combat.js';
+import Gear from '../site/gear-bonus.js';
 
 const jobs={
   arch_bishop:{family:['acolyte','priest'],branches:[1,1],skills:['adoramus','judex']},
@@ -89,19 +90,20 @@ function loadouts(world,stage){
   });
 }
 
-function evaluate({s,c,t,plans,branch,route,path},deck,combat,stage){
+function evaluate({s,c,t,plans,branch,route,path,boost},deck,combat,stage,gearHP=0){
   const isRaid=stage===raid,baseJob=jobs[c.id].family[0];
   const phase=['swordsman','thief'].includes(baseJob)?'red':'blue';
   const lane=isRaid?Raid.factor(raid,phase,s.id,c.id):1;
   const opts={boss:true,raid:isRaid,lane,enemyId:isRaid?'faceworm_queen':'morocc_incarnation_true'};
-  const result=Model.simulate(s,deck.inputs,t);
-  const item={s,c,t,baseJob,result,setup:deck.setup};
+  const stat={...deck.inputs,jobBoost:boost};
+  const result=Model.simulate(s,stat,t);
+  const item={s,c,t,baseJob,result,setup:deck.setup,stat};
   const x=Projection.singleCast(item,opts),long=Projection.predict(item,opts);
   check(x&&long&&result.odds.twice===1&&result.odds.rate>=1,s.id+' 命中');
-  const input=Battle.inputs({item,x,long},combat,'normal',{seconds,...Battle.timing(s.id),mark:t.mark||0});
+  const input=Battle.inputs({item,x,long},combat,'normal',{seconds,...Battle.timing(s.id),mark:t.mark||0,gearHP});
   const sample=Battle.simulate(input,combat,Model);
   check(sample?.trials===1&&sample.dps>0,s.id+' 模擬');
-  return {s,c,plans,branch,route,path,stage,phase,deck,x,long,sample,opts,input,
+  return {s,c,t,boost,plans,branch,route,path,stage,phase,deck,x,long,sample,opts,input,
     proc:sample.damage-sample.sources.direct};
 }
 
@@ -121,8 +123,11 @@ export function compareJobGuides({world,skills:db,talents,combat}){
         const plans=new Map([...parents,[id,planFor(p,talents,id,branch,sid,route)]]);
         const t=p.effects(plans,id,s);
         check(t.learned,s.id+' 技能');
-        const meta={s,c,t,plans,branch,route,path};
-        for(const [stage,picks] of decks)for(const deck of picks)rows.push(evaluate(meta,deck,combat,stage));
+        for(const [stage,picks] of decks){
+          const boost=Model.jobBoost(db,id,s.id,{mode:stage===raid?'raid':'stage',boss:true});
+          const meta={s,c,t,plans,branch,route,path,boost};
+          for(const deck of picks)rows.push(evaluate(meta,deck,combat,stage));
+        }
       }
     }
     out[id]=rows;
@@ -130,29 +135,66 @@ export function compareJobGuides({world,skills:db,talents,combat}){
   return out;
 }
 
+// Isolate threshold bonuses from item ATK, rolling quality, forge and unconfirmed
+// T11 scaling. The baseline, all three previews and the shield swap use the
+// same skill, target, timeline and seven punched core slots.
+export function compareHellSets(row,{equipment,world,combat}){
+  const {frontier}=equipment;
+  const magic=row.s.stat==='魔法';
+  const find=id=>check(frontier.hellSets.find(s=>s.id===id),id);
+  const attack=find(magic?'hell_abyss':'hell_crimson'),dragon=find('hell_dragon');
+  const loadouts=[
+    [attack.name+'六件',attack.pieces],
+    [attack.name+'四件配黑龍兩件',[...attack.pieces.slice(0,4),...dragon.pieces.slice(4)]],
+    [dragon.name+'六件',dragon.pieces]
+  ];
+  const metric=r=>row.stage===raid?r.sample.dps:r.long.dps;
+  const base=metric(row);
+  return loadouts.map(([name,ids])=>{
+    const {sets,stats}=Gear.hellBonus(frontier,ids,{boss:true});
+    check(sets.reduce((n,x)=>n+x.count,0)===6&&stats.general&&stats.elite,name);
+    const {entries}=row.deck;
+    const parts={...row.deck.setup.parts,sets,stats};
+    const setup=Outfit.evaluate({isTwoHanded:()=>false},parts,entries,world.sets,{strict:true,enhance:true,boss:true});
+    const alt=evaluate(row,{entries,setup,inputs:Outfit.apply(panel,setup)},combat,row.stage,stats.hpPct);
+    const dps=metric(alt);
+    return {name,ids,stats,base,dps,gain:100*(dps/base-1)};
+  });
+}
+
 const profiles={
   arch_bishop:{
     goal:'dps',skillA:'adoramus',skillB:'judex',
+    weapon:'單手法杖配盾',
+    update:'讚頌未列入這次直接增幅。一般、英雄、無際及個人模式可另試「讚美詩」配「審判之光」，首批命中選定存活目標，1.2 秒內符合條件的後續審判有三倍設定。遠征與世界王不套用這項連動。',
     a:'讚頌右線把傷害集中在每段聖光，命中後的烙印能強化後續段數。先等王停下，再讓兩輪落在同一處。',
     b:'審判之光右線適合追著單王打。以第一個目標為準，周圍敵人的基值較低。想靠火柱清群就回到讚頌。'
   },
   royal_guard:{
     goal:'burst',skillA:'shield_press',skillB:'genesis_ray',
+    weapon:'單手矛配盾',
+    update:'盾壓段數設定由一段調至兩段。加農矛另有重置盾壓及連動大地衝擊的條件。聖十字審判的冷卻削減設定約 33.33%，不要再疊上十字軍的 50%。無際的 12 筆小怪增傷不沿用到頭目。',
     a:'帶盾貼王。盾壓優先找強敵，重擊有利於點燃。盾壓屬單體，封印伊夫在此提供焰王與面板，沒有火柱。',
     b:'先把怪群引進光區再開創世之光。王一移動就可能漏段，只有一隻高速目標時優先盾壓。'
   },
   warlock:{
     goal:'burst',skillA:'jack_frost',skillB:'comet',
+    weapon:'單手法杖配盾',
+    update:'一般、英雄、無際和個人模式可先開元素法球，使下一次彗星術詠唱減半。四重漩渦在 1.3 秒檢查存活目標，未達門檻才補傷。兩者都沒有列入指定鍛造名單。DEX 已達瞬發時，詠唱減半不會再加快施法。',
     a:'對王取右線的單段威力，靠反覆冰霜暴擊疊燃燒。不要把凍結當成能控住首領的前提。',
     b:'彗星術左線適合抓一波密集怪群。三顆都落在同一隻才有這份傷害，落點分散或下一波來得快就選冰霜。'
   },
   sorcerer:{
     goal:'hits',skillA:'diamond_dust',skillB:'psychic_wave',
+    weapon:'單手法杖或書配盾',
+    update:'無際有 19 筆小怪增傷設定，對王要另外看。無際清場可試崩裂術、火元素領域或水元素領域配鍛造。賢者的崩裂術直接增幅 46% 不會原樣帶到元素使。',
     a:'頭目免疫凍結。鑽石星塵右線靠每段實傷推高點燃，王停下後才出手，別為了控場選冰凍。',
     b:'念力波左線適合守定點。雙子星從第 10 下啟動，殘影只收進有效直擊。怪群離開波動範圍就會漏段，單王持續輸出優先鑽石星塵。'
   },
   guillotine_cross:{
     goal:'areaDps',skillA:'cross_impact',skillB:'rolling_cutter',
+    weapon:'短劍配盾',
+    update:'盜賊、刺客與十字斬首者未列入本次職業增幅。保留盾卡選單手配盾。雙刀或拳刃會失去盾卡，請連同盾牌上的增傷與觸發一起扣除後再比較。',
     a:'十字衝擊右線專打高血量單王。十字衝擊本體不出火柱，焰王仍提高點燃。改拿雙刀就得拿掉盾卡並重新比較。',
     b:'迴旋斬左線要貼著怪群打滿。技能本身已有連放，雙重滿時不會再多一輪。只剩單王就用十字衝擊。'
   }
@@ -185,7 +227,8 @@ function links(entries){
   return [...slots].map(([k,a])=>'<b>'+text(k)+'</b> '+a.join('、')).join('<br>');
 }
 
-function article(rows,id,stage,p,trees){
+function article(rows,id,stage,p,data){
+  const trees=data.talents;
   const {goal,best:r,rival,score,options}=rankJobGuide(rows,id,stage);
   const isA=stage===raid,{s,x,long,sample,plans,deck}=r;
   const cfg=profiles[id],entries=deck.entries;
@@ -213,25 +256,63 @@ function article(rows,id,stage,p,trees){
     rowsOut.push(['直擊冷卻週期',fmt(long.cycle)+' 秒']);
     if(goal==='hits')rowsOut.push(['30 秒預估殘影複製',sample.events.copies+' 下']);
   }
+  const [attack,mix,dragon]=compareHellSets(r,data);
+  const benefit=m=>fmt(m.gain)+'%';
+  const setType=isA?'30 秒含特效':'主攻技直擊';
+  const boostInfo=r.boost.pending?
+    '<p class="job-pending">此技能另有未確認的限制或連動，完整實戰效益待確認。</p>':'';
   return '<article class="myth-case job-guide"><h3>'+title+' · '+s.name+'</h3>'+
     '<h4>範例</h4><p>'+where+'。'+path+'，主攻 <b>'+s.name+' · '+side(r)+'「'+r.path+'」</b>。</p>'+
-    '<p class="job-cards">'+links(entries)+'</p>'+
+    '<p class="job-cards"><b>持武</b> '+cfg.weapon+'<br>'+links(entries)+'</p>'+
     '<h4>結果</h4><dl>'+rowsOut.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+
+    '<div class="job-upgrade"><b>取得地獄 V 套裝後 · '+setType+' DPS 增幅</b>'+
+    [attack,mix,dragon].map(m=>'<span>'+m.name+'<strong>+'+benefit(m)+'</strong></span>').join('')+
+    '<small>只換套裝加成，保留本欄技能與卡等。四加二採兩件黑龍飾品。</small></div>'+
     '<div class="myth-choice"><h4>推薦</h4><p>'+(isA?cfg.a:cfg.b)+'</p>'+
     (isA?'<p>死靈騎士讓燃燒也能暴擊。盾留邪惡章魚，靠常駐增傷比換節慶猛瑪高 '+fmt(100*(sample.damage/alt.sample.damage-1))+'%，未計受擊反擊。</p>':
       '<p>不帶焰王、猛瑪或法老。'+(goal==='hits'?'以一次施放打出的段數為優先。':'只比技能本身，排除卡片觸發與擊殺重置。')+'</p>')+
+    '<p>後續拚輸出優先比較'+attack.name+'。若經常倒地，黑龍六件提供最大 HP +10%、減傷 +5%。</p>'+boostInfo+
     '</div><div class="myth-links"><a href="./skills.html'+text(hash)+'" data-apply-plan '+meta+'>套用天賦配點 →</a>'+
-    '<a href="./skills.html#skill-'+s.id+'">技能說明 →</a></div></article>';
+    '<a href="./skills.html#skill-'+s.id+'">技能說明 →</a><a href="./myths.html#myths/gear">套裝比較 →</a></div></article>';
 }
 
-export function renderJobGuides(data){
+// Use the exact same ranked loadouts and equipment logic as the ten articles.
+export function renderJobComparison(data,sets=compareJobGuides(data)){
+  const dps=n=>(n/1e8).toFixed(2);
+  function table(stage,caption){
+    const rows=Object.entries(sets).map(([id,candidates])=>{
+      const {best:r}=rankJobGuide(candidates,id,stage);
+      const [main,mix,dragon]=compareHellSets(r,data);
+      const cells=[['基準',dps(main.base)],['四加二',dps(mix.dps)],['黑龍六件',dps(dragon.dps)],
+        ['主套六件',dps(main.dps)],['提升','+'+main.gain.toFixed(1)+'%']];
+      return '<tr data-job-row="'+id+'"><th scope="row"><a href="./myths.html#myths/'+id+'">'+
+        text(r.c.name)+'</a><small>'+text(profiles[id].weapon)+'</small></th><td>'+text(r.s.name)+'・'+side(r)+
+        '<small>'+text(main.name)+'</small></td>'+cells.map(([k,n])=>'<td data-stat="'+k+'">'+n+'</td>').join('')+'</tr>';
+    });
+    return '<table><caption>'+caption+'</caption><thead><tr><th>職業與持武</th><th>主攻技與主套</th>'+
+      '<th>基準</th><th>四加二</th><th>黑龍六件</th><th>主套六件</th><th>提升</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+  }
+  return '<details id="job-compare" hidden><summary>五職配裝與輸出比較 · 10 套方案</summary>'+
+    '<p>單位為億 DPS。每列固定技能、面板與七張卡，基準不含地獄套裝。四加二使用主套四件與兩件黑龍飾品。提升幅度比較主套六件和基準。</p>'+
+    table(raid,'A　地獄 IV 森靈皇后 · 30 秒含卡片特效')+
+    '<p>物理職打紅色階段，魔法職打藍色階段。只計 30 秒內結算的傷害。盾牌卡要持盾才生效。</p>'+
+    table(chapter,'B　第五章六周目 · 莫洛克化身・真，僅計直擊')+
+    '<p>此表顯示各方案的直擊 DPS。皇家與咒術選範圍爆發，元素使選多段，十字選範圍持續輸出。若只打單王，請看下方各職的同卡比較。</p>'+
+    '<p>點職業名稱可看完整配卡。數值為單一目標全中推估，排除普攻、鍛造、單件素質與詞綴。實戰減傷與排名待確認。</p></details>';
+}
+
+export function renderJobGuides(data,sets=compareJobGuides(data)){
   const p=Planner(data.talents,data.skills.jobs,data.skills.version);
-  const sets=compareJobGuides(data);
   return Object.fromEntries(Object.entries(sets).map(([id,rows])=>{
     const a=rankJobGuide(rows,id,raid).best,b=rankJobGuide(rows,id,chapter).best;
+    const single=rows.filter(r=>r.stage===chapter&&r.deck===b.deck).sort((x,y)=>y.long.dps-x.long.dps)[0];
+    const choice=single===b?'此配法也有本職同卡候選中最高的單王直擊 DPS。':
+      '只打單王時，保留 B 的七張卡，改用'+single.s.name+side(single)+'，直擊 DPS 約 '+(single.long.dps/1e8).toFixed(2)+' 億。';
     const intro='<div class="job-guide-intro"><strong>打森靈皇后選'+a.s.name+side(a)+'。第五章若重視'+labels[profiles[id].goal]+'，選'+b.s.name+side(b)+'。</strong>'+
-      '<p>單手配盾，七個核心孔各一張，其他孔自由。一般卡改⁵，副本卡地獄 IV。比較本職 '+jobs[id].skills.length+' 個可估算的三轉主攻技，各看左右線。兩套目標不同，玩家使用率待確認。</p></div>';
+      '<p>第五章同卡比較 · '+choice+'此處未加地獄套裝。</p>'+
+      '<p>'+profiles[id].update+'</p><p>七個核心孔各一張，其他孔自由。一般卡改⁵，副本卡地獄 IV。比較本職 '+jobs[id].skills.length+' 個可估算的三轉主攻技，各看左右線。兩套目標不同，玩家使用率待確認。</p></div>';
     const notes='<p class="job-method">共同條件為單王全中，攻擊或魔攻 300、DEX 150、暴擊率 40%、暴擊傷害 180%、急速 30%、雙重 100%，再加天賦與插卡。只看主攻技，無鍛造、普攻及隊友。A 比較 6 組核心卡在對應顏色階段 30 秒內已結算的傷害。地獄 IV 指副本卡等。'+(id==='royal_guard'?'加農矛忽略飛行時間。':'')+'難度額外修正、其他卡片特效與實戰排名待確認。</p>';
-    return [id,intro+'<div class="myth-grid">'+article(rows,id,raid,p,data.talents)+article(rows,id,chapter,p,data.talents)+'</div>'+notes];
+    const limits='<p class="job-method">採現職與當前模式的可估算增幅，未計多技能連動。地獄 V 部件僅供後續換裝比較，需由地獄 V 首領掉落或兌換。增幅以同一組無地獄套裝的 DPS 為基準，排除單件屬性和詞綴。修煉場木樁維持滿血，沒有傭兵和無際相剋，適合測試命中頻率。請勿直接拿木樁傷害推算遠征傷害。</p>';
+    return [id,intro+'<div class="myth-grid">'+article(rows,id,raid,p,data)+article(rows,id,chapter,p,data)+'</div>'+notes+limits];
   }));
 }

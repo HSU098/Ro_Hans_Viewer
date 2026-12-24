@@ -10,13 +10,30 @@ import Model from '../site/skill-model.js';
 import Projection from '../site/projection.js';
 import Planner from '../site/talents.js';
 import {combatData} from '../tools/build.mjs';
-import {compareJobGuides, jobGuideDependencies, rankJobGuide, renderJobGuides} from '../tools/job-guides.mjs';
+import {compareHellSets, compareJobGuides, jobGuideDependencies, rankJobGuide, renderJobGuides, renderJobComparison} from '../tools/job-guides.mjs';
 
 const json=file=>JSON.parse(readFileSync(new URL('../site/'+file+'.json',import.meta.url),'utf8'));
 const world=json('world'),skills=json('skills'),talents=json('talents');
-const data={world,skills,talents,combat:combatData(world)},planner=Planner(talents,skills.jobs,skills.version);
-const gear=Gear.create(json('equipment')),guides=renderJobGuides(data),all=compareJobGuides(data),deps=jobGuideDependencies();
+const data={world,skills,talents,equipment:json('equipment'),combat:combatData(world)},planner=Planner(talents,skills.jobs,skills.version);
+const gear=Gear.create(data.equipment),guides=renderJobGuides(data),all=compareJobGuides(data),deps=jobGuideDependencies();
 const catalog={stages:world.stages,cards:Cards.extract(world,{all:true})};
+test('同一張比較表列出十套方案的四組 DPS，章節直擊和遠征含卡片特效分開',()=>{
+  const html=renderJobComparison(data,all);
+  assert.equal(html.match(/<tr data-job-row=/g).length,10);
+  assert.equal(html.match(/<td data-stat=/g).length,50);
+  assert.ok(readFileSync(new URL('../site/myths.html',import.meta.url),'utf8').includes(html));
+  for(const [job,rows] of Object.entries(all)){
+    for(const [i,stage] of ['raid_r5','c5_rift'].entries()){
+      const {best}=rankJobGuide(rows,job,stage);
+      const [main,mix,dragon]=compareHellSets(best,data);
+      const tr=html.split('data-job-row="'+job+'"')[i+1].split('</tr>')[0];
+      const values=[...tr.matchAll(/data-stat="[^"]+">([^<]+)/g)].map(x=>x[1]);
+      assert.ok(tr.includes(best.s.name)&&tr.includes(main.name));
+      assert.deepEqual(values,[...[main.base,mix.dps,dragon.dps,main.dps].map(n=>(n/1e8).toFixed(2)),'+'+main.gain.toFixed(1)+'%']);
+      assert.ok(main.dps>mix.dps&&main.dps>dragon.dps);
+    }
+  }
+});
 const scenarios={
   arch_bishop:['adoramus','judex'],royal_guard:['shield_press','genesis_ray'],
   warlock:['jack_frost','comet'],sorcerer:['diamond_dust','psychic_wave'],
@@ -55,7 +72,14 @@ test('五職業十份 170 點配法可還原，每套主攻技、分支、卡等
       const imported=Lab.guideBuild(prior,{...attrs,hash:hash.replaceAll('&amp;','&')},catalog,
         planner.restore,(jobId,sid)=>skills.skills.some(s=>s.id===sid&&s.job===jobId));
       assert.deepEqual(imported.calculator.outfit.cards.picks,entries.map(e=>({id:e.card.id,grade:e.grade,copies:1})));
-      assert.equal(imported.calculator.projection.target.stage,i?'solo_dg5':'raid_r5');
+      const target=imported.calculator.projection.target;
+      assert.equal(target.stage,attrs.stage);
+      assert.equal(target.mode,i?'一般':'遠征副本');
+      assert.equal(target.enemy,i?'morocc_incarnation_true':'faceworm_queen');
+      assert.equal(target.phase,attrs.phase);
+      assert.equal(target.boostActive,'on');
+      assert.throws(()=>Lab.guideBuild(prior,{...attrs,enemy:'unknown',hash:hash.replaceAll('&amp;','&')},catalog,
+        planner.restore,()=>true),/關卡目標待確認/);
       assert.equal(imported.calculator.projection.byJob[id],expect[i]);
       assert.equal(prior.calculator.outfit.cards.picks.length,1);
       for(const {card,grade} of entries){
@@ -132,5 +156,47 @@ test('職業主攻技按公開命中初動與段距排程，未核實投射物�
     const profile=Battle.timing(row.s.id);
     if(profile)assert.deepEqual({delay:row.input.delay,interval:row.input.interval},profile);
     else assert.equal(row.s.id,'cannon_spear');
+  }
+});
+test('五職業依現職和模式重算增幅，職業連動與七孔盾牌的條件另列',()=>{
+  for(const [job,rows] of Object.entries(all)){
+    const html=guides[job];
+    assert.ok(html.includes('修煉場木樁維持滿血'));
+    assert.ok(html.includes('實戰排名待確認'));
+    assert.ok(html.includes('配盾'));
+    assert.equal(html.match(/class="job-upgrade"/g).length,2);
+    for(const row of rows){
+      const expected=Model.jobBoost(skills,job,row.s.id,{mode:row.stage==='raid_r5'?'raid':'stage',boss:true});
+      assert.deepEqual(row.boost,expected);
+      const item={c:row.c,s:row.s,t:row.t,baseJob:deps[job].jobs[0],
+        result:Model.simulate(row.s,{...row.deck.inputs,jobBoost:expected},row.t)};
+      assert.equal(row.long.dps,Projection.predict(item,row.opts).dps);
+    }
+  }
+  assert.match(guides.arch_bishop,/讚美詩.*審判之光.*1\.2 秒.*遠征與世界王/);
+  assert.match(guides.royal_guard,/加農矛.*盾壓.*大地衝擊/);
+  assert.match(guides.warlock,/元素法球.*彗星術.*詠唱減半/);
+  assert.match(guides.sorcerer,/19 筆小怪.*崩裂術/);
+  assert.match(guides.guillotine_cross,/雙刀或拳刃會失去盾卡/);
+});
+test('三種地獄部件組合只比較套裝本身，10 個範例各自重跑直擊或 30 秒含特效 DPS',()=>{
+  for(const [job,rows] of Object.entries(all)){
+    for(const stage of deps[job].stages){
+      const {best}=rankJobGuide(rows,job,stage);
+      const [attack,mixed,black]=compareHellSets(best,data);
+      assert.equal(attack.name,best.s.stat==='魔法'?'墮天深淵六件':'赤焰煉獄六件');
+      assert.deepEqual([attack,mixed,black].map(m=>[m.stats.hpPct,m.stats.general,m.stats.elite]),[[6,18,30],[10,9,14],[10,18,30]]);
+      for(const m of [attack,mixed,black]){
+        assert.equal(new Set(m.ids).size,6);
+        const outfit=gear.compute(m.ids.map(id=>({id,tier:10,hellSource:'drop'})),job,{boss:true});
+        assert.deepEqual(outfit.entries.filter(r=>r.reason),[]);
+        assert.equal(outfit.sets.filter(r=>r.hell).reduce((n,r)=>n+r.count,0),6);
+        assert.equal(m.base,stage==='raid_r5'?best.sample.dps:best.long.dps);
+        assert.ok(m.gain>0&&m.dps>m.base);
+        assert.ok(guides[job].includes(m.name));
+      }
+      assert.ok(attack.gain>mixed.gain&&attack.gain>black.gain);
+      assert.deepEqual(compareHellSets(best,data)[0],attack);
+    }
   }
 });

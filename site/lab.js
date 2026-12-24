@@ -73,11 +73,10 @@ const HansLab=(()=>{
      const [id,grade]=pair.split(':');
      addCard(o,catalog.cards,Number(id),grade);
    }
-   const raid=stage==='raid_r5';
-   const target=catalog.stages.find(s=>s.id===(raid?stage:'solo_dg5'));
-   if(o.cards.picks.length!==7||!target?.bosses.length||raid&&!target.bosses.includes(enemy))throw Error('目前版本的卡片或副本目標待確認。');
+   const target=catalog.stages.find(s=>s.id===stage);
+   if(o.cards.picks.length!==7||!target?.bosses.includes(enemy))throw Error('目前版本的卡片或關卡目標待確認，已保留原設定。');
    p.target={...p.target,targetMode:'boss',mode:target.mode,stage:target.id,difficulty:'5',
-     enemy:raid?enemy:target.bosses.at(-1),phase,active:'off',correction:'1',converter:''};
+     enemy,phase,active:'off',correction:'1',converter:'',boostActive:'on'};
    p.byJob={[job]:skill};p.bySkill={[job+'/'+skill]:{bonus:'0',shots:'1'}};
    p.manualPick=[job];
    return b;
@@ -86,8 +85,10 @@ const HansLab=(()=>{
    const candidates=gear.slots.filter(s=>gear.options(s,job,o.gear).some(i=>i.id===item.id));
    slot=slot||candidates.find(s=>!o.gear.some(e=>e.slot===s))||candidates[0];
    if(!candidates.includes(slot))throw Error('職業或部位不相容，請先調整職業、雙手武器或副手。');
-   const {tier=item.region?12:1,quality=0,refine=0,star=0,lap=0}=values;
-   const rows=o.gear.filter(e=>e.slot!==slot).concat({id:item.id,slot,tier,quality,refine,star,lap});
+   const {quality=0,refine=0,star=0}=values;
+   const gearValues=item.hellSet?{tier:10,lap:0,hellSource:values.hellSource??'drop'}:
+     {tier:values.tier??(item.region?12:1),lap:values.lap??0};
+   const rows=o.gear.filter(e=>e.slot!==slot).concat({id:item.id,slot,quality,refine,star,...gearValues});
    const problem=gear.compute(rows,job).entries.find(e=>e.reason);
    if(problem)throw Error(problem.reason+'。原配裝已保留。');
    o.gear=rows;return slot;
@@ -365,7 +366,7 @@ const HansLab=(()=>{
        try{
          const b=guideBuild(capture(),transfer.guide,catalog,window.HansTalents.restoreLink,api.canLink);
          apply(b,'已帶入天賦及七張核心卡，沿用自己的面板、裝備與戰鬥秒數。'+
-           (transfer.guide.stage==='raid_r5'?'地獄 IV · 森靈皇后。':'第五章配法改以試煉洞窟第五章試算。')+'可按「復原帶入」還原。');
+           (transfer.guide.stage==='raid_r5'?'地獄 IV · 森靈皇后。':'第五章 · 次元裂縫的莫洛克化身・真。')+'可按「復原帶入」還原。');
        }catch(e){say(e.message)}
        return;
      }

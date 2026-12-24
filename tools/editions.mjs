@@ -27,14 +27,15 @@ export function fingerprints({world:w,skills:s,equipment:e,talents:t}){
   const cards=ids=>ids.map(id=>[w.cards.find(c=>c.id===id),w.levels.rows[id],w.sets.filter(x=>x.cards.includes(id))]);
   const model=names=>names.map(k=>readFileSync(resolve(site,k+'.js'),'utf8').replaceAll('\r\n','\n'));
   const mechanics=model(['combat','skill-model']);
-  const skill=[s.skills,s.jobs,t,mechanics];
-  const skillTopic=(id,job)=>hash([s.skills.find(x=>x.id===id),s.jobs.find(x=>x.id===job),t[job],mechanics]);
+  const settings=[s.jobUpdates,s.elements?.forge?.spells];
+  const skill=[s.skills,s.jobs,t,mechanics,settings];
+  const skillTopic=(id,job)=>hash([s.skills.find(x=>x.id===id),s.jobs.find(x=>x.id===job),t[job],mechanics,s.elements?.forge?.spells,id==='firebolt'?Object.values(s.jobUpdates||{}).map(r=>r.entries[id]):s.jobUpdates?.[job]]);
   const adStomp=hash([skillTopic('adoramus','arch_bishop'),cards([4462])]);
   const related=['sanctuary','signum_crucis','aqua_benedicta','ruwach','magnus_exorcismus','epiclesis','holy_light'];
   const mammoth=hash([adStomp,s.skills.filter(x=>related.includes(x.id)),t.acolyte,t.priest]);
-  const classModels=model(['projection','talent-rules','talents','loadout','set-bonus','outfit','raid']);
+  const classModels=model(['projection','talent-rules','talents','loadout','set-bonus','outfit','raid','gear-bonus']);
   const guides=Object.fromEntries(Object.entries(jobGuideDependencies()).map(([id,row])=>[id,
-    hash([mechanics,classModels,cards(row.cards),row.jobs.map(j=>[s.jobs.find(x=>x.id===j),t[j]]),
+    hash([mechanics,classModels,s.jobUpdates?.[id],s.elements?.forge?.spells,e.frontier?.hellSets,e.frontier?.hellCap,cards(row.cards),row.jobs.map(j=>[s.jobs.find(x=>x.id===j),t[j]]),
       s.skills.filter(x=>row.skills.includes(x.id)),w.stages.filter(x=>row.stages.includes(x.id))])]));
   return {...guides,burn:hash([cards([4430,4487,4276]),mechanics]),mammoth,
     gemini:hash([mammoth,cards([4354,4148,4430,4487])]),
@@ -62,7 +63,8 @@ function groups(x){
   const {world:w,skills:s,equipment:e,talents:t}=x;
   return {
     卡片:w.cards.map(c=>({id:c.id,name:c.name,slot:c.slot,stats:c.stats,effect:c.effect,levels:w.levels.rows[c.id],gs:w.gs.rows[c.id]})),
-    卡片套裝:w.sets,裝備:e?.items,裝備套裝:e?.frontier?.sets,職業:s.jobs,技能:s.skills,
+    卡片套裝:w.sets,裝備:e?.items,裝備套裝:e?.frontier?.sets?.concat(e.frontier.hellSets||[]),
+    職業:s.jobs.map(j=>s.jobUpdates?.[j.id]?{...j,boost:s.jobUpdates[j.id]}:j),技能:s.skills,
     天賦:t&&Object.entries(t).flatMap(([job,branches])=>branches.flatMap((b,i)=>b.nodes.map(n=>({...n,job,id:job+'/'+i+'/'+n.id})))),
     鍛造:Object.entries(s.elements?.forge?.levels||{}).map(([id,n])=>({id,name:'屬性鍛造 +'+id,...n})),
     關卡:w.stages,怪物:w.monsters,
@@ -93,6 +95,7 @@ export function delta(before,after){
         for(const [path,x,y] of fields(prior,next)){
           const first=path.split('.')[0];
           if(first==='name'){labels.add('更名');continue}
+          if(['icon','art','sprite','image'].includes(first)){labels.add('圖片更新');continue}
           if(y==null||/^(id|image|note|desc|sources|stages|skills|drops|cards|sets|pieces)/.test(path)){
             labels.add(['note','desc','image','sources','stats'].includes(first)?'說明變更':'機制變更');continue;
           }
@@ -114,6 +117,10 @@ export function delta(before,after){
         const base=scope==='職業'?id:r.job;
         const jobs=after.skills.jobs;
         row.jobs=jobs.filter(j=>j.id===base||j.parent===base||jobs.find(p=>p.id===j.parent)?.parent===base).map(j=>j.id);
+        if(scope==='職業'&&r.boost&&prior&&next&&same({...prior,boost:null},{...next,boost:null})){
+          row.jobs=[id];
+          row.detail=['現職增幅設定 '+Object.keys(r.boost.entries).length+' 筆，依技能、模式與目標判定'];
+        }
         row.impact=jobs.filter(j=>row.jobs.includes(j.id)).map(j=>j.name);
         if(scope==='天賦'&&r.skill)row.skill=after.skills.skills.find(s=>s.id===r.skill)?.name;
       }

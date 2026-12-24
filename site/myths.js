@@ -192,7 +192,7 @@ function mountMyths(){
   if(app&&window.HansGuide?.transfer){
     for(const link of document.querySelectorAll('a[data-apply-plan]')){
       const {job,skill,cards,stage,enemy,phase}=link.dataset,hash=link.hash;
-      const label=stage==='raid_r5'?'套用配點與七張卡 →':'帶入第五章個人副本 →';
+      const label=stage==='raid_r5'?'套用配點與七張卡 →':'帶入第五章章節王 →';
       const action=window.HansGuide.transfer(link.parentElement,label,()=>({guide:{job,skill,cards,stage,enemy,phase,hash}}));
       action.title='沿用自己的能力與裝備，替換配點與插卡，可復原';
       link.replaceWith(action);
@@ -200,6 +200,8 @@ function mountMyths(){
   }
   function show(){
     const name=mythTopic(location.hash);
+    const compare=document.getElementById('job-compare');
+    if(compare)compare.hidden=!compare.querySelector('[data-job-row="'+name+'"]');
     const hash='#myths/'+name;
     let category=hash;
     for(const {nav,links} of groups){
@@ -218,6 +220,11 @@ function mountMyths(){
         if(!HansPortraits.mount(sealed,{...icons.burn,path:'cards/4487.png',alt:''},48,60,false))sealed.hidden=true;
       }
     }
+  }
+  for(const link of document.querySelectorAll('#job-compare a')){
+    link.addEventListener('click',event=>{
+      if(!event.button&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey)document.getElementById('job-compare').open=false;
+    });
   }
   function mark(a,active){
     if(a.hash===active)a.setAttribute('aria-current','page');

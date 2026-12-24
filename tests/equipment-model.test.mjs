@@ -120,22 +120,24 @@ test('多詞搜尋可交叉比對裝備、怪物、關卡及全形 ID，補充�
  assert.deepEqual(ix.find({q:'波利 短劍',source:'BOSS',chapter:1}),[]);
 });
 
-test('同版 900 件裝備分開列出一般掉落、區域套裝、世界王頭飾及未確認來源',()=>{
+test('同版 918 件裝備分開列出一般掉落、地獄與區域套裝、世界王頭飾及未確認來源',()=>{
  assert.equal(registered.version,world.version);
  assert.equal(registered.source,world.source);
  const full=buildEquipment(world,registered.items,registered.frontier);
  const ix=createEquipmentIndex(full);
- assert.equal(ix.item.size,900);
+ assert.equal(ix.item.size,918);
  assert.deepEqual(ids(full.items),ids(registered.items).sort((a,b)=>a-b));
  const bySource=source=>ix.find({source});
  const mapped=bySource('一般怪物,BOSS,遠征副本');
- assert.deepEqual(ids(mapped),ids(data.items));
- for(const source of ['一般怪物','BOSS','遠征副本'])assert.deepEqual(ids(bySource(source)),ids(find({source})));
+ assert.deepEqual(ids(mapped.filter(x=>!x.hellSet)),ids(data.items));
+ for(const source of ['一般怪物','BOSS','遠征副本'])assert.deepEqual(ids(bySource(source).filter(x=>!x.hellSet)),ids(find({source})));
+ assert.equal(bySource('地獄套裝').length,18);
+ assert.equal(bySource('遠征副本').length,317);
  const starter=bySource('新手裝備'),noDrop=bySource('怪物不掉落'),pending=bySource('來源待確認');
  assert.deepEqual([starter.length,noDrop.length,pending.length],[9,6,61]);
  assert.deepEqual(starter,full.items.filter(x=>x.starter===true));
  assert.deepEqual(noDrop,full.items.filter(x=>x.unavailableDrop===true));
- assert.deepEqual(pending,full.items.filter(x=>!item.has(x.id)&&!x.starter&&!x.unavailableDrop&&!x.set&&!x.worldBoss));
+ assert.deepEqual(pending,full.items.filter(x=>!item.has(x.id)&&!x.starter&&!x.unavailableDrop&&!x.set&&!x.hellSet&&!x.worldBoss));
  assert.equal(bySource('區域套裝').length,24);
  assert.deepEqual(ids(bySource('世界王限定')),[19295]);
  const other=bySource('新手裝備,怪物不掉落,來源待確認');
@@ -213,8 +215,37 @@ test('區域套裝部件按槽位計數，套裝取得機率不混入一般怪�
  }
 });
 
+test('地獄套裝 18 件獨立查詢，八個遠征來源不得混入原本 487 筆擲骰候選',()=>{
+ const {find,hellSets,stage,item}=createEquipmentIndex(buildEquipment(world,registered.items,registered.frontier));
+ assert.deepEqual([...hellSets.keys()],['hell_crimson','hell_abyss','hell_dragon']);
+ const raids=ids([...stage.values()].filter(s=>s.mode==='遠征副本'));
+ assert.equal(raids.length,8);
+ const hell=find({group:'hell'});
+ assert.equal(hell.length,18);
+ assert.deepEqual(find({source:'地獄套裝'}),hell);
+ assert.deepEqual(find({source:'地獄套裝',chapter:0}),hell);
+ assert.equal(find({source:'地獄套裝',chapter:6}).length,0);
+ for(const s of hellSets.values()){
+   assert.deepEqual(s.bonus.map(b=>b.pieces),[2,4,6]);
+   assert.deepEqual(ids(find({q:s.name+'套裝'})),[...s.pieces].sort((a,b)=>a-b));
+   assert.deepEqual(ids(find({set:s.id})),[...s.pieces].sort((a,b)=>a-b));
+   for(const [i,id] of s.pieces.entries()){
+     const x=item.get(id);
+     assert.equal(x.tier,10);
+     assert.equal(x.hellSet,s.id);
+     assert.equal(x.base.def,[1,10,4,3,0,0][i]);
+     assert.deepEqual(x.stages,raids);
+     assert.deepEqual(x.monsters,[]);
+     assert.deepEqual(x.direct,[]);
+   }
+ }
+ assert.deepEqual(ids(find({q:'地獄Ⅴ 物理 業火圍巾'})),[2568]);
+ assert.deepEqual(ids(find({q:'T10 兌換 魔法 封印神殿',slot:'鞋子'})),[2447]);
+ assert.deepEqual(ids(find({source:'地獄套裝',slot:'盔甲',set:'hell_dragon'})),[15014]);
+});
+
 test('固有加成以有效 T 值計算，未加上強化及無際周目倍率',()=>{
- assert.equal(registered.items.filter(x=>x.stars).length,810);
+ assert.equal(registered.items.filter(x=>x.stars).length,828);
  const weapon=registered.items.find(x=>x.id===1729);
  assert.deepEqual(equipmentStars(weapon),['中毒、燃燒與流血傷害 +3%','INT +1']);
  assert.deepEqual(equipmentStars(weapon,10),['中毒、燃燒與流血傷害 +30%','INT +10']);
