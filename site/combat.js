@@ -160,6 +160,7 @@ const HansBattle=(()=>{
    return {...cards,mode,area:item.s.area,skill:item.s.id,field:item.s.id==='signum_crucis',count:x.count,
      blades:long.blades,poison:s.status?.kind==='poison'?s.status:null,bleed:item.t.bleed||0,markTime:item.s.id==='dark_claw'?6000:(v.mark?.[1]??4)*1000,
      vortex:item.stat?.jobBoost?.vortex||0,biteScale:item.stat?.jobBoost?.biteScale||0,rotation:!!item.stat?.jobBoost?.rotation,advance:item.stat?.advance||s.context?.advance||1,
+     shieldReset:item.stat?.jobBoost?.shieldReset,earthGain:item.stat?.jobBoost?.earthGain,
      pattern:v.pattern,proc:s.status?.proc,incoming:item.stat?.incoming,marked:item.stat?.marked,origin:item.s.job,
      novice:item.stat?.noviceLevel,kinds:item.stat?.noviceKinds,
      region:!!s.context?.region,armor:actual.armor??(cards.armor+(settings.gearArmor||0)+(settings.armor||0)),
@@ -345,8 +346,8 @@ const HansBattle=(()=>{
      for(const h of row.hits)hits.push({ms:h.ms,owner:owners[h.id],factor:h.id?1+h.stacks*.12:1});
    }
    // At equal times a natural shield cast wins. Never grant a second free opening cast.
-   const spear=group.find(s=>s.skill==='cannon_spear'&&s.rotation);
-   const press=group.find(s=>s.skill==='shield_press'&&s.rotation);
+   const spear=group.find(s=>s.skill==='cannon_spear'&&(s.rotation||s.shieldReset));
+   const press=group.find(s=>s.skill==='shield_press'&&(s.rotation||s.shieldReset));
    const earth=group.find(s=>s.skill==='earth_drive'&&s.rotation);
    const resets=[];
    if(spear&&press){
@@ -378,8 +379,13 @@ const HansBattle=(()=>{
        const natural=at+owner.cycle*1000;
        if(owner!==press)return natural;
        while(resets[resetIndex]<=at)resetIndex++;
-       if(resets[resetIndex]<natural){resetsUsed++;return resets[resetIndex++]}
-       return natural;
+       let due=natural;
+       while(resets[resetIndex]<due){
+         const trigger=resets[resetIndex++];
+         due=trigger+(due-trigger)*(1-(spear.shieldReset??1));
+         resetsUsed++;
+       }
+       return due;
      }
      for(let at=first;at<end;at=next(at)){
        casts++;
@@ -602,7 +608,7 @@ const HansBattle=(()=>{
          ms<soulUntil&&owner.skill==='curse_explosion'?1.6:ms<soulUntil&&owner.skill==='espa'?1.3:1;
        const crit=rod?rodCrit()<staffCrit:critical()<(blade?blade.crit:owner.crit);
        const base=rod?(crit?staff.critical:staff.damage):
-         group?(crit?owner.critical:owner.normal)*hit.factor*(1+mark/100)*follow:
+         group?(crit?owner.critical:owner.normal)*hit.factor*(1+mark/100)*follow*(owner.earthGain??1)*(ms>=40000?(owner.after40??1):1):
          blade?(crit?blade.critical:blade.normal)*hit.factor:
          (crit?p.critical:p.normal)*(hit?.factor??1)*(p.mark&&ms-last<(p.markTime||4000)?1+p.mark/100:1);
        if(blade)events[hit.id?'slashDamage':'cutDamage']+=base;

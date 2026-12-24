@@ -443,6 +443,12 @@ function run(){
     soul.includes("h.src === 'hammer_of_god' && e.markUntil > g.time ? 1.5 : 1")&&
     main.includes('e.mark=Math.max(e.markUntil>this.time?e.mark:0,t.mark)'),
     '念咒追擊、靈魂詛咒、神之雷鎚或易傷標記規則異動');
+  check(main.includes("api.resetCd(g, 'star_emperor_advent', 'cycle')")&&main.includes('S.sun && S.moon && S.star')&&
+    main.includes('win: 10, gap: 7.5')&&main.includes("api.resetCd(g, SP, 'rot')")&&main.includes('w.timer = w.timer * (1 - c)')&&
+    main.includes("if (md !== 'raid' && md !== 'wb') api.deal(g, ED, pairs")&&
+    main.includes("const LIFE = 12, RES = 1.03, RAID_X = 1.5, RES_MODES = ['stage', 'hero', 'solo']")&&
+    main.includes('const NK = 1.022, RK = 1.13')&&main.includes("const MAG = 'magnum', SECS = 10, K = 1.1"),
+    '拳皇、皇家、元素使、騎士或劍士的職業連動需重新確認');
   check(same(jobs,skills.jobUpdates)&&same(spells,skills.elements.forge.spells),'職業增幅或魔法鍛造資料不符');
   const assets=JSON.parse(manifest);
   const icons=JSON.parse(readFileSync(new URL('../site/skill-icons.json',import.meta.url),'utf8'));

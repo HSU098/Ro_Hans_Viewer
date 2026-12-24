@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./skills.css?v=10fbc60a6164">
+<link rel="stylesheet" href="./skills.css?v=da1cb55a00d7">
 <link rel="stylesheet" href="./calculator.css?v=594cf1428f20">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
@@ -37,18 +37,18 @@
 <script defer src="./outfit.js?v=66f9ec07f9b4"></script>
 <script defer src="./raid.js?v=2cb41a3ffbbe"></script>
 <script defer src="./projection.js?v=30540cb7c2a4"></script>
-<script defer src="./skill-model.js?v=e7583d85665d"></script>
-<script defer src="./combat.js?v=1a0a6dcffb3c"></script>
+<script defer src="./skill-model.js?v=37ef89512213"></script>
+<script defer src="./combat.js?v=4c24e3814f59"></script>
 <script defer src="./strategy.js?v=1da0d3b5ba7c"></script>
 <script defer src="./lab.js?v=f5abe1aa57ab"></script>
 <script defer src="./calculator.js?v=dfd17b2b9040"></script>
 <script defer src="./talent-rules.js?v=2e82f511ba98"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
 <script defer src="./talents.js?v=15fbac89759c"></script>
-<script defer src="./job-changes.js?v=7b99925be09b"></script>
-<script defer src="./skills.js?v=445c7adc8c80"></script>
+<script defer src="./job-changes.js?v=92d4ed537b24"></script>
+<script defer src="./skills.js?v=b346327e0644"></script>
 <meta name="hans-assets-equipment" content="./atlas.css?v=fbe5b1faffdd ./equipment.css?v=85a7059d1801 ./gs.js?v=5b107c5ea65a ./forge.js?v=efcfb578a772 ./equipment-model.js?v=3a26b904f084 ./equipment.js?v=85ea15807f70">
-<meta name="hans-release" content="9df2062438533a43">
+<meta name="hans-release" content="3a869c8fc6c67018">
 </head>
 <body class="skills-page">
 <header><div class="wrap" id="site-menu">
@@ -72,7 +72,7 @@
  <div class="wrap">
  <nav class="skill-sections" aria-label="技能頁內導覽">
   <a href="#profession"><b>1</b>職業</a><a href="#talents"><b>2</b>天賦</a><a href="#gear"><b>3</b>裝備</a><a href="#sockets"><b>4</b>插卡</a><a href="#abilities"><b>5</b>能力值</a><a href="#calculator"><b>6</b>輸出試算</a>
-  <a href="#library" aria-label="技能圖鑑"><span>技能</span>圖鑑</a><a href="#job-changes" aria-label="職業改動"><span>職業</span>改動</a><a href="#methods" aria-label="計算說明"><span>計算</span>說明</a>
+  <a href="#library" aria-label="技能圖鑑"><span>技能</span>圖鑑</a><a href="#job-changes" aria-label="職業平衡"><span>職業</span>平衡</a><a href="#methods" aria-label="計算說明"><span>計算</span>說明</a>
  </nav>
  <section id="profession" aria-label="選擇職業">
   <div class="row"><h2>選擇職業</h2><a href="./myths.html#myths/arch_bishop">五職配點與配卡推薦 →</a></div>
@@ -151,24 +151,25 @@
   <div id="list"></div>
   <div class="pages"><button id="prev" class="btn">上一頁</button><span id="page"></span><button id="next" class="btn">下一頁</button></div>
  </section>
- <section id="job-changes" aria-label="職業改動" hidden>
+ <section id="job-changes" aria-label="職業平衡" hidden>
   <div class="row">
-   <h2>職業改動</h2>
+   <h2>職業平衡</h2>
    <select id="jc-version" aria-label="改動版本">
-    <option value="0.34.0">V0.34.0 · 12/24</option>
-    <option value="0.33.2">V0.33.2 · 12/23</option>
+    <option value="0.34.0">12/24 · V0.34.0 職業平衡與魔法鍛造</option>
+    <option value="0.33.2">12/23 · V0.33.2 無際屬性擇優</option>
    </select>
   </div>
+  <div id="jc-family" role="group" aria-label="職業系別"></div>
   <div id="jc-current">
    <p id="jc-summary"></p>
-   <div class="jc-tools">
+   <details id="jc-filters"><summary>搜尋與進階篩選</summary><div class="jc-tools">
     <input id="jc-query" type="search" maxlength="100" aria-label="搜尋職業、技能或效果" placeholder="搜尋職業或技能">
     <select id="jc-job" aria-label="改動職業"><option value="">全部職業</option></select>
     <select id="jc-mode" aria-label="改動場次"><option value="">全部場次</option></select>
     <select id="jc-kind" aria-label="改動項目"><option value="">全部項目</option></select>
     <button type="button" id="jc-mine">看目前職業</button>
     <button type="button" id="jc-reset">重設</button>
-   </div>
+   </div></details>
    <div class="row jc-status">
     <span id="jc-count" role="status"></span>
     <button type="button" id="jc-expand">全部展開</button><button type="button" id="jc-collapse">全部收合</button>
@@ -179,10 +180,11 @@
      <p>同一職業的同一招合併顯示。321 筆增幅中有 24 筆也支援魔法鍛造，另列 9 筆指定法術及彗星術的詠唱連動。</p>
     </details>
    </div>
+   <p class="jc-legend">倍率只比較未進階的現職直擊。×1 表示未增傷，箭頭右側為達成條件後的上限。首領含菁英，副本指遠征。連動、鍛造與補傷另列。</p>
    <div id="jc-results"></div>
   </div>
   <div id="jc-previous" hidden>
-   <h3>全職業共通 · 無際篇章</h3>
+   <h3>全職業共通 · 無際篇章</h3><div id="jc-archive"></div>
    <p>改為逐隻怪物比較攻擊屬性。同一招打到不同敵人時，可以採用不同屬性。</p>
    <dl>
     <dt>隨武器的攻擊</dt><dd>原先優先用轉換器，改為比較轉換器與武器的實際傷害。</dd>

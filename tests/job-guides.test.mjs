@@ -217,3 +217,29 @@ test('450 組單王配卡統一開場與 30 秒排序，切換輸出時間不換
  }
  assert.equal(total,450);
 });
+
+test('五職六招按四段時間分帳，遠征四種起手與無選牌對照共用裝備',async()=>{
+ const {compareSix}=await import('../tools/job-guides.mjs');
+ const book=compareSix(data,all);
+ for(const [stage,list] of Object.entries(book)){
+   assert.equal(list.length,5);
+   for(const {row,run,group,alt,parts,unpicked,setup} of list){
+     assert.equal(group.length,6);
+     assert.equal(new Set(group.map(x=>x.s.id)).size,6);
+     assert.ok(group.every(x=>planner.effects(row.plans,row.c.id,x.s).learned));
+     assert.equal(parts.entries.length,8);
+     assert.equal(setup.plan.applied.length,7);
+     assert.notEqual(alt.parts,parts);
+     assert.ok(alt.run.dps[2]<=run.dps[2]);
+     assert.deepEqual(run.horizons,[5,10,30,60]);
+     assert.equal(run.phases,stage==='raid_r5'?4:1);
+     assert.equal(!!unpicked,stage==='raid_r5');
+     assert.equal(group.filter(x=>x.upgrade).length,stage==='raid_r5'?1:0);
+     for(let i=0;i<4;i++){
+       assert.ok(run.dps[i]>0);
+       assert.ok(Math.abs(run.breakdown.reduce((a,x)=>a+x.share[i],0)-100)<1e-7);
+       assert.ok(Math.abs(run.effects.reduce((a,x)=>a+x.share[i],0)-run.cards[i])<1e-7);
+     }
+   }
+ }
+});

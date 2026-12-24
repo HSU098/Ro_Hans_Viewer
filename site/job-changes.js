@@ -183,7 +183,7 @@ const HansJobChanges=(()=>{
    }
    if(id==='cannon_spear'&&job.id==='royal_guard'){
      lines.push({kind:'trigger',label:'技能連動',after:'盾壓、大地衝擊',scope:standard,basis:'條件',
-       note:'一般場次加農矛每秒最多重置 1 次盾壓。若同時裝備大地衝擊，落點追加 3 震，每震取近期大地衝擊傷害的 35%。遠征與世界王不計震波補傷。實際命中與卡片觸發待確認。'});
+       note:'加農矛每秒最多觸發 1 次盾壓減冷卻。一般、無際與世界王重置，遠征未進階時縮短剩餘冷卻的 88.6%。若同時裝備大地衝擊，落點追加 3 震，每震取近期大地衝擊傷害的 35%。遠征與世界王不計震波補傷。實際命中與卡片觸發待確認。'});
    }
    if(id==='grand_cross'){
      const royal=job.id==='royal_guard';
@@ -199,6 +199,22 @@ const HansJobChanges=(()=>{
    }
    if(skill&&!skill.model)for(const l of lines)if(l.kind==='direct')l.label=l.label.replace('直擊','係數');
    return lines;
+ }
+ // Announced mechanics can reference a prerequisite or a follow-up that has
+ // no entry of its own in the direct multiplier table.
+ const related={
+   swordsman:[['magnum','施放後 10 秒內強化狂擊、劍刃之舞、盾擊與指定普攻，短劍除外。怒爆本身不多乘一次。']],
+   rogue:[['raid','背刺落地時要裝備潛擊，才會追加一次潛擊單下 50% 的範圍傷害。']],
+   arch_bishop:[['lauda_ramus','只檢查自身的讚美詩增益。和審判之光分屬兩棵互斥天賦樹，正常配點不計三倍。']],
+   warlock:[['summon_spheres','啟動元素法球後，下一次彗星術的詠唱時間減半。不是冷卻減半。']],
+   star_gladiator:[['tornado_kick','普攻有 25% 機率接踢，第 5 次成功時追加迴旋踢。']],
+   star_emperor:[
+     ['star_emperor_advent','日、月、星各施放過一次，最多每 7.5 秒觸發一次。一般、無際重置剩餘冷卻。未進階時遠征不減，世界王縮短剩餘冷卻 45%。'],
+     ['tornado_kick','普攻有 25% 機率接踢，第 5 次成功時追加迴旋踢。']
+   ]
+ };
+ function connections(data,job){
+   return (related[job]||[]).map(([id,note])=>({id,note,skill:data.skills.find(s=>s.id===id)}));
  }
  function catalog(data){
    const skills=new Map(data.skills.map(s=>[s.id,s]));
@@ -240,7 +256,7 @@ const HansJobChanges=(()=>{
        item.keywords=search.normalize([job.name,...job.aliases,job.id,item.name,item.id,search.spellAliases[item.id],
          item.id==='comet'?'元素法球':item.id==='judex'?'審判庭 讚美詩班':'',...item.lines.map(l=>kinds[l.kind]+l.label+(l.ceiling?l.note:''))].join(' '));
      }
-     return {job,items,count:Object.keys(entries).length};
+     return {job,items,links:connections(data,job.id),count:Object.keys(entries).length};
    });
  }
  function select(groups,{job='',mode='',kind='',q=''}={}){
@@ -255,7 +271,8 @@ const HansJobChanges=(()=>{
        if(lines.length)items.push({...item,lines});
      }
      const empty=!g.count&&!kind&&!mode&&search.matches(words,search.normalize([g.job.name,g.job.id,...g.job.aliases].join(' ')));
-     if(items.length||empty)result.push({...g,items});
+     const links=kind&&kind!=='trigger'?[]:(g.links||[]).filter(l=>search.matches(words,search.normalize([g.job.name,l.skill?.name,l.id,l.note].join(' '))));
+     if(items.length||empty||links.length)result.push({...g,items,links});
    }
    return result;
  }
@@ -264,11 +281,37 @@ const HansJobChanges=(()=>{
    return [true,false].map(previous=>model.elementHit(data.elements,bash,{region:true,defense:'fire',level:3,
      forge:'water',forgeLevel:10,grip:'single',converter:'fire',previous}));
  }
+ // Conditionals enter the raw coefficient before the boss/mob scale and cap.
+ function ranges(data,job,item){
+   const id=item.id,r=data.jobUpdates[job]?.entries[id];
+   const all=!r?.dynamic?[]:id==='judex'?standard:trigger(job,id,r).scope;
+   return ['stage','bd','raid','wb'].map(mode=>{
+     let peak=all.includes(mode)?r.dynamic:1;
+     if(peak>1){
+       if(job==='sorcerer'&&mode!=='raid')peak=1.03;
+       if(job==='knight')peak=1.022*(mode==='raid'?1.13:1);
+       if(job==='bard'&&id==='dissonance'&&mode!=='raid')peak=1.2;
+       if(job==='rune_knight'&&mode==='raid')peak=({pierce:1.18,bowling_bash:1.317,dragon_breath:1.444})[id]||1;
+       if(job==='wizard'&&mode!=='wb')peak=1; // Separate supplemental damage
+     }
+     const pair=boss=>[job==='knight'?peak:1,peak].map(triggerFactor=>model.jobBoost(data,job,id,{mode,boss,triggerFactor}).factor);
+     return {mode,boss:pair(true),mob:mode==='wb'?null:pair(false)};
+   });
+ }
  function mount(data,e,$,kindsBySkill){
    const get=id=>$('jc-'+id);
    const results=get('results'),query=get('query'),version=get('version');
    const controls=['job','kind','mode'];
    const jobs=new Map(data.jobs.map(j=>[j.id,j]));
+   function root(id){while(jobs.get(id)?.parent)id=jobs.get(id).parent;return id}
+   const families=data.jobs.filter(j=>j.stage===1);
+   let family='swordsman';
+   for(const j of [...families,{id:'',name:'全部系別'}]){
+     const button=e('button',j.name+(j.id&&j.id!=='super_novice'?'系':''));
+     button.type='button';button.dataset.family=j.id;
+     button.onclick=()=>{family=j.id;get('job').value='';refresh()};
+     get('family').append(button);
+   }
    for(const stage of [3,2,1]){
      const group=e('optgroup');group.label=stages[stage];
      group.append(new Option(stages[stage]+'全部',String(stage)));
@@ -281,7 +324,7 @@ const HansJobChanges=(()=>{
    for(const [key,name] of Object.entries(kinds))get('kind').append(new Option(name,key));
    let catalogued,inspection,dirty=true,opened;
    function snapshot(){
-     return {version:version.value,q:query.value.slice(0,100),job:get('job').value,mode:get('mode').value,
+     return {family,filters:get('filters').open,version:version.value,q:query.value.slice(0,100),job:get('job').value,mode:get('mode').value,
        kind:get('kind').value,inspection,help:get('help').open,opened:opened&&[...opened]};
    }
    function restore(state={}){
@@ -292,6 +335,9 @@ const HansJobChanges=(()=>{
      }
      query.value=typeof state.q==='string'?state.q.slice(0,100):'';
      get('help').open=state.help===true;
+     family=jobs.has(state.job)?root(state.job):state.family===''||families.some(j=>j.id===state.family)?state.family:
+       (query.value||state.job||state.mode||state.kind?'':'swordsman');
+     get('filters').open=!!(state.filters||query.value||state.job||state.mode||state.kind);
      const last=state.inspection;
      inspection=jobs.has(last?.job)&&data.skills.some(x=>x.id===last.skill)?{job:last.job,skill:last.skill}:null;
      opened=Array.isArray(state.opened)?new Set(state.opened.filter(id=>jobs.has(id))):null;
@@ -314,12 +360,19 @@ const HansJobChanges=(()=>{
    function detail(g,mode){
      const node=e('div',null,'jc-list');
      if(data.balance?.[g.job.id]){
-       const news=e('div',null,'jc-bulletin');
-       news.append(e('strong','HANS 職業平衡 · '+g.job.name));
+       const news=e('details',null,'jc-bulletin');
+       news.append(e('summary','HANS 職業平衡 · '+g.job.name));
        for(const paragraph of data.balance[g.job.id])news.append(e('p',paragraph));
        if(g.count)news.append(e('small','公告為強化後示例。下方依場次分列試算，數值不重複累加。'));
        node.append(news);
      }else if(!g.count)node.append(e('p','V0.34.0 公告列為維持原設定，本批沒有新增現職增幅。','mini'));
+     for(const l of g.links){
+       const block=e('div',null,'jc-connected'),link=e('a',l.skill.name+' ↗');
+       link.href='#skill-'+l.id;
+       block.append(e('small','技能連動'),link,e('span',l.note));
+       node.append(block);
+     }
+     if(data.jobUpdates[g.job.id]?.combinations)node.append(e('p','以下按未進階顯示。遠征與世界王可能依進階技能組合改變，實際倍率待確認。','mini'));
      for(const item of g.items){
        const part=e('div',null,'jc-item');
        if(item.skill){
@@ -346,23 +399,44 @@ const HansJobChanges=(()=>{
        else if(!item.skill.model&&item.lines.some(l=>l.kind==='direct')){
          changes.append(e('p','只比較技能係數，實際傷害或輔助效果待確認。','mini'));
        }
-       part.append(changes);node.append(part);
+       const matrix=e('div',null,'jc-matrix');
+       const range=([a,b])=>'×'+num(a,4)+(b>a+1e-7?' → ×'+num(b,4):'');
+       for(const col of ranges(data,g.job.id,item)){
+         const cell=e('div'),a=range(col.boss),b=col.mob&&range(col.mob);
+         cell.append(e('small',({stage:'一般',bd:'無際',raid:'副本 · 遠征',wb:'世界王'})[col.mode]));
+         if(!b||a===b)cell.append(e('strong',a));
+         else cell.append(e('strong','首領 '+a),e('strong','小怪 '+b));
+         matrix.append(cell);
+       }
+       part.append(matrix);
+       const notes=new Set();
+       const bulletin=data.balance?.[g.job.id]?.flatMap(p=>p.split('。')).find(line=>item.skill&&line.includes(item.skill.name)&&/[：；]/.test(line));
+       if(bulletin&&!['judex','cannon_spear'].includes(item.id)&&!item.lines.some(l=>l.label==='怒爆後的物理增幅'))notes.add('公告 · '+bulletin+'。');
+       for(const l of item.lines){
+         if(l.kind==='trigger')notes.add(l.label+' · '+(l.note||l.after));
+         else if(['cd','hit','effect','forge'].includes(l.kind)){
+           const field=l.scope.length<6?l.scope.map(m=>modes[m]).join('、')+' · ':'';
+           notes.add(field+l.label+' '+(l.before?l.before+' → ':'')+l.after);
+         }
+       }
+       if(item.id==='judex')notes.add('只限自己有讚美詩時，首發後 1.2 秒內命中同一存活主目標的後兩發。首發與卡片追加照常。');
+       if(!item.skill)notes.add('僅有來源登錄。技能對應與獨立傷害待確認。');
+       else if(!item.skill.model)notes.add('只列登錄係數。輔助效果或實際傷害待確認。');
+       if(!notes.size)notes.add('使用這招，依場次與目標套用。');
+       if(!item.skill&&!item.id.startsWith('atk_'))part.querySelector('.jc-name').append(e('small',' · 名稱待確認'));
+       for(const note of notes)part.append(e('p',note,'jc-condition'));
+       const info=e('details');
+       info.append(e('summary','前後值、個人副本與範例'),changes);
+       part.append(info);node.append(part);
      }
      return node;
    }
    function group(g,mode){
      const d=e('details',null,'jc-group'),summary=e('summary');
      d.dataset.job=g.job.id;
-     const labels=new Set(g.items.flatMap(i=>i.lines.map(l=>l.kind)));
-     const tags=Object.keys(kinds).filter(k=>labels.has(k)).map(k=>kinds[k]);
-     const description=e('span',g.count?tags.join(' · '):'本批無新增');
-     const sample=g.items.flatMap(i=>i.lines.map(line=>({i,line}))).find(x=>x.line.before&&x.line.basis==='設定');
-     if(sample){
-       const {i,line}=sample;
-       description.append(e('span',i.name+' · '+line.label+' '+line.before+' → '+line.after,'jc-preview'));
-     }
-     summary.append(e('strong',g.job.name),description,
-       e('b',g.count?g.items.length+' 項':'維持'));
+     const phrase=data.balance?.[g.job.id]?.[0]?.split(/[。；]/)[0];
+     const desc=g.count?(phrase||g.items.map(i=>i.name).slice(0,3).join('、')):'本次維持原設定';
+     summary.append(e('strong',g.job.name),e('small',stages[g.job.stage]),e('span',desc));
      d.append(summary);
      function reveal(){
        if(d.open&&d.childElementCount===1)d.append(detail(g,mode));
@@ -381,7 +455,16 @@ const HansJobChanges=(()=>{
      dirty=false;
      const current=version.value==='0.34.0';
      get('current').hidden=!current;get('previous').hidden=current;
+     for(const b of get('family').children)b.setAttribute('aria-pressed',String(b.dataset.family===family));
      if(!current){
+       const archive=get('archive');
+       archive.replaceChildren();
+       for(const j of jobs.values())if(!family||root(j.id)===family){
+         const d=e('details',null,'jc-group'),h=e('summary');
+         h.append(e('strong',j.name),e('small',stages[j.stage]),e('span','屬性擇優 · 全職共通'));
+         d.append(h,e('p','無際篇章調整攻擊屬性判定，詳見下方範例。此版各技能分場次倍率待確認。','mini'));
+         archive.append(d);
+       }
        const hits=elementExample(data);
        get('example').textContent=hits.map(h=>h?data.elements.names[h.attack]+'屬性 ×'+num(h.multiplier):'待確認').join(' → ');
        return;
@@ -394,10 +477,10 @@ const HansJobChanges=(()=>{
        get('summary').append(e('strong',changed.length+' / '+data.jobs.length+' 職有調整'),
          e('span',records+' 筆現職增幅'),e('span',spells+' 組魔法鍛造'));
      }
-     const state=snapshot(),found=select(catalogued,state).sort((a,b)=>b.job.stage-a.job.stage);
-     if(!opened)opened=new Set(found.slice(0,found.length<=4?4:1).map(g=>g.job.id));
+     const state=snapshot(),found=select(catalogued,state).filter(g=>!family||root(g.job.id)===family).sort((a,b)=>a.job.stage-b.job.stage);
+     if(!opened)opened=new Set(state.job||state.q?found.slice(0,4).map(g=>g.job.id):[]);
      const changed=found.filter(g=>g.count).length;
-     const total=found.reduce((n,g)=>n+g.items.length,0);
+     const total=found.reduce((n,g)=>n+g.items.length+g.links.length,0);
      const unchanged=found.filter(g=>!g.count).map(g=>g.job.name);
      get('count').textContent=unchanged.length&&!changed?'維持原設定 · '+unchanged.join('、'):
        '符合篩選 · '+changed+' 職，'+total+' 項';
@@ -411,17 +494,13 @@ const HansJobChanges=(()=>{
          '這組條件沒有對應的改動。可切換到全部場次或清除搜尋條件。';
        results.append(e('p',msg,'callout'));
      }
-     for(const stage of [3,2,1]){
-       const groupList=found.filter(g=>g.job.stage===stage);
-       if(!groupList.length)continue;
-       results.append(e('h3',stages[stage]+' · '+groupList.length+' 職'));
-       for(const g of groupList)results.append(group(g,state.mode));
-     }
+     for(const g of found)results.append(group(g,state.mode));
    }
    function refresh(){dirty=true;opened=null;render()}
    for(const key of controls)get(key).onchange=refresh;
    version.onchange=()=>{dirty=true;render()};
-   query.oninput=refresh;
+   get('job').onchange=()=>{family=jobs.has(get('job').value)?root(get('job').value):'';refresh()};
+   query.oninput=()=>{if(!get('job').value)family='';refresh()};
    for(const [key,expand] of [['expand',true],['collapse',false]])get(key).onclick=()=>{
      for(const d of results.querySelectorAll('.jc-group')){
        if(expand)opened.add(d.dataset.job);else opened.delete(d.dataset.job);
@@ -432,6 +511,6 @@ const HansJobChanges=(()=>{
    get('mine').onclick=()=>{restore({job:window.HansTalents.job()});render()};
    return {render,restore,snapshot,context:id=>inspection?.skill===id?inspection.job:get('job').value};
  }
- return {catalog,select,elementExample,mount,judex,mechanic,project,modes};
+ return {ranges,catalog,select,elementExample,mount,judex,mechanic,project,modes};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansJobChanges;

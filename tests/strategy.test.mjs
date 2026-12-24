@@ -624,3 +624,15 @@ test('四重漩渦從首擊計 1.3 秒，補差額不算第五次卡片命中，
  assert.equal(r.triggers[1].pharaoh,0);
  assert.equal(make(3).totals[0],500);
 });
+
+test('未進階皇家遠征只扣剩餘冷卻，換色從第 40 秒命中開始計算',()=>{
+ const raidReset=model.jobBoost(db,'royal_guard','cannon_spear',{mode:'raid',boss:true}).shieldReset;
+ close(raidReset,.886);
+ const press=slot('shield_press',{cycle:10,shieldReset:raidReset});
+ const spear=slot('cannon_spear',{cycle:7,shieldReset:raidReset});
+ const caster=slot('firebolt',{cycle:10,after40:.1});
+ const result=lineup(press,spear);
+ assert.ok(result.events.resetsUsed>0);
+ assert.equal(result.sources.bonus||0,0);
+ assert.deepEqual(lineup(caster).totals,[100,100,300,420]);
+});

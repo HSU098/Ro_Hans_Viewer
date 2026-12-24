@@ -117,7 +117,7 @@ function render(reset=true){
    if(data.elements.forge.spells[job])note.append(e('p','指定鍛造法術 · '+data.elements.forge.spells[job].map(id=>byID.get(id).name).join('、')));
    $('scope').append(note);
   }else $('scope').append(e('span',' V0.34.0 未列此職業的額外增幅。'));
-  $('scope').append(changesLink('查看'+j.name+'的職業改動 →',{job}));
+  $('scope').append(changesLink('查看'+j.name+'的職業平衡 →',{job}));
  }
  $('count').textContent='找到 '+list.length+' 個技能';
  $('list').replaceChildren();

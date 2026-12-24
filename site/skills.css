@@ -227,3 +227,31 @@ dialog::backdrop{background:#060817d9}
 .jc-bulletin p{margin:5px 0}
 .jc-bulletin summary,.jc-bulletin strong{color:var(--mint);font-weight:700}
 .jc-bulletin summary{cursor:pointer}
+
+/* Version → family → profession → skill */
+#jc-version{flex:1;min-width:0}
+.jc-connected{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line)}
+.jc-connected small{color:var(--mint)}
+.jc-connected span{flex:1 1 230px}
+.jc-connected a{font-weight:700}
+#jc-family{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;margin:12px 0}
+#jc-family button{padding:6px 4px;font-weight:650}
+#job-changes #jc-family [aria-pressed=true]{background:var(--sky,#203454);color:var(--mint);border-color:currentColor}
+#jc-filters{margin:10px 0}
+#jc-filters>summary,.jc-item summary{color:var(--sub);font-size:13px}
+#job-changes .jc-group>summary{grid-template-columns:auto auto 1fr auto;gap:4px 10px}
+.jc-group>summary small,.jc-matrix small{color:var(--sub)}
+#job-changes .jc-item{display:block}
+.jc-matrix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0}
+.jc-matrix>div{background:var(--sky,#202d49);padding:6px 9px;border-radius:7px}
+.jc-matrix strong{display:block;line-height:1.6;font-size:14px;font-variant-numeric:tabular-nums}
+.jc-item .jc-condition{margin:4px 0;font-size:14px}
+.jc-item details{margin-top:6px}
+#jc-archive p{padding:0 12px}
+@media(max-width:740px){
+ #jc-family{grid-template-columns:repeat(3,1fr)}
+ #job-changes .jc-group>summary span{grid-column:1/-1;grid-row:2}
+ #job-changes .jc-group>summary:after{grid-column:4;grid-row:1}
+ .jc-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .jc-matrix strong{font-size:13px}
+}

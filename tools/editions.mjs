@@ -37,7 +37,7 @@ export function fingerprints({world:w,skills:s,equipment:e,talents:t}){
   classModels.push(readFileSync(new URL('./job-guides.mjs',import.meta.url),'utf8').replaceAll('\r\n','\n'));
   const guides=Object.fromEntries(Object.entries(jobGuideDependencies()).map(([id,row])=>[id,
     hash([mechanics,classModels,s.jobUpdates?.[id],s.elements?.forge?.spells,e.frontier?.hellSets,e.frontier?.hellCap,cards(row.cards),row.jobs.map(j=>[s.jobs.find(x=>x.id===j),t[j]]),
-      s.skills.filter(x=>row.skills.includes(x.id)),w.stages.filter(x=>row.stages.includes(x.id))])]));
+      e.items.filter(x=>row.gear.includes(x.id)),s.skills.filter(x=>row.jobs.includes(x.job)),w.stages.filter(x=>row.stages.includes(x.id))])]));
   return {...guides,burn:hash([cards([4430,4487,4276]),mechanics]),mammoth,
     gemini:hash([mammoth,cards([4354,4148,4430,4487])]),
     skill:adStomp,firebolt:skillTopic('firebolt','mage'),

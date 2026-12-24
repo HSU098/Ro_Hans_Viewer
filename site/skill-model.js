@@ -30,7 +30,7 @@ const HansModel=(()=>{
  }
  // Each preview uses the active job, never a sum over its ancestors. Only
  // model the constant part until the encounter supplies a conditional proc.
- function jobBoost(data,jobId,skillId,{mode='stage',boss=false,elite=false,advance=1,active=true}={}){
+ function jobBoost(data,jobId,skillId,{mode='stage',boss=false,elite=false,advance=1,active=true,triggerFactor=1}={}){
    const job=data.jobUpdates?.[jobId],row=job?.entries?.[skillId];
    const none={factor:1,hits:0,cdCut:0,cast:1,pending:false,applied:false,mode};
    if(!active||!job)return none;
@@ -45,7 +45,7 @@ const HansModel=(()=>{
    const maximum=job.cap?.[mode]??Infinity;
    // The Boundless check tests only this spell being equipped in this job.
    const ignition=jobId==='rune_knight'&&skillId==='ignition_break';
-   const raw=Math.min(6,(row.coef??1)*target*(ignition&&mode==='bd'&&row.dynamic===2?2:1));
+   const raw=Math.min(6,(row.coef??1)*target*(ignition&&mode==='bd'&&row.dynamic===2?2:Math.min(row.dynamic||1,Math.max(1,triggerFactor))));
    const world=mode==='wb'&&c>0?row.world??1:1;
    const factor=Math.max(1,Math.min(maximum,(1+(raw-1)*c)*world)/Math.max(1,advance));
    const cdCut=low>0?(row.cd||0)*(limited?low:1):0;
@@ -65,7 +65,14 @@ const HansModel=(()=>{
      extra.biteScale=target<=0?0:Math.min(1,(1+(target-1)*c)/Math.max(1,advance))*c;
      if(skillId==='warg_strike'&&!limited)extra.resetAt=6;
    }
-   if(jobId==='royal_guard'&&!limited)extra.rotation=true;
+   if(jobId==='royal_guard'){
+     if(!limited)extra.rotation=true;
+     // Timer reset uses the job clamp. Damage from quakes is separately gated.
+     if(skillId==='cannon_spear'||skillId==='shield_press')extra.shieldReset=limited?low:1;
+     if(limited&&skillId==='earth_drive'&&advance===1){
+       extra.earthGain=Math.min(maximum,1+(row.dynamic-1)*c)/factor;
+     }
+   }
    if(jobId==='warlock'&&skillId==='tetra_vortex'&&!limited)extra.vortex=Math.max(0,1.25/Math.max(1,advance)-1);
    // A folded follow-up is damage, not another set of direct-hit triggers.
    if(jobId==='wizard'&&skillId==='jupitel_thunder')extra.followUp=5*(mode==='raid'&&(boss||elite) ? 0.73 : 1);

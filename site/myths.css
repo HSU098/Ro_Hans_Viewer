@@ -333,3 +333,9 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
 .ambush-log summary{padding:9px 0;font-weight:700;color:var(--case-accent);cursor:pointer}
 .ambush-log p{margin:4px 0 9px}
 .ambush-log a{color:var(--case-accent);text-decoration:underline}
+
+#job-compare .six-detail{border-top:1px solid var(--case-border);padding:0 4px 4px}
+#job-compare .six-split>div{display:grid;grid-template-columns:1.6fr repeat(4,minmax(0,1fr));padding:6px 0;text-align:right;gap:3px;border-top:1px solid var(--case-border);font-variant-numeric:tabular-nums}
+#job-compare .six-split b:first-child{text-align:left}
+#job-compare .six-split>div:nth-child(8){color:var(--case-accent)}
+@media(max-width:540px){#job-compare .six-split{font-size:12px}#job-compare .six-split small{font-size:11px}}

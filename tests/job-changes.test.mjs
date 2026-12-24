@@ -146,3 +146,26 @@ test('只補存同一版來源的職業明細，不以當版設定回填任何�
   latest.jobUpdates={};
   assert.throws(()=>append(db,x),/快照與來源不一致/);
 });
+
+test('四種場次保留小怪與首領差異，連動與未登錄觸發技分開',()=>{
+ const matrix=(job,id)=>changes.ranges(data,job,{id});
+ for(const g of catalog){
+   for(const item of g.items){
+     const rows=changes.ranges(data,g.job.id,item);
+     assert.deepEqual(rows.map(x=>x.mode),['stage','bd','raid','wb']);
+     for(const {boss,mob} of rows)for(const [lo,hi] of [boss,mob].filter(Boolean))assert.ok(lo>=1&&hi>=lo&&Number.isFinite(hi));
+   }
+   for(const l of g.links)assert.ok(l.skill?.id&&l.note);
+ }
+ const sword=matrix('swordsman','bash');
+ assert.deepEqual(sword[0].boss,[1,1.1]);
+ assert.equal(sword[1].boss[1].toFixed(3),'1.076');
+ assert.deepEqual(sword[2].mob,[1,1]);
+ assert.equal(sword[3].mob,null);
+ assert.equal(sword[3].boss[1].toFixed(3),'1.265');
+ assert.deepEqual(matrix('sorcerer','firebolt')[2].boss,[1,1]);
+ assert.equal(matrix('sorcerer','firebolt')[2].mob[1],1.5);
+ assert.equal(matrix('sorcerer','firebolt')[0].boss[1],1.03);
+ assert.equal(matrix('knight','bash')[2].boss[1],matrix('knight','bash')[2].boss[0]);
+ assert.ok(select({q:'星帝降臨'}).find(g=>g.job.id==='star_emperor').links.some(l=>l.note.includes('7.5 秒')));
+});
