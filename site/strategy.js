@@ -46,7 +46,8 @@ const HansStrategy=(()=>{
        const key=r.card?.id??r.title;
        if(!marked.has(key)&&marked.size<12){result.add(r);marked.add(key)}
      }
-     for(const [key,on] of [['hp',deck.stomp>=0],['dot',deck.ifrit>=0||deck.sealed>=0],['flee',deck.gemini>=0]]){
+     for(const [key,on] of [['hp',deck.stomp>=0],['dot',deck.ifrit>=0||deck.sealed>=0],['flee',deck.gemini>=0],
+       ['armor',deck.wootan>=0&&deck.region&&!deck.sharedCap]]){
        if(!on)continue;
        for(const r of ordered.filter(r=>r[key]>0).sort((a,b)=>b[key]-a[key]).slice(0,3))result.add(r);
      }
@@ -139,6 +140,7 @@ const HansStrategy=(()=>{
    const dot=control(extra,'dot','卡片外持續傷害 %',100000,0);
    const hp=control(extra,'hp','額外最大 HP 加成 %',100000,0);
    const flee=control(extra,'flee','裝備詞綴閃避 %',100000,0);
+   const armor=control(extra,'armor','額外護甲（不含已列入的加成）',100000,0);
    const burnCrit=control(extra,'burnCrit','縱火魔',[[0,'未啟用'],[1,'啟用燃燒爆擊']]);
    const rodBox=el(battle,'div',null,'hs-rod');
    const rodLine=line(rodBox);
@@ -195,9 +197,11 @@ const HansStrategy=(()=>{
    function scenario(s){
      return HansBattle.inputs(s,rules,modeOf(s),{dot:+dot.value,hp:+hp.value,flee:+flee.value,mark:s.item.t.mark||0,staff:staffState(s).staff,
        gearHP:HansBattle.equipmentHP(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),
+       gearArmor:HansBattle.equipmentArmor(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),armor:+armor.value,
        burnCrit:burnCrit.value==='1',seconds:+duration.value,interval:+between.value,delay:+delay.value,...HansBattle.timing(s.item.s.id)});
    }
-   const labels={direct:'技能直擊',staff:'法杖普攻',burn:'已結算燃燒',pillar:'地獄火柱',stomp:'冰原踐踏',pharaoh:'法老詛咒',gemini:'雙子殘影'};
+   const labels={direct:'技能直擊',staff:'法杖普攻',burn:'已結算燃燒',pillar:'地獄火柱',stomp:'冰原踐踏',pharaoh:'法老詛咒',gemini:'雙子殘影',
+     wootan:'古代伍坦 · 岩甲重擊',packet:'白素貞 · 紅包增傷'};
    function staffReport(p,x){
      const raw=HansBattle.simulate({...p,staff:null},rules,HansModel);
      if(!raw)return;
@@ -402,12 +406,28 @@ const HansStrategy=(()=>{
        report(training,'單下最高傷害（各場平均）',num(x.peakHit));
        note(training,'單人測試，不組隊、無傭兵。木樁保持滿血，不觸發斬殺。');
      }
-     for(const [k,name] of Object.entries(labels)){
-       if(!x.sources[k]&&k!=='direct'&&!(k==='pharaoh'&&p.pharaoh>=0||k==='gemini'&&p.gemini>=0||k==='stomp'&&p.stomp>=0||k==='burn'&&(p.ifrit>=0||p.sealed>=0)||k==='pillar'&&p.sealed>=0))continue;
+     const visible=Object.entries(labels).filter(([k])=>x.sources[k]||k==='direct'||p[k]>=0&&['pharaoh','gemini','stomp','packet'].includes(k)||
+       k==='wootan'&&p.wootan>=0&&p.region&&!p.sharedCap||k==='burn'&&(p.ifrit>=0||p.sealed>=0)||k==='pillar'&&p.sealed>=0);
+     for(const [k,name] of visible){
        meter(outcome,name,x.sources[k],x.damage,num(x.sources[k])+' · '+num(x.damage>0?100*x.sources[k]/x.damage:0)+'%','hs-'+k);
      }
      const ev=x.events;
      note(outcome,'技能施放 '+num(ev.casts)+' 次 · 技能雙重 '+num(ev.repeat)+' 輪 · 直擊爆擊 '+num(ev.crits+ev.staffCrits)+' 下 · 火柱 '+num(ev.pillars)+' 次 · 踐踏 '+num(ev.stomps)+' 次');
+     if(p.wootan>=0||p.duneyrr>=0||p.packet>=0){
+       const box=el(outcome,'div',null,'hs-insight');
+       el(box,'strong','卡片傷害分項');
+       if(p.wootan>=0||p.duneyrr>=0){
+         report(box,'已計入護甲 '+num(p.armor-Number(armor.value),3)+' · 手動 +'+num(+armor.value,3),'合計 '+num(p.armor,3));
+         note(box,'護甲採計有效插卡與已確認的裝備加成。若有其他來源，只填差額。岩甲重擊依平均單次傷害結算，不增加命中次數。');
+       }
+       if(p.wootan>=0)note(box,'古代伍坦防禦者 · '+rules.tiers[p.wootan]+' · '+
+         (!p.region?'限無際篇章，此模式不觸發。':p.sharedCap?'與其他特效共用上限，實際分配待確認。未併入伍坦追擊，其他來源按單獨效果估算。':
+           '每 10 擊追加一次，護甲最多採計 120 點。共 '+num(ev.wootan)+' 次，追加 '+num(x.sources.wootan)+'。'));
+       if(p.duneyrr>=0)note(box,'杜尼爾 · '+rules.tiers[p.duneyrr]+' · 伺服器是否啟用待確認。若啟用，第 11、21… 擊合計可追加 '+num(ev.rocks)+' 次，約 '+num(x.rockPreview)+' 傷害。僅供參考，未計入 DPS。');
+       if(p.packet>=0)note(box,'新年・白素貞 · '+rules.tiers[p.packet]+' · '+(p.dragon?'龍蛇賀歲每 15 秒':'每 20 秒')+
+         '隨機取得紅包。期間 '+num(ev.packets)+' 包，平均 '+num(ev.packetHits,2)+' 次主攻擊獲得下擊強化。增傷只列多出的傷害，回血不計。');
+       el(box,'a','對照審判之光與三張卡片的觸發條件 →','hs-branch-link').href='./myths.html#myths/judex';
+     }
      if(p.staff)staffReport(p,x);
      if(p.stomp>=0)balanceReport(s,p,x);
      if(p.pharaoh>=0)note(outcome,(p.pharaohHero?'英雄・':'')+'法老王 · '+rules.tiers[p.pharaoh]+' · 詛咒引爆 '+num(ev.explosions)+' 次。單一目標 5 層引爆，僅計王本身受到的傷害。');
@@ -428,7 +448,8 @@ const HansStrategy=(()=>{
            const title=side+'「'+label+'」';
            rows.push({title,side,x});report(comparison,title+' · '+points+' 點',num(x.dps)+' DPS');
            note(comparison,'技能直擊 '+num(x.sources.direct)+(p.staff?' · 法杖 '+num(x.sources.staff):'')+' · 燃燒與火柱 '+num(x.sources.burn+x.sources.pillar)+
-             ' · 踐踏 '+num(x.sources.stomp)+'（'+num(x.events.stomps)+' 次） · 法老 '+num(x.sources.pharaoh)+' · 雙子 '+num(x.sources.gemini));
+             ' · 踐踏 '+num(x.sources.stomp)+'（'+num(x.events.stomps)+' 次） · 法老 '+num(x.sources.pharaoh)+' · 雙子 '+num(x.sources.gemini)+
+             (x.sources.wootan?' · 伍坦 '+num(x.sources.wootan):'')+(x.sources.packet?' · 紅包 '+num(x.sources.packet):''));
          }
          rows.sort((a,b)=>b.x.dps-a.x.dps);
          if(rows.length<2)note(comparison,'可用分支不足，效果待確認。');
@@ -457,17 +478,17 @@ const HansStrategy=(()=>{
      x.bins.forEach((bin,i)=>{
        const row=el(chart,'details');const title=el(row,'summary',num(i*x.seconds/12)+'–'+num((i+1)*x.seconds/12)+' 秒　'+num(totals[i]));
        const rail=el(title,'div',null,'hs-rail');
-       for(const [key,label] of Object.entries(labels)){
+       for(const [key,label] of visible){
          el(rail,'div',null,'hs-'+key).style.width=(max?100*bin[key]/max:0)+'%';
          report(row,label,num(bin[key]));
        }
      });
      const warnings=[];
      if(s.item.setup.plan.extras.length)warnings.push('檢查孔位。'+(s.item.setup.plan.strict?'超過容量的卡片已排除。':'目前為自由試配，可能無法實際穿戴。'));
-     if(![p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
+     if(![p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini,p.wootan,p.packet,p.duneyrr].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
      if(p.duplicates.length)warnings.push(p.duplicates.join('、')+'同種效果只保留一份，常駐加成按實際張數計入。');
      if(s.match?.conditional||s.match?.pending)warnings.push('鍛造適用性待確認，沿用上方直擊設定。');
-     if(s.item.stat.jobBoost?.pending)warnings.push('職業強化另有條件或限制，未計入的連動傷害待確認。');
+     if(s.item.stat.jobBoost?.pending)warnings.push(p.skill==='judex'?'審判之光的三倍連動待確認，實戰 DPS 只採用常駐增幅與可核對的卡片效果。':'職業強化另有條件或限制，未計入的連動傷害待確認。');
      if(p.skill==='shield_press'&&p.count>1)warnings.push('盾壓多段暫以同時命中推估，實際段距待確認。');
      if(s.match?.forgeBonus)warnings.push('直擊已計鍛造，卡片觸發依該次傷害推估，沒有再加一次鍛造。');
      if(p.pending.length)warnings.push('其他機制待確認或未計入，包括 '+p.pending.join('、')+'。保留可核對的常駐及已勾選條件。');
@@ -660,7 +681,8 @@ const HansStrategy=(()=>{
      const part=slotOptions.some(([k])=>k===cardPart.value)?cardPart.value:'';
      const allowed=(kind,id)=>scope.value==='0'||g.has(kind,id);
      const selected=base.cards.picks,ids=new Set(selected.map(v=>v.id));
-     const marks=new Set([4430,4487,4462,4276,4148,4978,4354,4641]);
+     const marks=new Set([4430,4487,4462,4276,4148,4978,4354,4641,4995]);
+     if(s.context.region)marks.add(27298);
      const jobs=[],seen=new Set(),top=[];
      const slot=id=>byId.get(id)?.slot;
      const direct=s=>s.x[({burst:'criticalFull',hit:'normalHit',crit:'criticalHit'})[goal.value]]??s.long.dps;
@@ -764,7 +786,7 @@ const HansStrategy=(()=>{
        const item={...job,...result,category,o};
        if(job.card){
          const index=data.tiers[job.card.tier].indexOf(tier(job.card));
-         for(const k of ['hp','dot','flee'])item[k]=rules[k]?.[job.card.id]?.[index]||0;
+         for(const k of ['hp','dot','flee','armor'])item[k]=rules[k]?.[job.card.id]?.[index]||0;
        }
        top.push(item);
      }
@@ -972,6 +994,7 @@ const HansStrategy=(()=>{
      generation++;run.disabled=false;ranking.replaceChildren();advice.replaceChildren();changed.replaceChildren();
      const s=projection.current();
      syncStaff(s);
+     showField(armor,!!s?.item.setup?.plan.applied.some(({card})=>card.id===4458||card.id===27298));
      syncGrades(s);
      if(smart.open)slotLabels(s);
      contextNote.textContent=s?.long?s.item.c.name+' · '+s.item.s.name+' · '+s.target+

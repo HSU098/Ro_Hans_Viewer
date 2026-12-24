@@ -115,6 +115,11 @@ function launch(hash,prior){
      ([,value])=>({value,checked:false}));
  }
  nodes['equipment-data'].textContent=embedded;
+ // Replacing the caption's textContent in a browser would detach both
+ // live spans. Model that behavior so the list cannot silently go blank.
+ Object.defineProperty(nodes.tip,'textContent',{set(){
+   delete nodes['gear-preview-note'];delete nodes['gear-count-note'];
+ }});
  nodes['gear-filters'].hidden=/<div id="gear-filters" hidden>/.test(html);
  nodes['forge-data'].textContent=html.match(/id="forge-data">([\s\S]*?)<\/script>/)[1];
  for(let level=1;level<=10;level++)for(const key of ['rate','stones','kafra'])nodes['forge-'+level+'-'+key]={};
@@ -296,6 +301,143 @@ test('裝備圖鑑重開後保留檢視、模式及固有加成等級，捨棄�
  assert.equal(bad.nodes.pictures,undefined);
  assert.match(bad.nodes.guide.innerHTML,/value="normal" selected/);
  assert.equal(bad.events.snapshot().tier,undefined);
+});
+test('裝備清單和格狀在同頁切換版本，詳情沿用基準，回到清單保留搜尋和頁碼',()=>{
+ const {nodes:e,location,events}=launch('#equipment?q=%231119',{});
+ const select=e['gear-preview'];
+ assert.equal(select.value,'10');
+ assert.match(e.results.innerHTML,/日本刀.*T10.*★ STR \+10.*★ 最大 HP \+50/);
+ e['ranking-tab'].onclick();
+ assert.match(e['gear-count-note'].textContent,/可排名/);
+ e['gear-list-tab'].onclick();
+ assert.match(e['gear-preview-note'].textContent,/未精煉/);
+ select.value='8';select.onchange();
+ assert.equal(location.hash,'#equipment?q=%231119&preview=8');
+ assert.match(e.results.innerHTML,/日本刀.*T8.*★ STR \+8.*★ 最大 HP \+40/);
+ assert.match(e.results.innerHTML,/圖鑑基礎 ATK 130/);
+ e['gear-view'].onclick();
+ assert.match(e.results.innerHTML,/★ STR \+8.*★ 最大 HP \+40/);
+ const back=location.hash;
+ location.replace(e.results.innerHTML.match(/href="([^"]+)"/)[1]);
+ assert.equal(e['star-tier'].value,'8');
+ assert.equal(e['star-values'].textContent,'STR +8、最大 HP +40');
+ assert.match(e.detail.innerHTML,/普通裝試算 · T8/);
+ e['star-tier'].value='7';e['star-tier'].onchange();
+ e.close.onclick();
+ assert.equal(location.hash,back);
+ const reopened=launch(back,events.snapshot());
+ assert.equal(reopened.nodes['gear-preview'].value,'8');
+ assert.match(reopened.nodes.results.innerHTML,/★ STR \+8/);
+ select.value='10';select.onchange();
+ location.replace(e.results.innerHTML.match(/href="([^"]+)"/)[1]);
+ assert.equal(e['star-tier'].value,'10');
+ location.replace('#equipment?page=2&preview=9');
+ select.value='6';select.onchange();
+ assert.match(e.count.textContent,/25–48 件/);
+ assert.match(location.hash,/preview=6&page=2/);
+ e.search.onreset({preventDefault(){}});
+ assert.equal(select.value,'10');
+ assert.equal(location.hash,'#equipment');
+});
+test('實際掉落依裝備 ID 逐件核對來源，保留跳號，排除無掉落關卡與錯誤副本聯集',()=>{
+ const {drops,item}=model.createEquipmentIndex(data);
+ const all=data.items.map(x=>drops(x));
+ assert.equal(all.filter(r=>r.tiers.length).length,841);
+ assert.equal(all.filter(r=>r.routes.some(p=>p.mob||p.raid)).length,799);
+ assert.equal(all.filter(r=>r.raidTop).length,299);
+ for(const [i,r] of all.entries()){
+   const x=data.items[i];
+   for(const p of r.routes){
+     if(p.raid){
+       assert.ok(x.direct.includes(p.stage.id));
+       assert.equal(p.tier,p.stage.tier);
+     }else if(p.mob){
+       assert.ok(x.monsters.includes(p.mob.id));
+       assert.ok(p.mob.stages.includes(p.stage.id));
+       assert.ok(p.stage.tiers.includes(p.tier));
+     }else assert.ok(x.set||x.hellSet);
+   }
+   if(r.best)assert.ok(Number.isFinite(r.best.scale));
+   const v=drops(x,{dropD:'hell5'});
+   assert.equal(v.best,null);
+   assert.equal(v.unknown,!!x.hellSet||!!r.raidTop);
+ }
+ const blade=item.get(1105);
+ assert.equal(model.equipmentTierText(drops(blade).tiers),'T1、T4～T8');
+ for(const f of [{dropT:'2'},{chapter:'0'},{dropD:'normal'},{source:'遠征副本'}])
+   assert.deepEqual(drops(blade,f).routes,[]);
+ assert.equal(drops(item.get(1104)).best.tier,8);
+ assert.equal(drops(item.get(1104),{source:'遠征副本'}).best.tier,6);
+ assert.deepEqual(drops(item.get(19295)).tiers,[]);
+});
+test('清單預設實際掉落，切換階級與副本難度時，詳情採符合該條件的裝備池',()=>{
+ const {nodes:e,location}=launch('#equipment?q=%231143');
+ assert.equal(e['gear-drops']['aria-pressed'],'true');
+ assert.equal(e['gear-version'].hidden,true);
+ assert.match(e.results.innerHTML,/T6～T10.*已知最高 · T10 地獄 IV.*STR \+11.*地獄 V 整件倍率待確認.*擲骰 · 死者之國/);
+ location.replace('#equipment/1143?q=%231143');
+ assert.match(e.detail.innerHTML,/擲骰裝備 · T10 · 地獄 IV/);
+ e.close.onclick();
+ const change=(id,value)=>{e[id].value=value;e[id].onchange()};
+ change('gear-tier','8');change('gear-diff','hell4');
+ assert.match(e.results.innerHTML,/T8～T10.*所選階級 · T8 地獄 IV.*STR \+9.*尼德霍格之巢 等 2 個副本/);
+ location.replace(e.results.innerHTML.match(/href="([^"]+)"/)[1]);
+ assert.match(e.detail.innerHTML,/擲骰裝備 · T8 · 地獄 IV/);
+ e.close.onclick();
+ change('gear-diff','hell5');
+ assert.match(e.results.innerHTML,/T8 地獄 V.*地獄 V 整件倍率待確認/);
+ assert.doesNotMatch(e.results.innerHTML,/★ STR/);
+ e['gear-free'].onclick();
+ change('gear-preview','6');change('gear-refine','5');change('gear-stars','2');
+ assert.equal(location.hash,'#equipment?q=%231143&preview=6&trialR=5&trialS=2');
+ assert.match(e.results.innerHTML,/T6 試算.*STR \+8.*試算 ATK 69/);
+ const reopened=launch(location.hash).nodes;
+ assert.equal(reopened.results.innerHTML,e.results.innerHTML);
+ change('gear-sim-level','hell5');
+ assert.doesNotMatch(e.results.innerHTML,/★ STR|試算 ATK/);
+ e['gear-drops'].onclick();
+ assert.equal(location.hash,'#equipment?q=%231143&dropT=8&dropD=hell5');
+ location.replace('#equipment?dropT=unknown');
+ assert.match(e.count.textContent,/共 77 件/);
+ assert.doesNotMatch(e.results.innerHTML,/已知最高/);
+});
+test('同名裝備依能力分列，跨裝備連結不誤套另一件的階級',()=>{
+ const {nodes:e,location}=launch('#equipment?q=虎爪拳套');
+ assert.match(e.results.innerHTML,/#1801.*暴擊率 \+8%.*#1802.*急速 \+10%/);
+ e['gear-stat'].value='急速';e['gear-stat'].onchange();
+ assert.doesNotMatch(e.results.innerHTML,/#1801/);
+ assert.match(e.results.innerHTML,/#1802/);
+ location.replace('#equipment/1801?dropT=10');
+ assert.match(e.detail.innerHTML,/T3～T8.*暴擊率 \+8%/);
+});
+test('特殊 T10 採鍛造的假設，普通版、遠征來源與地獄 V 裝備分開處理',()=>{
+ const {nodes:e,location}=launch('#equipment?q=%231136&preview=99');
+ assert.equal(e['gear-preview'].value,'10');
+ assert.match(e.results.innerHTML,/烈陽之劍.*★ 中毒、燃燒與流血傷害 \+30%.*★ STR \+10/);
+ for(const [version,label] of [[11,'第五章'],[12,'無際']]){
+   location.replace('#equipment/1136?q=%231136&preview='+version);
+   assert.ok(e.results.innerHTML.includes('T10・'+label+' 試算'));
+   assert.match(e.results.innerHTML,/傷害 \+35\.64%.*★ STR \+12/);
+   assert.equal(e['star-values'].textContent,'中毒、燃燒與流血傷害 +35.64%、STR +12');
+   assert.match(e['gear-preview-note'].textContent,/階級 11.*×1\.08/);
+ }
+ location.replace('#equipment?q=%231110&preview=8');
+ assert.match(e.results.innerHTML,/固有加成待確認/);
+ assert.doesNotMatch(e.results.innerHTML,/STR \+/);
+ location.replace('#equipment?group=hell&preview=8');
+ assert.equal((e.results.innerHTML.match(/T10 固有基準/g)||[]).length,18);
+ assert.match(e.results.innerHTML,/業火小惡魔帽.*減傷 \+10%.*最大 HP \+50.*地獄 V 整件倍率待確認/);
+ location.replace('#equipment/1143?preview=9');
+ assert.match(e.detail.innerHTML,/擲骰裝備 · T9/);
+ location.replace('#equipment/1143?preview=9&raid=raid_r4&difficulty=hell5');
+ assert.match(e.detail.innerHTML,/擲骰裝備 · T8.*整件倍率待確認/);
+ e.close.onclick();
+ assert.equal(location.hash,'#equipment?preview=9');
+ e['ranking-tab'].onclick();
+ assert.equal(e['gear-version'].hidden,true);
+ e['gear-list-tab'].onclick();
+ assert.equal(e['gear-version'].hidden,false);
+ assert.equal(e['gear-preview'].value,'9');
 });
 test('裝備職業篩選與配裝試算在全部職業及 918 件裝備上一致',()=>{
  const ix=model.createEquipmentIndex(data),fitting=HansGear.create(gear);

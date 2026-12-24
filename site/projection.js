@@ -33,6 +33,13 @@ const HansProjection=(()=>{
    const cast=x.full*(1+v.odds.twice),dps=cast/cycle;
    return {...x,cast,cycle,dps,gain:v.gain,damage:dps*seconds};
  }
+ // Isolated illustration. Never feed these hypothetical later hits to the
+ // sustained projection, equipment comparison or card hit stream.
+ function judexPreview(x,timed){
+   if(timed?.requires!=='lauda_ramus'||!timed.boosted||!x?.hit)return null;
+   return {later:timed.boosted,normalLater:x.normalHit*timed.multiple,criticalLater:x.criticalHit*timed.multiple,
+     normalFull:x.normalFull+x.normalHit*timed.extra,criticalFull:x.criticalFull+x.criticalHit*timed.extra};
+ }
  // HANS V0.33.2 atk_rod. A weapon projectile uses its own skill profile,
  // attack element and raid lane, not the selected spell's bonuses.
  const rod={id:'atk_rod',type:'projectile',stat:'魔法',element:'neutral',area:false,
@@ -87,7 +94,7 @@ const HansProjection=(()=>{
    const manualTarget=()=>['custom','elite'].includes(targetMode.value);
    const dungeons=api.dungeonsOnly;
    if(dungeons)targetMode.value='boss';
-   let expanded=false;
+   let expanded=false,judexOpen=false;
    const settings=el(root,'div',null,'hp-settings');
    const grid=el(settings,'div',null,'hp-grid');
    const mode=control(grid,'關卡模式'),stage=control(grid,'關卡或副本'),enemy=control(grid,'目標頭目');
@@ -330,12 +337,12 @@ const HansProjection=(()=>{
      pending=null;
      render();
    }
-   function showDamage(x,field,container=result){
+   function showDamage(x,field,container=result,preview=null){
      const quick=container===output;
      const table=el(container,'table',null,'hp-damage');
-     table.setAttribute('aria-label',quick?'即時單段與全中總傷害':'單次施放的單段與全中總傷害');
+     table.setAttribute('aria-label',preview?'假設讚美詩連動的單次傷害':quick?'即時單段與全中總傷害':'單次施放的單段與全中總傷害');
      const head=el(el(table,'thead'),'tr');
-     for(const title of [quick?'每次施放':'一次施放','一般傷害','爆擊傷害'])el(head,'th',title).scope='col';
+     for(const title of [preview?'假設觸發':quick?'每次施放':'一次施放','一般傷害','爆擊傷害'])el(head,'th',title).scope='col';
      const body=el(table,'tbody');
      function row(label,normal,critical){
        const tr=el(body,'tr');
@@ -345,6 +352,12 @@ const HansProjection=(()=>{
          if(text.length>10)table.classList.add('hp-long');
          el(tr,'td',text);
        }
+     }
+     if(preview){
+       row('首發',x.normalHit,x.criticalHit);
+       row('後 '+preview.later+' 發各',preview.normalLater,preview.criticalLater);
+       row(x.count+' 發全中',preview.normalFull,preview.criticalFull);
+       return;
      }
      row(field?'每跳':'單段',x.normalHit,x.criticalHit);
      row(x.count+(field?' 跳':' 段')+'全中',x.normalFull,x.criticalFull);
@@ -388,7 +401,7 @@ const HansProjection=(()=>{
      scenario={link,context,boss,item,opts,x,long,next,nextOff,match,matchInput,manualWeapon,mode:combat.id,phase:phase.value,
        target:[limited?combat.name:s?.mode||targetMode.selectedOptions[0]?.textContent,s?.name,grade,target?.name,match&&!match.plain?elements.names[match.defense]+' Lv.'+match.level:''].filter(Boolean).join(' · ')||'一般單體'};
      for(const observe of observers)observe(scenario);
-     expanded=result.querySelector('details')?.open??expanded;
+     expanded=result.querySelector('.hp-breakdown')?.open??expanded;
      result.replaceChildren();
      const heading=el(result,'div',null,'hp-strike-head');
      heading.append(window.HansTalents.skillIcon(skill.id,32));
@@ -425,15 +438,31 @@ const HansProjection=(()=>{
      const boost=item.stat.jobBoost;
      const factors=[boost.factor!==1?'直擊 ×'+fmt(boost.factor,4):'',boost.hits?'段數 +'+boost.hits:'',
        boost.cdCut?'冷卻 −'+fmt(boost.cdCut*100)+'%':''].filter(Boolean);
+     const judex=current==='arch_bishop'&&skill.id==='judex';
      el(result,'p',item.c.name+' · '+(!context.boostActive?'已關閉職業增幅':factors.join('、')||'此招未計入額外常駐增幅')+
-       (boost.pending?'。條件連動、進階組合或場次限制待確認。':''),'hc-note');
+       (boost.pending&&!judex?'。條件連動、進階組合或場次限制待確認。':''),'hc-note');
+     if(judex){
+       const timed=boost.applied&&HansModel.timedCast(current,skill.id,boostMode,x.count);
+       const preview=judexPreview(x,timed);
+       const why=!context.boostActive?'已關閉職業增幅。':!timed?'此模式不套用審判之光的職業增幅及三倍連動。':
+         (boost.factor>1?'已計入對頭目與菁英的直擊增幅 +'+fmt((boost.factor-1)*100)+'%。':'')+
+         '審判庭無法兼點「讚美詩」，隊友分享的是「天使之賜福」。三倍觸發途徑待確認，未計入。';
+       el(result,'p',why,'hp-match');
+       if(preview){
+         const demo=el(result,'details',null,'hp-judex');
+         demo.open=judexOpen;
+         demo.ontoggle=()=>{if(demo.isConnected)judexOpen=demo.open};
+         el(demo,'summary','假設後續命中 ×3 · 僅預覽本次施放');
+         el(demo,'p','假設首發直擊時自身已有「讚美詩」，後續各發都在鎖定後 1.2 秒內打中同一存活目標。','hc-note');
+         showDamage(x,false,demo,preview);
+         el(demo,'p','以上預覽不含卡片追擊，也不會改變即時傷害、實戰 DPS 或配裝推薦。','hc-note');
+       }else judexOpen=false;
+       el(result,'a','三倍連動和卡片追加傷害怎麼分辨？ →','myth-ref').href='./myths.html#myths/judex';
+     }else judexOpen=false;
      // Timed effects apply to a single cast. Do not inflate the sustained DPS.
-     if(context.boostActive&&!limited&&!raid){
+     if(context.boostActive&&!limited&&!raid&&!judex){
        const learned=id=>choices.some(v=>v.s.id===id&&v.t.learned);
        const timed=HansModel.timedCast(current,skill.id,boostMode,x.count);
-       if(timed?.requires==='lauda_ramus'){
-         el(result,'p','審判庭無法兼點讚美詩班。隊友分享的增益來源為「天使之賜福」，不符合「讚美詩」條件。後續命中三倍的觸發途徑待確認，試算未計入。','hp-match');
-       }
        if(timed?.requires==='summon_spheres')el(result,'p',learned(timed.requires)?'元素法球觸發後，下一次彗星術詠唱約 '+fmt(v.cast*timed.cast,3)+' 秒。不視為每次觸發。':'未學習元素法球，未計入詠唱減半。','hp-match');
        if(current==='warlock'&&skill.id==='tetra_vortex')el(result,'p','四重漩渦在 1.3 秒後檢查存活目標，未達 ×1.25 才可能補傷。實際補傷待確認，未加算。','hc-note');
        if(current==='royal_guard'&&['shield_press','earth_drive','cannon_spear'].includes(skill.id))el(result,'p','加農矛與盾壓、大地衝擊有條件連動。只計所選技能，重置時機、段距與追加傷害待確認。','hc-note');
@@ -449,7 +478,7 @@ const HansProjection=(()=>{
      el(result,'p','天賦 · '+applied+(t.dmg?'　同技傷害 +'+fmt(t.dmg*100)+'%':''),'hc-note');
      if(field)el(result,'p','法陣持續 '+fmt(x.duration)+' 秒，假設全程留在圈內，每滿 1 秒計 1 跳。首尾判定、易傷與追加傷害待確認。','hc-note');
      if(x.uncertain&&x.count===1)el(result,'p','假設這次攻擊命中目標。','hc-note');
-     const details=el(result,'details');
+     const details=el(result,'details',null,'hp-breakdown');
      details.open=expanded;
      el(details,'summary','計算明細與 DPS');
      el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+'，另套用職業、卡片及目標修正。','hc-note');
@@ -478,7 +507,7 @@ const HansProjection=(()=>{
      const target=Object.fromEntries(Object.entries(targetFields).map(([key,input])=>[key,input.value]));
      target.grip=manualGrip;
      return {target,manualWeapon,manualPick:[...manualPick],byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
-       expanded:result.querySelector('details')?.open??expanded,limits:limits.open,liveCollapsed:output.hidden};
+       expanded:result.querySelector('.hp-breakdown')?.open??expanded,limits:limits.open,liveCollapsed:output.hidden};
    }
    function restore(saved){
      if(!saved||typeof saved!=='object')return;
@@ -552,7 +581,7 @@ const HansProjection=(()=>{
    }
    return {refresh,request,snapshot,restore,current:()=>scenario,observe:fn=>observers.add(fn)};
  }
- return {singleCast,predict,rod,staffAttack,mount};
+ return {singleCast,predict,judexPreview,rod,staffAttack,mount};
 })();
 
 if(typeof module==='object'&&module.exports)module.exports=HansProjection;

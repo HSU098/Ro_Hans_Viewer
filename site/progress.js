@@ -6,14 +6,14 @@ function createProgress(root,pages,header){
  const allowed={
    atlas:'positive proc chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page raid',
    boss:'chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page',
-   sets:'q slot scope kind',equipment:'view q job type sort set group chapter slot source region element page simulate affinity raid difficulty quality power pool pd pt pq ps pr metric part stat tier refine stars normal10 hell4 hell5',
+   sets:'q slot scope kind',equipment:'view q job type sort set group chapter slot source region element page simulate affinity raid difficulty quality power pool pd pt pq ps pr metric part stat tier refine stars normal10 hell4 hell5 preview dropT dropD mainStat trialD trialQ trialR trialS',
    myths:'',updates:'series type q page',skills:'v job branch lv p active stage1 stage2'
  };
  const sections={
    atlas:/^(?:stages|monsters|bosses|cards)(?:\/[\w.-]+)?$/,
    boss:/^card-\d+$/,sets:/^sets(?:\/[\w.-]+)?$/,equipment:/^equipment(?:\/\d+)?$/,
    skills:/^(?:profession|calculator|sockets|talents|library|job-changes|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/,
-   myths:/^myths(?:\/(?:burn|skill|firebolt|mammoth|gemini|arch_bishop|royal_guard|warlock|sorcerer|guillotine_cross|overflow|kiel|forge|gear|build|world))?$/
+   myths:/^myths(?:\/(?:burn|skill|judex|firebolt|mammoth|gemini|arch_bishop|royal_guard|warlock|sorcerer|guillotine_cross|overflow|kiel|forge|gear|build|world))?$/
  };
  function route(name,url,legacy=false){
    const keys=allowed[name].split(' ');

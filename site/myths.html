@@ -17,21 +17,21 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./atlas.css?v=81922b0a9509">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
-<link rel="stylesheet" href="./myths.css?v=686b20c30a3d">
+<link rel="stylesheet" href="./myths.css?v=33d07379a724">
 <link rel="stylesheet" href="./guide.css?v=429a2116ed60">
 <link rel="stylesheet" href="./navigation.css?v=dd4ff917edd3">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=5ccfc7291eef"></script>
-<script defer src="./guide.js?v=0e0f9d81fece"></script>
-<script defer src="./progress.js?v=cdd8207a7cb6"></script>
+<script defer src="./guide.js?v=ef991c2f9828"></script>
+<script defer src="./progress.js?v=c0b8a02e0d48"></script>
 <script defer src="./app.js?v=35431f585452"></script>
 <script defer src="./portraits.js?v=45d69301be12"></script>
 
-<script defer src="./myths.js?v=c24b27c8bf1f"></script>
-<meta name="hans-assets-skills" content="./loadout.css?v=811a53c7bd32 ./attributes.css?v=027e7f7a04af ./talents.css?v=3ed72a4c695a ./skills.css?v=39266d7d5a8a ./calculator.css?v=66332179a2e3 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=0212401c0029 ./gear-bonus.js?v=cfcdc136b7a6 ./forge-defense.js?v=1f9706e9bb94 ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=d44cf4eae769 ./raid.js?v=0c92c0cf2d4e ./projection.js?v=c0509828ea37 ./skill-model.js?v=8ed2d452d738 ./combat.js?v=85d66fca2707 ./strategy.js?v=68d4885acbfb ./lab.js?v=36a69ee68290 ./calculator.js?v=380451360d1e ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=ae337fcb6c6d ./job-changes.js?v=db97b26d9a95 ./skills.js?v=a50a2896df16">
-<meta name="hans-assets-equipment" content="./equipment.css?v=27e6bf4440a1 ./gs.js?v=31da762fa551 ./skill-model.js?v=8ed2d452d738 ./gear-bonus.js?v=cfcdc136b7a6 ./forge-defense.js?v=1f9706e9bb94 ./forge.js?v=efcfb578a772 ./equipment-model.js?v=7b0bfc6bb7b0 ./equipment.js?v=91eac3574337">
-<meta name="hans-release" content="3006954c311d981d">
+<script defer src="./myths.js?v=efc9f5e4a7e0"></script>
+<meta name="hans-assets-skills" content="./loadout.css?v=811a53c7bd32 ./attributes.css?v=027e7f7a04af ./talents.css?v=3ed72a4c695a ./skills.css?v=39266d7d5a8a ./calculator.css?v=a46a17903424 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=0212401c0029 ./gear-bonus.js?v=cfcdc136b7a6 ./forge-defense.js?v=1f9706e9bb94 ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=d44cf4eae769 ./raid.js?v=0c92c0cf2d4e ./projection.js?v=edfdf1cebb2d ./skill-model.js?v=1db0c50bb279 ./combat.js?v=3306f68947b4 ./strategy.js?v=541beeb3415e ./lab.js?v=36a69ee68290 ./calculator.js?v=380451360d1e ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=ae337fcb6c6d ./job-changes.js?v=4d3f9bc9149d ./skills.js?v=a50a2896df16">
+<meta name="hans-assets-equipment" content="./equipment.css?v=4b4dcb360e08 ./gs.js?v=31da762fa551 ./skill-model.js?v=1db0c50bb279 ./gear-bonus.js?v=cfcdc136b7a6 ./forge-defense.js?v=1f9706e9bb94 ./forge.js?v=efcfb578a772 ./equipment-model.js?v=6251d1bd9859 ./equipment.js?v=4c4fa3ee11fc">
+<meta name="hans-release" content="6d002c858fb5dd84">
 </head>
 <body class="atlas-page myths-page">
 <a class="skip" href="#myth-topics">跳到迷思主題</a>
@@ -72,6 +72,7 @@
    <a href="./myths.html#myths/guillotine_cross">十字<span>配裝</span></a>
    <a href="./myths.html#myths/firebolt">魔法師<span>火箭術</span></a>
    <a href="./myths.html#myths/skill">大主教<span>讚頌</span></a>
+   <a href="./myths.html#myths/judex">大主教<span>審判之光</span></a>
   </nav>
   <nav class="myth-subjects" aria-label="共通機制" hidden>
    <a href="./myths.html#myths/overflow">溢出<span>增傷</span></a>
@@ -255,6 +256,55 @@
    <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在配裝方案中復原。第五章方案選莫洛克化身・真，遠征方案選地獄 IV 森靈皇后。</p>
   </section>
   <!-- /job-guides -->
+  <section data-myth="judex" aria-labelledby="judex-title" hidden>
+   <div class="myth-intro">
+    <span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>
+    <div><small>大主教 · 審判庭</small><h2 id="judex-title">審判之光打出三倍傷害，是讚美詩還是卡片？</h2></div>
+   </div>
+   <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.34.0 · 條件式推估</small>
+    <strong>打王先算直擊提升約 8.35%。三倍連動的實戰觸發途徑待確認，預設不計入 DPS。</strong>
+    <p>一般、英雄、無際與個人副本的頭目直擊加成直接生效。遠征副本與世界王都不套用這次直擊提升或三倍連動。</p>
+    <p><b>不用為三倍更換配裝。</b>「審判之光」與「讚美詩」分屬審判庭、讚美詩班，三轉只能選一個專精。隊友分享的增益記為「天使之賜福」。目前也沒找到能給自己「讚美詩」的裝備、套裝或卡片。</p>
+   </aside>
+   <div class="myth-grid">
+    <article class="myth-case">
+     <h3>哪幾發有機會變成三倍？</h3>
+     <h4>範例</h4>
+     <p>對同一隻王連打 3 發，每發間隔 0.18 秒。假設每發原本打 100，已含頭目加成，全程沒有暴擊或卡片追擊。</p>
+     <h4>結果</h4>
+     <table class="myth-compare" aria-label="審判之光三發全中同一隻頭目的直擊傷害">
+      <thead><tr><th scope="col">命中順序</th><th scope="col">一般配點</th><th scope="col">假設連動成功</th></tr></thead>
+      <tbody>
+       <tr><th scope="row">第一發</th><td>100</td><td>100</td></tr>
+       <tr><th scope="row">第二發</th><td>100</td><td>300</td></tr>
+       <tr><th scope="row">第三發</th><td>100</td><td>300</td></tr>
+       <tr><th scope="row">總傷害</th><td>300</td><td>700</td></tr>
+      </tbody>
+     </table>
+     <div class="myth-choice"><h4>推薦</h4>
+      <p>先看第一發直擊造成傷害時，自己身上有沒有來源為「讚美詩」的增益。若有，遊戲會從首批命中的存活敵人中，鎖定累積受傷最多的一隻。</p>
+      <p>鎖定後 <b>1.2 秒</b>內，只有再次打中牠的審判之光才有三倍。首發、其他目標、卡片追擊和「讚頌」都不吃這個倍率。</p>
+     </div>
+     <div class="myth-links"><a href="./skills.html#skill-judex">審判之光 →</a><a href="./skills.html#skill-lauda_ramus">讚美詩 →</a><a href="./myths.html#myths/skill">讚頌分支 →</a></div>
+    </article>
+    <article class="myth-case">
+     <h3>多跳一筆，還是原本那一擊變強？</h3>
+     <h4>範例</h4>
+     <p>在無際篇章各試一張原卡，從零開始連打同一隻王。假設插卡後護甲 30 點，平均單次傷害與下一次主攻擊都是 100，沒有套裝。</p>
+     <h4>結果</h4>
+     <dl>
+      <div><dt>杜尼爾 · 滿 10 擊後的下一擊（第 11 擊）</dt><dd>假設啟用，追加 390</dd></div>
+      <div><dt>古代伍坦防禦者 · 第 10、20 擊</dt><dd>每次追加約 630</dd></div>
+      <div><dt>新年・白素貞 · 抽中下擊強化</dt><dd>下一次主攻擊變成 313</dd></div>
+     </dl>
+     <p>兩張「岩甲重擊」都以平均單次傷害的 3 倍為基礎。杜尼爾的護甲增傷在 30 點時達到上限 30%，伺服器是否啟用仍待確認，預設排除。古代伍坦防禦者只在無際篇章觸發，護甲最多採計 120 點。與猛瑪等卡片合用時，還會受整體上限影響。</p>
+     <div class="myth-choice"><h4>推薦</h4>
+      <p>每隔固定命中次數多跳一筆，先查岩甲重擊。白素貞每 20 秒隨機發紅包，只有抽中下擊強化才放大一次主攻擊。看到單次高傷，先核對命中順序與紅包效果，避免把卡片傷害再算進技能三倍。</p>
+     </div>
+     <div class="myth-links"><a href="./atlas.html#cards/4458">杜尼爾 →</a><a href="./atlas.html#cards/27298">古代伍坦防禦者 →</a><a href="./atlas.html#cards/4995">新年・白素貞 →</a></div>
+    </article>
+   </div>
+  </section>
   <section data-myth="skill" aria-labelledby="skill-title" hidden>
    <div class="myth-intro">
     <span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>
@@ -262,7 +312,7 @@
    </div>
    <aside class="myth-verdict"><small class="myth-proof">結論與推薦 · V0.34.0 · 條件式推估</small>
     <strong>配改⁵猛瑪打單王，左線踩得多，右線每踩更重。這組範例右線總 DPS 高 <b data-example="stompLead">72.33</b>%。</strong>
-    <p>V0.34.0 一般關卡「審判之光」對頭目直擊約提升 8.35%，不需要「讚美詩」。兩招分屬不同三轉專精，隊友共享的增益也不符條件，後續命中三倍的觸發途徑待確認。「讚頌」是另一招，沒有這次增幅或指定魔法鍛造。</p>
+    <p>「讚頌」沒有這次的頭目直擊增幅或指定魔法鍛造。想分辨三倍傷害與卡片追擊，請看<a href="./myths.html#myths/judex">審判之光的觸發條件 →</a></p>
     <p><b>「連續施放兩次」會讓全中段數加倍。</b>讚頌原有 4 道聖光，「第二篇詩篇」點滿後每輪 6 道。「雙重讚頌」約 0.2 秒後追加一輪，共 12 道，只進入一次冷卻。落點會分散，每道聖光各自判定命中。若只有 9 道打中同一隻王，該目標只受 9 段傷害。</p>
     <p>面板雙重 0% 時，左線靠「雙重讚頌」保證追加一輪。右線要靠面板雙重 100% 才能保證追加。兩者共用一次判定，左線再撐到 100% 仍只有兩輪。天賦的保證追加不算面板溢出。</p>
     <p><b>雙重已達 100%，打王優先右線。</b>右線技能增傷 134%、爆傷多 30 個百分點，首段命中後還能讓目標多承受 15% 傷害。猛瑪會參考近期每擊傷害，右線的重擊也會提高踐踏傷害。</p>

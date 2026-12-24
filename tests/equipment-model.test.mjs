@@ -35,7 +35,9 @@ test('逐筆交叉核對怪物、BOSS、闖入者、召喚物和遠征副本直�
  assert.equal(monster.size,500);
  assert.equal(stage.size,109);
  assert.equal(data.stages.filter(s=>s.chapter===6).length,13);
- assert.deepEqual(data.stages,world.stages.map(({id,name,chapter,mode,region,place})=>({id,name,chapter,mode,
+ assert.deepEqual(data.stages,world.stages.map(({id,name,chapter,mode,region,place,tiers,tier})=>({id,name,chapter,mode,
+   ...(mode==='遠征副本'?{tier}:{}),
+   ...(tiers?{tiers:[...new Set(tiers)].sort((a,b)=>a-b)}:{}),
    ...(place?{place}:{}),
    ...(region?{region:region==='馬來亞區'?'馬來亞':region}:{})})));
  for(const m of world.monsters){

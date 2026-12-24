@@ -58,7 +58,10 @@ const HansModel=(()=>{
  // Show timed conditions as a one-cast preview, independent of sustained DPS.
  function timedCast(job,id,mode,count){
    if(!['stage','hero','bd','solo'].includes(mode))return null;
-   if(job==='arch_bishop'&&id==='judex')return {requires:'lauda_ramus',extra:2*Math.max(0,Math.min(count-1,Math.floor(1200/180)))};
+   if(job==='arch_bishop'&&id==='judex'&&Number.isInteger(count)&&count>0){
+     const boosted=Math.min(count-1,Math.floor(1200/180));
+     return {requires:'lauda_ramus',boosted,multiple:3,extra:2*boosted};
+   }
    if(job==='warlock'&&id==='comet')return {requires:'summon_spheres',cast:.5};
    return null;
  }

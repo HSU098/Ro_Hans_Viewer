@@ -432,6 +432,7 @@ const CardUI=(()=>{
  }
  const kielLink='<a class="myth-ref" href="./myths.html#myths/kiel">齊爾能縮短卡片冷卻嗎？ →</a>';
  function mythLink(id){
+   if([4458,27298,4995].includes(id))return '<a class="myth-ref" href="./myths.html#myths/judex">這次三倍來自卡片還是審判之光？ →</a>';
    if(id===4354||id===4148){
      const twin='<a class="myth-ref" href="./myths.html#myths/gemini">雙子星能複製哪些傷害？ →</a>';
      return id===4354?twin+' '+kielLink:twin;

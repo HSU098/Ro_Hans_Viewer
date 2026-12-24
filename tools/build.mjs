@@ -117,17 +117,18 @@ export function setCatalog(world){
 export function combatData(world){
   const {4462:mammoth,4430:ifrit,4487:sealed}=world.levels.rows;
   const gs=createCardGS(world.gs.groups,world);
-  const hp={},dot={},flee={},pending=[];
+  const hp={},dot={},flee={},armor={},pending=[];
   for(const c of world.cards){
-    if(c.effect&&![4430,4487,4462,4148,4978,4354,4641].includes(c.id))pending.push(c.id);
+    if(c.effect&&![4430,4487,4462,4148,4978,4354,4641,4458,27298,4995].includes(c.id))pending.push(c.id);
     const stats=gs.level(c).labels.map((_,i)=>gs.level(c,i).stats);
     for(const [table,re] of [[hp,/最大 HP ([+−-][\d.]+)%/u],[dot,/中毒、燃燒與流血傷害 ([+−-][\d.]+)%/u],
-      [flee,/閃避 ([+−-][\d.]+)%/u]]){
+      [flee,/閃避 ([+−-][\d.]+)%/u],[armor,/護甲 ([+−-][\d.]+)(?![\d.%])/u]]){
       const values=stats.map(s=>Number(s.match(re)?.[1].replace('−','-')||0));
       if(values.some(Boolean))table[c.id]=values;
     }
   }
-  return {tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],hp,dot,flee,pending,
+  return {tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],hp,dot,flee,armor,pending,
+    sharedCap:world.cards.filter(c=>c.id!==27298&&c.sources.includes('特殊機制')).map(c=>c.id).concat(4392,4462),
     flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],
     pairPillar:sealed.effect[3],pairFlame:sealed.effect[4],
     flameK:ifrit.effect[2],pillarK:sealed.effect[5],bankRate:sealed.effect[6]};

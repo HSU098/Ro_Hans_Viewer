@@ -278,6 +278,9 @@
 #calculator .hp-element-grid select{min-width:0}
 #calculator .hp-elements .hc-note{margin:6px 0 0}
 #calculator .hp-match{font-size:14px;font-weight:600;color:var(--hc-aqua)}
+#calculator .hp-judex{background:var(--hc-panel);border:1px solid var(--hc-line);border-radius:9px;padding:6px 10px;margin:7px 0}
+#calculator .hp-judex summary{color:var(--hc-gold);font-size:14px;font-weight:600;cursor:pointer}
+#calculator .hp-judex .hp-damage td{font-size:15px}
 #calculator .hc-report{border-top:1px solid var(--hc-line);margin-bottom:18px}
 #calculator .hc-report>summary{font-size:15px;font-weight:700;color:var(--hc-gold)}
 #calculator .hc-report[open]>summary{margin-bottom:11px}
@@ -315,6 +318,8 @@
 #calculator .hs-total{color:var(--hc-aqua);font-size:14px;font-weight:700;line-height:1.35;text-align:center;padding:4px 0 6px;font-variant-numeric:tabular-nums}
 #calculator .hs-total:empty,#calculator .hp-live-output[hidden]+.hs-total{display:none}
 #calculator .hs-pharaoh{background:#b687de}
+#calculator .hs-wootan{background:#ad8549}
+#calculator .hs-packet{background:#dd6573}
 #calculator .hs-gemini{background:#55b3c6}
 #calculator .hs-staff{background:#d88b45}
 #calculator .hs-rod,#calculator .hs-insight{

@@ -18,6 +18,47 @@ const direct={mode:'normal',seconds:30,skill:'test',area:true,cycle:60,cast:0,in
   crit:0,roleCrit:0,mult:1.6,normal:10000,critical:16000,castChance:0,count:1};
 const run=(cards,values={})=>Battle.simulate({...direct,...Battle.deck(cards,rules,values.mode),...values},rules,Model);
 
+test('杜尼爾第 11 擊僅預覽，伍坦無際第 10 擊另計，兩者不增加命中數或套用三倍',()=>{
+  const rock=pick(4458,0),wootan=pick(27298,0),base={normal:100,armor:30,count:11,region:true,skill:'judex'};
+  assert.equal(Battle.deck([wootan],rules).armor,12.213);
+  assert.equal(run([rock],{...base,count:10}).rockPreview,0);
+  const x=run([rock,wootan],base);
+  assert.equal(x.rockPreview,390);
+  assert.equal(x.sources.wootan,630);
+  assert.equal(x.sources.direct,1100);
+  assert.equal(x.damage,1730);
+  assert.deepEqual([x.events.hits,x.events.rocks,x.events.wootan],[11,1,1]);
+  assert.equal(run([rock],{...base,mode:'worldBoss',count:21}).rockPreview,390);
+  assert.equal(run([wootan],{...base,region:false}).sources.wootan,0);
+  assert.equal(run([wootan],{...base,mode:'worldBoss'}).sources.wootan,0);
+  assert.equal(run([wootan,pick(4462)],base).sources.wootan,0);
+  assert.equal(run([wootan,pick(300148)],base).sources.wootan,0);
+  assert.equal(run([wootan],{...base,normal:0}).events.wootan,0);
+  assert.equal(run([wootan],{...base,armor:120}).sources.wootan,run([wootan],{...base,armor:500}).sources.wootan);
+  const withRod=run([rock,wootan],{...base,count:9,staff:{damage:200,first:1100,interval:1000*20}});
+  assert.equal(withRod.events.wootan,1);
+  assert.equal(withRod.rockPreview,Math.round((103*.97+200*.03)*3.9));
+  assert.equal(withRod.sources.wootan,Math.round(103*3*(1+.3*3.662681930337736)));
+});
+
+test('白素貞抽到下擊強化只放大原命中，套裝調整間隔，獨立列出增傷而不多觸發追擊',()=>{
+  const packet=pick(4995,0),base={normal:100,cycle:1,seconds:60,skill:'judex'};
+  const alone=run([packet],base),pair=run([packet,pick(4994)],base);
+  assert.equal(alone.events.packets,2);
+  assert.equal(pair.events.packets,3);
+  assert.equal(run([packet],{...base,cycle:60}).sources.packet,0);
+  assert.equal(alone.sources.direct,6000);
+  assert.equal(alone.events.hits,60);
+  assert.ok(alone.sources.packet>0&&alone.events.packetHits>0);
+  assert.ok(Math.abs(alone.damage-alone.sources.direct-alone.sources.packet)<1e-8);
+  assert.ok(Math.abs(alone.bins.reduce((sum,b)=>sum+b.packet,0)-alone.sources.packet)<1e-8);
+  const both=run([packet,pick(4148)],base);
+  assert.equal(both.events.explosions,12);
+  assert.equal(both.sources.packet,alone.sources.packet);
+  const wb=run([packet],{...base,mode:'worldBoss'});
+  assert.ok(Math.abs(alone.sources.packet-wb.sources.packet-106.5*wb.events.packetHits)<1e-8);
+});
+
 test('最大插槽模式依職業與有效武器決定，頭飾三件、飾品兩件、同部位合併',()=>{
   const regular=setup('arch_bishop','two').plan;
   assert.equal(regular.hand,'single');

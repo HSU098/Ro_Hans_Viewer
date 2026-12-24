@@ -46,14 +46,32 @@ test('迷思以職業統整魔法師與大主教，說明讚頌的追加輪數�
  assert.match(myths,/每輪 6 道.*共 12 道.*一次冷卻.*各自判定命中.*100% 仍只有兩輪/s);
 });
 
-test('迷思專區對應當版遊戲資料，十六個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
+test('大主教審判之光分開呈現頭目直擊、未確認連動與三種卡片的命中順序',()=>{
+  const jobs=myths.match(/<nav class="myth-subjects" aria-label="職業"[^>]*>([\s\S]+?)<\/nav>/)[1];
+  assert.match(jobs,/#myths\/judex">大主教<span>審判之光/);
+  const section=myths.split('data-myth="judex"')[1].split('</section>')[0];
+  assert.ok(read('myths.js').includes('icons/'+icons.skills.judex+'.png'));
+  assert.match(section,/8\.35%.*待確認.*預設不計入 DPS.*遠征副本與世界王/s);
+  assert.match(section,/三轉只能選一個專精.*天使之賜福/s);
+  assert.match(section,/第一發直擊.*自己.*讚美詩.*存活.*累積受傷最多.*1\.2 秒.*再次打中牠/s);
+  const table=section.match(/<tbody>([\s\S]+?)<\/tbody>/)[1];
+  assert.deepEqual([...table.matchAll(/<td>(\d+)<\/td>/g)].map(m=>Number(m[1])),[100,100,100,300,100,300,300,700]);
+  for(const id of [4458,27298,4995]){
+    assert.ok(section.includes('./atlas.html#cards/'+id+'"'));
+    assert.ok(section.includes(world.cards.find(c=>c.id===id).name.replace(/卡片$/,'')));
+  }
+  assert.match(section,/杜尼爾.*第 11 擊.*追加 390.*古代伍坦防禦者.*第 10、20 擊.*追加約 630.*下一次主攻擊變成 313/s);
+  assert.match(section,/伺服器是否啟用仍待確認.*只在無際篇章觸發.*每 20 秒隨機/s);
+});
+
+test('迷思專區對應當版遊戲資料，十七個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
   assert.equal(icons.skills.firebolt,'mg_firebolt');
   assert.equal(icons.skills.jupitel_thunder,'wz_jupitel');
   for(const id of [4430,4487,4462,4403,4354])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
-  for(const name of ['burn','skill','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world']){
+  for(const name of ['burn','skill','judex','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world']){
     assert.equal(topic('#myths/'+name),name);
     assert.ok(myths.includes('data-myth="'+name+'"'));
     assert.ok(myths.includes('href="./myths.html#myths/'+name+'"'));
@@ -416,9 +434,9 @@ test('改⁵雙子星單王比較以相同直擊傷害計入，燃燒、踐踏�
   assert.match(section,/空孔.*不複製.*伊夫.*猛瑪.*法老.*第 16 跳.*閃避加成/s);
   for(const id of [4354,4148])assert.match(ui.mythLink(id),/myths\.html#myths\/gemini/);
 });
-test('猛瑪分支圖只放在猛瑪主題，十六個主題的範例、結果與推薦維持純閱讀',()=>{
+test('猛瑪分支圖只放在猛瑪主題，十七個主題的範例、結果與推薦維持純閱讀',()=>{
   const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
-  assert.equal(sections.length,16);
+  assert.equal(sections.length,17);
   assert.equal(myths.match(/id="myth-branch-chart"/g)?.length,1);
   for(const [body,topic] of sections){
     assert.equal(body.includes('id="myth-branch-chart"'),topic==='mammoth');

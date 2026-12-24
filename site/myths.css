@@ -125,9 +125,9 @@ html[data-theme="light"] .myths-page{
 .myth-subjects a{flex:1;text-align:center;border-radius:9px;background:var(--case-surface);border:1px solid var(--case-border);color:var(--dim);font-weight:650;font-size:14px;line-height:1.4;padding:11px 2px}
 .myth-subjects a:hover,.myth-subjects a[aria-current]{background:var(--case-tint);color:var(--case-accent);border-color:currentColor}
 .myth-subjects span{color:inherit}
-.myth-subjects[aria-label="職業"]{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.myth-subjects[aria-label="職業"]{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
 .myth-subjects[hidden]{display:none}
-.myth-subjects[aria-label="職業"] a{font-size:13px;display:flex;align-items:center;justify-content:center;padding:10px 2px}
+.myth-subjects[aria-label="職業"] a{font-size:13px;display:flex;align-items:center;justify-content:center;padding:10px 2px;flex-wrap:wrap;white-space:nowrap}
 .job-cards{background:var(--case-surface);border-radius:10px;margin:10px 0 3px;padding:9px 12px;line-height:1.85;font-size:14px}
 .job-cards b{color:var(--case-accent);margin-right:5px}
 .job-cards a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--case-border)}
@@ -161,10 +161,13 @@ html[data-theme="light"] .myths-page{
  #job-compare td[data-stat]{text-align:center}
  #job-compare td[data-stat]::before{content:attr(data-stat);display:block;color:var(--dim);font-size:clamp(10px,2.9vw,12px);font-weight:400}
 }
-@media(max-width:760px){
+@media(max-width:900px){
  .myth-subjects[aria-label="職業"]{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
  .myth-subjects[aria-label="職業"] a{font-size:clamp(11px,3.3vw,13px)}
  .myth-subjects[aria-label="職業"] a span{display:inline}
+}
+@media(max-width:450px){
+ .myth-subjects[aria-label="職業"] a{flex-direction:column;padding-block:4px;min-height:44px}
 }
 .myth-compare{width:100%;font-size:14px;border-spacing:0;border-collapse:collapse;line-height:1.55}
 .myth-compare :is(th,td){padding:8px 4px;text-align:right;white-space:nowrap}

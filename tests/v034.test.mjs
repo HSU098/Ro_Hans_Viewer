@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import model from '../site/skill-model.js';
+import projection from '../site/projection.js';
 import book from '../site/skills.js';
 import {publicJobSettings} from '../tools/job-updates.mjs';
 
@@ -14,6 +15,27 @@ const hit=(jobId,id,args={})=>model.elementHit(db.elements,get(id),{
 });
 const region={chapter:false,region:true,defense:'fire',level:3};
 const close=(n,target)=>assert.ok(Math.abs(n-target)<1e-8,String(n)+' ≠ '+target);
+
+test('審判之光只在假設連動預覽中放大後兩發，不改變即時傷害或常駐 DPS',()=>{
+  const job='arch_bishop',id='judex';
+  const base={count:3,hit:120,normalHit:100,criticalHit:200,normalFull:300,criticalFull:600};
+  for(const mode of ['stage','hero','bd','solo']){
+    const timed=model.timedCast(job,id,mode,3);
+    assert.deepEqual(projection.judexPreview({...base},timed),
+      {later:2,normalLater:300,criticalLater:600,normalFull:700,criticalFull:1400});
+    const t={learned:true},s=get(id),c=db.jobs.find(j=>j.id===job);
+    const item={s,c,t,baseJob:'acolyte'};
+    const run=active=>projection.predict({...item,result:model.project(s,{jobBoost:boost(job,id,{mode,boss:true,active})},t)});
+    const on=run(true),off=run(false),copy={...on};
+    close(on.dps/off.dps,1.0835401157981803);
+    close(projection.judexPreview(on,timed).normalFull,on.normalHit*7);
+    assert.deepEqual(on,copy);
+    close(on.normalFull,on.normalHit*3);
+  }
+  for(const mode of ['raid','wb','excluded'])assert.equal(projection.judexPreview(base,model.timedCast(job,id,mode,3)),null);
+  assert.equal(projection.judexPreview({...base,hit:0},model.timedCast(job,id,'hero',3)),null);
+  assert.equal(projection.judexPreview(base,model.timedCast(job,'adoramus','stage',3)),null);
+});
 
 test('兩版公告和置頂說明分開，保留原技能表並按現職掛載 321 筆增幅',()=>{
   assert.equal(db.version,'0.34.0');

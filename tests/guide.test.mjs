@@ -18,8 +18,8 @@ const db=json('skills'),w=json('world'),catalog=embed('skills','encounter-data')
 const {guide:examples,myths,offline}=compile();
 const compare=createMyths(examples,model);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
-test('十六個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
-  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,16);
+test('十七個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
+  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,17);
   const value=key=>Number(myths.split('data-example="'+key+'">')[1].split('</b>')[0].replaceAll(',',''));
   for(const [adMark,key] of ['noMark','cross','marked'].entries()){
     assert.equal(value(key),Number(compare.adoramus({adMark}).cross.toFixed(2)));
@@ -110,6 +110,7 @@ test('全站搜尋沿用精準卡號、多詞及正規化規則，涵蓋職業�
   assert.equal(guide.search(rows,'遠征副本卡 特殊能力上限','myth')[0].id,'gear');
   assert.deepEqual(guide.search(rows,'單火 覆蓋','myth').map(r=>r.id),['burn']);
   assert.equal(guide.search(rows,'職業 技能評價','myth').length,5);
+  assert.deepEqual(guide.search(rows,'審判之光 三倍','myth').map(r=>r.id),['judex']);
   assert.deepEqual(guide.search(rows,'妖術 地獄IV','myth').map(r=>r.id),['sorcerer']);
   assert.ok(guide.search(rows,'焰王','set').length);
   assert.ok(guide.search(rows,'長劍','gear').length);
@@ -123,9 +124,13 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
   const window={localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>{if(fail&&k.endsWith(':last')){fail=false;throw Error('quota')}m.set(k,v)},removeItem:k=>m.delete(k)}};
   const create=runInNewContext(String(read('progress.js'))+'\ncreateProgress',{window,URL,URLSearchParams});
   const p=create(new URL('https://example.invalid/project/'),['skills','atlas']);
-  const equipment=new URL('https://example.invalid/project/equipment.html#equipment?job=arch_bishop&slot=武器&page=2');
+  const equipment=new URL('https://example.invalid/project/equipment.html#equipment?job=arch_bishop&slot=武器&page=2&preview=8');
   assert.equal(p.route('equipment',equipment),equipment.hash);
-  for(const id of ['skill','firebolt','burn','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross']){
+  for(const filters of ['dropT=8&dropD=hell4&mainStat=STR','preview=6&trialD=hell2&trialQ=3&trialR=5&trialS=2']){
+    equipment.hash='#equipment?q=%231143&'+filters;
+    assert.equal(p.route('equipment',equipment),equipment.hash);
+  }
+  for(const id of ['skill','judex','firebolt','burn','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross']){
     const url=new URL('https://example.invalid/project/myths.html#myths/'+id);
     assert.equal(p.route('myths',url),url.hash);
   }

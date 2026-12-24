@@ -114,7 +114,7 @@
 
 ### 裝備、鍛造與屬性
 
-[裝備圖鑑](https://hsu098.github.io/Ro_Hans_Viewer/equipment.html)收錄 918 件裝備，支援部位、章節、來源及裝備類型篩選。可用名稱、編號、怪物或關卡搜尋，例如輸入 `#1104` 精確查詢圓月刀。點選裝備可查看基礎能力、候選怪物與遠征副本裝備池，並連回冒險圖鑑。
+[裝備圖鑑](site/equipment.html#equipment)收錄 918 件裝備。預設「實際掉落」，按裝備 ID 分列可取得階級、已知最高 ★ 主屬性和來源。可用主屬性、階級或副本難度縮小範圍，輸入 `#1104` 可精確查詢圓月刀。「自由試算」可指定階級、難度、武器品質、精煉和升星。[階級依據與限制](docs/ATLAS.md#裝備圖鑑)列出怪物候選、遠征擲骰與套裝的判定方式。
 
 地獄 V 建議戰力 15,000 以上。舊地獄 IV、V 難度裝追溯調整為地獄 V，新掉落的地獄 IV 裝備保留原級。地獄 V 整件增幅、特殊 T11 整件倍率與取得率待確認。[地獄套裝](docs/ATLAS.md#地獄套裝)限地獄 V 首領掉落或指定兌換的合格部件，與無際套裝分開計算。
 
@@ -183,7 +183,7 @@ V0.29.0 增加 54 件裝備。可比對無際武器的原始屬性、鍛造、�
 
 [五職技能評價](site/myths.html#myths/arch_bishop)提供大主教、皇家禁衛隊、咒術士、元素使與十字斬首者各兩套方案，可直接帶入配點、主攻技與七張核心卡。比較範圍見[候選與範例條件](docs/JOB_GUIDES.md)。玩家使用率待確認。伊夫篇另列單火、雙火的基礎倍率與剩餘燃燒，解釋低階封火可能降低點燃的條件。
 
-[迷思專區](site/myths.html)以三個分類整理十六個主題。[特殊效果](site/myths.html#myths/burn)介紹伊夫燃燒、猛瑪、[改⁵雙子星殘影](site/myths.html#myths/gemini)與齊爾。「職業」中的[魔法師](site/myths.html#myths/firebolt)介紹火箭術，[大主教](site/myths.html#myths/skill)比較讚頌分支，[共通機制](site/myths.html#myths/overflow)收錄溢出、鍛造、配裝、六維與模式差異。各題提供範例、結果與推薦，保留主題書籤與閱讀位置。
+[迷思專區](site/myths.html)以三個分類整理十七個主題。[特殊效果](site/myths.html#myths/burn)介紹伊夫燃燒、猛瑪、[改⁵雙子星殘影](site/myths.html#myths/gemini)與齊爾。「職業」中的[魔法師](site/myths.html#myths/firebolt)介紹火箭術，大主教則可查閱[讚頌左右分支](site/myths.html#myths/skill)及[審判之光三倍和卡片追加傷害](site/myths.html#myths/judex)。[共通機制](site/myths.html#myths/overflow)收錄溢出、鍛造、配裝、六維與模式差異。各題提供範例、結果與推薦，保留主題書籤與閱讀位置。
 
 [大主教讚頌](site/myths.html#myths/skill)列出左右線各 12 點的配法，比較搭配改⁵猛瑪的觸發次數與 180 秒單王輸出。[猛瑪踐踏](site/myths.html#myths/mammoth)用光耀之堂說明低傷害技能和命中順序如何影響每踩傷害與總傷。需要依個人配點與裝備估算單段及全中傷害時，可使用[職業技能](site/skills.html#calculator)。
 

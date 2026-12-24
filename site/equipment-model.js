@@ -3,8 +3,10 @@
 function buildEquipment(world,items=[],frontier,jobs,raidGuide){
  const {source,version,verified}=world;
  // The stage album calls the same region 馬來亞區, the set list calls it 馬來亞.
- const stages=world.stages.map(({id,name,mode,chapter,region,place,tier,bosses})=>({id,name,mode,chapter,
-   ...(mode==='遠征副本'&&raidGuide?.perTen[id]?{tier,boss:bosses[0],perTen:raidGuide.perTen[id]}:{}),
+ const stages=world.stages.map(({id,name,mode,chapter,region,place,tier,tiers,bosses})=>({id,name,mode,chapter,
+   ...(['一般','特殊','無際篇章'].includes(mode)&&tiers?{tiers:[...new Set(tiers)].sort((a,b)=>a-b)}:{}),
+   ...(mode==='遠征副本'&&tier?{tier}:{}),
+   ...(mode==='遠征副本'&&raidGuide?.perTen[id]?{boss:bosses[0],perTen:raidGuide.perTen[id]}:{}),
    ...(place?{place}:{}),
    ...(region?{region:region==='馬來亞區'?'馬來亞':region}:{})}));
  const monsters=world.monsters.map(({id,name,type})=>({id,name,type,stages:[]}));
@@ -53,10 +55,42 @@ function buildEquipment(world,items=[],frontier,jobs,raidGuide){
      gsType:world.gs?.groups.find(g=>g.jobs.includes(name))?.name}))}:{})};
 }
 
-// The star bonus uses the effective item tier before refinement and other multipliers.
-function equipmentStars(item,tier=1){
- if(!Number.isInteger(tier)||tier<1||tier>12)return [];
- return (item.stars||[]).map(({name,value,unit=''})=>name+' +'+Number((value*tier).toFixed(2))+unit);
+// Use the same version codes as the forge and skill calculators. 11 and 12
+// refer to enhanced T10, not the separate T11 lottery items.
+const equipmentVersions=Array.from({length:12},(_,i)=>[i+1,i<10?'T'+(i+1):i===10?'T10・第五章':'T10・無際']);
+function equipmentStars(item,version=1,scale=1){
+ if(!Number.isInteger(version)||version<1||version>equipmentVersions.length)return [];
+ const factor=(item.hellSet?10:version>10?11*1.08:version)*scale;
+ return (item.stars||[]).map(({name,value,unit=''})=>{
+   const bonus=/^(STR|AGI|VIT|INT|DEX|LUK)$/.test(name)?Math.round(value*factor):Number((value*factor).toFixed(3));
+   return name+' +'+bonus+unit;
+ });
+}
+
+// Preserve gaps in a drop table. For example, the sewer has no T2 or T3.
+function equipmentTierText(tiers){
+ const parts=[];
+ for(let i=0;i<tiers.length;i++){
+   const start=tiers[i];
+   while(tiers[i+1]===tiers[i]+1)i++;
+   parts.push('T'+start+(start!==tiers[i]?'～T'+tiers[i]:''));
+ }
+ return parts.join('、')||'待確認';
+}
+
+// A free comparison never changes the source catalogue. Template T10 is the
+// only known reference for exclusive Hell set pieces.
+function gearTrial(x,{version=10,level,quality=0,refine=0,stars=0}={}){
+ const gear=typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear;
+ const defense=typeof module==='object'&&module.exports?require('./forge-defense.js'):HansDefense;
+ const tier=x.hellSet?10:version;
+ const difficulty=!x.hellSet&&tier<=10?level:null;
+ const enhance=!x.starter&&defense.canRefineSlot(x.slot)?refine:0;
+ const factor=1.05**stars*defense.refineFactor(enhance);
+ const pending=!!x.hellSet||!!difficulty&&!Number.isFinite(difficulty.gear);
+ const scale=factor*(difficulty?.gear??1);
+ const attack=x.slot==='武器'&&!x.starter&&!pending?gear.weaponStats(x,tier>10?11:tier,quality,scale*(tier>10?1.08:1)):null;
+ return {tier,enhance,pending,difficulty,attack,lines:pending?[]:equipmentStars(x,tier,scale)};
 }
 
 const equipmentQualities=['普通','優良','稀有','史詩','傳說'];
@@ -137,6 +171,61 @@ function createEquipmentIndex(data){
  const gear=jobs.size&&(typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear);
  // Item captions follow the registry. The filter below also checks inherited jobs.
  const listedJobsFor=x=>gear?gear.listedJobs(x).map(id=>jobs.get(id)?.name||'待確認'):[];
+ // Only a registered monster candidate on a map with a published tier
+ // table, a direct raid roll, or an explicit set rule supplies a tier.
+ // Joining a raid by monster appearance would invent extra loot.
+ const dropTable=new Map();
+ function pathsFor(x){
+   if(dropTable.has(x.id))return dropTable.get(x.id);
+   const paths=[];
+   if(x.hellSet){
+     paths.push({tier:x.tier,kind:'地獄套裝'});
+   }else if(x.set){
+     const set=sets.get(x.set);
+     if(set)paths.push({tier:10,kind:'區域套裝',set});
+   }else if(!x.starter&&!x.unavailableDrop&&!x.worldBoss){
+     for(const id of x.direct){
+       const s=stage.get(id);
+       if(s?.mode==='遠征副本'&&s.tier)paths.push({tier:s.tier,kind:s.mode,stage:s,raid:true});
+     }
+     for(const id of x.monsters){
+       const mob=monster.get(id);
+       for(const sid of mob.stages){
+         const s=stage.get(sid);
+         if(!s.tiers?.length)continue;
+         paths.push({kind:equipmentMonsterSource(mob),mob,stage:s});
+       }
+     }
+   }
+   dropTable.set(x.id,paths);
+   return paths;
+ }
+ function drops(x,{source='',chapter='',region='',dropT='',dropD=''}={}){
+   const selects=(value,key)=>!value||value.split(/[,，、]/u).some(v=>v.trim()===String(key));
+   const levels=data.raidLevels||[],specified=levels.find(d=>d.id===dropD);
+   const highest=specified||levels.filter(d=>Number.isFinite(d.gear)).reduce((a,b)=>!a||a.gear<b.gear?b:a,null);
+   const tiers=new Set(),routes=[];
+   let best=null,raidTop=null,unknown=false;
+   for(const path of pathsFor(x)){
+     const {kind,stage:s,raid}=path,hell=kind==='地獄套裝';
+     if(!selects(source,kind)&&!(hell&&selects(source,'遠征副本')))continue;
+     if(!selects(chapter,s?.chapter??(hell?0:6))||!selects(region,s?.region??x.region))continue;
+     if(dropD&&!raid&&!(hell&&dropD==='hell5'))continue;
+     const options=path.tier?[path.tier]:s.tiers;
+     // Keep the full available range visible when selecting a specific tier.
+     for(const t of options)tiers.add(t);
+     if(dropT&&!options.includes(+dropT))continue;
+     const tier=dropT?+dropT:Math.max(...options);
+     const level=raid?highest:null;
+     if(hell||raid&&(!dropD||!Number.isFinite(level?.gear)))unknown=true;
+     const scale=hell?null:raid?level?.gear:1;
+     const row={...path,tier,level,scale};
+     routes.push(row);
+     if(raid&&(!raidTop||tier>raidTop.tier))raidTop=row;
+     if(Number.isFinite(scale)&&(!best||tier*scale>best.tier*best.scale))best=row;
+   }
+   return {routes,tiers:[...tiers].sort((a,b)=>a-b),best,raidTop,unknown,selected:!!dropT};
+ }
  // A shared map label must not extend a monster's appearances to other difficulties.
  const maps=new Map(data.stages.filter(s=>s.mode==='一般').map(s=>[s.chapter+'/'+s.name,s]));
  function dropRoutes(x){
@@ -220,7 +309,7 @@ function createEquipmentIndex(data){
      return search.matches(words,text,m.id);
    });
  }
- return {find,findMaterials,monster,stage,item,sets,hellSets,listedJobsFor,dropRoutes};
+ return {find,findMaterials,monster,stage,item,sets,hellSets,listedJobsFor,dropRoutes,drops};
 }
 
 // Additional fixed lines outside the combat calculators. Item definitions
@@ -414,4 +503,4 @@ const equipmentCompare=(()=>{
  }
  return {attributes,defaults,actual,settings,compare,hasStat};
 })();
-if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview,raidEquipmentProgression,equipmentPowerStats,equipmentGS,equipmentCompare};
+if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentTierText,gearTrial,equipmentMode,raidEquipmentPreview,raidEquipmentProgression,equipmentPowerStats,equipmentGS,equipmentCompare};

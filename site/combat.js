@@ -91,10 +91,18 @@ const HansBattle=(()=>{
    [32.66,34.5,36.11,37.49,38.87,39.79,79.58,135.29,202.93,263.81,316.73]
  ];
  const copiesByTier=[.3,.3169,.3317,.3444,.357,.3655,.6,.6,.6];
- const special={4430:'ifrit',4487:'sealed',4462:'stomp',4148:'pharaoh',4978:'pharaoh',4354:'gemini',4641:'gemini'};
+ // V0.34.0, ordinary album indices only. The two 岩甲重擊 skills
+ // have different scaling axes and trigger on different hit numbers.
+ const rockDamage=[3,3.169,3.3168,3.4438,3.5703,3.655,7.31,12.427,18.6405];
+ const wootanLevels=[1,1.0563,1.1056,1.1479,1.1901,1.2183,2.4366,4.1422,6.2133];
+ const packetBuff=[.213,.225,.2355,.2445,.2535,.2625,.525,.8925,1.3387,1.7404,2.0895];
+ const packetHit=[3.13,3.25,3.355,3.445,3.535,3.625,6.25,9.925,14.3875,18.4038,21.895];
+ const special={4430:'ifrit',4487:'sealed',4462:'stomp',4148:'pharaoh',4978:'pharaoh',4354:'gemini',4641:'gemini',
+   4458:'duneyrr',27298:'wootan',4995:'packet'};
  const limited=mode=>['worldBoss','pvp','battlefield'].includes(mode);
  function deck(applied,rules,mode='normal'){
    const out={ifrit:-1,sealed:-1,stomp:-1,pharaoh:-1,gemini:-1,pharaohHero:false,geminiHero:false,
+     duneyrr:-1,wootan:-1,packet:-1,dragon:false,sharedCap:false,armor:0,
      dot:0,hp:0,flee:0,burnCrit:false,duplicates:[],pending:[]};
    const best={};
    for(const {card,index,copies=1,factor=1} of applied){
@@ -113,6 +121,9 @@ const HansBattle=(()=>{
      }
      if(id===4276&&copies>1)out.duplicates.push(card.name);
      if(id===4276)out.burnCrit=true;
+     if(id===4994)out.dragon=true;
+     if(rules.sharedCap?.includes(id))out.sharedCap=true;
+     out.armor+=(rules.armor?.[id]?.[index]||0)*copies*factor;
      if(rules.pending.includes(id))out.pending.push(card.name);
      out.hp+=(rules.hp[id]?.[index]||0)*copies*factor;
      out.dot+=(rules.dot[id]?.[index]||0)*copies*factor;
@@ -123,18 +134,21 @@ const HansBattle=(()=>{
    out.flee=Math.max(0,out.flee);
    return out;
  }
- function equipmentHP(setup,defense,frontier,mode){
+ function equipmentStat(key,setup,defense,frontier,mode){
    let total=0;
    for(const entry of setup?.parts?.entries||[]){
-     if(!entry.reason)total+=defense.stats(entry.item,entry,frontier,mode).stats.hpPct||0;
+     if(!entry.reason)total+=defense.stats(entry.item,entry,frontier,mode).stats[key]||0;
    }
    for(const set of setup?.parts?.sets||[]){
-     if(set.hell){total+=set.stats.hpPct||0;continue}
-     for(const tier of set.tiers)if(tier.active)total+=Number(tier.effect.match(/最大 HP \+([\d.]+)%/u)?.[1]||0);
+     if(set.hell){total+=set.stats[key]||0;continue}
+     const pattern=key==='armor'?/護甲 \+([\d.]+)(?![\d.%])/u:/最大 HP \+([\d.]+)%/u;
+     for(const tier of set.tiers)if(tier.active)total+=Number(tier.effect.match(pattern)?.[1]||0);
    }
-   for(const set of setup?.set?.rows||[])total+=set.hpPct||0;
+   for(const set of setup?.set?.rows||[])total+=set[key]||0;
    return total;
  }
+ const equipmentHP=(...args)=>equipmentStat('hpPct',...args);
+ const equipmentArmor=(...args)=>equipmentStat('armor',...args);
  function inputs(s,rules,mode,settings={}){
    const {item,x,long}=s;
    if(!x||!long||!item.t.learned)return null;
@@ -142,6 +156,7 @@ const HansBattle=(()=>{
    const cards=deck(item.setup?.plan.applied||[],rules,mode);
    const roleCrit=Math.max(0,o.rate-(item.t.localCrit||0));
    return {...cards,mode,area:item.s.area,skill:item.s.id,field:item.s.id==='signum_crucis',count:x.count,
+     region:!!s.context?.region,armor:cards.armor+(settings.gearArmor||0)+(settings.armor||0),
      cd:v.before,cast:v.cast,cycle:long.cycle,castChance:clamp(o.twice),crit:clamp(o.rate),roleCrit,
      mult:Math.max(0,o.mult-(item.t.localCritical||0)),normal:x.normalHit,critical:x.criticalHit,
      dot:cards.dot+(settings.dot||0),hp:cards.hp+(settings.hp||0)+(settings.gearHP||0),gearHP:settings.gearHP||0,
@@ -184,15 +199,26 @@ const HansBattle=(()=>{
    const flee=Math.max(0,Math.min(.5,(p.flee||0)/100));
    const gemini=p.gemini>=0?Math.min(.6,copiesByTier[p.gemini]*(1+flee*.8*(mode===1?.5:1))):0;
    if(!Number.isFinite(pharaoh+gemini))return null;
-   const sources={direct:0,staff:0,burn:0,pillar:0,stomp:0,pharaoh:0,gemini:0};
-   const events={casts:0,repeat:0,hits:0,crits:0,staffHits:0,staffCrits:0,staffRepeats:0,pillars:0,stomps:0,explosions:0,shadows:0,copies:0};
+   const armor=Math.max(0,p.armor??0);
+   const rock=p.duneyrr>=0?rockDamage[p.duneyrr]*(1+Math.min(.3,armor*.01))*(mode?.5:1):0;
+   // Other special mechanisms compete for a changing secondary budget.
+   // Do not sum an uncapped second proc when the budget is unknown.
+   const wootan=p.wootan>=0&&p.region&&!mode&&!p.sharedCap?
+     3*(1+Math.min(1.2,armor/100)*3.662681930337736*wootanLevels[p.wootan]**2):0;
+   const red=p.packet>=0,packetPeriod=p.dragon?15000:20000;
+   if(!Number.isFinite(rock+wootan)||red&&!packetHit[p.packet])return null;
+   const sources={direct:0,staff:0,burn:0,pillar:0,stomp:0,pharaoh:0,gemini:0,wootan:0,packet:0};
+   const events={casts:0,repeat:0,hits:0,crits:0,staffHits:0,staffCrits:0,staffRepeats:0,pillars:0,stomps:0,explosions:0,shadows:0,copies:0,
+     rocks:0,wootan:0,packets:0,packetHits:0};
    const bins=Array.from({length:12},()=>({...sources})),samples=[];
-   let unpaid=0,unspent=0,lastFive=0,peaks=0;
-   const fixed=[p.crit,p.castChance,staffCrit,staffRepeat].every(n=>n===0||n===1);
+   let unpaid=0,unspent=0,lastFive=0,peaks=0,rockPreview=0;
+   const fixed=!red&&[p.crit,p.castChance,staffCrit,staffRepeat].every(n=>n===0||n===1);
    if(fixed)trials=1;
    for(let n=0;n<trials;n++){
      const repeat=generator((n+1)*2654435761),critical=generator((n+1)*2246822519+123);
      const rodCrit=generator((n+1)*3266489917+457);
+     const packetRoll=red&&generator((n+1)*668265263+971);
+     let nextPacket=red?packetPeriod:Infinity,bonusUntil=0,charged=false;
      let impacts=shots;
      if(staffRepeat){
        const echo=generator((n+1)*1597334677+281);
@@ -238,11 +264,28 @@ const HansBattle=(()=>{
        const ms=rod?impacts[j++]:hits[i++];
        settle(ms);
        const crit=rod?rodCrit()<staffCrit:critical()<p.crit;
-       const damage=rod?(crit?staff.critical:staff.damage):
+       const base=rod?(crit?staff.critical:staff.damage):
          (crit?p.critical:p.normal)*(p.mark&&ms-last<4000?1+p.mark/100:1);
+       // Only the incremental portion of an empowered main hit is attributed
+       // to the packet. Use the complete hit once for downstream triggers.
+       let damage=base;
+       if(red){
+         while(nextPacket<=ms){
+           const reward=Math.floor(packetRoll()*3);
+           if(reward===0)bonusUntil=nextPacket+8000;
+           if(reward===2)charged=true;
+           nextPacket+=packetPeriod;
+         }
+         if(ms<bonusUntil)damage*=1+packetBuff[p.packet];
+         if(charged){
+           damage*=1+(packetHit[p.packet]-1)*(mode?.5:1);
+           charged=false;events.packetHits++;
+         }
+       }
        if(damage<=0)continue;
-       if(rod){events.staffHits++;add('staff',damage,ms)}
-       else{last=ms;events.hits++;add('direct',damage,ms)}
+       if(rod){events.staffHits++;add('staff',base,ms)}
+       else{last=ms;events.hits++;add('direct',base,ms)}
+       if(damage>base){add('packet',damage-base,ms);peak=Math.max(peak,damage)}
        // Count only a real direct hit on the selected living enemy. Independent
        // card hits enter the tally, never the hit loop or its other counters.
        if(pharaoh){
@@ -259,9 +302,17 @@ const HansBattle=(()=>{
          }
          if(ms<until){events.copies++;add('gemini',Math.max(1,Math.round(damage*gemini)),ms)}
        }
-       if(stompFactor){
+       if(stompFactor||rock||wootan){
          average=hitsDone?.97*average+.03*damage:damage;
-         if(++hitsDone%8===0){
+         hitsDone++;
+         if(rock&&hitsDone>1&&hitsDone%10===1){
+           // Activation is server-controlled. Never send this preview through add().
+           events.rocks++;rockPreview+=Math.max(1,Math.round(average*rock));
+         }
+         if(wootan&&hitsDone%10===0){
+           events.wootan++;add('wootan',Math.max(1,Math.round(average*wootan)),ms);
+         }
+         if(stompFactor&&hitsDone%8===0){
            events.stomps++;add('stomp',Math.max(1,Math.round(average*stompFactor)),ms);
          }
        }
@@ -286,6 +337,7 @@ const HansBattle=(()=>{
          remaining+=added;ticks=20;
        }
      }
+     if(red)events.packets+=Math.floor((end-1)/packetPeriod);
      settle(end);unpaid+=remaining*tickFactor;
      unspent+=end-bankStart<=2000?bank:0;
      samples.push(sample);peaks+=peak;
@@ -293,9 +345,9 @@ const HansBattle=(()=>{
    for(const group of [sources,events,...bins])for(const k of Object.keys(group))group[k]/=trials;
    const damage=Object.values(sources).reduce((a,b)=>a+b,0);
    samples.sort((a,b)=>a-b);
-   return {seconds,trials,sources,events,bins,damage,dps:damage/seconds,lastFiveDps:lastFive/trials/5,peakHit:peaks/trials,unpaid:unpaid/trials,unspent:unspent/trials,
+   return {seconds,trials,sources,events,bins,damage,dps:damage/seconds,rockPreview:rockPreview/trials,lastFiveDps:lastFive/trials/5,peakHit:peaks/trials,unpaid:unpaid/trials,unspent:unspent/trials,
      low:samples[Math.floor(.1*trials)],high:samples[Math.ceil(.9*trials)-1]};
  }
- return {effects,deck,inputs,simulate,equipmentHP,timing,hpTradeoff,hpToMatch};
+ return {effects,deck,inputs,simulate,equipmentHP,equipmentArmor,timing,hpTradeoff,hpToMatch};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansBattle;
