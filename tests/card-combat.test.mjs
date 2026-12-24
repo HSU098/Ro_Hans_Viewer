@@ -275,3 +275,71 @@ test('憤怒化身按受擊門檻、卡等及超頻判定，固定法杖實傷�
   assert.equal(sim(7,7000,60).sources.direct,1400);
   assert.equal(sim(7,7000,60).sources.staff,100);
 });
+
+const hypothetical={assumeCards:true,cycle:1,count:2,castChance:1,dodgeGap:.5,hurtGap:.5,
+  absoluteHp:100000,incomingHit:50000,killGap:1};
+test('24 張機制的每個開放卡等都有資料，預設不計，保命卡不產生輸出',()=>{
+  const list=world.cards.filter(c=>c.mechanismPending).map(c=>c.id);
+  assert.equal(list.length,24);
+  assert.deepEqual(Object.keys(rules.conditional).map(Number),list.sort((a,b)=>a-b));
+  for(const id of list){
+    const tiers=world.levels.tiers[world.levels.rows[id].levels];
+    tiers.forEach((_,index)=>{
+      const c=Battle.deck([pick(id,index)],rules).conditional[id];
+      assert.equal(c.index,index);
+      if(c.rates)assert.equal(c.rates.length,c.pair?4:2);
+    });
+    const off=run([pick(id)],{...hypothetical,assumeCards:false});
+    assert.equal(off.damage,off.sources.direct,id+' default');
+    const on=run([pick(id)],hypothetical);
+    if(id===27308)assert.equal(on.damage,off.damage);
+    else assert.ok(on.sources['cm'+id]>0,id+' enabled');
+  }
+});
+test('同卡採最高級、共用命中，雙卡依主卡倍率，杜尼爾延後一擊',()=>{
+  const cfg={count:10,normal:100,assumeCards:true,armor:30};
+  const a=run([pick(4526,0),pick(4526,5,2),pick(4458,0)],cfg);
+  assert.equal(a.events.cm4526,1);
+  assert.equal(a.sources.cm4526,724.5);
+  assert.equal(a.sources.cm4458,0);
+  const b=run([pick(4526,5),pick(4591),pick(4458,0)],{...cfg,count:11});
+  assert.equal(b.sources.cm4458,390);
+  assert.equal(b.sources.cm4526,724.5*1.3);
+  for(const [id,partner] of [[4516,27209],[4526,4591],[27328,300272],[27360,27225],[300019,300195]]){
+    const key='cm'+id;
+    const x=run([pick(id)],hypothetical),y=run([pick(id),pick(partner)],hypothetical);
+    assert.ok(Math.abs(y.sources[key]/x.sources[key]-1.3)<.001,id+' pair');
+  }
+});
+test('事件輸入為零時不觸發，先扣盾再補盾，閃避蓄力不疊次數',()=>{
+  const cards=[4510,4516,4607,27025,27125,27224].map(id=>pick(id,0));
+  const cfg={assumeCards:true,cycle:5,normal:100};
+  assert.equal(run(cards,cfg).damage,600);
+  const x=run(cards,{...cfg,hurtGap:1,absoluteHp:10000,incomingHit:500,dodgeGap:.1});
+  assert.equal(x.events.cm4510,5);
+  assert.equal(x.events.cm27224,5);
+  assert.equal(x.events.cm4607+x.events.cm27025,0);
+});
+test('完整秒窗、火蛇首擊與蜂衛到期、英靈手動增傷不重複',()=>{
+  const cfg={assumeCards:true,cycle:1,normal:100};
+  const x=run([27306,300145,300195,4508].map(id=>pick(id,0)),cfg);
+  // Four pulses each round. At one hit per second the boss budget only pays two.
+  assert.equal(x.events.cm300195,4);
+  assert.equal(run([pick(300195,0)],{...cfg,count:10}).events.cm300195,8);
+  assert.equal(x.events.cm4508,19);
+  assert.equal(x.sources.cm27306,288);
+  assert.equal(x.sources.cm300145,720);
+  const y=run([pick(27328)],{...cfg,manualAngel:true});
+  assert.equal(y.sources.cm27328,0);
+});
+test('六招共用一組機制，各時窗歸屬與總額一致',()=>{
+  const profiles=Array.from({length:6},(_,i)=>({...direct,...hypothetical,
+    ...Battle.deck([4472,300199,4526,300145,4638,27328,27025].map(id=>pick(id)),rules),skill:'test'+i}));
+  const x=Battle.lineup(profiles,rules,Model,5);
+  assert.equal(x.events.cm4472,Math.floor(x.events.hits/10));
+  assert.ok(Math.abs(x.totals[3]-x.damage)<.001);
+  for(const [i,t] of x.horizons.entries()){
+    assert.ok(x.rows.some(r=>r.key==='cm4472'));
+    assert.equal(x.triggers[i].cm4472,Math.floor(x.triggers[i].direct/10),String(t));
+  }
+});

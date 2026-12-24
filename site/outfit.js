@@ -12,6 +12,8 @@ const HansOutfit=(()=>{
   const decimal=x=>Number(x.toFixed(10));
   const fmt=n=>decimal(n).toLocaleString('zh-TW',{maximumFractionDigits:4});
   function cardEffectStatus(id,index,rules){
+    if(rules?.conditional?.[id])return id===27308?'致命傷保命，啟用待確認，無直接傷害。':
+      rules.conditional[id].name+' · 啟用待確認。預設不計，可在輸出試算選「假設已啟用」。';
     switch(id){
       case 4430:return '實戰計入暴擊點燃，搭配封印伊夫時套用焰王。';
       case 4487:return '實戰計入範圍暴擊火柱及燃燒，搭配伊夫時套用焰王。';

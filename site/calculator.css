@@ -455,3 +455,22 @@
  #calculator .hs-slots>div{grid-template-columns:42px minmax(0,1fr)}
  #calculator .hs-slots button{width:42px}
 }
+
+#calculator .hp-deal{display:grid;gap:7px;border-block:1px solid var(--hc-line);padding-block:8px;font-size:13px;min-width:0}
+#calculator .hp-deal-bar,#calculator .hp-deal-bar label,#calculator .hp-deal-row label{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#calculator .hp-deal-bar label,#calculator .hp-deal-row label{color:var(--hc-muted)}
+#calculator .hp-deal :is(input,select,button){min-height:36px;padding:4px 7px;font-size:13px;width:auto}
+#calculator .hp-deal input[type=number]{width:72px}
+#calculator .hp-deal input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0}
+#calculator .hp-deal-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:4px 14px}
+#calculator .hp-deal-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 9px;padding:5px 0;border-top:1px solid var(--hc-line)}
+#calculator .hp-deal-row b{color:var(--hc-gold);white-space:nowrap}
+#calculator .hp-deal-row small{grid-column:1/-1;color:var(--hc-aqua);font-size:12px}
+@media(max-width:540px){
+ #calculator .hp-deal input[type=number]{width:60px}
+ #calculator .hp-deal :is(select,input[type=number]){font-size:16px}
+ #calculator .hp-deal-row{column-gap:5px}
+}
+
+#calculator .hp-deal-bar button:not(:disabled){background:#2454a2;color:#fff;border-color:#2454a2;font-weight:700;padding-inline:14px;min-height:40px}
+#calculator .hp-deal-bar button:not(:disabled):hover{background:#163d7d}

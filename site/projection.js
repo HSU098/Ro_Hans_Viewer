@@ -153,6 +153,138 @@ const HansProjection=(()=>{
    opt(policy,'auto','限遠征副本');opt(policy,'all','一般關卡與副本');opt(policy,'off','暫停套用');
    const clearPick=el(top,'button','重設本招');
    clearPick.type='button';
+   const levelBox=el(expedition,'div',null,'hp-deal');
+   const dealBar=el(levelBox,'div',null,'hp-deal-bar');
+   const runLevel=control(dealBar,'遠征等級',false,1);
+   runLevel.min=1;runLevel.max=10000;runLevel.step=1;runLevel.inputMode='numeric';
+   const method=control(dealBar,'選牌方式');
+   opt(method,'manual','手動選牌');opt(method,'auto','等級分配');
+   const levelUp=el(dealBar,'button','升級 +1');levelUp.type='button';
+   levelUp.setAttribute('aria-label','升級 +1');
+   const shuffle=el(dealBar,'button','隨機選強化');shuffle.type='button';
+   shuffle.setAttribute('aria-label','隨機選強化');
+   const notice=el(levelBox,'small',null,'hc-status');
+   const dealSummary=el(levelBox,'strong',null,'hp-pick-summary');
+   dealSummary.setAttribute('aria-live','polite');
+   const dealList=el(levelBox,'div',null,'hp-deal-list');
+   const help=el(levelBox,'small',null,'hc-note');
+   const plans=new Map(),dealFields=[];
+   const newPlan=()=>({level:1,auto:false,applied:null,banned:[],minimum:{},seed:Math.floor(Math.random()*4294967296)});
+   let getRoster=()=>null,deal=null,dealJob='',rowKey='',draftIds=[],draftSlots={};
+   const draws=new WeakMap();
+   function selectionOf(plan){
+     return {...draftSlots,ids:[...draftIds],level:plan.level,banned:draftIds.filter(id=>plan.banned.includes(id)),
+       minimum:Object.fromEntries(draftIds.map(id=>[id,plan.minimum[id]||1]))};
+   }
+   function planFor(job){
+     if(!plans.has(job))plans.set(job,newPlan());
+     return plans.get(job);
+   }
+   function changePlan(edit){
+     const plan=planFor(current);
+     edit(plan);render();window.HansApp?.remember?.();
+   }
+   runLevel.onchange=()=>changePlan(plan=>{
+     plan.level=Math.min(10000,Math.max(1,Math.floor(+runLevel.value||1)));
+   });
+   method.onchange=()=>changePlan(plan=>{plan.auto=method.value==='auto'});
+   levelUp.onclick=()=>changePlan(plan=>{
+     plan.level=Math.min(10000,plan.level+1);
+     plan.applied=selectionOf(plan);
+     plan.auto=true;
+   });
+   shuffle.onclick=()=>changePlan(plan=>{
+     plan.seed=(plan.seed+2654435769)>>>0;
+     plan.applied=selectionOf(plan);
+     plan.auto=true;
+   });
+   function quantityStatus(rule,value){
+     if(!rule.cap)return '';
+     const n=Math.min(+value,rule.cap);
+     return ' · '+rule.unit.replace(/^次/,'')+' +'+n+'/'+rule.cap+
+       (n>=rule.cap?'（已滿，不再抽數量牌）':'（還可加 '+(rule.cap-n)+'）');
+   }
+   function prepareDeal(skill,active){
+     const plan=planFor(current);
+     const other=blades.find(id=>id!==skill.id);
+     const pair=current==='guillotine_cross'&&blades.includes(skill.id)&&rotation.value==='auto'&&
+       blades.every(id=>choices.some(c=>c.s.id===id&&c.t.learned));
+     const {ids,fixed}=HansModel.expeditionRoster(choices,getRoster(current)??[skill.id,pair?other:''],active);
+     const chosen=ids.filter(Boolean).map(id=>choices.find(c=>c.s.id===id));
+     const eligible=chosen.filter(c=>c?.t.learned&&!c.t.blocked&&HansModel.direct(c.s)).map(c=>c.s);
+     dealJob=current;
+     draftIds=eligible.map(s=>s.id);
+     draftSlots={selected:chosen.filter(c=>c?.t.learned||c?.t.openingTalent).length,opening:fixed.length};
+     const result=HansModel.dealExpedition(eligible,current,{...plan,...draftSlots},true);
+     if(active){
+       runLevel.min=result.start;
+       plan.level=result.level;
+     }
+     // Migrate the previous automatic mode once, keeping its original seed.
+     if(active&&plan.auto&&plan.applied===undefined&&draftIds.length)plan.applied=selectionOf(plan);
+     const applied=plan.applied;
+     deal=null;
+     if(active&&plan.auto&&applied){
+       if(!draws.has(applied)){
+         const skills=applied.ids.map(id=>api.skills?.find(s=>s.id===id)??choices.find(c=>c.s.id===id)?.s);
+         draws.set(applied,HansModel.dealExpedition(skills,current,{...applied,seed:plan.seed}));
+       }
+       deal=draws.get(applied);
+     }
+     levelBox.hidden=!active;
+     if(!active)return;
+     runLevel.value=String(plan.level);
+     method.value=plan.auto?'auto':'manual';
+     shuffle.disabled=!eligible.length;
+     levelUp.disabled=!eligible.length||plan.level>=10000;
+     levelUp.title='升到 '+(plan.level+1)+' 等，依照目前設定追加一次強化';
+     const pending=!applied||plan.level!==applied.level||draftSlots.selected!==(applied.selected??applied.ids.length)||
+       draftSlots.opening!==(applied.opening??0)||draftIds.length!==applied.ids.length||
+       draftIds.some((id,i)=>id!==applied.ids[i]||plan.banned.includes(id)!==applied.banned.includes(id)||
+         (plan.minimum[id]||1)!==(applied.minimum[id]||1));
+     notice.textContent=!eligible.length?'請先選擇已學會的輸出技能。':
+       !deal?'目前使用手動選牌。按「升級 +1」升一等，或「隨機選強化」套用指定等級。':
+       pending?'設定尚未套用，目前沿用上次 '+deal.level+' 等抽牌結果。':
+       '已套用 '+deal.level+' 等。'+(deal.last?'最後強化 · '+eligible.find(s=>s.id===deal.last)?.name:'尚未強化。');
+     const clipped=result.rows.some(r=>r.fixed<r.minimum-1);
+     dealSummary.textContent=(fixed.length?'開場固定 · '+chosen.slice(0,fixed.length).map(c=>c.s.name+'（'+c.t.openingTalent+'）').join('、')+'。':'')+
+       draftSlots.selected+' 招 · '+result.start+' 等取得完畢 · '+(pending||!deal?'預計 ':'共 ')+result.budget+' 點 · 指定 '+result.reserved+' · 隨機 '+result.random+' · 剩餘 '+result.left;
+     help.textContent=(result.left?'沒有可分配的技能，剩餘點數保留。':'')+
+       (clipped?'點數不足，依技能欄順序優先分配保底。':'')+
+       (eligible.length<chosen.length?'未學習或尚無直擊模型的技能不分點。':'')+
+       '試算假設 · 開場先有技能，之後每學一招用一級，不含轉生及裝備額外選牌。取得完畢後每升一級強化一次。先補保底等級，再由未放逐技能等機率分配。放逐固定 1 等，仍會施放。只抽傷害、急速與可用數量牌，實際牌池與機率待確認。';
+     const key=JSON.stringify([current,eligible.map(s=>s.id)]);
+     if(key!==rowKey){
+       rowKey=key;dealList.replaceChildren();dealFields.length=0;
+       for(const skill of eligible){
+         const row=el(dealList,'div',null,'hp-deal-row');
+         const name=el(row,'span',skill.name);
+         const badge=el(name,'b');
+         const min=control(row,'保底',false,1);
+         min.setAttribute('aria-label',skill.name+'保底等級');
+         min.min=1;min.max=10000;min.step=1;min.inputMode='numeric';
+         min.onchange=()=>changePlan(p=>{p.minimum[skill.id]=Math.min(10000,Math.max(1,Math.floor(+min.value||1)))});
+         const ban=el(row,'label'),check=el(ban,'input');check.type='checkbox';
+         check.setAttribute('aria-label','放逐'+skill.name);el(ban,'span','放逐');
+         check.onchange=()=>changePlan(p=>{
+           p.banned=p.banned.filter(id=>id!==skill.id);
+           if(check.checked)p.banned.push(skill.id);
+         });
+         dealFields.push({min,check,badge,detail:el(row,'small')});
+       }
+     }
+     result.rows.forEach((r,i)=>{
+       const {min,check,badge,detail}=dealFields[i];
+       check.checked=r.banned;min.disabled=r.banned;
+       min.value=String(r.minimum);
+       const previous=deal?.rows.find(row=>row.id===r.id);
+       const values=deal?(previous||defaults(r.id)):bySkill.get(current+'/'+r.id)||defaults(r.id);
+       badge.textContent=deal?' Lv.'+values.rank:'';
+       detail.textContent=previous?.banned?'固定 1 等 · 不抽牌':
+         '傷害 +'+fmt(+values.damage)+'%'+(r.rule.novice?'':' · 急速 +'+fmt(+values.haste)+'%')+
+         quantityStatus(r.rule,values.amount)+(r.rule.rankStep?' · +'+(+values.rank-1)+' 發':'');
+     });
+   }
    const fields=el(expedition,'div',null,'hp-pick-fields');
    const quantity=control(fields,'數量牌加成');
    const rank=control(fields,'有效階級',false,1);
@@ -168,14 +300,20 @@ const HansProjection=(()=>{
      const rule=HansModel.expedition(s,current,values.amount);
      quantity.replaceChildren();
      for(let n=0;n<=rule.cap;n++)opt(quantity,String(n),'+'+n+' '+rule.unit+(n===rule.cap?'（選滿）':''));
-     if(rule.cap===10)opt(quantity,'11','+11（假設）');
-     quantity.value=String(rule.qty);
+     quantity.value=String(Math.min(rule.qty,rule.cap));
      quantity.parentElement.hidden=!rule.cap;
      rank.parentElement.hidden=!rule.rankStep;
      rank.value=values.rank;
      damage.value=values.damage;haste.value=values.haste;
      haste.parentElement.hidden=rule.novice;
+     loadCardChoices(rule);
+   }
+   function loadCardChoices(rule){
      addPick.replaceChildren();opt(addPick,'','選擇強化牌');
+     const one=HansModel.quantityGain(rule,quantity.value);
+     const epic=HansModel.quantityGain(rule,quantity.value,3);
+     if(one)opt(addPick,'count/0','數量 +1 '+rule.unit);
+     if(epic>one)opt(addPick,'count/3','史詩數量 +2 '+rule.unit);
      HansModel.cards.forEach((row,i)=>{
        if(i&&rule.novice)return;
        row.forEach((value,j)=>opt(addPick,i+'/'+j,['普通','優良','稀有','史詩'][j]+(i?' 急速':' 傷害')+' +'+value+'%'));
@@ -185,12 +323,13 @@ const HansProjection=(()=>{
      return !limited&&targetMode.value!=='training'&&(policy.value==='all'||policy.value==='auto'&&raid);
    }
    function parameters(skill,active,jobId=current){
-     const id=skill.id,values=bySkill.get(jobId+'/'+id)||defaults(id);
-     const params={bonus:dungeons?0:Number(values.bonus),fieldEstimate:id==='signum_crucis'};
-     if(skill.rankStep)params.shots=dungeons?initialShots(id):Number(values.shots);
+     const id=skill.id,manual=bySkill.get(jobId+'/'+id)||defaults(id);
+     const values=active&&deal&&jobId===dealJob?(deal.rows.find(r=>r.id===id)||defaults(id)):manual;
+     const params={bonus:dungeons?0:Number(manual.bonus),fieldEstimate:id==='signum_crucis'};
+     if(skill.rankStep)params.shots=dungeons?initialShots(id):Number(manual.shots);
      if(active&&HansModel.direct(skill)){
        const rule=HansModel.expedition(skill,jobId,values.amount);
-       params.expedition={job:jobId,amount:rule.qty,damage:Number(values.damage),haste:Number(values.haste)};
+       params.expedition={job:jobId,amount:Math.min(rule.cap,rule.qty),damage:Number(values.damage),haste:Number(values.haste)};
        if(skill.rankStep)params.shots=initialShots(id)+(rule.rankStep?Number(values.rank)-1:0);
      }
      return params;
@@ -202,6 +341,15 @@ const HansProjection=(()=>{
      pickTitle.textContent='遠征選牌 · '+s.name;
      fields.hidden=clearPick.hidden=!active||!HansModel.direct(s);
      pickSummary.hidden=fields.hidden;
+     if(deal){
+       fields.hidden=clearPick.hidden=true;
+       pickSummary.hidden=true;pickNote.textContent='';
+       if(deal.rows.some(r=>r.id===s.id)&&v&&valid){
+         pickSummary.hidden=false;
+         pickSummary.textContent=s.name+' · 每輪 '+(s.id==='signum_crucis'?Math.floor(6*(1+(t.fieldDuration||0))+1e-9):v.count)+' 段 · 冷卻 '+fmt(v.before,3)+' 秒';
+       }
+       return;
+     }
      if(fields.hidden){
        pickNote.textContent=!active?(policy.value==='off'?'選牌已暫停，保留各招設定。':'目前未套用。切至遠征副本，或選擇「一般關卡與副本」。'):'此招的選牌效果待確認，未計入額外直擊。';
        return;
@@ -217,7 +365,7 @@ const HansProjection=(()=>{
        !rule.cap?'增加目標不加單體段數。':t.bigTrap||t.deadlyDive?'此天賦將攻擊合併為 1 段。':
        rule.isUnit?'按單位全程命中估算，實際接觸次數待確認。':
        '數量只填選牌增加量，不含天賦。'+(rule.passes===2?'每發去回全中算 2 段。':'');
-     pickNote.textContent=(rule.qty>rule.cap?'超額 +11 能否保留待確認。':'')+note+' 傷害、急速填局內累計值，勿與面板重填。各招分開儲存。';
+     pickNote.textContent=(rule.cap&&rule.qty>=rule.cap?'數量牌已滿，後續仍可選傷害或急速。':'')+note+' 傷害、急速填局內累計值，勿與面板重填。各招分開儲存。';
    }
    const settings=el(root,'div',null,'hp-settings');
    const grid=el(settings,'div',null,'hp-grid');
@@ -546,6 +694,7 @@ const HansProjection=(()=>{
      if(limited)affinityBox.hidden=true;
      const {enabled,match,matchInput,next,nextOff}=limited?{enabled:false}:matchElements(skill,boss,s);
      const picksActive=usePicks(raid,limited);
+     prepareDeal(skill,picksActive);
      const params=parameters(skill,picksActive);
      const link={jobId:current,skillId:skill.id,params};
      const training=!limited&&targetMode.value==='training';
@@ -561,7 +710,7 @@ const HansProjection=(()=>{
      const lane=raid?HansRaid.factor(s.id,phase.value,skill.id,current,match&&{element:match.attack,cap:match.cap}):1;
      const opts={boss,raid,lane,affinity:enabled?match?.multiplier??null:1,correction:stageBound?correction.valueAsNumber:1,enemyId:target?.id||''};
      const valid=advance.validity.valid&&bonus.validity.valid&&(!stageBound||correction.validity.valid)&&
-       (params.expedition?[damage,haste,rank].every(i=>i.parentElement.hidden||i.validity.valid):!skill.rankStep||shots.validity.valid);
+       (params.expedition?!!deal||[damage,haste,rank].every(i=>i.parentElement.hidden||i.validity.valid):!skill.rankStep||shots.validity.valid);
      showPicks(item,picksActive,limited,valid);
      const x=valid&&(!stageBound||target)?singleCast(item,opts):null;
      const other=blades.find(id=>id!==skill.id);
@@ -751,9 +900,16 @@ const HansProjection=(()=>{
        damage:damage.value,haste:haste.value,rank:rank.value});
      render();
    }
-   bonus.oninput=shots.oninput=damage.oninput=haste.oninput=rank.oninput=quantity.onchange=saveSkill;
+   bonus.oninput=shots.oninput=damage.oninput=haste.oninput=rank.oninput=saveSkill;
+   quantity.onchange=()=>{loadCardChoices(HansModel.expedition(selected().s,current));saveSkill()};
    addPick.onchange=()=>{
      if(!addPick.value)return;
+     if(addPick.value.startsWith('count/')){
+       const rule=HansModel.expedition(selected().s,current);
+       const n=HansModel.quantityGain(rule,quantity.value,+addPick.value.split('/')[1]);
+       quantity.value=String(+quantity.value+n);
+       quantity.onchange();return;
+     }
      const [i,j]=addPick.value.split('/').map(Number),field=i?haste:damage;
      field.value=String(Number(field.value)+HansModel.cards[i][j]);
      if(!rank.parentElement.hidden)rank.value=String(Number(rank.value)+1);
@@ -767,7 +923,7 @@ const HansProjection=(()=>{
    function snapshot(){
      const target=Object.fromEntries(Object.entries(targetFields).map(([key,input])=>[key,input.value]));
      target.grip=manualGrip;
-     return {target,spin:spin.value,rotation:rotation.value,manualWeapon,manualPick:[...manualPick],byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
+     return {target,plans:JSON.parse(JSON.stringify(Object.fromEntries(plans))),spin:spin.value,rotation:rotation.value,manualWeapon,manualPick:[...manualPick],byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
        expanded:result.querySelector('.hp-breakdown')?.open??expanded,limits:limits.open,liveCollapsed:output.hidden};
    }
    function restore(saved){
@@ -783,6 +939,32 @@ const HansProjection=(()=>{
        input.value=value;return true;
      }
      byJob.clear();bySkill.clear();manualPick.clear();
+     plans.clear();rowKey='';deal=null;
+     for(const {id} of api.jobs){
+       const v=saved.plans?.[id];
+       const plan=restorePlan(id,v);
+       if(!plan)continue;
+       plan.auto=v.auto===true;plan.seed=v.seed>>>0;
+       if(v.applied!==undefined){
+         const prior=restorePlan(id,v.applied);
+         const ids=v.applied?.ids;
+         plan.applied=prior&&Array.isArray(ids)&&ids.length<=6&&ids.every(k=>typeof k==='string'&&api.canLink(id,k))?
+           {...prior,ids:[...ids],selected:Math.min(6,Math.max(ids.length,Math.trunc(v.applied.selected)||0)),
+             opening:Math.min(6,Math.max(0,Math.trunc(v.applied.opening)||0))}:null;
+       }
+       plans.set(id,plan);
+     }
+     function restorePlan(id,v){
+       if(!v||!Number.isInteger(v.level)||v.level<1||v.level>10000)return null;
+       const plan={level:v.level,banned:[],minimum:{}};
+       for(const skillId of new Set([...(Array.isArray(v.banned)?v.banned:[]),...Object.keys(v.minimum||{})])){
+         if(typeof skillId!=='string'||!api.canLink(id,skillId))continue;
+         if(Array.isArray(v.banned)&&v.banned.includes(skillId))plan.banned.push(skillId);
+         const n=v.minimum?.[skillId];
+         if(Number.isInteger(n)&&n>=1&&n<=10000)plan.minimum[skillId]=n;
+       }
+       return plan;
+     }
      if(!select(spin,saved.spin))spin.value='0';
      if(!select(rotation,saved.rotation))rotation.value='auto';
      for(const {id} of api.jobs){
@@ -798,7 +980,7 @@ const HansProjection=(()=>{
        const base=defaults(skill);
        const count=numeric(shots,values.shots,base.shots);
        bySkill.set(key,{bonus:dungeons?'0':numeric(bonus,values.bonus,base.bonus),shots:dungeons?base.shots:count,
-         amount:/^(?:[0-9]|1[01])$/.test(String(values.amount))?String(values.amount):'0',
+         amount:/^(?:[0-9]|1[01])$/.test(String(values.amount))?String(Math.min(10,+values.amount)):'0',
          rank:numeric(rank,values.rank,String(Math.max(1,Number(count)-initialShots(skill)+1))),
          damage:numeric(damage,values.damage,'0'),haste:numeric(haste,values.haste,'0')});
      }
@@ -877,6 +1059,8 @@ const HansProjection=(()=>{
      return {...s,link,item,match,opts,x:long,long,status,partner:null,previewProfile:draft?.profile};
    }
    return {refresh,request,snapshot,restore,current:()=>scenario,observe:fn=>observers.add(fn),
+     bindRoster(fn){getRoster=fn},
+     rosterChanged(){if(current&&selected())render()},
      expedition,editPicks(id,scroll=true){
        if(!choices.some(x=>x.s.id===id))return;
        pick.value=id;pick.onchange();window.HansApp?.remember?.();

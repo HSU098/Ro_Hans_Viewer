@@ -170,6 +170,11 @@ function createPlanner(trees,jobs,version){
    if(id==='adoramus')notes.push('第二篇詩篇點滿後每輪 6 段，連放兩輪全中才是 12 段。');
    return {title,talent,base,notes:[...new Set(notes)],add,again,targets,more,secondary};
  }
+ const openingSkills={
+   'acolyte/0/fountain':'heal','acolyte/1/divine_judgement':'signum_crucis','acolyte/2/light_strike':'holy_smite',
+   'mage/0/fire_conduit':'firebolt','mage/1/water_conduit':'coldbolt','mage/2/wind_conduit':'lightning',
+   'mage/2/soul_split':'soul_strike','archer/0/aa_storm':'double_strafe'
+ };
  function effects(plans,job,s,hypothesis){
    const chosen=[],seen=new Set();
    let unlock=false;
@@ -193,6 +198,7 @@ function createPlanner(trees,jobs,version){
    if(index>=0&&has('mage/1/slow'))result.blocked='箭術轉換後的共享倍率待確認';
    for(const {n,v,key:k} of chosen){
      result.spent+=v;
+     if(openingSkills[k]===s.id&&s.id)result.openingTalent=n.name;
      if(n.skill===s.id){
        result.specific+=v;
        if(n.learn)result.learned=true;

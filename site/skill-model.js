@@ -362,6 +362,63 @@ const HansModel=(()=>{
    const qty=Math.min(cap===10?11:cap,Math.max(0,Math.trunc(Number(amount)||0)));
    return {unit,cap,qty,novice,passes:returning.has(id)?2:1,isUnit:units.has(id),rankStep:!!s.rankStep&&!novice};
  }
+ // Quantity is a separate enhancement pool. Talent hits and repeats never
+ // spend it. Recheck before each part of a simulated legendary card.
+ function quantityGain(rule,amount,quality=0,legendary=false){
+   const left=Math.max(0,rule.cap-Math.max(0,Math.trunc(+amount||0)));
+   if(!left||rule.cap===3&&legendary)return 0;
+   return Math.min(left,quality===3&&rule.cap!==3?2:1);
+ }
+ // One opening skill, then one level per additional slot before upgrades.
+ // A second talent-granted starting skill does not consume a level.
+ function expeditionRoster(choices,ids,active){
+   const fixed=active?choices.filter(c=>c.t.openingTalent).map(c=>c.s.id):[];
+   if(!fixed.length)return {fixed,ids};
+   const rest=ids.filter(id=>id&&!fixed.includes(id));
+   return {fixed,ids:[...fixed,...rest].slice(0,6)};
+ }
+ function dealExpedition(skills,job,plan={},preview=false){
+   const clamp=n=>Math.min(10000,Math.max(1,Math.floor(Number(n)||1)));
+   const rows=[],seen=new Set();
+   const selected=Math.min(6,Math.max(new Set(skills.filter(Boolean).map(s=>s.id)).size,Math.trunc(plan.selected)||0));
+   const opening=Math.min(selected,Math.max(1,Math.trunc(plan.opening)||1));
+   const start=1+selected-opening,level=Math.max(start,clamp(plan.level)),budget=level-start;
+   let left=budget,seed=Number(plan.seed)>>>0;
+   function random(){
+     seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+     return seed/4294967296;
+   }
+   const choose=a=>a[Math.floor(random()*a.length)];
+   for(const s of skills){
+     if(!s||seen.has(s.id)||rows.length===6)continue;
+     seen.add(s.id);
+     const banned=plan.banned?.includes(s.id)===true;
+     const minimum=banned?1:clamp(plan.minimum?.[s.id]);
+     const fixed=Math.min(left,minimum-1);
+     left-=fixed;
+     rows.push({id:s.id,banned,minimum,fixed,rank:1,amount:0,damage:0,haste:0,rule:expedition(s,job)});
+   }
+   const available=rows.filter(r=>!r.banned);
+   const reserved=budget-left;
+   if(preview)return {rows,level,start,budget,reserved,random:available.length?left:0,left:available.length?0:left};
+   let last;
+   function upgrade(r){
+     last=r.id;r.rank++;
+     if(r.rule.novice){r.damage+=25;return}
+     // Base rarity weights, no discovery modifier. Only supported output aspects.
+     const roll=random()*101.1;
+     const rarity=roll<55?0:roll<80?1:roll<93?2:roll<99.6?3:4;
+     for(const q of rarity===4?[3,2]:[rarity]){
+       const count=quantityGain(r.rule,r.amount,q,rarity===4);
+       const key=choose(count?['damage','haste','amount']:['damage','haste']);
+       if(key==='amount')r.amount+=count;
+       else r[key]+=cards[key==='damage'?0:1][q];
+     }
+   }
+   for(const r of rows)for(let i=0;i<r.fixed;i++)upgrade(r);
+   while(left&&available.length){upgrade(choose(available));left--}
+   return {rows,level,start,budget,reserved,random:budget-reserved-left,left,last};
+ }
  function simulate(s,inputs={},tal={}){
    const p={...defaults,shots:hits[s.id]??(s.id==='soul_strike'?3:1),aspect:0,rarity:0,bonus:0,...inputs};
    const pick=p.expedition;
@@ -488,6 +545,6 @@ const HansModel=(()=>{
    }[s.id];
    return {eligible:true,note:note|| (extraHits.has(s.id)?'依接觸、持續時間或召喚物實際命中估計，卡片觸發待確認。':'每次全中按直擊段數累積，連放另算。')};
  }
- return {hitPolicy,defaults,cards,hits,expedition,chance,critOverflow,simulate,project,status,attackStats,attackPower,panelValues,applyPanel,elementType,elementHit,forgeArea,grips,withHands,jobBoost,timedCast,spellForge,direct,noviceFactor,marks,buffTime};
+ return {hitPolicy,defaults,cards,hits,expedition,quantityGain,expeditionRoster,dealExpedition,chance,critOverflow,simulate,project,status,attackStats,attackPower,panelValues,applyPanel,elementType,elementHit,forgeArea,grips,withHands,jobBoost,timedCast,spellForge,direct,noviceFactor,marks,buffTime};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansModel;

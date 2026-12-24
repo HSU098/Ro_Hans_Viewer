@@ -278,6 +278,10 @@ test('聖化大地只將已核對的法陣持續時間加成傳給天使之光�
  near(field.fieldDuration,.45);near(field.dmg,.3);
  assert.ok(field.applied.includes('聖化大地 3 點'));
  assert.equal(p.effects(plans,'arch_bishop',get('aqua_benedicta')).fieldDuration,undefined);
+ assert.equal(field.openingTalent,undefined);
+ points['1:holy_count']=2;points['1:divine_judgement']=1;
+ assert.equal(p.effects(plans,'arch_bishop',get('signum_crucis')).openingTalent,'神聖審判');
+ assert.equal(p.effects(plans,'arch_bishop',get('holy_light')).openingTalent,undefined);
 });
 test('各種縮放均用圖示與角標，選取不加點，詳細說明可展開及收合',()=>{
  const {by,node}=talentPage();

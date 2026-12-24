@@ -449,6 +449,25 @@ test('試算從一般單體切到無際篇章及遠征，依目標帶入屬性�
  choose('有效轉換器','holy');
  choose('武器原有屬性','holy');
  assert.deepEqual(numbers(),[324,648,324,648]);
+ const readDeal=()=>JSON.stringify(ui.current().link.params.expedition);
+ const beforeDraw=readDeal();
+ choose('遠征等級','100');
+ assert.equal(readDeal(),beforeDraw);
+ el('隨機選強化').onclick();
+ const firstDraw=readDeal();
+ assert.notEqual(firstDraw,beforeDraw);
+ choose('遠征等級','80');
+ const ban=el('放逐'+s.name);
+ ban.checked=true;ban.onchange();
+ assert.equal(readDeal(),firstDraw);
+ const pendingDraw=JSON.parse(JSON.stringify(ui.snapshot()));
+ ui.restore(pendingDraw);ui.refresh(c,[item]);
+ assert.equal(readDeal(),firstDraw);
+ assert.equal(el('遠征等級').value,'80');
+ assert.equal(el('放逐'+s.name).checked,true);
+ el('隨機選強化').onclick();
+ assert.equal(readDeal(),beforeDraw);
+ choose('選牌方式','manual');
  const bonus=el('同技增傷 %（不含天賦）');
  bonus.value='13.25';bonus.oninput();
  const saved=JSON.parse(JSON.stringify(ui.snapshot()));
@@ -488,4 +507,82 @@ test('還原試算只採用面板允許的欄位、數值範圍與布林設定',
  assert.deepEqual(book.restoreStats(input,base),{...base,atk:7723,haste:-25,bow:true});
  assert.deepEqual(book.restoreStats({atk:Infinity,bow:'false'},base),base);
  assert.deepEqual(book.restoreStats(null,base),base);
+});
+
+test('遠征 100 等，取得六招後共 94 次強化，放逐保留 1 等，保底及種子可重現',()=>{
+ const six=['adoramus','judex','heal','holy_light','soul_strike','rolling_cutter'].map(get);
+ assert.ok(six.every(Boolean));
+ const plan={level:100,seed:196,banned:['judex'],minimum:{adoramus:25,judex:80}};
+ const run=seed=>model.dealExpedition(six,'arch_bishop',{...plan,seed});
+ const a=run(plan.seed);
+ assert.deepEqual([a.reserved,a.random,a.left],[24,70,0]);
+ assert.equal(a.rows.reduce((n,r)=>n+r.rank-1,0),94);
+ assert.ok(a.rows[0].rank>=25);
+ const r=a.rows[1];
+ assert.deepEqual([r.rank,r.damage,r.haste,r.amount],[1,0,0,0]);
+ assert.deepEqual(a,run(plan.seed));
+ assert.notDeepEqual(a,run(255));
+ assert.ok(a.rows.every(r=>r.amount<=r.rule.cap));
+});
+test('遠征等級初始、全放逐、缺少技能、點數不足與超級初學者',()=>{
+ const s=get('adoramus'),deal=plan=>model.dealExpedition([s,s],'arch_bishop',plan);
+ assert.equal(deal().rows[0].rank,1);
+ assert.equal(deal({level:100,banned:[s.id]}).left,99);
+ assert.equal(model.dealExpedition([],'mage',{level:100}).left,99);
+ const a=deal({level:10,minimum:{adoramus:70}});
+ assert.deepEqual([a.rows.length,a.rows[0].rank,a.reserved,a.random],[1,10,9,0]);
+ const r=model.dealExpedition([get('firebolt')],'super_novice',{level:10}).rows[0];
+ assert.deepEqual([r.rank,r.damage,r.haste,r.amount],[10,225,0,0]);
+});
+
+test('遠征數量牌逐招封頂，史詩只補缺額，傳說第二條不超抽',()=>{
+ const cut=model.expedition(get('rolling_cutter'));
+ const impact=model.expedition(get('adoramus'));
+ const repel=model.expedition(get('arrow_repel'));
+ assert.equal(model.quantityGain(cut,8,3),2);
+ assert.equal(model.quantityGain(cut,9,3,true),1);
+ assert.equal(model.quantityGain(cut,10,2,true),0);
+ assert.equal(model.quantityGain(impact,10),0);
+ assert.equal(model.quantityGain(impact,9),1);
+ assert.equal(model.quantityGain(repel,1,3,true),0);
+ assert.equal(model.quantityGain(repel,1,3),1);
+ assert.equal(model.quantityGain(repel,3),0);
+ assert.equal(model.quantityGain(model.expedition(get('judex')),0),0);
+});
+test('脈衝選滿後再升級只出傷害與急速，不浪費升級點數',()=>{
+ const draw=level=>model.dealExpedition([get('rolling_cutter')],'guillotine_cross',{level,seed:236}).rows[0];
+ const a=draw(100);
+ assert.equal(a.amount,10);
+ for(let level=101;level<=160;level++){
+   const next=draw(level);
+   assert.equal(next.amount,10);
+   assert.equal(next.rank,level);
+   const prev=draw(level-1);
+   assert.ok(next.haste>prev.haste||next.damage>prev.damage);
+ }
+});
+
+test('神聖審判固定天使之光，六等無強化，七等只抽一次，逐級保留舊牌',()=>{
+ const ids=['heal','holy_light','adoramus','ruwach','aqua_benedicta','signum_crucis'];
+ const choices=ids.map(id=>({s:get(id),t:{openingTalent:id==='signum_crucis'?'神聖審判':undefined}}));
+ const roster=model.expeditionRoster(choices,ids,true);
+ assert.deepEqual(roster.ids,['signum_crucis',...ids.slice(0,5)]);
+ assert.deepEqual(roster.fixed,['signum_crucis']);
+ assert.deepEqual(model.expeditionRoster(choices,ids,false).ids,ids);
+ const draw=level=>model.dealExpedition(roster.ids.map(get),'arch_bishop',{level,seed:28,banned:['signum_crucis','heal']});
+ const initial=draw(1);
+ assert.equal(initial.level,6);
+ assert.equal(initial.budget,0);
+ assert.deepEqual(initial.rows.map(r=>r.rank),[1,1,1,1,1,1]);
+ let prev=initial;
+ for(let level=7;level<=100;level++){
+   const cur=draw(level);
+   assert.equal(cur.budget,level-6);
+   assert.equal(cur.rows[0].rank+cur.rows[1].rank,2);
+   cur.rows.forEach((r,i)=>{
+     assert.equal(r.rank-prev.rows[i].rank,Number(r.id===cur.last));
+     for(const k of ['amount','damage','haste'])assert.ok(r[k]>=prev.rows[i][k]);
+   });
+   prev=cur;
+ }
 });

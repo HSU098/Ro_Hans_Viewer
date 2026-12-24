@@ -1,4 +1,5 @@
 // Public, read-only checks. Never execute or save game scripts, HTML or announcements.
+import {combatData} from './build.mjs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -64,6 +65,33 @@ const columns={
   4993:['per','max','pct','setPer','setMax','xK','ov'],
   4997:['bounce','mult','xK','ov']
 };
+export function checkConditionalCards(main,world){
+  const local=combatData(world).conditional;
+  const ids=world.cards.filter(c=>c.mechanismPending).map(c=>c.id).sort((a,b)=>a-b);
+  check(ids.length===24&&same(ids,Object.keys(local).map(Number))&&main.includes('b.mechPend'),'需重新核對卡片啟用名單');
+  const tables=['[4529,300145,','[300195,4472,'].map(prefix=>{
+    const start=main.lastIndexOf('{"ids":'+prefix);
+    check(start>=0,'找不到分級特效參數');
+    const end=main.indexOf('},zs',start);
+    check(end>start&&end-start<100000,'特效資料格式待確認');
+    return JSON.parse(main.slice(start,end+1));
+  });
+  check(same(ids,[...tables[1].all24].sort((a,b)=>a-b))&&tables[1].h0===8&&tables[1].bx===1.1&&tables[1].fe.bossWin===10,'卡片傷害上限異動');
+  let count=0;
+  for(const id of ids){
+    const ref=tables.find(t=>t.ids.includes(id)),c=local[id];
+    check(ref?.P[id]?.length===22&&ref.set?.[id]===c.pair&&ref.cyc?.[id]===c.period,'卡片配對或週期異動 '+id);
+    for(const [i] of world.levels.tiers[world.levels.rows[id].levels].entries()){
+      const slot=i<6?i:i+1;
+      for(const [key,v] of Object.entries(ref.P[id][slot])){
+        check(v===(Array.isArray(c[key])?c[key][i]:c[key]),'卡片數值異動 '+id+' '+key+' '+i);
+      }
+      if(ref.R)check(same(ref.R[id][slot].slice(0,c.pair?4:2),c.rates[i]),'卡片上限異動 '+id+' '+i);
+      count++;
+    }
+  }
+  return count;
+}
 export function checkCoreCards(main,world){
   // Read only flat JSON tables. Never import or evaluate a remote script.
   const slots=[0,1,2,3,4,5,7,8,9,10,11];
@@ -499,6 +527,7 @@ function run(){
   check(main.includes('"heads":["寶貝紅龍帽（頭飾）","黃龍天翼（外觀）"]')&&main.includes('"head":19295,"look":19104')&&
     hat?.name==='寶貝紅龍帽'&&hat.name===world.gear[19295]&&hat.appearance?.id===19104&&hat.appearance.name==='黃龍天翼',
     '巨大失落之龍的頭飾或外觀名稱、編號不符');
+  console.log('24 張卡共 '+checkConditionalCards(main,world)+' 個卡等與 5 組連動相符。伺服器啟用待確認。');
   checkCoreCards(main,world);
   checkFlamePair(main,world);
   console.log('焰王的跨級組合、兩張卡各自的效果來源與合成歷史公告相符。');

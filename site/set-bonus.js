@@ -168,6 +168,7 @@ const HansSetBonus=(()=>{
         if(id==='S2')row.coverage=count<5?'僅達 3 件，尚未啟動超頻。召喚物輸出待確認。':limited?'本模式停用超頻。':'已計可模擬的小王卡超頻，其他小王卡待確認。';
         else if(id==='S7')row.coverage=count<4?'3 件僅疊層，4 件才能觸發餘震。':'滿 10 層後的下一次震擊追加 50% 傷害，冷卻 8 秒。'+(limited?'此模式餘震比例減半。':'');
         else if(id==='pair-4487')row.coverage='實戰依兩張卡各自等級計算火柱與燃燒。';
+        else if(['pair-4516','pair-4526','pair-27328','pair-27360','pair-300019'].includes(id))row.coverage='啟用待確認。選「假設已啟用」時，主卡指定效果按 1.3 倍計，不計其他目標濺射。';
         else if(context)row.coverage=context+'待確認，未自動計入。';
         else if(s.levels)row.coverage='套裝追加輸出待確認，未計入 DPS。';
         else if(['S9','S12','S13','S16','S17'].includes(id))row.coverage='未折算為直擊增傷。';
