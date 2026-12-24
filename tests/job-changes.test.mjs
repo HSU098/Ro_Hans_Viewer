@@ -180,6 +180,43 @@ test('職業平衡依十個系別列全 40 職，不需選擇職業或篩選條�
   assert.deepEqual(names('gunslinger'),['神槍手','叛亂者']);
   assert.deepEqual(names('super_novice'),['超級初學者']);
   const panel=read('skills.html').split('<section id="job-changes"')[1].split('</section>')[0];
-  assert.doesNotMatch(panel,/<select|<input|jc-family|jc-filters|jc-query|jc-mine/);
+  assert.doesNotMatch(panel,/<input|jc-family|jc-filters|jc-query|jc-mine/);
+  assert.equal(panel.match(/<select/g)?.length,1);
+  assert.match(panel,/id="jc-version"[\s\S]+value="0\.34\.0"[\s\S]+value="0\.33\.2"/);
+  assert.doesNotMatch(read('job-changes.js'),/e\('details',null,'jc-bulletin'\)/);
   assert.match(panel,/jc-previous/);
+});
+
+test('職業平衡先列實際範圍、熱忱與對王係數，分開一般和遠征',()=>{
+ const lines=id=>{
+   const g=catalog.find(g=>g.items.some(i=>i.id===id)),item=g.items.find(i=>i.id===id);
+   return item.lines.map(l=>[changes.summaryText(g.job,item,l),l.scope.map(k=>changes.modes[k])]);
+ };
+ assert.equal(lines('holy_light')[0][0],'技能範圍半徑由 80 提升至 95。');
+ assert.equal(lines('holy_smite')[0][0],'附加熱忱由 0層 提升至 1層。');
+ assert.deepEqual(lines('judex')[0],['對頭目傷害係數由 ×12.09 提升至 ×13.1。',['一般','英雄','無際','個人副本']]);
+ for(const g of catalog)for(const i of g.items)for(const l of i.lines)
+   assert.doesNotMatch(changes.summaryText(g.job,i,l),/NaN|undefined|半徑參數|次數參數|頭目直擊/);
+});
+
+test('場景倍率省略無增幅欄位，同值場景合併成短句',()=>{
+ const flat=[1,1];
+ const cols=[{mode:'stage',boss:flat,mob:flat},{mode:'bd',boss:[1.08,1.08],mob:[1.37,1.37]},
+   {mode:'raid',boss:flat,mob:flat},{mode:'wb',boss:[1,1.2]}];
+ assert.equal(changes.compactRates(cols),'無際 頭目 ×1.08、小怪 ×1.37 ｜ 世界王 ×1 → ×1.2');
+ assert.equal(changes.compactRates([cols[0]]),'');
+ assert.equal(changes.compactRates([cols[1],{...cols[1],mode:'raid'}]),'無際、遠征 頭目 ×1.08、小怪 ×1.37');
+});
+
+test('各職業條件增傷說明以觸發方式和百分比表達，綁定單招及適用場景',()=>{
+ const rows=catalog.flatMap(g=>g.items.flatMap(i=>i.lines.filter(l=>l.ceiling).map(l=>({
+   job:g.job.id,id:i.id,text:changes.summaryText(g.job,i,l)
+ }))));
+ assert.equal(rows.length,171);
+ for(const x of rows)assert.doesNotMatch(x.text,/額外倍率最高|NaN|undefined|觸發條件待確認/);
+ const find=(job,id)=>rows.find(x=>x.job===job&&x.id===id).text;
+ assert.equal(find('swordsman','bash'),'施放怒爆後 10 秒內，狂擊傷害最多增加 10%。');
+ assert.match(find('sura','tiger_cannon'),/每顆氣球增加 5%.*3 顆最多增加 15%/);
+ assert.match(find('sorcerer','firebolt'),/共鳴.*3%。遠征只對小怪增加 50%/);
+ assert.match(find('rune_knight','ignition_break'),/已包含/);
 });

@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./skills.css?v=74326ca03dac">
+<link rel="stylesheet" href="./skills.css?v=9f8a4bbd3074">
 <link rel="stylesheet" href="./calculator.css?v=594cf1428f20">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
@@ -46,10 +46,10 @@
 <script defer src="./quick-talents.js?v=fe13fc3d79eb"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
 <script defer src="./talents.js?v=589be662aa97"></script>
-<script defer src="./job-changes.js?v=dc0f3c2bf623"></script>
+<script defer src="./job-changes.js?v=39068ad672bf"></script>
 <script defer src="./skills.js?v=d78fcd6a1dc7"></script>
 <meta name="hans-assets-equipment" content="./atlas.css?v=fbe5b1faffdd ./equipment.css?v=85a7059d1801 ./gs.js?v=5b107c5ea65a ./forge.js?v=efcfb578a772 ./equipment-model.js?v=3a26b904f084 ./equipment.js?v=85ea15807f70">
-<meta name="hans-release" content="eeabdc86538d7bc9">
+<meta name="hans-release" content="c72aec5667867883">
 </head>
 <body class="skills-page">
 <header><div class="wrap" id="site-menu">
@@ -158,7 +158,12 @@
  <section id="job-changes" aria-label="職業平衡" hidden>
   <div class="row">
    <h2>職業平衡</h2>
-   <small>12/24 · V0.34.0</small>
+   <label class="jc-edition">更新版本
+    <select id="jc-version">
+     <option value="0.34.0">12/24 · V0.34.0　全職業增幅</option>
+     <option value="0.33.2">12/23 · V0.33.2　無際屬性擇優</option>
+    </select>
+   </label>
   </div>
   <div id="jc-current">
    <p id="jc-summary"></p>
@@ -166,16 +171,16 @@
     <button type="button" id="jc-expand">全部展開</button><button type="button" id="jc-collapse">全部收合</button>
     <details id="jc-help"><summary>怎麼看前後值？</summary>
      <p>公告的「現」指職業強化後的數字。技能視窗仍顯示原始基值，兩者不可重複相乘。V0.33.2 缺少獨立快照，當版逐招數值待確認。</p>
-     <p>「設定」列出遊戲明列的前後值。「試算」比較同一現職開啟增幅前後，已按場次縮放，未帶入進階、配點或裝備。直擊倍率以 ×1 為基準，增幅只作用於該招，不能直接換算整體 DPS。</p>
+     <p>「設定」列出遊戲明列的前後值。「試算」比較同一現職開啟增幅前後，已按場次縮放，未帶入進階、配點或裝備。對頭目傷害係數含原有對王倍率。明細只列有增幅的場景，箭頭右側是觸發後上限，請勿重複相乘。</p>
      <p>只套用現職，不累加前一轉。額外倍率只在列出的場次及條件下生效，還會受到場次縮放與上限影響。各列範例分開比較，不相加。只有設定及條件的項目，實際生效與結算待確認。一般含修煉場，主戰場和 PvP 不適用。</p>
      <p>同一職業的同一招合併顯示。321 筆增幅中有 24 筆也支援魔法鍛造，另列 9 筆指定法術及彗星術的詠唱連動。</p>
     </details>
    </div>
-   <p class="jc-legend">倍率只比較未進階的現職直擊。×1 表示未增傷，箭頭右側為達成條件後的上限。首領含菁英，副本指遠征。連動、鍛造與補傷另列。</p>
+   <p class="jc-legend">標籤代表適用場景。頭目含菁英。「試算」比較未進階現職套用增幅前後的數值。</p>
    <div id="jc-results"></div>
   </div>
-  <details id="jc-previous">
-   <summary>12/23 · V0.33.2　無際屬性擇優 · 全職業共通</summary>
+  <div id="jc-previous" hidden>
+   <strong>無際屬性擇優 · 全職業共通</strong>
    <p>改為逐隻怪物比較攻擊屬性。同一招打到不同敵人時，可以採用不同屬性。</p>
    <dl>
     <dt>隨武器的攻擊</dt><dd>原先優先用轉換器，改為比較轉換器與武器的實際傷害。</dd>
@@ -186,7 +191,7 @@
    <strong id="jc-example" class="jc-example"></strong>
    <p class="mini">範例依公告規則和圖鑑相剋表推估，採預設倍率上限。此版獨立技能快照及逐職數值待確認。</p>
    <a href="./updates.html#news/0.33.2">查看 V0.33.2 公告 →</a>
-  </details>
+  </div>
  </section>
  <section id="methods" hidden>
   <h2>計算與核對說明</h2>

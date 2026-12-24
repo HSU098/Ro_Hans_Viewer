@@ -48,8 +48,8 @@ const HansJobChanges=(()=>{
      return diff('effect',name+'機率',a*100,b*100,'%',m);
    }
    const [label,unit,note]={
-     duration:['持續時間','秒'],radius:['半徑參數','','距離單位待確認。'],
-     count:['次數參數','','對應效果待確認。'],num:[id==='esma'?'每目標連數倍率':'爆發參數','']
+     duration:['持續時間','秒'],radius:['技能範圍半徑','',id==='holy_light'?'HANS 公告指濺射範圍，距離單位待確認。':'距離單位待確認。'],
+     count:id==='holy_smite'?['附加熱忱','層','HANS 公告記載聖擊增加 1 層熱忱，未列出攻擊段數變動。']:['次數','','對應效果待確認。'],num:[id==='esma'?'每目標連數倍率':'爆發參數','']
    }[key]||['效果參數','','作用待確認。'];
    return diff('effect',label,a,b,unit,m,note);
  }
@@ -57,10 +57,45 @@ const HansJobChanges=(()=>{
  // actual mode mask. World bosses never generate a second mob comparison.
  // A registered ceiling is a bound on the mode-specific extra factor.
  // The encounter itself can still scale or cap the resulting damage.
+ const gain=factor=>num((factor-1)*100,2)+'%';
+ // These percentages are relative to the same hit without the condition.
+ // Keep scene scaling and always-on multipliers out of the raw ceiling.
+ function conditionText(job,item,l){
+   const id=item.id,top=gain(l.ceiling);
+   const max='這招傷害最多增加 '+top+'。';
+   switch(job.id){
+     case 'swordsman':return '施放怒爆後 10 秒內，'+item.name+'傷害最多增加 '+top+'。';
+     case 'mage':return '鎖定世界王後 1 秒內，對王傷害最多增加 '+top+'，附近小怪不受影響。';
+     case 'merchant':return '遠征每 0.5 秒檢查一次，生效後 1.2 秒內，'+max;
+     case 'hunter':return '遠征定時刷新加成，每次持續 1 秒。'+max;
+     case 'alchemist':return '遠征定時刷新加成，每次持續 2 秒。'+max;
+     case 'monk':return '遠征打小怪時，傷害最多增加 '+top+'。打頭目沒有這項加成。';
+     case 'sage':return '站在火元素領域內時，崩裂術傷害最多增加 '+top+'。';
+     case 'mechanic':return '世界王戰裝備臂砲、熱度達 12 且有目標時，7 秒內傷害最多增加 '+top+'。';
+     case 'genetic':return (id==='cart_cannon'?'腐蝕每 2 層多一份傷害，最多 4 份。':'')+'指定目標在印記內再增加 15% 傷害。';
+     case 'ranger':return id==='aimed_bolt'?'世界王戰施放後 30 秒內傷害增加 41%，鎖定本體時最多增加 '+top+'。':'世界王戰施放後 30 秒內，'+max;
+     case 'royal_guard':if(id==='earth_drive')return '每 0.5 秒檢查一次，生效後 1.2 秒內，'+max;
+     case 'crusader':return '受傷扣血時疊層，施放時消耗。每層增加 10% 傷害，10 層最多增加 '+top+'。';
+     case 'bard':case 'minstrel':return '不諧和音命中後，每層增加 5% 傷害，最多 4 層，持續 2 秒。'+(job.id==='bard'&&id==='dissonance'?'遠征再加成，合計最多增加 '+top+'。':'');
+     case 'star_emperor':case 'star_gladiator':return '日、月、星招式換系施放時，'+max+'連用同系不觸發。';
+     case 'soul_linker':case 'soul_reaper':return '同一目標每層靈魂增加 '+(job.id==='soul_linker'?6:21)+'% 傷害，5 層最多增加 '+top+'，持續 8 秒。';
+     case 'sura':return '蓄氣時每顆氣球增加 5% 傷害，3 顆最多增加 '+top+'。';
+     case 'super_novice':return '交替施放不同職業的技能，每層增加 10% 傷害。6 層後回到 3 層，70 級起含等級加成最多增加約 '+num((l.ceiling-1)*100,1)+'%。';
+     case 'knight':return '一般場次傷害增加 2.2%，遠征再加 13%，合計約增加 15.49%。';
+     case 'sorcerer':return (l.scope.includes('stage')?'一般、英雄與個人副本中，共鳴的 12 秒內對應元素傷害增加 3%。':'')+'遠征只對小怪增加 50% 傷害。';
+     case 'rune_knight':{
+       if(id==='ignition_break')return '無際裝備這招時傷害加倍，已包含在上方傷害係數。';
+       const raid={pierce:1.18,bowling_bash:1.317,dragon_breath:1.444}[id];
+       return (raid?'遠征最多增加 '+gain(raid)+' 傷害，':'')+'世界王最多增加 '+top+' 傷害。';
+     }
+     case 'wizard':return '雷鳴術命中 1 發後補上 5 發傷害，遠征頭目補傷會降低。世界王改為定時刷新加成。';
+     default:return '觸發條件待確認，未計入固定傷害。';
+   }
+ }
  function trigger(job,id,r){
    const all=r.modes,raid=['raid'],world=['wb'],both=['raid','wb'];
    const rule=(label,scope,note)=>({kind:'trigger',label,scope:scope.filter(m=>all.includes(m)),basis:'機制',
-     ceiling:r.dynamic,after:'額外倍率最高 ×'+num(r.dynamic),note:note+' 場次縮放前的倍率，實際結算待確認。'});
+     ceiling:r.dynamic,after:'傷害最多增加 '+gain(r.dynamic),note:note+' 場景與目標會影響加成，實際結算待確認。'});
    switch(job){
      case 'rune_knight':{
        if(id==='ignition_break')return {...rule('無際專屬增傷',['bd'],'無際篇章裝有點火爆破時啟用。'),
@@ -92,9 +127,27 @@ const HansJobChanges=(()=>{
      case 'star_emperor':case 'star_gladiator':return rule('切換日月星招式',all,'本次技能須與上一招屬於不同系別。連用同系技能不觸發。'+(job==='star_gladiator'?'另受觸發間隔限制，朔月腳附近有頭目時不套用。':''));
      case 'super_novice':return rule('切換技能來源職業',all,'連續施放不同來源職業的技能可累積層數，每層 +10%。達 6 層回落到 3 層。有效等級達 70 另乘 1.098726，不能當作全程滿層。');
      case 'sura':return rule('蓄氣中的氣球數',all,'蓄氣有效期間每顆 +5%，最多採計 3 顆。沒有氣球時不增加。');
-     case 'swordsman':return rule('怒爆後的物理增幅',all,'施放怒爆後，指定物理攻擊在 10 秒內可獲得 +10% 增幅。');
+     case 'swordsman':return rule('怒爆後的物理增幅',all,'怒爆本身不會再加成。10 秒結束後，這項傷害加成也會結束。');
      default:return rule('額外倍率待核對',all,'尚未確認啟用方式，不計入固定直擊。');
    }
+ }
+ // Keep the relative multiplier for DPS calculations. Display the original
+ // boss coefficient times this factor only when the target is a boss.
+ function summaryText(job,item,l){
+   if(l.ceiling)return conditionText(job,item,l);
+   let {label,before,after}=l;
+   if(l.kind==='direct'){
+     const boss=label.startsWith('頭目');
+     const base=boss?job.factors[item.id]?.[2]||1:1;
+     label=boss?'對頭目傷害係數':label.startsWith('小怪')?'對小怪傷害係數':'全目標傷害係數';
+     before='×'+num(base*l.from);after='×'+num(base*l.to);
+   }
+   if(l.kind==='forge')return '單持武器鍛造 +10 時，傷害倍率最高 '+after+'。';
+   if(item.id==='judex'&&l.kind==='trigger')return '自身有讚美詩時，首發後 1.2 秒內命中同一存活主目標的後兩發可達 ×3。正常配點無法兼學，觸發途徑待確認。';
+   if(!before)return label+' · '+after;
+   if(l.from===l.to)return label+'維持 '+after+'。';
+   const verb=l.to<l.from?(l.kind==='cd'||after.endsWith('秒')?'縮短至':'降低至'):'提升至';
+   return label+'由 '+before+' '+verb+' '+after+'。';
  }
  function example(l){
    if(l.kind==='direct')return (l.label.includes('係數')?'同一係數基準':'同一次命中')+'原為 1,000，套用這一列後約 '+num(l.to*1000,2)+'。';
@@ -114,11 +167,12 @@ const HansJobChanges=(()=>{
    if(l.label==='延遲補傷')return '目標在 1 秒時已被擊倒，就沒有 1.3 秒後的補傷。';
    if(l.label==='下次詠唱')return '觸發後第一次詠唱由 '+l.before+' 降到 '+l.after+'，下一次需重新觸發。';
    if(l.ceiling)return ({
-     '受傷後累積層數':'累積 3 層時為 ×1.3，沒有累積時為 ×1。',
-     '不諧和音疊層':'2 層時的疊層倍率是 ×1.1。',
-     '切換技能來源職業':'未達 70 級時，2 層提供 ×1.2。',
-     '蓄氣中的氣球數':'2 顆氣球提供 ×1.1。'
-   })[l.label]||'單看這項額外倍率，基準 100 的上界為 '+num(l.ceiling*100,2)+'，不能視為全場 DPS。';
+     '怒爆後的物理增幅':'一般場次原本打 200，怒爆後 10 秒內可打 220。增幅只影響期間內符合條件的攻擊。',
+     '受傷後累積層數':'累積 3 層時傷害增加 30%，沒有累積就沒有加成。',
+     '不諧和音疊層':'2 層時傷害增加 10%。',
+     '切換技能來源職業':'未達 70 級時，2 層增加 20% 傷害。',
+     '蓄氣中的氣球數':'2 顆氣球增加 10% 傷害。'
+   })[l.label]||'若一擊原本打 100，且完整取得這項加成，最多可打 '+num(l.ceiling*100,2)+'。這是單次上限，整場 DPS 另計。';
    return '';
  }
  function project(data,job,id,skill,r){
@@ -298,6 +352,23 @@ const HansJobChanges=(()=>{
      return {mode,boss:pair(true),mob:mode==='wb'?null:pair(false)};
    });
  }
+ function compactRates(columns){
+   const groups=new Map();
+   const rate=pair=>{
+     if(!pair)return '';
+     const [low,high]=pair;
+     if(low===1&&high===1)return '';
+     return '×'+num(low)+(high>low+1e-7?' → ×'+num(high):'');
+   };
+   for(const col of columns){
+     const boss=rate(col.boss),mob=rate(col.mob);
+     const text=!col.mob||boss===mob?boss:[boss&&'頭目 '+boss,mob&&'小怪 '+mob].filter(Boolean).join('、');
+     if(!text)continue;
+     if(!groups.has(text))groups.set(text,[]);
+     groups.get(text).push(modes[col.mode]);
+   }
+   return [...groups].map(([rate,places])=>places.join('、')+' '+rate).join(' ｜ ');
+ }
  function familyGroups(groups){
    const jobs=new Map(groups.map(g=>[g.job.id,g.job]));
    const families=new Map(groups.filter(g=>!g.job.parent).map(({job})=>[job.id,{
@@ -315,12 +386,20 @@ const HansJobChanges=(()=>{
    const get=id=>$('jc-'+id);
    const results=get('results'),jobs=new Set(data.jobs.map(j=>j.id));
    let families,inspection,dirty=true,opened=new Set(),jump;
+   const edition=get('version');
+   function showEdition(version){
+     const previous=version==='0.33.2';
+     edition.selectedIndex=previous?1:0;
+     get('current').hidden=previous;
+     get('previous').hidden=!previous;
+   }
+   edition.onchange=()=>{showEdition(edition.value);window.HansApp?.remember()};
    function snapshot(){
-     return {inspection,help:get('help').open,archive:get('previous').open,opened:[...opened]};
+     return {inspection,help:get('help').open,version:edition.value,opened:[...opened]};
    }
    function restore(state={}){
      get('help').open=state.help===true;
-     get('previous').open=state.archive===true||state.version==='0.33.2';
+     showEdition(state.version??(state.archive?'0.33.2':data.version));
      const last=state.inspection;
      inspection=jobs.has(last?.job)&&data.skills.some(x=>x.id===last.skill)?{job:last.job,skill:last.skill}:null;
      opened=new Set(Array.isArray(state.opened)?state.opened.filter(id=>jobs.has(id)):[]);
@@ -328,10 +407,16 @@ const HansJobChanges=(()=>{
    }
    // Context links open matching entries without removing any other jobs.
    function locate(target){
+     showEdition(data.version);
      jump=target;dirty=true;
    }
    function row(l){
      const el=e('div',null,'jc-line');
+     if(l.ceiling){
+       el.append(e('p',l.note,'mini'));
+       if(l.example&&!l.example.startsWith('若一擊'))el.append(e('p','例 · '+l.example,'jc-example'));
+       return el;
+     }
      const place=l.scope.length===6?'全部六種場次':l.scope.map(key=>modes[key]).join('、');
      const label=e('div',null,'jc-label');
      label.append(e('small',l.basis),e('strong',l.label),e('span',place));
@@ -347,8 +432,8 @@ const HansJobChanges=(()=>{
    function detail(g){
      const node=e('div',null,'jc-list');
      if(data.balance?.[g.job.id]){
-       const news=e('details',null,'jc-bulletin');
-       news.append(e('summary','HANS 職業平衡 · '+g.job.name));
+       const news=e('div',null,'jc-bulletin');
+       news.append(e('strong','HANS 職業平衡 · '+g.job.name));
        for(const paragraph of data.balance[g.job.id])news.append(e('p',paragraph));
        if(g.count)news.append(e('small','公告為強化後示例。下方依場次分列試算，數值不重複累加。'));
        node.append(news);
@@ -382,40 +467,53 @@ const HansJobChanges=(()=>{
          const hit=window.HansTalents.hitGuide(item.skill);
          changes.append(e('p',[hit.title,hit.talent,'基礎冷卻 '+num(item.skill.cd)+' 秒'].join(' · '),'jc-hit'));
        }
-       for(const l of item.lines)changes.append(row(l));
+       const scopes=new Map();
+       for(const l of item.lines){
+         const key=l.scope.join('/');
+         if(!scopes.has(key))scopes.set(key,[]);
+         scopes.get(key).push(l);
+       }
+       for(const lines of scopes.values()){
+         const group=e('div',null,'jc-brief');
+         for(const l of lines){
+           const sentence=e('p');
+           const badge=l.basis==='試算'||l.ceiling?'試算':l.basis==='待確認'?'待確認':'';
+           if(badge)sentence.append(e('small',badge));
+           sentence.append(e('span',summaryText(g.job,item,l)));
+           group.append(sentence);
+         }
+         const tags=e('div',null,'jc-tags');
+         tags.setAttribute('aria-label','適用場景');
+         for(const mode of lines[0].scope)tags.append(e('span',modes[mode]));
+         if(!tags.childElementCount)tags.append(e('span','適用場景待確認'));
+         group.append(tags);part.append(group);
+       }
+       for(const l of item.lines){
+         if(l.kind==='direct')continue;
+         if(['技能範圍半徑','附加熱忱'].includes(l.label)){
+           changes.append(e('p',l.note,'mini'));continue;
+         }
+         changes.append(row(l));
+       }
+       if(g.job.id==='swordsman'&&item.lines.some(l=>l.ceiling)){
+         const stageRates=ranges(data,g.job.id,item);
+         const extra=([a,b])=>b>a?'增加 '+gain(b/a):'沒有加成';
+         const bd=stageRates.find(x=>x.mode==='bd'),raid=stageRates.find(x=>x.mode==='raid');
+         changes.append(e('p','怒爆試算 · 無際打頭目'+extra(bd.boss)+'，打小怪'+extra(bd.mob)+'。遠征打頭目'+extra(raid.boss)+'，打小怪'+extra(raid.mob)+'。','mini'));
+       }
+       if(item.id==='ignition_break')changes.append(e('p','無際的傷害係數已含兩倍加成。','mini'));
+       if(item.id==='judex')changes.append(e('p','對頭目係數提升約 8.35%，不需要讚美詩。下表只顯示額外倍率，已計入前述係數。','mini'));
        if(item.id==='judex'&&item.lines.some(l=>l.kind==='trigger'))changes.append(mechanic(e));
        if(!item.skill)changes.append(e('p','獨立傷害公式及遊戲內名稱待確認。','mini'));
        else if(!item.skill.model&&item.lines.some(l=>l.kind==='direct')){
          changes.append(e('p','只比較技能係數，實際傷害或輔助效果待確認。','mini'));
        }
-       const matrix=e('div',null,'jc-matrix');
-       const range=([a,b])=>'×'+num(a,4)+(b>a+1e-7?' → ×'+num(b,4):'');
-       for(const col of ranges(data,g.job.id,item)){
-         const cell=e('div'),a=range(col.boss),b=col.mob&&range(col.mob);
-         cell.append(e('small',({stage:'一般',bd:'無際',raid:'副本 · 遠征',wb:'世界王'})[col.mode]));
-         if(!b||a===b)cell.append(e('strong',a));
-         else cell.append(e('strong','首領 '+a),e('strong','小怪 '+b));
-         matrix.append(cell);
-       }
-       part.append(matrix);
-       const notes=new Set();
-       const bulletin=data.balance?.[g.job.id]?.flatMap(p=>p.split('。')).find(line=>item.skill&&line.includes(item.skill.name)&&/[：；]/.test(line));
-       if(bulletin&&!['judex','cannon_spear'].includes(item.id)&&!item.lines.some(l=>l.label==='怒爆後的物理增幅'))notes.add('公告 · '+bulletin+'。');
-       for(const l of item.lines){
-         if(l.kind==='trigger')notes.add(l.label+' · '+(l.note||l.after));
-         else if(['cd','hit','effect','forge'].includes(l.kind)){
-           const field=l.scope.length<6?l.scope.map(m=>modes[m]).join('、')+' · ':'';
-           notes.add(field+l.label+' '+(l.before?l.before+' → ':'')+l.after);
-         }
-       }
-       if(item.id==='judex')notes.add('只限自己有讚美詩時，首發後 1.2 秒內命中同一存活主目標的後兩發。首發與卡片追加照常。');
-       if(!item.skill)notes.add('僅有來源登錄。技能對應與獨立傷害待確認。');
-       else if(!item.skill.model)notes.add('只列登錄係數。輔助效果或實際傷害待確認。');
-       if(!notes.size)notes.add('使用這招，依場次與目標套用。');
+       if(!item.skill||!item.skill.model)part.append(e('p','實際效果待確認。','jc-condition'));
        if(!item.skill&&!item.id.startsWith('atk_'))part.querySelector('.jc-name').append(e('small',' · 名稱待確認'));
-       for(const note of notes)part.append(e('p',note,'jc-condition'));
        const info=e('details');
-       info.append(e('summary','前後值、個人副本與範例'),changes);
+       const rates=compactRates(ranges(data,g.job.id,item));
+       info.append(e('summary',rates?'技能說明與倍率':'技能說明'),changes);
+       if(rates)info.append(e('p','現職增幅 · '+rates,'jc-rates'));
        part.append(info);node.append(part);
      }
      return node;
@@ -487,6 +585,6 @@ const HansJobChanges=(()=>{
    };
    return {render,restore,locate,snapshot,context:id=>inspection?.skill===id?inspection.job:''};
  }
- return {familyGroups,ranges,catalog,select,elementExample,mount,judex,mechanic,project,modes};
+ return {compactRates,summaryText,familyGroups,ranges,catalog,select,elementExample,mount,judex,mechanic,project,modes};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansJobChanges;
