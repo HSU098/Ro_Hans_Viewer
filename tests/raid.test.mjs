@@ -11,9 +11,9 @@ const models=skills.filter(supported);
 const hit=(number,phase,id,options)=>raid.factor('raid_r'+number,phase,id,skills.find(s=>s.id===id)?.job,options);
 const near=(actual,expected)=>assert.ok(Number.isFinite(actual)&&Math.abs(actual-expected)<1e-10,actual+' ≠ '+expected);
 
-test('八個遠征首領共十五種狀態，130 招全部可計算，其他技能與無效輸入不猜值',()=>{
+test('八個遠征首領共十五種狀態，131 招全部可計算，其他技能與無效輸入不猜值',()=>{
   assert.equal(stages.length,8);
-  assert.equal(models.length,130);
+  assert.equal(models.length,131);
   let checks=0;
   for(const stage of stages){
     const phases=raid.phases(stage.id);
@@ -29,7 +29,7 @@ test('八個遠征首領共十五種狀態，130 招全部可計算，其他技�
       }
     }
   }
-  assert.equal(checks,1950);
+  assert.equal(checks,1965);
   assert.deepEqual(raid.phases('solo_dg'),[]);
   assert.equal(raid.factor('solo_dg','base','bash','swordsman'),null);
   assert.equal(hit(5,'','bash'),null);
@@ -48,7 +48,8 @@ test('單體、範圍、遠程和近戰分別判定，含同招符合多項及�
   near(hit(3,'base','bash'),.15);
   near(hit(3,'base','magnum'),1.3);
   const count=(n,x)=>models.filter(s=>Math.abs(hit(n,'base',s.id)-x)<1e-9).length;
-  assert.deepEqual([count(1,.2),count(2,.3),count(3,.15),count(3,1.3)],[35,9,75,40]);
+  near(hit(3,'base','cross_ripper_slasher'),.15);
+  assert.deepEqual([count(1,.2),count(2,.3),count(3,.15),count(3,1.3)],[35,9,76,40]);
 });
 
 test('天使之光每跳是聖屬性範圍魔法，首領的近戰、遠程及魔法特性可同時作用',()=>{

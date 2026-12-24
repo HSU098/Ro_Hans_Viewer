@@ -272,6 +272,8 @@
 #calculator .hp-strike p{margin:5px 0;line-height:1.5}
 #calculator .hp-warn{display:block;margin:6px 0;color:var(--hc-gold)}
 #calculator .hp-settings{margin-top:10px}
+#calculator .hp-spin:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;margin-top:10px;font-size:14px;color:var(--hc-muted)}
+#calculator .hp-spin select{width:auto;min-width:155px;min-height:42px;flex:1;max-width:100%;font-size:16px}
 #calculator .hp-elements{margin-top:10px;padding-top:10px;border-top:1px solid var(--hc-line)}
 #calculator .hp-element-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #calculator .hp-element-grid label{display:grid;gap:3px;min-width:0;align-content:end;color:var(--hc-muted);font-size:13px}

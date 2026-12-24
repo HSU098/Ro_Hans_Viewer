@@ -96,6 +96,11 @@ export function delta(before,after){
       else{
         for(const [path,x,y] of fields(prior,next)){
           const first=path.split('.')[0];
+          if(scope==='技能'&&first==='model'){
+            labels.add('試算更新');
+            detail.push(r.model?'圖鑑新增單體直擊試算':'圖鑑暫停單體直擊試算');
+            continue;
+          }
           if(first==='name'){labels.add('更名');continue}
           if(['icon','art','sprite','image'].includes(first)){labels.add('圖片更新');continue}
           if(y==null||/^(id|image|note|desc|sources|stages|skills|drops|cards|sets|pieces)/.test(path)){

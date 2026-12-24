@@ -276,6 +276,16 @@ function run(){
   const gear=JSON.parse(readFileSync(new URL('../site/equipment.json',import.meta.url),'utf8'));
   const skills=JSON.parse(readFileSync(new URL('../site/skills.json',import.meta.url),'utf8'));
   const {jobs,spells}=publicJobSettings(main);
+  const slasher=skills.skills.find(s=>s.id==='cross_ripper_slasher');
+  const cutter=skills.skills.find(s=>s.id==='rolling_cutter');
+  check(cutter?.cd===4&&cutter.value===31&&slasher?.cd===7&&slasher.value===71&&slasher.model&&
+    soul.includes('"rolling_cutter":1.55,"cross_ripper_slasher":2.1')&&
+    soul.includes('MAXSPIN = 5, SPIN = .12')&&soul.includes('Math.min(MAXSPIN, (g.ext.roSpin || 0) + 1)')&&
+    soul.includes('g.ext.roSpin = 0; return { dmg: n * SPIN')&&
+    soul.includes("K.al('cross_ripper_slasher', 34)")&&soul.includes("count: q(4), target: 'random', range: 520, splash: q(60), splashPct: .6")&&
+    soul.includes("ut.sn('Extra Blade', 'cross_ripper_slasher', 1, 2, 'objetivo')")&&
+    [main,soul].some(s=>s.includes('unclaimedFirst(n).slice(0,e)')),'迴旋斬與十字撕裂斬的層數、目標或倍率異動');
+  console.log('十字撕裂斬可選 4 個不同目標，追加刀刃最多再加 2 個。迴旋每層 +12%，最多 5 層，施放後清空。');
   check(same(jobs,skills.jobUpdates)&&same(spells,skills.elements.forge.spells),'職業增幅或魔法鍛造資料不符');
   const assets=JSON.parse(manifest);
   const actor=world.monsters.find(x=>x.id==='skogul_b1');

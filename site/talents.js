@@ -139,6 +139,7 @@ function createPlanner(trees,jobs,version){
      if(n.element&&n.element!==element)continue;
      if(n.area&&!s.area||n.hybrid&&s.stat!=='混合')continue;
      let applied=false;
+     if(k==='guillotine_cross/0/s2a1'&&s.id==='cross_ripper_slasher'){result.extraTargets=v;applied=true}
      if(k==='acolyte/1/crucis_dur'&&s.id==='signum_crucis'){result.fieldDuration=.15*v;applied=true}
      if(k==='arch_bishop/0/s1b3'&&s.id==='adoramus')result.mark=5*v;
      if(k==='hunter/2/heavy_shot'){result.heavy=true;applied=true}

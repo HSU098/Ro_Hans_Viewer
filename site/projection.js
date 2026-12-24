@@ -4,7 +4,7 @@ const HansProjection=(()=>{
  const holyHits=new Set(('soul_strike holy_light holy_cross grand_cross adoramus judex genesis_ray benedictio magnus_exorcismus').split(' '));
  const volatile=new Set(('thunderstorm arrow_rain flaming_petals meteor_storm storm_gust lord_of_vermilion heavens_drive adoramus swirling_petal severe_rainstorm arrow_storm genesis_ray varetyr_spear psychic_wave diamond_dust star_emperor_advent jack_frost ore_discovery kunai triple_action rapid_shower beast_strafing vulcan_arm triangle_shot arrow_vulcan finger_offensive huuma spear_boomerang shield_boomerang axe_boomerang kunai_splash round_trip').split(' '));
  // A second cast contributes to long-run DPS, never to one hit of the first cast.
- function singleCast(item,{boss=true,raid=false,lane=1,affinity=1,correction=1,enemyId=''}={}){
+ function singleCast(item,{boss=true,raid=false,lane=1,affinity=1,correction=1,enemyId='',spin=0}={}){
    const {result:v,c,s,t,baseJob}=item;
    if(!t.learned||v?.gain==null||![lane,affinity,correction].every(n=>Number.isFinite(n)&&n>=0))return null;
    const factors=c.factors[s.id]||(s.id==='atk_rod'&&c.id==='soul_reaper'?[1.66,1.19,1]:[1,1,1]);
@@ -17,7 +17,8 @@ const HansProjection=(()=>{
    if(!Number.isFinite(count)||count<=0)return null;
    const target=boss&&!raid&&undeadTargets.has(enemyId)?(field?3:holyHits.has(s.id)?2:1):1;
    const scale=job*skill*bossFactor*classHit*lane*correction*target*affinity;
-   const base=s.value*v.basePerHit*scale;
+   if(s.id==='cross_ripper_slasher'&&(!Number.isInteger(spin)||spin<0||spin>5))return null;
+   const base=s.value*v.basePerHit*scale*(s.id==='cross_ripper_slasher'?1+spin*.12:1);
    const normalHit=base*v.odds.normal,criticalHit=base*v.odds.critical,hit=base*v.odds.hit;
    const normalFull=normalHit*count,criticalFull=criticalHit*count;
    if(![normalFull,criticalFull,hit*count].every(n=>Number.isFinite(n)&&n>=0))return null;
@@ -26,7 +27,8 @@ const HansProjection=(()=>{
  }
  function predict(item,settings={}){
    const {seconds=60}=settings;
-   const x=singleCast(item,settings),v=item.result;
+   // The next Ripper consumes the counters. Never repeat that bonus every cycle.
+   const x=singleCast(item,{...settings,spin:0}),v=item.result;
    if(!x||!Number.isFinite(seconds)||seconds<=0)return null;
    const cycle=v.before+v.cast;
    if(!Number.isFinite(cycle)||cycle<=0)return null;
@@ -155,6 +157,10 @@ const HansProjection=(()=>{
    floor.max=1;
    const scope=control(bounds,'保底適用的攻擊');
    opt(scope,'neutral','僅無屬性');opt(scope,'all','全部屬性');
+   const spin=control(root,'十字撕裂斬施放前的迴旋層數');
+   spin.parentElement.className='hp-spin';
+   for(let n=0;n<=5;n++)opt(spin,String(n),n+' 層 · 傷害 +'+n*12+'%');
+   spin.parentElement.hidden=true;
    const result=el(root,'div',null,'hp-strike');
    result.setAttribute('aria-live','polite');
    result.tabIndex=-1;
@@ -185,7 +191,7 @@ const HansProjection=(()=>{
    collapse(false);
    toggle.onclick=()=>collapse(!output.hidden);
    function updateLive(item,x,field,message){
-     skillName.textContent=item.s.name;
+     skillName.textContent=item.s.name+(item.s.id==='cross_ripper_slasher'&&x?' · '+spin.value+' 層':'');
      output.replaceChildren();
      if(!x){
        el(output,'p',message,'hp-alert');
@@ -379,6 +385,8 @@ const HansProjection=(()=>{
      const grade=raid&&dungeons?difficulty.selectedOptions[0].textContent:'';
      if(grade)more.textContent+=' '+grade+' 沿用副本及首領階段倍率，難度額外減傷待確認。變更目標難度會保留已插卡等級。';
      const skill=selected().s,field=skill.id==='signum_crucis';
+     const ripper=skill.id==='cross_ripper_slasher';
+     spin.parentElement.hidden=!ripper||!selected().t.learned;
      if(limited)affinityBox.hidden=true;
      const {enabled,match,matchInput,next,nextOff}=limited?{enabled:false}:matchElements(skill,boss,s);
      const params={bonus:bonus.valueAsNumber,fieldEstimate:field};
@@ -432,8 +440,19 @@ const HansProjection=(()=>{
            match.chart!==x.affinity?'（原倍率 ×'+fmt(match.chart,4)+'）':'')+
          (!x.affinity?' · 屬性免疫':!lane?' · 首領免疫':''),'hp-match');
      }
-     showDamage(x,field);
-     updateLive(item,x,field);
+     // Sustained damage, card procs and loadout comparisons keep the zero-stack hit.
+     const shown=ripper?singleCast(item,{...opts,spin:Number(spin.value)}):x;
+     if(ripper){
+       const cutter=choices.some(row=>row.s.id==='rolling_cutter'&&row.t.learned);
+       el(result,'p','本次消耗 '+spin.value+' 層 · 直擊 +'+Number(spin.value)*12+'%。'+
+         (cutter?'迴旋斬每轉一圈累積 1 層，最多 5 層。':'尚未學習迴旋斬，非零層數僅供預覽。'),'hp-match');
+       el(result,'p','最多選 '+(4+(t.extraTargets||0))+' 個不同目標。單王只算 1 次直擊。附近其他敵人受到 60% 濺射，未計群怪重疊或彈射。','hc-note');
+     }else if(skill.id==='rolling_cutter'){
+       el(result,'p','每轉一圈累積 1 層，最多 5 層。每層使下一次十字撕裂斬傷害 +12%，施放後清空。','hc-note');
+     }
+     showDamage(shown,field);
+     updateLive(item,shown,field);
+     if(ripper)el(result,'p','長期 DPS、實戰模擬與配裝比較按 0 層估算。實際層數取決於兩招的施放順序。','hc-note');
      if(training)el(result,'p','修煉場 · 第一章滿血木樁。無傭兵、相剋與斬殺。下方戰鬥試算可看近 5 秒、平均 DPS 及各來源占比。','hp-match');
      const boost=item.stat.jobBoost;
      const factors=[boost.factor!==1?'直擊 ×'+fmt(boost.factor,4):'',boost.hits?'段數 +'+boost.hits:'',
@@ -485,11 +504,12 @@ const HansProjection=(()=>{
      el(details,'p','一般 ×'+fmt(v.odds.normal,4)+'　爆擊 ×'+fmt(v.odds.critical,4)+'。兩欄均含已啟用的溢出加成，爆擊欄另含爆率溢出。','hc-note');
      el(details,'a','爆擊、雙重、穿透與詠唱溢出的效果 →','myth-ref').href='./myths.html#myths/overflow';
      el(details,'p','職業 ×'+fmt(x.job,5)+'　現職增幅 ×'+fmt(boost.factor,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　屬性 ×'+fmt(x.affinity,4)+'　額外 ×'+fmt(opts.correction,5),'hc-note');
-     el(details,'p','依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(x.hit,3)+'，全中平均 '+fmt(x.full,3)+'。單次施放不含雙重施放。合計採未取整的平均倍率，不含逐擊約 ±10% 的隨機浮動。','hc-note');
+     el(details,'p',(ripper?'本次迴旋 ×'+fmt(1+Number(spin.value)*.12)+'。':'')+'依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(shown.hit,3)+'，全中平均 '+fmt(shown.full,3)+'。單次施放不含雙重施放。合計採未取整的平均倍率，不含逐擊約 ±10% 的隨機浮動。','hc-note');
      if(long)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');
      if(t.omitted.length)el(details,'p','條件或換算待確認 · '+t.omitted.join('、'),'hc-note');
    }
    mode.onchange=()=>{updateMode();render()};
+   spin.onchange=render;
    stage.onchange=()=>{updateStage();render()};
    enemy.onchange=targetMode.onchange=()=>{updateDefense();render()};
    for(const input of [difficulty,phase,active,weapon,forge,grip,offForge,offLevel,boostActive,converter,defense,level,scope])input.onchange=render;
@@ -506,7 +526,7 @@ const HansProjection=(()=>{
    function snapshot(){
      const target=Object.fromEntries(Object.entries(targetFields).map(([key,input])=>[key,input.value]));
      target.grip=manualGrip;
-     return {target,manualWeapon,manualPick:[...manualPick],byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
+     return {target,spin:spin.value,manualWeapon,manualPick:[...manualPick],byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
        expanded:result.querySelector('.hp-breakdown')?.open??expanded,limits:limits.open,liveCollapsed:output.hidden};
    }
    function restore(saved){
@@ -522,6 +542,7 @@ const HansProjection=(()=>{
        input.value=value;return true;
      }
      byJob.clear();bySkill.clear();manualPick.clear();
+     if(!select(spin,saved.spin))spin.value='0';
      for(const {id} of api.jobs){
        const skill=saved.byJob?.[id];
        if(typeof skill==='string'&&api.canLink(id,skill)){

@@ -59,7 +59,7 @@ const HansRaid=(()=>{
   group('melee','falling_star');
 
   // 三轉技能對首領按當前職業歸為單體。封印神殿的蠅巢屬機關，另有判定。
-  group('third','adoramus judex cart_cannon cart_tornado spore_explosion acid_demonstration rolling_cutter cross_impact swirling_petal kunai_explosion kunai_splash cross_slash arms_cannon vulcan_arm severe_rainstorm metallic_sound great_echo arrow_storm cluster_bomb aimed_bolt fire_dance round_trip crimson_marker hammer_of_god howling_mine cannon_spear earth_drive shield_press genesis_ray ignition_break wind_cutter hundred_spear triangle_shot varetyr_spear psychic_wave diamond_dust espa eswhoo prominence_kick star_emperor_advent skynet_blow rampage_blaster tiger_cannon knuckle_arrow comet crimson_rock jack_frost tetra_vortex');
+  group('third','adoramus judex cart_cannon cart_tornado spore_explosion acid_demonstration rolling_cutter cross_ripper_slasher cross_impact swirling_petal kunai_explosion kunai_splash cross_slash arms_cannon vulcan_arm severe_rainstorm metallic_sound great_echo arrow_storm cluster_bomb aimed_bolt fire_dance round_trip crimson_marker hammer_of_god howling_mine cannon_spear earth_drive shield_press genesis_ray ignition_break wind_cutter hundred_spear triangle_shot varetyr_spear psychic_wave diamond_dust espa eswhoo prominence_kick star_emperor_advent skynet_blow rampage_blaster tiger_cannon knuckle_arrow comet crimson_rock jack_frost tetra_vortex');
   for(const [category,ids] of [
     ['melee','swordsman thief merchant taekwon knight crusader monk assassin rogue blacksmith alchemist star_gladiator genetic guillotine_cross mechanic royal_guard rune_knight shadow_chaser star_emperor sura'],
     ['magic','mage acolyte wizard sage priest soul_linker arch_bishop sorcerer soul_reaper warlock'],

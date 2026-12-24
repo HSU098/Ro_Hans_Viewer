@@ -14,6 +14,34 @@ const {skills,jobs}=db;
 const get=id=>skills.find(s=>s.id===id);
 const find=o=>book.find(db,o);
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' ≠ '+b);
+test('十字撕裂斬單王一擊，迴旋僅增幅本次直擊，追加刀刃只增加不同目標',()=>{
+ const s=get('cross_ripper_slasher'),c=jobs.find(j=>j.id===s.job);
+ const planner=createPlanner(JSON.parse(read('talents.json')),jobs,db.version);
+ const {plan}=planner.parse('#talents?v=0.34.0&job=guillotine_cross&branch=0&lv=70&p=0.0.1-0.1.1-0.2.5-0.3.5-0.4.5-0.16.3-0.21.2');
+ const talent=planner.effects(new Map([[c.id,plan]]),c.id,s);
+ assert.equal(talent.extraTargets,2);
+ assert.equal(talent.learned,true);
+ const t={...talent,dmg:.24,critical:.3};
+ const item={s,c,t,baseJob:'thief',result:model.project(s,{bonus:20,repeat:100},t)};
+ assert.equal(s.value,71);
+ assert.equal(s.cd,7);
+ for(const raid of [false,true]){
+   const hit=spin=>projection.singleCast(item,{raid,spin});
+   const base=hit(0);
+   assert.equal(base.count,1);
+   for(let n=0;n<=5;n++){
+     const row=hit(n);
+     for(const key of ['normalHit','criticalHit','normalFull','criticalFull','hit','full'])near(row[key],base[key]*(1+.12*n));
+     near(row.normalHit,row.normalFull);
+     near(projection.predict(item,{raid,spin:n}).cast,base.full*2);
+   }
+   for(const invalid of [-1,.5,6,NaN])assert.equal(hit(invalid),null);
+ }
+ const cutter=get('rolling_cutter');
+ const other={...item,s:cutter,result:model.project(cutter,{},t)};
+ assert.deepEqual(projection.singleCast(other,{spin:5}),projection.singleCast(other));
+ assert.equal(projection.singleCast({...item,t:{learned:false}},{spin:5}),null);
+});
 test('同版資料只保留白名單欄位，40 職業、246 招，天賦分支可回查',()=>{
  assert.equal(db.source,'https://ro.hans-webgametw.com/');
  assert.equal(db.version,JSON.parse(read('cards.json')).version);
@@ -25,7 +53,7 @@ test('同版資料只保留白名單欄位，40 職業、246 招，天賦分支�
  assert.equal(skills.filter(s=>s.cast>0).length,42);
  assert.equal(skills.filter(s=>s.value>0).length,201);
  assert.equal(skills.filter(s=>s.support).length,44);
- assert.equal(skills.filter(s=>s.model).length,129);
+ assert.equal(skills.filter(s=>s.model).length,130);
  assert.deepEqual(skills.filter(s=>s.value===null&&!s.support).map(s=>s.id),['abracadabra']);
  for(const j of jobs){
   assert.deepEqual(Object.keys(j).sort(),'aliases factors id name normal parent raid stage'.split(' '));
