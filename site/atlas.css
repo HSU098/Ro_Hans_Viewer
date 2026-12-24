@@ -321,7 +321,7 @@ iframe{max-width:100%;border:0;display:block;pointer-events:none}
 #filters #proc-text{flex:1;min-width:0;height:36px;font-size:14px;padding:5px 9px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:7px}
 #positive{accent-color:var(--mint);width:17px;height:17px}
 #filters #more-effects{font-size:13px;min-height:36px}
-#card-effects.short-effects .filter-options label:nth-of-type(n+7):not(:has(:checked)){display:none}
+#card-effects.short-effects .extra-effect:not(:has(:checked)){display:none}
 #results.book-list{grid-template-columns:minmax(0,1fr);gap:6px}
 #results.book-list .tile{padding:10px 14px;gap:7px 14px;border-radius:10px}
 #results.book-list .lead .frame{height:62px}

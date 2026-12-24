@@ -15,27 +15,27 @@
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./atlas.css?v=81922b0a9509">
-<link rel="stylesheet" href="./equipment.css?v=4b4dcb360e08">
+<link rel="stylesheet" href="./atlas.css?v=fbe5b1faffdd">
+<link rel="stylesheet" href="./equipment.css?v=85a7059d1801">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
-<link rel="stylesheet" href="./guide.css?v=429a2116ed60">
-<link rel="stylesheet" href="./navigation.css?v=dd4ff917edd3">
+<link rel="stylesheet" href="./guide.css?v=da74336691cc">
+<link rel="stylesheet" href="./navigation.css?v=40102ebc0cb7">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=5ccfc7291eef"></script>
 <script defer src="./guide.js?v=ef991c2f9828"></script>
-<script defer src="./progress.js?v=c0b8a02e0d48"></script>
+<script defer src="./progress.js?v=7fc112c28c39"></script>
 <script defer src="./app.js?v=35431f585452"></script>
 <script defer src="./portraits.js?v=45d69301be12"></script>
-<script defer src="./gs.js?v=31da762fa551"></script>
-<script defer src="./skill-model.js?v=1db0c50bb279"></script>
+<script defer src="./gs.js?v=5b107c5ea65a"></script>
+<script defer src="./skill-model.js?v=51aae679cf9e"></script>
 <script defer src="./gear-bonus.js?v=cfcdc136b7a6"></script>
 <script defer src="./forge-defense.js?v=1f9706e9bb94"></script>
 <script defer src="./forge.js?v=efcfb578a772"></script>
-<script defer src="./equipment-model.js?v=6251d1bd9859"></script>
-<script defer src="./equipment.js?v=4c4fa3ee11fc"></script>
-<meta name="hans-assets-skills" content="./loadout.css?v=811a53c7bd32 ./attributes.css?v=027e7f7a04af ./talents.css?v=3ed72a4c695a ./skills.css?v=39266d7d5a8a ./calculator.css?v=e5e8ddb751be ./attributes.js?v=66486ee47cb0 ./loadout.js?v=0212401c0029 ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=d44cf4eae769 ./raid.js?v=977377f67654 ./projection.js?v=7ad6474661dc ./combat.js?v=3306f68947b4 ./strategy.js?v=541beeb3415e ./lab.js?v=36a69ee68290 ./calculator.js?v=380451360d1e ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=8586f8b21dfe ./job-changes.js?v=4d3f9bc9149d ./skills.js?v=a50a2896df16">
-<meta name="hans-release" content="3382d2b6f59b0a08">
+<script defer src="./equipment-model.js?v=cfd03c184bf3"></script>
+<script defer src="./equipment.js?v=ac358fb847ad"></script>
+<meta name="hans-assets-skills" content="./loadout.css?v=811a53c7bd32 ./attributes.css?v=027e7f7a04af ./talents.css?v=3ed72a4c695a ./skills.css?v=39266d7d5a8a ./calculator.css?v=424593dd7b19 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=0212401c0029 ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=d44cf4eae769 ./raid.js?v=2cb41a3ffbbe ./projection.js?v=f7ac241aa4f4 ./combat.js?v=4543eedbf6a1 ./strategy.js?v=b32cac6b876c ./lab.js?v=425a6fe9e1d7 ./calculator.js?v=a7278bd4ad54 ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=9d4b99d032f3 ./job-changes.js?v=4d3f9bc9149d ./skills.js?v=960d923f6115">
+<meta name="hans-release" content="88662a307491a9c1">
 </head>
 <body class="atlas-page equipment-page">
 <a class="skip" href="#search">跳到搜尋</a>
@@ -127,6 +127,10 @@
    <div class="forge-layout" id="forge-layout">
     <div class="forge-panel">
      <div class="forge-heading"><h2>強化設定</h2><button id="forge-reset" type="button">重設強化</button></div>
+     <div class="forge-scope">
+      <span id="forge-provenance" role="status"></span>
+      <label id="forge-free-wrap"><input type="checkbox" id="forge-free"> 自由試算</label>
+     </div>
      <div class="forge-pair">
       <span></span><strong>目前</strong><strong>目標</strong>
       <span>階級</span><select aria-label="目前階級" id="forge-a-tier"></select><select aria-label="目標階級" id="forge-b-tier"></select>

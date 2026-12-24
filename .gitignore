@@ -103,6 +103,7 @@
 !/tests/calculator.test.mjs
 !/tests/attributes.test.mjs
 !/tests/skills.test.mjs
+!/tests/assassin.test.mjs
 !/tests/job-changes.test.mjs
 !/tests/loadout.test.mjs
 !/tests/gear-bonus.test.mjs

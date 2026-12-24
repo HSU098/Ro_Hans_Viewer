@@ -399,6 +399,19 @@ test('卡面 33 個屬性逐級匹配，傷害、暴擊率和特效原文不混�
  assert.ok(a.find('cards',{proc:'暴擊'}).includes(card(4276)));
  assert.ok(!a.find('cards',{tag:'暴擊率'}).includes(card(4276)));
 });
+test('效果預設顯示傷害及各類增傷，武器卡可分別比對傷害與暴擊傷害',()=>{
+ const {elements:e}=launchAtlas('#cards');
+ const labels=Array.from(e['card-effects'].innerHTML.matchAll(/<label><input type="checkbox" value="([^"]+)"/g),m=>m[1]);
+ assert.equal(labels[0],'傷害');
+ const catalog=createAtlas(world);
+ catalog.gs.setLap(6);catalog.gs.setDifficulty('nightmare');catalog.gs.setJob('魔法');
+ const filters={categories:'一般 BOSS 卡,副本卡,隱藏王卡',slot:'武器',positive:'1'};
+ assert.equal(catalog.find('cards',filters).length,19);
+ for(const [tag,n] of [['傷害',18],['暴擊傷害',1],['對頭目與菁英傷害',3],['對頭目與不死系傷害',1],['中毒、燃燒與流血傷害',1]]){
+   assert.ok(labels.includes(tag),tag);
+   assert.equal(catalog.find('cards',{...filters,tag}).length,n,tag);
+ }
+});
 test('收合後可查看和移除特效與正值條件，返回裝備不覆寫各分頁的捲動位置',()=>{
  const {elements:e,events,location,links,window}=launchAtlas('#cards?tag=詠唱速度&positive=1&proc=暴擊',new Map(),{},true);
  assert.match(e['filter-chips'].innerHTML,/特效「暴擊」/);

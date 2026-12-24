@@ -22,6 +22,158 @@ const close=(a,b,t=1e-7)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b);
 const base={mode:'normal',area:true,skill:'test',seconds:30,cycle:60,cast:0,delay:0,interval:0,count:1,
   crit:1,castChance:0,roleCrit:1,mult:1.6,normal:5000,critical:10000,ifrit:0,sealed:0,stomp:-1,hp:0,dot:0};
 const run=(p={},r=rules)=>battle.simulate({...base,...p},r,model);
+const slot=(skill,opts={})=>({...base,...battle.deck([],rules),skill,cd:60,normal:100,critical:160,crit:0,roleCrit:0,...opts});
+const lineup=(...skills)=>battle.lineup(skills,rules,model);
+function contextual(id,params={},talents={}){
+  const s=db.skills.find(row=>row.id===id),c=db.jobs.find(row=>row.id===s.job);
+  const t={learned:true,...talents},stat={derive:false,crit:0,repeat:0,fieldEstimate:true,...params};
+  const item={s,c,t,stat,result:model.project(s,stat,t)};
+  const long=projection.predict(item),status=model.status(item);
+  return {item,long,status,p:battle.inputs({item,long,x:long,status},rules,'normal')};
+}
+test('40 職的 196 招直擊或指定情境均可接入組合並逐時結算',()=>{
+  const ids=db.skills.filter(model.direct);
+  assert.equal(ids.length,196);
+  assert.equal(new Set(ids.map(s=>s.job)).size,40);
+  for(const s of ids){
+    const {p,long}=contextual(s.id,{incoming:1});
+    assert.ok(long?.dps>0,s.id);
+    const result=lineup(p);
+    assert.ok(result?.dps.every(n=>Number.isFinite(n)&&n>=0)&&result.dps[3]>0,s.id);
+    close(result.totals[3],result.damage);
+    if(!s.model&&s.id!=='signum_crucis')assert.equal(long.gain,null);
+  }
+});
+test('聖樹只結算時間內的跳數，領域延長依現職，射程與當前 HP 條件獨立',()=>{
+  const {p,long,item}=contextual('epiclesis');
+  assert.equal(long.count,16);
+  assert.equal(p.pattern.times[0],250);
+  close(lineup(p).totals[0],9*p.normal);
+  close(projection.singleCast(item,{enemyId:'osiris'}).normalHit,p.normal*2);
+  for(const [job,mode,n] of [['sage','stage',24],['sage','raid',16],['sorcerer','stage',16]]){
+    assert.equal(contextual('volcano',{jobBoost:model.jobBoost(db,job,'volcano',{mode})}).long.count,n);
+  }
+  close(contextual('dragon_breath',{hpRatio:100}).long.hit,1.3*contextual('dragon_breath',{hpRatio:0}).long.hit);
+  close(contextual('charge_attack',{distance:100}).long.hit,2*contextual('charge_attack').long.hit);
+  assert.equal(contextual('soul_explosion',{souls:10}).p.pattern.scale,442/133);
+  assert.deepEqual(contextual('bowling_bash').p.pattern.times,[0,100]);
+  assert.equal(contextual('warg_strike').long.count,2);
+  assert.equal(contextual('blitz_beat',{}, {deadlyDive:true}).p.pattern.scale,4.5);
+  assert.equal(contextual('claymore_trap',{}, {rearm:true,extraUnits:1}).long.count,6);
+  const kick=contextual('flash_kick').long;
+  close(kick.full,kick.hit*(308+3*78)/308);
+});
+test('反擊未指定受擊間隔時不列常駐 DPS，反擊時間對齊受擊且不額外雙重',()=>{
+  assert.equal(contextual('auto_counter').long,null);
+  const {long,p}=contextual('auto_counter',{incoming:2,repeat:100});
+  assert.equal(long.cycle,6);assert.equal(p.castChance,0);
+  close(lineup(p).totals[1],2*p.normal);
+  assert.equal(contextual('counter_kick',{incoming:10}).p.castChance,0);
+});
+test('不同來源的標記與詛咒分別檢查，傷害在實際命中時計入',()=>{
+  const marked=slot('crimson_marker',{mark:15,markTime:10000});
+  const soul=slot('soul_curse',{mark:15,markTime:6000});
+  const damage=(a,b)=>lineup(a,slot(b,{delay:500})).rows.find(r=>r.id===b).damage[0];
+  close(damage(marked,'dragon_tail'),115/.6);
+  close(damage(marked,'hammer_of_god'),115*1.5);
+  close(damage(marked,'curse_explosion'),115);
+  close(damage(soul,'curse_explosion'),115*1.6);
+  close(damage(soul,'espa'),115*1.3);
+});
+test('自動念咒只吃普攻，魅影同時兩擊僅能成功一次，延遲追擊不回頭觸發卡片',()=>{
+  const spell=id=>slot(id,{proc:contextual(id).status.proc,normal:0});
+  const a=spell('auto_shadow_spell'),b=spell('hindsight');
+  const pair=slot('sample',{count:2});
+  close(lineup(a,pair).sources.spell,a.proc.raw*.36);
+  close(lineup(b,pair).sources.spell,0);
+  close(lineup({...b,staff:{first:450,interval:61000,damage:100}}).sources.spell,b.proc.raw*.45);
+  const late=lineup(a,slot('late',{delay:4550}));
+  close(late.totals[0],100);close(late.totals[1],100+.2*a.proc.raw);
+  assert.equal(late.events.hits,1);
+});
+test('超級初學者僅依已編入的不同職系加成，不重複計算相同來源',()=>{
+  const pick=(skill,origin)=>slot(skill,{origin,novice:99,kinds:1});
+  const a=pick('firebolt','mage'),b=pick('coldbolt','mage'),c=pick('bash','swordsman');
+  close(lineup(a,b).totals[0],200);
+  close(lineup(a,b,c).totals[0],300*1.10/1.05);
+  close(model.noviceFactor(1,0),.7);close(model.noviceFactor(99,0),3.14);
+});
+test('六招共用同一條時間軸，開場起算至各時間點前，拒絕重複、第七招與無效週期',()=>{
+  const slots=Array.from({length:6},(_,i)=>slot('skill'+i,{cycle:6}));
+  const x=lineup(...slots);
+  assert.deepEqual(x.horizons,[5,10,30,60]);
+  assert.deepEqual(x.totals,[600,1200,3000,6000]);
+  assert.deepEqual(x.dps,[120,120,100,100]);
+  assert.equal(x.events.hits,60);
+  assert.deepEqual(lineup(slot('late',{delay:4600})).totals,[0,100,100,100]);
+  assert.equal(lineup(...slots,slot('extra')),null);
+  assert.equal(lineup(slots[0],slots[0]),null);
+  assert.equal(lineup(slot('invalid',{cycle:0})),null);
+  assert.equal(lineup(),null);
+});
+test('跨技能第八擊由讚頌觸發改⁵猛瑪，法老和踐踏分開入帳，沒有卡片連鎖',()=>{
+  const cards=battle.deck([{...card(4462),index:5},card(4148)],rules);
+  const a=slot('first',{...cards,count:7}),b=slot('adoramus',{...cards,normal:250});
+  assert.equal(lineup(a).events.stomps,0);
+  assert.equal(lineup(b).events.stomps,0);
+  const x=lineup(b,a);
+  assert.equal(x.events.stomps,1);
+  assert.equal(x.events.explosions,1);
+  assert.equal(x.events.hits,8);
+  assert.equal(x.rows.find(r=>r.key==='stomp').id,'adoramus');
+  assert.equal(x.rows.find(r=>r.key==='pharaoh').id,'first');
+  assert.equal(x.sources.direct,950);
+  assert.equal(x.totals[0],x.damage);
+  const delayed=lineup(a,{...b,cast:5});
+  assert.deepEqual(delayed.triggers.map(t=>t.stomp),[0,1,1,1]);
+  assert.deepEqual(delayed.triggers.map(t=>t.pharaoh),[1,1,1,1]);
+});
+test('實際 HP 等加成優先於卡片與裝備估算，猛瑪機制仍在',()=>{
+  const s=db.skills.find(s=>s.id==='adoramus'),t={learned:true},stat={actual:{hp:0,flee:5,armor:20,dot:10}};
+  const item={s,c:db.jobs.find(c=>c.id===s.job),t,stat,result:model.project(s,stat,t),setup:{plan:{applied:[card(4462)]}}};
+  const long=projection.predict(item);
+  const p=battle.inputs({item,long,x:long},rules,'normal',{gearHP:20,hp:5,gearArmor:3,flee:24,dot:7});
+  assert.equal(p.hp,0);assert.equal(p.flee,5);assert.equal(p.armor,20);assert.equal(p.dot,10);
+  assert.ok(lineup(p).sources.stomp>0);
+});
+test('六招插卡依實際結算時點拆分雙伊夫、法杖、流血、中毒，總計與共用模擬一致',()=>{
+  const extra={ifrit:5,sealed:5,crit:1,roleCrit:1,bleed:.3,staff:{first:1000,interval:2000,damage:200}};
+  const a=slot('a',{...extra,count:2,interval:500,poison:{raw:100,bonus:0,life:3}});
+  const b=slot('b',{...extra,critical:300,delay:500});
+  const x=lineup(a,b);
+  for(const k of ['direct','bleed','burn','ignite','pillar','staff','poison'])assert.ok(x.rows.some(r=>r.key===k&&r.damage[0]>0),k);
+  assert.equal(x.rows.find(r=>r.key==='staff').id,'atk_rod');
+  assert.equal(x.events.staffHits,30);
+  assert.ok(x.rows.find(r=>r.key==='burn').damage[0]<x.rows.find(r=>r.key==='burn').damage[2]);
+  close(x.totals[3],x.damage);
+  x.horizons.forEach((t,i)=>close(x.dps[i]*t,x.rows.reduce((s,r)=>s+r.damage[i],0)));
+});
+test('迴旋與撕裂選入組合才連動，雙重、暴擊及額外招式維持獨立週期',()=>{
+  const cutter=slot('rolling_cutter',{cd:2,cycle:2,count:3,castChance:1});
+  const tear=slot('cross_ripper_slasher',{cd:4,cycle:4});
+  const solo=lineup(tear),pair=lineup(cutter,tear),three=lineup(cutter,tear,slot('c',{crit:.5,cycle:3,castChance:.5}));
+  assert.ok(pair.sources.direct>solo.sources.direct+lineup(cutter).sources.direct);
+  assert.ok(pair.events.spent>0);
+  assert.equal(pair.events.spent,three.events.spent);
+  assert.equal(three.rows.length,3);
+  assert.ok(three.trials>1);
+  for(const row of pair.rows)close(three.rows.find(r=>r.id===row.id).damage[3],row.damage[3]);
+  close(three.totals[3],three.damage);
+});
+test('毒區沿用逐幀結算，塗毒按物理命中施加，不增加猛瑪計數',()=>{
+  const poison={zone:true,cd:7,first:0,applications:12,life:3,raw:35,bonus:.4,repeat:1};
+  const zone=slot('poison_smoke',{poison,castChance:1,normal:0,critical:0,cd:7,cycle:7,stomp:5});
+  const buff=slot('enchant_poison',{poison:{...poison,zone:false,buff:true,duration:12},normal:0,critical:0});
+  const a=lineup(zone);
+  assert.equal(a.events.hits,0);
+  assert.equal(a.events.stomps,0);
+  assert.equal(a.damage,battle.poisonWindow(poison,60).damage);
+  const physical=slot('melee',{count:7,physical:true,stomp:5});
+  const b=lineup(zone,buff,physical);
+  assert.equal(b.events.stomps,0);
+  assert.ok(b.sources.poison>a.damage);
+  assert.equal(lineup(zone,buff,{...physical,physical:false}).sources.poison,a.damage);
+});
 test('修煉場最後五秒 DPS 僅取視窗內的命中，最高單下傷害按每場各取一次後平均',()=>{
   const direct={ifrit:-1,sealed:-1};
   const steady=run({...direct,cycle:2});
@@ -205,7 +357,21 @@ test('逐職業遍歷直擊技能，與技能面板完全相同，排除未學�
     const plan={item,x:long,long};
     const p=battle.inputs(plan,rules,'normal',{seconds:30});
     const x=battle.simulate(p,rules,model);
-    assert.ok(x&&x.damage>=0,s.id);close(x.damage,x.events.hits*long.normalHit);
+    assert.ok(x&&x.damage>=0,s.id);
+    // 暗黑之爪每爪刷新 6 秒，基礎冷卻 5.23 秒，只有第一爪打在未標記目標上。
+    let weight=s.id==='dark_claw'?1+(x.events.hits-1)*1.2:x.events.hits;
+    if(p.mark&&s.id!=='dark_claw'||p.pattern?.weights){
+      weight=0;
+      let last=-Infinity;
+      const hits=[];
+      for(let at=p.cast*1000;at<30000;at+=p.cycle*1000)
+        for(const [j,delay] of (p.pattern?.times||[0]).entries())
+          if(Math.round(at+delay)<30000)hits.push([Math.round(at+delay),p.pattern?.weights?.[j]??1]);
+      for(const [at,k] of hits.sort((a,b)=>a[0]-b[0])){
+        weight+=k*(at-last<p.markTime?1+p.mark/100:1);last=at;
+      }
+    }
+    close(x.damage,weight*long.normalHit);
     t.learned=false;assert.equal(battle.inputs(plan,rules,'normal'),null);tested++;
   }
   assert.ok(tested>100);

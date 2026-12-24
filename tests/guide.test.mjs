@@ -134,7 +134,7 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
     const url=new URL('https://example.invalid/project/myths.html#myths/'+id);
     assert.equal(p.route('myths',url),url.hash);
   }
-  for(const step of ['profession','talents','sockets','calculator','library','job-changes','methods']){
+  for(const step of ['profession','talents','sockets','abilities','calculator','library','job-changes','methods']){
     const url=new URL('https://example.invalid/project/skills.html#'+step);
     assert.equal(p.route('skills',url),url.hash);
   }

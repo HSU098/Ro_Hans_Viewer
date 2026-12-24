@@ -286,6 +286,28 @@ function run(){
     soul.includes("ut.sn('Extra Blade', 'cross_ripper_slasher', 1, 2, 'objetivo')")&&
     [main,soul].some(s=>s.includes('unclaimedFirst(n).slice(0,e)')),'迴旋斬與十字撕裂斬的層數、目標或倍率異動');
   console.log('十字撕裂斬可選 4 個不同目標，追加刀刃最多再加 2 個。迴旋每層 +12%，最多 5 層，施放後清空。');
+  const scheduled=main.indexOf('this.scheduled.length-1');
+  check(main.includes('g(Ja,"STEP",1/60)')&&scheduled>=0&&scheduled<main.indexOf('for(const I of this.weapons)I.update(e,this)')&&
+    soul.includes('x(this,"timer",.4)')&&soul.includes('this.startCooldown(a)):this.idle()')&&soul.includes('a.schedule(p*c,')&&
+    soul.includes('const $H=.2;')&&soul.includes('this.echo.left-=e')&&soul.includes('this.echo={left:$H,aim:this.shot}')&&
+    soul.includes('e.stats.doubleChance+this.mod(e).double')&&soul.includes('o&&this.roFire(1,e,o)'),
+    '施放順序、起始等待、冷卻起算或雙重追加已有變化');
+  check(main.includes('iv=3,rv=')&&main.includes('h.length>iv')&&main.includes('"caltrops":[1221,"neutral"]')&&
+    main.includes('f.poisonTick>=.5')&&main.includes('f.bleedTick>=.5')&&main.includes('e.roBl.length>40')&&
+    main.includes('h*y*(1+n.dotDmg)/3,u:this.time+3')&&soul.includes('"longBuff":0.6')&&
+    soul.includes('mark: .2, markTime: 6')&&soul.includes('burst: () => 3, burstGap: .1')&&
+    soul.includes('Math.round(dur / .5)')&&soul.includes('g.schedule(i * .5,'),
+    '刺客系附毒上限、流血、技能分類、暗黑之爪標記或毒霧間隔異動');
+  console.log('十字斬首者的施放順序、雙重追加、毒霧、流血與標記時序相符。');
+  check(soul.includes('Dr={r:110,tick:1,secs:6}')&&soul.includes('g.schedule(.25 + i * .5,')&&soul.includes('hpk = 1 + .3 * Math.max(0, Math.min(1, g.hp / g.stats.maxHp))')&&
+    soul.includes('e.schedule(v*.1,')&&soul.includes('e.schedule(.15+d*.05+u*.14,')&&soul.includes('H8=3,G8=480,O8=50,SP=4.5')&&
+    soul.includes('t.schedule(e.dash?.12:.2,')&&main.includes('"soulPer":0.05,"soulMax":6,"btPer":0.08'),
+    '聖樹、龍息、怪物互擊、獵鷹、衝鋒或超級初學者的技能規則異動');
+  check(soul.includes('wP=.45,q8=24')&&soul.includes('g.time - (g.ext.roAss || -9) < .15')&&
+    soul.includes("h.src === 'curse_explosion' ? 1.6 : h.src === 'espa' ? 1.3")&&
+    soul.includes("h.src === 'hammer_of_god' && e.markUntil > g.time ? 1.5 : 1")&&
+    main.includes('e.mark=Math.max(e.markUntil>this.time?e.mark:0,t.mark)'),
+    '念咒追擊、靈魂詛咒、神之雷鎚或易傷標記規則異動');
   check(same(jobs,skills.jobUpdates)&&same(spells,skills.elements.forge.spells),'職業增幅或魔法鍛造資料不符');
   const assets=JSON.parse(manifest);
   const actor=world.monsters.find(x=>x.id==='skogul_b1');

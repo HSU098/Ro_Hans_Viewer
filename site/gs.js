@@ -162,9 +162,10 @@ createCardGS.gradeCaps=function(tiers){
 };
 // Only the labels printed on the card belong to the attribute filter.
 // Keep conditions and skill names in the separate effect text search.
-const cardEffects=['詠唱速度','最大 HP','閃避','暴擊率','暴擊傷害','雙重施放機率','急速','穿透機率',
- '技能範圍','投射物速度','命中暈眩機率','傷害','對頭目與菁英傷害','對頭目與不死系傷害',
- '中毒、燃燒與流血傷害','減傷','護甲','移動速度','每秒回復 HP','移動時每秒回復 HP',
+const commonEffects=new Set(['傷害','詠唱速度','最大 HP','閃避','暴擊率','暴擊傷害','雙重施放機率',
+ '對頭目與菁英傷害','對頭目與不死系傷害','中毒、燃燒與流血傷害']);
+const cardEffects=[...commonEffects,'急速','穿透機率','技能範圍','投射物速度','命中暈眩機率',
+ '減傷','護甲','移動速度','每秒回復 HP','移動時每秒回復 HP',
  '站定時每秒回復 HP','每局滿血復活','肉的回復量','STR','AGI','VIT','INT','DEX','LUK','尋寶率','拾取範圍','Zeny','經驗值'];
 createCardGS.effectTags=function(c,positive=false){
   const tags=new Set();
@@ -189,12 +190,13 @@ createCardGS.cardCategory=function({sources=[],rarity,raidStage}){
   return '一般卡';
 };
 // Render album values only. Shared URLs can select existing options, never add new ones.
-createCardGS.checks=function(root,title,names,onChange){
+createCardGS.checks=function(root,title,names,onChange,common){
   const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   root.innerHTML='<strong>'+title+'</strong><div class="filter-options"><button type="button" aria-label="全部'+title+'" aria-pressed="true">全部</button>'+
     names.map(option=>{
       const [value,name]=Array.isArray(option)?option:[option,option];
-      return '<label><input type="checkbox" value="'+escape(value)+'">'+escape(name)+'</label>';
+      const extra=common&&!common.has(value)?' class="extra-effect"':'';
+      return '<label'+extra+'><input type="checkbox" value="'+escape(value)+'">'+escape(name)+'</label>';
     }).join('')+'</div>';
   const boxes=Array.from(root.querySelectorAll('input'));
   const clear=root.querySelector('button');
@@ -224,7 +226,7 @@ createCardGS.cardFilters=function(roots,cards,chapters,onChange){
     chapter:createCardGS.checks(roots.chapter,'章節',chapters,onChange),
     categories:createCardGS.checks(roots.categories,'分類',categories,onChange),
     slot:createCardGS.checks(roots.slot,'部位',slots,onChange),
-    tag:createCardGS.checks(roots.tag,'效果',tags,onChange)
+    tag:createCardGS.checks(roots.tag,'效果',tags,onChange,commonEffects)
   };
 };
 if(typeof module==='object'&&module.exports)module.exports=createCardGS;

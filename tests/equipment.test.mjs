@@ -457,7 +457,7 @@ test('裝備職業篩選與配裝試算在全部職業及 918 件裝備上一致
  assert.equal(ix.find({job:'unknown'}).length,918);
 });
 
-test('裝備詳情在名稱旁依遊戲登錄順序簡列職業，未限制職業則省略',()=>{
+test('裝備詳情簡列遊戲登錄職業，沒有職業限制時顯示全職業',()=>{
  const ix=model.createEquipmentIndex(data);
  const names=id=>ix.listedJobsFor(ix.item.get(id));
  assert.deepEqual(names(1624),['魔法師','服事']);
@@ -465,13 +465,16 @@ test('裝備詳情在名稱旁依遊戲登錄順序簡列職業，未限制職�
  assert.deepEqual(names(1616),['魔法師']);
  assert.deepEqual(names(1550),['賢者','祭司']);
  assert.deepEqual(names(2406),['劍士','弓箭手','盜賊','商人','跆拳少年','神槍手']);
- assert.deepEqual(names(2101),[]);
- assert.equal(data.items.filter(x=>!names(x.id).length).length,412);
+ assert.deepEqual(names(2101),['全職業']);
+ assert.deepEqual(names(2109),['全職業']);
+ const all=data.items.filter(x=>names(x.id)[0]==='全職業');
+ assert.equal(all.length,412);
+ assert.ok(all.every(x=>data.jobs.every(j=>HansGear.canEquip(x,j.id))));
  const {nodes:e,location}=launch('#equipment/1624');
  assert.match(e.detail.innerHTML,/class="gear-heading".*里奇的骷髏魔杖.*class="gear-jobs"[^>]*>魔法師, 服事<\/span><\/div><\/div>.*固有加成/s);
  assert.doesNotMatch(e.detail.innerHTML,/13 職|超級初學者|大主教|咒術士|一轉|二轉|三轉/);
  location.replace('#equipment/2101');
- assert.doesNotMatch(e.detail.innerHTML,/gear-jobs|不限職業|40 職/);
+ assert.match(e.detail.innerHTML,/class="gear-jobs"[^>]*>全職業<\/span>/);
 });
 
 test('裝備篩選可收合、保留轉職繼承且不改變裝備職業標示，重設清除舊條件',()=>{
@@ -628,6 +631,62 @@ test('四種屬性石與六種屬性材料可反查來源，未計入 918 件裝
 const edit=(e,key,value)=>{
  const n=e['forge-'+key];n.value=String(value);(n.oninput||n.onchange)();
 };
+test('謊言紀錄本 #2109 的副本 T10 不帶無際階級或周目，舊存檔保留精煉與升星',()=>{
+ const {nodes:e,events}=launch('#equipment?simulate=1',{forge:{id:2109,before:{tier:1},after:{tier:12,quality:4,refine:10,star:10,lap:6}}});
+ const output=()=>e['forge-output'].innerHTML;
+ assert.match(e['forge-provenance'].textContent,/無際來源待確認.*T6～T10/);
+ assert.match(e['forge-rule'].textContent,/死者之國、封印神殿/);
+ assert.equal(e['forge-a-tier'].value,'6');
+ assert.equal(e['forge-b-tier'].value,'10');
+ for(const side of ['a','b']){
+   assert.doesNotMatch(e['forge-'+side+'-tier'].innerHTML,/無際|第五章/);
+   assert.equal(e['forge-'+side+'-lap'].disabled,true);
+ }
+ assert.equal(events.snapshot().forge.after.lap,0);
+ assert.match(output(),/INT.*<td>28<\/td>.*防禦 DEF.*<td>83\.1<\/td>/);
+ assert.doesNotMatch(output(),/第 6 周目/);
+ e['forge-free'].checked=true;e['forge-free'].onchange();
+ edit(e,'b-tier',12);edit(e,'b-lap',6);
+ assert.match(output(),/假設值.*<td>66<\/td>.*<td>197\.4<\/td>/);
+ edit(e,'item',2129);
+ assert.equal(e['forge-free'].checked,false);
+ assert.match(e['forge-b-tier'].innerHTML,/T10・無際（候選）/);
+ edit(e,'b-tier',9);
+ assert.equal(e['forge-b-lap'].disabled,true);
+ edit(e,'b-tier',12);edit(e,'b-lap',6);
+ assert.equal(e['forge-b-lap'].disabled,false);
+ assert.match(output(),/強化版待確認/);
+ edit(e,'item',15051);
+ assert.match(e['forge-provenance'].textContent,/無際套裝/);
+ assert.match(e['forge-b-tier'].innerHTML,/T10・無際<\/option>/);
+ edit(e,'item',2109);
+ assert.equal(e['forge-free'].checked,true);
+ assert.match(output(),/假設值/);
+ e['forge-free'].checked=false;e['forge-free'].onchange();
+ assert.equal(e['forge-b-tier'].value,'10');
+ assert.equal(e['forge-b-lap'].disabled,true);
+ assert.doesNotMatch(output(),/假設值|第 6 周目/);
+ const restored=launch('#equipment?simulate=1',events.snapshot()).nodes;
+ assert.equal(restored['forge-b-tier'].value,'10');
+ assert.equal(restored['forge-b-lap'].value,'0');
+});
+
+test('無際候選依每件裝備的完整來源，與副本難度或清單篩選無關',()=>{
+ const index=model.createEquipmentIndex(data);
+ let sets=0,candidates=0;
+ for(const x of data.items){
+   const a=index.availability(x);
+   assert.deepEqual(a.tiers,index.drops(x).tiers);
+   const hasRoute=index.drops(x,{chapter:'6',dropT:'10'}).routes.length>0;
+   assert.equal(a.special,hasRoute,x.name);
+   assert.equal(a.choices.some(([tier])=>tier===12),hasRoute,x.name);
+   if(a.registered)sets++;else if(a.special)candidates++;
+ }
+ assert.deepEqual([sets,candidates],[24,252]);
+ const {nodes:e}=launch('#equipment/2109?preview=12');
+ assert.match(e.detail.innerHTML,/無際來源待確認/);
+ assert.match(e.detail.innerHTML,/假設值，未查到無際掉落/);
+});
 test('918 件裝備都能帶入模擬，武器、其他裝備、初始裝備依適用條件顯示',()=>{
  const {nodes:e}=launch('#equipment?simulate=1',{});
  const ids=Array.from(e['forge-item'].innerHTML.matchAll(/<option value="(\d+)"/g),m=>Number(m[1]));
@@ -687,10 +746,13 @@ test('模擬武器與護甲的強化前後差異，非武器不套鍛造，新�
  assert.equal(e['forge-weapon'].hidden,true);
  assert.equal(e['forge-costs'].hidden,true);
  assert.match(output(),/防禦 DEF.*4\.4.*最大 HP.*65\.52.*屬性鍛造僅適用武器/);
+ assert.match(e['forge-provenance'].textContent,/階級待確認/);
+ e['forge-free'].checked=true;e['forge-free'].onchange();
  edit(e,'b-tier',12);
  edit(e,'b-quality',4);
  edit(e,'b-lap',6);
  assert.match(output(),/卡槽上限.*\+2.*第 6 周目/);
+ assert.match(output(),/假設值/);
  e['forge-copy'].onclick();
  assert.equal(e['forge-b-tier'].value,'1');
  assert.equal(e['forge-b-lap'].disabled,true);

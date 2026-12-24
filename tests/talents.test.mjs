@@ -619,7 +619,7 @@ test('暴擊、雙重、穿透與詠唱溢出分池，對人減半與可選上�
  near(model.chance(s,{dex:100,ov:true},{skillCast:.2,echo:1,skillPierce:1}).extra,0);
  near(model.chance(get('retreat'),p).twice,0);
  assert.equal(skills.filter(s=>s.model&&model.chance(s).canPierce).length,17);
- assert.equal(skills.filter(s=>s.model&&model.chance(s).canRepeat).length,129);
+ assert.equal(skills.filter(s=>s.model&&model.chance(s).canRepeat).length,132);
  assert.equal(model.simulate(s,{kd:11}),null);
 });
 test('六圍攻擊力僅自行配點超過 99 的部分減半，DEX 詠唱與雙重採原值',()=>{

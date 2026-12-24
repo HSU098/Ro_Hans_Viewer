@@ -253,16 +253,22 @@ function connect(source){
     cardPanel.id='sockets';cardPanel.hidden=true;
     const heading=add(cardPanel,'div','head');
     add(heading,'h2','','依部位插卡');
-    const next=add(heading,'a','next','輸出試算 →');next.href='#calculator';
+    const next=add(heading,'a','next','能力值 →');next.href='#abilities';
     const cards=add(talentLine,'a','','查看插卡 →');cards.href='#sockets';
+    const edit=add(talentLine,'a','','調整能力值 →');edit.href='#abilities';
   }
-  api.mountAttributes(cardPanel);
+  const abilityPanel=add(setup,'div','abilities');
+  abilityPanel.id='abilities';abilityPanel.hidden=true;
+  const base=add(abilityPanel,'details','base');
+  add(base,'summary','','基礎面板、額外加成與溢出設定');
+  api.mountAttributes(base);
   const {basic,advanced}=api.makeStats(true);
-  forecast.before(basic);cardPanel.before(advanced);
+  base.append(basic,advanced);
+  api.panel=api.mountPanel(abilityPanel,base);
   const catalog=JSON.parse(document.getElementById('encounter-data').textContent);
   api.outfit=api.mountLoadout(cardPanel,catalog);
   if(api.dungeonsOnly){
-    const more=add(cardPanel,'a','next','完成插卡，查看輸出 →');more.href='#calculator';
+    const more=add(cardPanel,'a','next','完成插卡，確認能力值 →');more.href='#abilities';
   }
   api.outfit.sync(window.HansTalents.job(),battle().id);
   forecast.before(cardPanel);

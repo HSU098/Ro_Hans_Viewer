@@ -108,6 +108,25 @@ function createPlanner(trees,jobs,version){
    }
    return lines;
  }
+ const extraDuration={
+   // Explicitly quantified effects only. Leave unquantified duration upgrades pending.
+   'blessing/bless_dur':.15,'concentration/improve_concentration':.15,'enlarge_weight/enlarge_dur':.15,
+   'sprint/sprint_dur':.15,'spear_quicken/s1a1':.15,'lokis_veil/s2a1':.15,
+   'drum_battlefield/s1a1':.15,'siegfried/s2a1':.15,'impositio/s1a2':.15,'magnificat/s2a2':.15,
+   'fury/s1a1':.15,'weapon_perfection/s1a1':.15,'chemical_protection/s2a1':.15,
+   'chemical_protection/s2af':.5,'union/s2a1':.15,'kaahi/s1a2':.15,'lauda_ramus/s2a1':.15,
+   'neutral_barrier/s2a1':.15,'windmill_rush/s2a1':.15,'frigg_song/s2a1':.15,'frigg_song/s2a4':.1,
+   'fear_breeze/s2a1':.15,'inspiration/s2a1':.15,'prestige/s2a1':.15,'giant_growth/s2a1':.15,
+   'soul_collect/s1a1':.15,'universe_stance/s2a1':.15,'raising_dragon/s2a1':.15,
+   'sn_limit_break/s1b1':.15,'sn_limit_break/s1b2':.1,'sn_limit_break/s1b4':.1,
+   'hindsight/s1a2':.15,'auto_shadow_spell/s2a1':.15,
+   'volcano/s1a2':.15,'epiclesis/s1a3':.15,'sanctuary/s1a2':.15,'sanctuary/s1af':.3,
+   'graffiti/s2a2':.15,'graffiti/s2af':.4,'demonstration/s2a2':.2,'warmth_sun/s1a2':.15,
+   'call_homunculus/s1a1':.15,'summon_flora/s2a3':.15,'summon_flora/s2af':.3,
+   'call_spirits/s1a3':.15,'hells_plant/s1a2':.15,'elemental_spirit/s1a4':.15,
+   'fire_walk/s1a1':.15,'summon_spheres/s1a3':.15,'soul_curse/s1a4':.15
+ };
+ const extraUnits=new Set(('sight/sight_count ruwach/ruwach_count blitz_beat/blitz_count claymore_trap/trap_count call_spirits/s1a1 call_homunculus/s1a3 summon_flora/s2a1 hells_plant/s1a1 silver_sniper/s1a1 warg_strike/s1a1 elemental_spirit/s1a1 summon_spheres/s1a1 shadow_warrior/s2a1 reproduce/s1a1').split(' '));
  function effects(plans,job,s,hypothesis){
    const chosen=[],seen=new Set();
    let unlock=false;
@@ -135,11 +154,40 @@ function createPlanner(trees,jobs,version){
        result.specific+=v;
        if(n.learn)result.learned=true;
      }
+     if(k==='acolyte/1/crucis_dur'&&s.id==='aqua_benedicta'){
+       result.duration=.15*v;result.applied.push(n.name+' '+v+' 點');continue;
+     }
      if(n.learn||n.skill&&n.skill!==s.id&&!(conduit&&bolts.includes(n.skill)))continue;
      if(n.element&&n.element!==element)continue;
      if(n.area&&!s.area||n.hybrid&&s.stat!=='混合')continue;
      let applied=false;
-     if(k==='guillotine_cross/0/s2a1'&&s.id==='cross_ripper_slasher'){result.extraTargets=v;applied=true}
+     if(n.skill===s.id){
+       const key=s.id+'/'+n.id;
+       const life=extraDuration[key];
+       if(life){result.duration=(result.duration||0)+life*v;applied=true}
+       if(extraUnits.has(key)){result.extraUnits=(result.extraUnits||0)+v;applied=true}
+       const flag={deadly_dive:'deadlyDive',big_charge:'bigTrap',rearm:'rearm'}[n.id];
+       if(flag&&k.startsWith('hunter/')){result[flag]=true;applied=true}
+     }
+     if(['assassin/0/s1a1','assassin/0/s2bf','guillotine_cross/0/s2a1','guillotine_cross/1/s1a1','guillotine_cross/1/s2a1',
+         'thief/0/fan','thief/0/bomb_count'].includes(k)){result.extraTargets=v;applied=true}
+     if(['assassin/0/s2b2','assassin/2/s2b3','guillotine_cross/0/s1b3','guillotine_cross/0/s2b3',
+         'guillotine_cross/1/s1b3'].includes(k)){result.mark=5*v;applied=true}
+     const duration={'thief/2/hiding_dur':.15,'thief/2/step_dur':.05,'thief/2/caltrop_dur':.15,'assassin/1/s1a1':.15,'assassin/1/s1af':.6,
+       'assassin/1/s2a2':.2,'assassin/1/s2af':1,'assassin/2/s1a1':.15,'assassin/2/s1af':.6,
+       'guillotine_cross/2/s1a2':.15,'guillotine_cross/2/s1af':.5,'guillotine_cross/2/s2a1':.15,'guillotine_cross/2/s2af':.6}[k];
+     if(duration){result.duration=(result.duration||0)+duration*v;applied=true}
+     if(k==='thief/2/caltrop_count'){result.cells=v;applied=true}
+     if(['assassin/0/s1a3','assassin/0/s2a2','guillotine_cross/0/s1a3','guillotine_cross/1/s1a3','guillotine_cross/1/s2b2'].includes(k)){
+       result.bleed=(s.id==='grimtooth'?.2:.15)*v;applied=true;
+     }
+     if(['poison_bomb','envenom','venom_knife','poison_smoke','venom_dust','enchant_poison'].includes(s.id)){
+       const poison={'thief/0/toxicology':['poisonDmg',.04],'thief/0/edp':['poisonTime',1],'thief/0/potent':['poisonFast',.1],
+         'thief/0/poison':['poisonMult',.05],'thief/0/poison_react':['poisonVuln',.01],'thief/0/toxin':['poisonTime',1],
+         'assassin/1/p0':['poisonDmg',.04],'assassin/1/p1':['poisonVuln',.03],'assassin/1/p4':['poisonTime',.5],
+         'assassin/1/s1a2':['poisonMult',.2],'assassin/2/s2a3':['poisonFlat',4]}[k];
+       if(poison){const [field,amount]=poison;result[field]=(result[field]||0)+amount*v;applied=true}
+     }
      if(k==='acolyte/1/crucis_dur'&&s.id==='signum_crucis'){result.fieldDuration=.15*v;applied=true}
      if(k==='arch_bishop/0/s1b3'&&s.id==='adoramus')result.mark=5*v;
      if(k==='hunter/2/heavy_shot'){result.heavy=true;applied=true}

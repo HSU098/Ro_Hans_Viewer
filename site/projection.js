@@ -1,12 +1,12 @@
 'use strict';
 const HansProjection=(()=>{
  const undeadTargets=new Set(('ghostring osiris ancient_mummy wanderer dark_illusion dark_lord dullahan dark_priest necromancer maero_of_thanatos dolor_of_thanatos odium_of_thanatos despero_of_thanatos c4f_wanderer drake skeleton_general hyegun').split(' '));
- const holyHits=new Set(('soul_strike holy_light holy_cross grand_cross adoramus judex genesis_ray benedictio magnus_exorcismus').split(' '));
+ const holyHits=new Set(('soul_strike holy_light holy_cross grand_cross adoramus judex genesis_ray benedictio magnus_exorcismus heal ruwach sanctuary epiclesis oratio highness_heal').split(' '));
  const volatile=new Set(('thunderstorm arrow_rain flaming_petals meteor_storm storm_gust lord_of_vermilion heavens_drive adoramus swirling_petal severe_rainstorm arrow_storm genesis_ray varetyr_spear psychic_wave diamond_dust star_emperor_advent jack_frost ore_discovery kunai triple_action rapid_shower beast_strafing vulcan_arm triangle_shot arrow_vulcan finger_offensive huuma spear_boomerang shield_boomerang axe_boomerang kunai_splash round_trip').split(' '));
  // A second cast contributes to long-run DPS, never to one hit of the first cast.
  function singleCast(item,{boss=true,raid=false,lane=1,affinity=1,correction=1,enemyId='',spin=0}={}){
    const {result:v,c,s,t,baseJob}=item;
-   if(!t.learned||v?.gain==null||![lane,affinity,correction].every(n=>Number.isFinite(n)&&n>=0))return null;
+   if(!t.learned||v?.basePerHit==null||![lane,affinity,correction].every(n=>Number.isFinite(n)&&n>=0))return null;
    const factors=c.factors[s.id]||(s.id==='atk_rod'&&c.id==='soul_reaper'?[1.66,1.19,1]:[1,1,1]);
    const job=raid?c.raid:c.normal,skill=factors[raid?1:0],bossFactor=boss?factors[2]:1;
    const classHit=baseJob==='archer'?.85:boss&&s.area&&['swordsman','thief','merchant'].includes(baseJob)?1.4:1;
@@ -20,20 +20,47 @@ const HansProjection=(()=>{
    if(s.id==='cross_ripper_slasher'&&(!Number.isInteger(spin)||spin<0||spin>5))return null;
    const base=s.value*v.basePerHit*scale*(s.id==='cross_ripper_slasher'?1+spin*.12:1);
    const normalHit=base*v.odds.normal,criticalHit=base*v.odds.critical,hit=base*v.odds.hit;
-   const normalFull=normalHit*count,criticalFull=criticalHit*count;
+   const hitsWeight=v.pattern?.weights?.reduce((a,b)=>a+b,0)??(s.id==='dark_claw'?1+(count-1)*1.2:count);
+   const normalFull=normalHit*hitsWeight,criticalFull=criticalHit*hitsWeight;
    if(![normalFull,criticalFull,hit*count].every(n=>Number.isFinite(n)&&n>=0))return null;
    return {job,skill,boss:bossFactor,classHit,target,count,normalHit,criticalHit,normalFull,criticalFull,
-     hit,full:hit*count,lane,affinity,duration,uncertain:volatile.has(s.id)};
+     hit,full:hit*hitsWeight,lane,affinity,duration,uncertain:volatile.has(s.id)};
  }
  function predict(item,settings={}){
    const {seconds=60}=settings;
    // The next Ripper consumes the counters. Never repeat that bonus every cycle.
    const x=singleCast(item,{...settings,spin:0}),v=item.result;
    if(!x||!Number.isFinite(seconds)||seconds<=0)return null;
-   const cycle=v.before+v.cast;
+   if(v.pattern?.counter&&!item.stat?.incoming)return null;
+   const cycle=v.cycle??(v.before+v.cast);
    if(!Number.isFinite(cycle)||cycle<=0)return null;
    const cast=x.full*(1+v.odds.twice),dps=cast/cycle;
    return {...x,cast,cycle,dps,gain:v.gain,damage:dps*seconds};
+ }
+ const blades=['rolling_cutter','cross_ripper_slasher'];
+ // These two melee area attacks share the weapon element, target and raid lane.
+ // Keep separate cooldowns, talent modifiers, critical rates and double rolls.
+ function forecast(item,opts,partner,api,context){
+   const basic=predict(item,opts);
+   const index=blades.indexOf(item.s.id);
+   if(!basic||index<0||item.c.id!=='guillotine_cross')return basic;
+   const engine=typeof module==='object'&&module.exports?require('./combat.js'):HansBattle;
+   function profile(it){
+     const hit=singleCast(it,{...opts,spin:0}),v=it.result;
+     return hit&&{cd:v.before,count:hit.count,normal:hit.normalHit,critical:hit.criticalHit,
+       crit:Math.max(0,Math.min(1,v.odds.rate)),repeat:v.odds.twice,mark:it.t.mark||0,bleed:it.t.bleed||0};
+   }
+   const pair=[null,null];
+   pair[index]=profile(item);
+   if(partner){
+     const other=api.calculate(partner,opts.boss,{...context,talent:undefined});
+     pair[1-index]=profile(other);
+     if(!pair[1-index])return null;
+   }
+   const plan=engine.bladePlan(...pair);
+   if(!plan)return null;
+   const average=engine.bladeAverage(plan);
+   return {...basic,blades:plan,average,dps:average.dps,damage:average.dps*(opts.seconds??60)};
  }
  // Isolated illustration. Never feed these hypothetical later hits to the
  // sustained projection, equipment comparison or card hit stream.
@@ -87,6 +114,18 @@ const HansProjection=(()=>{
    const bonus=control(selection,'同技增傷 %（不含天賦）',false,0);
    bonus.min='-99.999';
    const shots=control(selection,'配點前每目標發數',false,1);
+   const conditions={};
+   function condition(key,label,options,initial){
+     const input=conditions[key]=control(selection,label);
+     for(const [value,name] of options)opt(input,String(value),name);
+     input.value=String(initial);input.onchange=()=>render();
+   }
+   const pct=Array.from({length:11},(_,i)=>[i*10,i*10+'%']);
+   condition('hpRatio','龍息 · 目前 HP 比例',pct,100);
+   condition('distance','衝鋒距離占基礎射程',pct,0);
+   condition('souls','靈魂爆炸 · 每輪消耗',pct.map((_,i)=>[i,i+' 個靈魂']),0);
+   condition('incoming','反擊 · 每隔多久受擊',[[0,'未設定'],...[.5,1,2,3,5,10].map(t=>[t,t+' 秒'])],0);
+   condition('marked','龍尾 · 目標標記',[[0,'依組合判斷'],[1,'假設已標記']],0);
    shots.min=1;shots.step=1;shots.parentElement.hidden=true;
    const targetMode=control(selection,'輸出目標');
    opt(targetMode,'normal','一般單體（第一至五章）');opt(targetMode,'boss','指定頭目');
@@ -161,6 +200,11 @@ const HansProjection=(()=>{
    spin.parentElement.className='hp-spin';
    for(let n=0;n<=5;n++)opt(spin,String(n),n+' 層 · 傷害 +'+n*12+'%');
    spin.parentElement.hidden=true;
+   const rotation=control(root,'長期 DPS 與實戰模擬');
+   rotation.parentElement.className='hp-spin';
+   opt(rotation,'auto','自動連動已學會的兩招');
+   opt(rotation,'solo','只計所選技能');
+   rotation.parentElement.hidden=true;
    const result=el(root,'div',null,'hp-strike');
    result.setAttribute('aria-live','polite');
    result.tabIndex=-1;
@@ -335,7 +379,8 @@ const HansProjection=(()=>{
      pick.replaceChildren();
      for(const x of options){
        const caption=x.s.name+' · '+api.jobs.find(j=>j.id===x.s.job).name;
-       const tag=!x.t.learned?'（尚未學習）':!x.enabled&&(x.s.id!=='signum_crucis'||current==='super_novice')?'（待確認）':'';
+       const tag=!x.t.learned?'（尚未學習）':x.enabled?'':x.s.unit==='中毒'?'（中毒）':
+         ['hindsight','auto_shadow_spell'].includes(x.s.id)?'（追擊）':HansModel.buffTime[x.s.id]?'（效果時間）':'（輔助／待確認）';
        opt(pick,x.s.id,caption+tag);
      }
      pick.value=id;
@@ -385,6 +430,8 @@ const HansProjection=(()=>{
      const grade=raid&&dungeons?difficulty.selectedOptions[0].textContent:'';
      if(grade)more.textContent+=' '+grade+' 沿用副本及首領階段倍率，難度額外減傷待確認。變更目標難度會保留已插卡等級。';
      const skill=selected().s,field=skill.id==='signum_crucis';
+     const controls={hpRatio:'dragon_breath',distance:'charge_attack',souls:'soul_explosion',incoming:'auto_counter counter_kick',marked:'dragon_tail'};
+     for(const [key,input] of Object.entries(conditions))input.parentElement.hidden=!choices.some(x=>controls[key].split(' ').includes(x.s.id)&&(x.t.learned||x.s===skill));
      const ripper=skill.id==='cross_ripper_slasher';
      spin.parentElement.hidden=!ripper||!selected().t.learned;
      if(limited)affinityBox.hidden=true;
@@ -397,6 +444,7 @@ const HansProjection=(()=>{
      const boostMode=limited?(combat.id==='worldBoss'?'wb':'excluded'):region?'bd':raid?'raid':
        s?.mode==='個人副本'?'solo':s?.mode==='英雄'?'hero':'stage';
      const context={stageId:s?.id,region,regionName:s?.region,training,boostMode,
+       conditions:Object.fromEntries(Object.entries(conditions).map(([k,n])=>[k,+n.value])),
        elite:!limited&&targetMode.value==='elite',advance:advance.valueAsNumber,boostActive:boostActive.value==='on'};
      const item=api.calculate(link,boss,context);
      api.outfit?.show(item.setup);
@@ -405,8 +453,14 @@ const HansProjection=(()=>{
      const opts={boss,raid,lane,affinity:enabled?match?.multiplier??null:1,correction:stageBound?correction.valueAsNumber:1,enemyId:target?.id||''};
      const valid=advance.validity.valid&&bonus.validity.valid&&(!skill.rankStep||shots.validity.valid)&&(!stageBound||correction.validity.valid);
      const x=valid&&(!stageBound||target)?singleCast(item,opts):null;
-     const long=x?predict(item,opts):null;
-     scenario={link,context,boss,item,opts,x,long,next,nextOff,match,matchInput,manualWeapon,mode:combat.id,phase:phase.value,
+     const other=blades.find(id=>id!==skill.id);
+     const both=current==='guillotine_cross'&&blades.includes(skill.id)&&t.learned&&choices.some(row=>row.s.id===other&&row.t.learned);
+     rotation.parentElement.hidden=!both;
+     const partner=both&&rotation.value==='auto'?{jobId:current,skillId:other,params:{bonus:Number(bySkill.get(current+'/'+other)?.bonus||0)}}:null;
+     const long=x?forecast(item,opts,partner,api,context):null;
+     const status=valid&&(!stageBound||target)&&(x||!item.enabled)?HansModel.status(item,opts):null;
+     scenario={link,partner,status,context,boss,item,opts,x,long,next,nextOff,match,matchInput,manualWeapon,mode:combat.id,phase:phase.value,
+       targetReady:(!stageBound||!!target)&&advance.validity.valid&&(!stageBound||correction.validity.valid),
        target:[limited?combat.name:s?.mode||targetMode.selectedOptions[0]?.textContent,s?.name,grade,target?.name,match&&!match.plain?elements.names[match.defense]+' Lv.'+match.level:''].filter(Boolean).join(' · ')||'一般單體'};
      for(const observe of observers)observe(scenario);
      expanded=result.querySelector('.hp-breakdown')?.open??expanded;
@@ -414,16 +468,40 @@ const HansProjection=(()=>{
      const heading=el(result,'div',null,'hp-strike-head');
      heading.append(window.HansTalents.skillIcon(skill.id,32));
      el(heading,'b',skill.name);
-     el(heading,'small',skill.stat+' · '+(limited?combat.name+(boss?' · 頭目':' · 對人'):boss?target?.name||'待確認':targetMode.selectedOptions[0]?.textContent));
+     el(heading,'small',(skill.stat||(skill.id==='hindsight'?'魔法追擊':'輔助'))+' · '+(limited?combat.name+(boss?' · 頭目':' · 對人'):boss?target?.name||'待確認':targetMode.selectedOptions[0]?.textContent));
      const edit=el(heading,'a',t.learned?'查看天賦 →':'前往學習 →');
      edit.href='#talents';
+     if((v?.pattern||status?.proc)&&t.learned){
+       el(result,'p',skill.note,'hc-note');
+       if(status?.proc)el(result,'p','追擊基準每發約 '+fmt(status.proc.raw)+'。在六招組合中搭配'+(status.proc.basic?'法杖普攻':'其他直擊技能')+'，可估算期間追擊傷害。','hp-match');
+       if(v.pattern?.note)el(result,'p',v.pattern.note,'hp-match');
+       if(v.pattern?.manual)el(result,'p','此為指定情境，僅供手動選入，不參與自動推薦。','hc-note');
+     }
+     if(item.stat.noviceLevel)el(result,'p','超級初學者 · 等效等級 '+item.stat.noviceLevel+'。單招只算本招來源，組合依已計入的一轉職系數重算。百家輪轉與技能轉換待確認。','hc-note');
      edit.onclick=event=>{event.preventDefault();window.HansTalents.focus(current,skill.id)};
+     if(status){
+       const poison=status.kind==='poison';
+       const line=poison?'每層每秒約 '+fmt(status.raw*(1+status.bonus))+' · 持續 '+fmt(status.life)+' 秒':
+         (skill.id==='shadowstep'?'閃避與移速':skill.id==='hiding'?'現身增傷':'效果')+' '+fmt(status.duration)+' 秒 · 理論覆蓋 '+fmt(status.coverage*100)+'%';
+       el(result,'strong',line+' · 冷卻 '+fmt(status.cd,3)+' 秒','hp-match');
+       if(!status.proc)el(result,'p',skill.note,'hc-note');
+       if(poison)el(result,'p','中毒每 0.5 秒結算。此處為面板基準，實戰區另計持續傷害加成，目標特殊修正待確認。','hc-note');
+       if(!x){
+         if(poison)el(result,'p',status.buff?'塗毒持續 '+fmt(status.duration)+' 秒，請在實戰模擬調整有效物理命中頻率。':
+           '每輪 '+fmt(status.duration)+' 秒 · 施毒 '+status.applications+' 次 · 雙重 '+fmt(status.repeat*100)+'%。','hp-match');
+         if(t.applied.length)el(result,'p','已套用 · '+t.applied.join('、'),'hc-note');
+         if(t.omitted.length)el(result,'p','條件或換算待確認 · '+t.omitted.join('、'),'hc-note');
+         updateLive(item,null,field,line);return;
+       }
+     }
      if(!x){
+       if(t.learned&&skill.note&&!v?.pattern)el(result,'p',skill.note,'hc-note');
+       if(t.learned&&v&&!item.enabled)el(result,'p','冷卻 '+fmt(v.before,3)+' 秒 · 詠唱 '+fmt(v.cast,3)+' 秒','hp-match');
        const message=!t.learned?'尚未學習這招，請先到天賦樹配點。':
          stageBound&&!target?'頭目資料待確認，請選擇其他目標。':
          enabled&&!match?'屬性倍率待確認。請選擇敵人防禦屬性與等級，並檢查倍率上限和保底。':
          !valid||!v?'請檢查面板數值、同技增傷和發數，欄位不可留空。':
-         t.blocked||(!item.enabled?'此招的單段傷害公式待確認。':lane==null?'此目標的技能倍率待確認。':'單段傷害待確認。');
+         t.blocked||(!item.enabled?(!skill.value&&skill.id!=='abracadabra'?'輔助技能，只列效果，不計入直擊 DPS。':'此招的單段傷害公式待確認。'):lane==null?'此目標的技能倍率待確認。':'單段傷害待確認。');
        updateLive(item,null,field,message);
        el(result,'strong',message,'hp-warn');return;
      }
@@ -440,7 +518,7 @@ const HansProjection=(()=>{
            match.chart!==x.affinity?'（原倍率 ×'+fmt(match.chart,4)+'）':'')+
          (!x.affinity?' · 屬性免疫':!lane?' · 首領免疫':''),'hp-match');
      }
-     // Sustained damage, card procs and loadout comparisons keep the zero-stack hit.
+     // The manual counter is for this single cast only.
      const shown=ripper?singleCast(item,{...opts,spin:Number(spin.value)}):x;
      if(ripper){
        const cutter=choices.some(row=>row.s.id==='rolling_cutter'&&row.t.learned);
@@ -452,11 +530,35 @@ const HansProjection=(()=>{
      }
      showDamage(shown,field);
      updateLive(item,shown,field);
-     if(ripper)el(result,'p','長期 DPS、實戰模擬與配裝比較按 0 層估算。實際層數取決於兩招的施放順序。','hc-note');
+     if(long?.blades){
+       const {cut,slash,dps,events:e,trials}=long.average;
+       const [a,b]=long.blades.skills;
+       const box=el(result,'section',null,'hp-rotation');
+       el(box,'strong',(a&&b?'雙技能':'單技能')+'直擊 · '+fmt(dps)+' DPS');
+       if(a)el(box,'p','迴旋斬 · '+fmt(cut)+' DPS · 冷卻 '+fmt(a.cd,3)+' 秒 · 每輪 '+a.count+' 圈 · 雙重 '+fmt(a.repeat*100)+'%');
+       if(b)el(box,'p','十字撕裂斬 · '+fmt(slash)+' DPS · 冷卻 '+fmt(b.cd,3)+' 秒 · 雙重 '+fmt(b.repeat*100)+'%');
+       if(a&&b){
+         el(box,'p','平均每次消耗 '+fmt(e.spent/(e.ripperCasts+e.ripperEcho))+' 層（含雙重）· 滿層 '+fmt(e.fullSpends)+' 次 · 溢出 '+fmt(e.wasted)+' 層');
+         const demo=el(box,'details');
+         el(demo,'summary','查看前 8 次出刀 · 一場範例');
+         for(const h of HansBattle.bladeTimeline(long.blades,180).hits.filter(h=>h.id).slice(0,8)){
+           el(demo,'p',fmt(h.cast/60,3)+' 秒 · '+(h.echo?'雙重':'主放')+' · 消耗 '+h.stacks+' 層 · +'+h.stacks*12+'%');
+         }
+       }else if(!both)el(box,'p','在迴旋刃舞學會兩招後即可自動連動。');
+       el(box,'small','假設開場即在範圍內，從 0 層起算 180 秒'+(trials>1?'，取 '+trials+' 場平均':'')+'。'+
+         (a&&b?'開場一起施放，第一刀先消耗 0 層，首圈隨後加層。雙重追加在約 0.2 秒後重新讀取層數，不重置冷卻。':'')+
+         (ripper?'手動層數只影響上方單次傷害。':''));
+     }else if(x&&blades.includes(skill.id))el(result,'p','連動條件待確認，請檢查兩招數值與冷卻。','hp-warn');
+     if(!status&&!blades.includes(skill.id)&&['thief','assassin','guillotine_cross'].includes(skill.job))
+       el(result,'p',skill.note,'hc-note');
+     if(skill.id==='caltrops')el(result,'p','目前 '+(4+(t.cells||0))+' 格 · 每格 '+fmt(4.3*(1+(t.duration||0)))+' 秒 · 單格全中 '+x.count+' 跳。','hp-match');
+     if(t.extraTargets&&!ripper)el(result,'p','天賦增加 '+t.extraTargets+' 個不同目標，單王段數不變。','hc-note');
+     if(t.bleed)el(result,'p','每次命中獨立附加流血，3 秒內共計該擊傷害的 '+fmt(t.bleed*100)+'%。實戰模擬另列已跳出的傷害。','hp-match');
+     if(skill.id==='dark_claw')el(result,'p','單段顯示未標記的第一爪。全中包含第二、三爪承傷 +20%。實戰模擬另追蹤跨輪標記。','hc-note');
      if(training)el(result,'p','修煉場 · 第一章滿血木樁。無傭兵、相剋與斬殺。下方戰鬥試算可看近 5 秒、平均 DPS 及各來源占比。','hp-match');
      const boost=item.stat.jobBoost;
-     const factors=[boost.factor!==1?'直擊 ×'+fmt(boost.factor,4):'',boost.hits?'段數 +'+boost.hits:'',
-       boost.cdCut?'冷卻 −'+fmt(boost.cdCut*100)+'%':''].filter(Boolean);
+     const factors=[boost.factor!==1?'直擊 ×'+fmt(boost.factor,4):'',boost.hits?(skill.id==='flash_kick'?'追加標記目標，不加單體段數':'段數 +'+boost.hits):'',
+       boost.duration?'領域基礎 '+boost.duration+' 秒':'',boost.cdCut?'冷卻 −'+fmt(boost.cdCut*100)+'%':''].filter(Boolean);
      const judex=current==='arch_bishop'&&skill.id==='judex';
      el(result,'p',item.c.name+' · '+(!context.boostActive?'已關閉職業增幅':factors.join('、')||'此招未計入額外常駐增幅')+
        (boost.pending&&!judex?'。條件連動、進階組合或場次限制待確認。':''),'hc-note');
@@ -501,15 +603,17 @@ const HansProjection=(()=>{
      details.open=expanded;
      el(details,'summary','計算明細與 DPS');
      el(details,'p','單段基值 '+fmt(skill.value,6)+' × 同技增傷 '+fmt(v.pool,4)+' × 攻擊力倍率 '+fmt(v.power,4)+'，另套用職業、卡片及目標修正。','hc-note');
+     if(v.pattern&&v.pattern.scale!==1)el(details,'p','技能條件倍率 ×'+fmt(v.pattern.scale,5),'hc-note');
+     if(v.pattern?.weights)el(details,'p','各段相對首擊倍率 · '+v.pattern.weights.map(k=>fmt(k,4)).join('、'),'hc-note');
      el(details,'p','一般 ×'+fmt(v.odds.normal,4)+'　爆擊 ×'+fmt(v.odds.critical,4)+'。兩欄均含已啟用的溢出加成，爆擊欄另含爆率溢出。','hc-note');
      el(details,'a','爆擊、雙重、穿透與詠唱溢出的效果 →','myth-ref').href='./myths.html#myths/overflow';
      el(details,'p','職業 ×'+fmt(x.job,5)+'　現職增幅 ×'+fmt(boost.factor,5)+'　技能 ×'+fmt(x.skill,5)+'　對王 ×'+fmt(x.boss,5)+'　職業線 ×'+fmt(x.classHit,5)+'　副本 ×'+fmt(x.lane,5)+'　不死系 ×'+x.target+'　屬性 ×'+fmt(x.affinity,4)+'　額外 ×'+fmt(opts.correction,5),'hc-note');
      el(details,'p',(ripper?'本次迴旋 ×'+fmt(1+Number(spin.value)*.12)+'。':'')+'依有效爆擊率 '+fmt(Math.min(1,Math.max(0,v.odds.rate))*100)+'% 加權，平均每'+(field?'跳':'段')+' '+fmt(shown.hit,3)+'，全中平均 '+fmt(shown.full,3)+'。單次施放不含雙重施放。合計採未取整的平均倍率，不含逐擊約 ±10% 的隨機浮動。','hc-note');
-     if(long)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');
+     if(long&&!long.blades)el(details,'p','含雙重施放的長期平均約 '+fmt(long.dps)+' DPS（每次 '+fmt(long.cast)+' ÷ 週期 '+fmt(long.cycle,4)+' 秒）。');
      if(t.omitted.length)el(details,'p','條件或換算待確認 · '+t.omitted.join('、'),'hc-note');
    }
    mode.onchange=()=>{updateMode();render()};
-   spin.onchange=render;
+   spin.onchange=rotation.onchange=render;
    stage.onchange=()=>{updateStage();render()};
    enemy.onchange=targetMode.onchange=()=>{updateDefense();render()};
    for(const input of [difficulty,phase,active,weapon,forge,grip,offForge,offLevel,boostActive,converter,defense,level,scope])input.onchange=render;
@@ -522,11 +626,11 @@ const HansProjection=(()=>{
      bySkill.set(current+'/'+pick.value,{bonus:bonus.value,shots:shots.value});
      render();
    };
-   const targetFields={targetMode,mode,stage,enemy,difficulty,phase,active,defense,level,forge,grip,forgeLevel,offForge,offLevel,boostActive,advance,converter,scope,cap,floor,correction};
+   const targetFields={targetMode,mode,stage,enemy,difficulty,phase,active,defense,level,forge,grip,forgeLevel,offForge,offLevel,boostActive,advance,converter,scope,cap,floor,correction,...conditions};
    function snapshot(){
      const target=Object.fromEntries(Object.entries(targetFields).map(([key,input])=>[key,input.value]));
      target.grip=manualGrip;
-     return {target,spin:spin.value,manualWeapon,manualPick:[...manualPick],byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
+     return {target,spin:spin.value,rotation:rotation.value,manualWeapon,manualPick:[...manualPick],byJob:Object.fromEntries(byJob),bySkill:Object.fromEntries(bySkill),
        expanded:result.querySelector('.hp-breakdown')?.open??expanded,limits:limits.open,liveCollapsed:output.hidden};
    }
    function restore(saved){
@@ -543,6 +647,7 @@ const HansProjection=(()=>{
      }
      byJob.clear();bySkill.clear();manualPick.clear();
      if(!select(spin,saved.spin))spin.value='0';
+     if(!select(rotation,saved.rotation))rotation.value='auto';
      for(const {id} of api.jobs){
        const skill=saved.byJob?.[id];
        if(typeof skill==='string'&&api.canLink(id,skill)){
@@ -560,6 +665,7 @@ const HansProjection=(()=>{
      // when the shared stat form has already rendered the same default job.
      current=undefined;pending=null;
      const target=saved.target||{};
+     for(const [k,input] of Object.entries(conditions))if(!select(input,target[k]))input.value=k==='hpRatio'?'100':'0';
      if(!select(targetMode,target.targetMode))targetMode.value=dungeons?'boss':'normal';
      select(difficulty,target.difficulty);
      const sameMode=select(mode,target.mode);
@@ -600,9 +706,28 @@ const HansProjection=(()=>{
      expanded=saved.expanded===true;
      result.replaceChildren();
    }
-   return {refresh,request,snapshot,restore,current:()=>scenario,observe:fn=>observers.add(fn)};
+   // Recompute each selected skill against the same encounter. Never reuse
+   // the inspected skill's element, boss lane, bonus, or implicit blade pair.
+   function lineupItem(id){
+     const s=scenario,choice=choices?.find(row=>row.s.id===id);
+     if(!s?.targetReady||!choice?.t.learned)return;
+     const skill=choice.s,values=bySkill.get(current+'/'+id)||defaults(id);
+     const params={bonus:Number(values.bonus),fieldEstimate:id==='signum_crucis'};
+     if(skill.rankStep)params.shots=Number(values.shots);
+     if(id===pick.value&&(!bonus.validity.valid||skill.rankStep&&!shots.validity.valid))return;
+     const link={jobId:current,skillId:id,params};
+     const item=api.calculate(link,s.boss,s.context);
+     const match=s.matchInput?HansModel.elementHit(elements,skill,s.matchInput):null;
+     const lane=s.opts.raid?HansRaid.factor(s.context.stageId,s.phase,id,current,match&&{element:match.attack,cap:match.cap}):1;
+     const opts={...s.opts,lane,affinity:s.matchInput?match?.multiplier??null:1};
+     const long=predict(item,opts),status=HansModel.status(item,opts);
+     if(!long&&!status?.proc&&!(status?.kind==='poison'&&(status.zone||status.buff)))return;
+     return {...s,link,item,match,opts,x:long,long,status,partner:null};
+   }
+   return {refresh,request,snapshot,restore,current:()=>scenario,observe:fn=>observers.add(fn),
+     lineupItem,choices:()=>choices||[],strike:result};
  }
- return {singleCast,predict,judexPreview,rod,staffAttack,mount};
+ return {singleCast,predict,forecast,judexPreview,rod,staffAttack,mount};
 })();
 
 if(typeof module==='object'&&module.exports)module.exports=HansProjection;

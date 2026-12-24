@@ -148,7 +148,7 @@ function editor(planGain=0){
     t:{learned:true,specific:1},result:{gain:25,before:1,cast:0,pool:1,planGain}});
   const api={jobs,calculate:skill,linksForJob:()=>[skill({jobId:job,skillId:'firebolt'})],
     canLink:(id,s)=>id==='mage'&&s==='firebolt',summaryOf:()=>'',oddsText:()=>'',
-    mountAttributes(){},makeStats:()=>({}),mountLoadout:()=>({
+    mountAttributes(){},mountPanel:()=>({}),makeStats:()=>({}),mountLoadout:()=>({
       sync:(id,mode)=>events.push('sync '+id+' '+mode),
       snapshot:()=>({gear:[707]}),restore:(data,notify)=>events.push('gear '+data.gear[0]+' '+notify)
     })};

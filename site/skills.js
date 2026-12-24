@@ -42,12 +42,12 @@ function restoreStats(data,defaults){
 }
 function rowNames(j){return [j.name,...j.aliases].join('／')}
 const skillSearch=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
-function find(data,{q='',job='',type='',model=false,casting=false,lineage=false,sort='job'}={}){
+function find(data,{q='',job='',type='',model:calculable=false,casting=false,lineage=false,sort='job'}={}){
  const chain=eligibleJobs(data.jobs,job,lineage);
  const terms=skillSearch.terms(q);
  const order=new Map(data.jobs.map((j,i)=>[j.id,i]));
  const list=data.skills.filter(s=>{
-  if(job&&!canUse(s,job,chain)||type&&s.type!==type||model&&(!s.model||job==='super_novice')||casting&&!s.cast)return false;
+  if(job&&!canUse(s,job,chain)||type&&s.type!==type||calculable&&!model.direct(s)||casting&&!s.cast)return false;
   if(!terms.length)return true;
   const hay=skillSearch.normalize([s.name,s.id,s.job,rowNames(data.jobs[order.get(s.job)]),kinds[s.type],s.stat,elementLabel(data,s),s.note,skillSearch.spellAliases[s.id],Object.values(data.elements.forge?.spells||{}).some(ids=>ids.includes(s.id))?'魔法鍛造 指定法術':''].join(' '));
   return skillSearch.matches(terms,hay);
@@ -77,8 +77,8 @@ function changesLink(text,filter){
 const message=s=>s.support?'輔助／控制':s.value!=null?num(s.value):pending;
 const sectionNames=['','基礎與擴充','二轉','三轉'];
 $('version').textContent='HANS V'+data.version+'　·　'+data.verified+' 核對';
-const modelCount=data.skills.filter(s=>s.model).length;
-$('coverage').textContent=data.verified+' 核對。依技能 ID 統計 '+byID.size+' 招，含 '+data.skills.filter(s=>s.cast).length+' 招有詠唱設定，'+modelCount+' 招提供一般強化牌情境試算。每招的適用條件請看技能詳情。';
+const modelCount=data.skills.filter(model.direct).length;
+$('coverage').textContent=data.verified+' 核對。依技能 ID 統計 '+byID.size+' 招，含 '+data.skills.filter(s=>s.cast).length+' 招有詠唱設定，'+modelCount+' 招可試算直接傷害或指定情境。每招的適用條件請看技能詳情。';
 for(let i=1;i<4;i++){
  const group=e('optgroup');group.label=sectionNames[i];
  for(const j of data.jobs.filter(j=>j.stage===i))group.append(option(rowNames(j),j.id));
@@ -117,7 +117,7 @@ function render(reset=true){
   const b=e('button',null,'skill');
   const main=e('span',null,'skill-caption'),copy=e('span');
   main.append(window.HansTalents.skillIcon(s.id),copy);
-  copy.append(e('strong',s.name),e('small',jobs.get(s.job).name+(job==='super_novice'?' · 特殊規則':s.rankStep?' · 升階加發':s.model?' · 可試算':'')));
+  copy.append(e('strong',s.name),e('small',jobs.get(s.job).name+(s.rankStep?' · 升階加發':s.model?' · 可試算':model.direct(s)?' · 情境試算':'')));
   const kind=e('span');kind.append(e('span',kinds[s.type],'kind'),e('small',[s.stat,elementLabel(data,s)].filter(Boolean).join(' · ')));
   b.append(main,kind,cell(message(s),s.support?'效果見詳情':(s.unit||'基值')+(s.unit?'基值':''),'num'),cell(sec(s.cd),'基礎冷卻'),cell(sec(s.cast),'基礎詠唱'),e('span','›','gold'));
   b.onclick=()=>{location.hash='skill-'+s.id};
@@ -225,7 +225,7 @@ function makeStats(quick=false){
    }
    stats.hidden=!active.derive;over.hidden=!values.ov;
    for(const k of ['atk','matk'])widgets[k].parentElement.firstChild.textContent=(attributes?'外加 ':'面板 ')+k.toUpperCase();
-   hint.textContent=(attributes?'六圍已套用。外加 ATK、MATK 請排除六圍。':'請填配點前的面板值。攻擊力填 0 時以 ×1 試算。')+'所有輸入值請先扣除插卡頁選用的裝備和卡片，避免重複加成。';
+   hint.textContent=(attributes?'六圍已套用。外加 ATK、MATK 請排除六圍。':'請填配點前的基礎值。')+'此處不含裝備、插卡及天賦。遊戲內的最終數值請填入「實際」欄。';
    warn.textContent=validStats()?'':'請檢查數值。係數限 0 至 10，欄位不得空白。';
  }
  statsForms.push(update);update();
@@ -244,6 +244,91 @@ function makeStats(quick=false){
  };
  return quick?{basic:wrap,advanced:box}:box;
 }
+const actualByJob=new Map();
+const groups=[
+ ['攻擊與速度',{atk:'近戰 ATK',rangedAtk:'遠程 ATK',matk:'MATK',crit:'爆擊率 %',critical:'爆傷倍率 %',repeat:'雙重 %',haste:'急速 %',castHaste:'詠唱加速 %',pierce:'角色穿透 %'}],
+ ['六圍總值',{str:'STR 力量',agi:'AGI 敏捷',vit:'VIT 體質',int:'INT 智力',dex:'DEX 靈巧',luk:'LUK 幸運'}],
+ ['傷害加成',{general:'全域 %',area:'範圍 %',melee:'近戰 %',hybrid:'混合 %',elite:'頭目與菁英 %',undead:'頭目與不死 %'}],
+ ['卡片觸發用數值',{hp:'最大 HP 加成 %',dot:'持續傷害 %',flee:'裝備閃避 %',armor:'護甲'}]
+];
+const limits=k=>['haste','castHaste'].includes(k)?-1000:0;
+function restoreActual(saved){
+ actualByJob.clear();
+ for(const {id} of data.jobs){
+   const values={};
+   for(const [,group] of groups)for(const k of Object.keys(group)){
+     const v=saved?.[id]?.[k];
+     if(Number.isFinite(v)&&v>=limits(k)&&v<=1000000)values[k]=v;
+   }
+   if(Object.keys(values).length)actualByJob.set(id,values);
+ }
+}
+function commonTalents(job){
+ return window.HansTalents.profile(job,{id:'__panel__',stat:'近戰物理',area:true});
+}
+function mountPanel(panel,base){
+ const header=e('div',null,'hc-head'),title=e('h2'),next=e('a','輸出試算 →','hc-next');
+ next.href='#calculator';header.append(title,next);panel.prepend(header);
+ const summary=e('p',null,'hc-note'),guide=e('p','實際欄填入遊戲面板總值，留白自動估算，填 0 也會採用。技能專屬加成與卡片觸發另算。','hc-note');
+ const excluded=e('p',null,'stat-alert');
+ header.after(summary,excluded,guide);
+ const bar=e('div',null,'hc-head'),count=e('strong'),clear=e('button','清除本職實際值');
+ clear.type='button';bar.append(count,clear);panel.append(bar);
+ const grid=e('div',null,'ability-grid'),rows=new Map();
+ panel.append(grid);
+ let job;
+ function refresh(){
+   window.HansCalc.refresh();refreshSheet?.();window.HansApp?.remember();
+ }
+ clear.onclick=()=>{actualByJob.delete(job);refresh()};
+ for(const [label,group] of groups){
+   const box=e('section'),line=e('div',null,'ability-row ability-heading');
+   for(const text of [label,'預估','實際','採用'])line.append(e('strong',text));
+   box.append(line);grid.append(box);
+   for(const [key,name] of Object.entries(group)){
+     const row=e('label',null,'ability-row'),estimate=e('span'),input=e('input'),used=e('strong');
+     input.type='number';input.step='any';input.inputMode='decimal';input.min=limits(key);input.max=1000000;
+     input.placeholder='自動';input.setAttribute('aria-label','實際'+name);input.dataset.stat=key;
+     row.append(e('span',name),estimate,input,used);box.append(row);
+     rows.set(key,{estimate,input,used,row});
+     input.oninput=()=>{
+       const next={...actualByJob.get(job)};
+       if(input.value===''||!input.validity.valid)delete next[key];
+       else next[key]=input.valueAsNumber;
+       actualByJob.set(job,next);refresh();
+     };
+   }
+ }
+ const note=e('p','預估包含已套用六圍、有效裝備、孔位內卡片、已啟動套裝及共通天賦。六圍有填實際值時會重算相關能力，最終攻擊或百分比有填則優先採用。未提供的基礎能力使用試算預設值。','hc-note');
+ const footer=e('div',null,'hc-head'),back=e('a','← 調整插卡'),go=e('a','確認能力值，查看輸出 →','hc-next');
+ back.href='#sockets';go.href='#calculator';footer.append(back,go);panel.append(note,footer);
+ function show(s,extra){
+   if(!s)return;
+   const {item}=s;
+   const changed=job!==item.c.id;job=item.c.id;
+   const actual=actualByJob.get(job)||{},n=Object.keys(actual).length;
+   title.textContent=item.c.name+' · 能力值';
+   const setup=item.setup;
+   summary.textContent='裝備 '+(setup?.parts.entries.filter(r=>!r.reason).length||0)+' 件 · 有效插卡 '+(setup?.plan.applied.reduce((sum,x)=>sum+x.copies,0)||0)+' 張 · '+s.target;
+   const skips=[...(setup?.parts.entries||[]).filter(r=>r.reason).map(r=>(r.item?.name||r.slot)+'（'+r.reason+'）'),...(setup?.plan.extras||[])];
+   excluded.hidden=!skips.length;
+   excluded.textContent=skips.length?'裝備資格或孔位不符，未計入 '+skips.join('、')+'。請回插卡頁調整。':'';
+   const shared=commonTalents(job);
+   const estimated={...model.panelValues(item.estimated,shared),...extra};
+   const applied={...model.panelValues(item.stat,shared),...extra,...actual};
+   let invalid=false;
+   for(const [key,{estimate,input,used,row}] of rows){
+     if(changed||input!==document.activeElement)input.value=actual[key]??'';
+     invalid||=!input.validity.valid;
+     row.classList.toggle('measured',own(actual,key));
+     estimate.textContent=num(estimated[key],2);
+     used.textContent=num(applied[key],2);
+   }
+   count.textContent=invalid?'超出範圍的欄位暫用預估值':!validStats()?'請檢查基礎面板欄位':n?'已採用 '+n+' 項實際值':'全部採用預估值';
+   clear.disabled=!n&&!invalid;
+ }
+ return {show,base};
+}
 const validStats=()=>Object.entries(activeStats()).every(([k,x])=>k==='attributes'||typeof x==='boolean'||Number.isFinite(x));
 const fieldNames={dmg:'技能傷害',cd:'急速',general:'全域傷害',cast:'詠唱加速',skillCast:'技能詠唱',crit:'爆擊率',critical:'爆傷',repeat:'雙重',echo:'技能雙重',pierce:'角色穿透',skillPierce:'技能穿透',melee:'近戰攻擊力',elite:'對王與菁英',undead:'對王與不死系',area:'範圍技能傷害',hybrid:'混合傷害',bolts:'每目標發數',hits:'段數'};
 function bonuses(t,count=1){
@@ -258,20 +343,28 @@ function calculate(link,boss=false,context={}){
  const combat=window.HansCalc.battle(boss);
  const {delta,talent,preview,...encounter}=context;
  const setup=context.without?null:preview??outfit?.read(jobId,{...encounter,boss:combat.boss,mode:combat.id});
- const stat=HansOutfit.apply({...activeStats(),...params,boss:combat.boss,pvp:combat.pvp,stage:c.stage},setup);
- for(const [key,n] of Object.entries(delta||{}))if(Number.isFinite(stat[key])&&Number.isFinite(n))stat[key]+=n;
+ const estimated=HansOutfit.apply({...activeStats(),...params,boss:combat.boss,pvp:combat.pvp,stage:c.stage},setup);
  const bow=setup?.weapon?setup.weapon.type==='弓':values.bow;
- if(bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))stat.pierce+=20;
+ if(bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))estimated.pierce+=20;
+ const actual=actualByJob.get(jobId);
+ const stat=actual?model.applyPanel(estimated,actual,commonTalents(jobId)):estimated;
+ for(const [key,n] of Object.entries(delta||{}))if(Number.isFinite(stat[key])&&Number.isFinite(n))stat[key]+=n;
  stat.eliteTarget=!!context.elite;
  const boostMode=combat.limited?(combat.id==='worldBoss'?'wb':'excluded'):
    context.boostMode||(context.region?'bd':context.stageId?.startsWith('raid_')?'raid':'stage');
  stat.jobBoost=model.jobBoost(data,c.id,s.id,{mode:boostMode,boss:combat.boss,elite:stat.eliteTarget,
    advance:context.advance,active:context.boostActive});
- stat.fieldEstimate=s.id==='signum_crucis'&&!!params.fieldEstimate&&jobId!=='super_novice';
- const enabled=(s.model||stat.fieldEstimate)&&jobId!=='super_novice';
+ Object.assign(stat,context.conditions);
+ if(jobId==='super_novice'){
+   const build=attrs?.snapshot?.()||{level:99},level=build.rebirth>0?99:Math.max(1,Math.min(99,build.level||1));
+   stat.noviceLevel=level;stat.stage=level>=70?3:level>=40?2:1;
+   stat.noviceKinds=s.job==='super_novice'?0:1;
+ }
+ stat.fieldEstimate=s.id==='signum_crucis';
+ const enabled=model.direct(s);
  const result=validStats()?model.project(enabled?s:{...s,model:false},stat,t):null;
  const warning=!t.learned?'尚未點選「'+s.name+'」學習節點，僅供預覽。':!t.spent?'尚未配點。':!t.specific?'未點此技能專屬天賦。':'';
- return {s,c,t,enabled,result,warning,link,setup,stat,baseJob:[...eligibleJobs(data.jobs,c.id,true)].at(-1)};
+ return {s,c,t,enabled,result,warning,link,setup,stat,estimated,baseJob:[...eligibleJobs(data.jobs,c.id,true)].at(-1)};
 }
 function summaryOf({s,c,t,warning,result}){
  const text=c.name+' · '+s.name+'專屬 '+t.specific+' 點 · 職業線共 '+t.spent+' 點。'+warning;
@@ -302,7 +395,9 @@ function preview(plan,n){
  }
  target.append(e('b',s.name+' · 專屬 '+t.specific+' 點'));
  if(warning)target.append(e('div',warning));
- if(v?.gain!=null&&t.learned){
+ if(v?.planGain!=null&&v.gain==null&&t.learned){
+   target.append(e('div','配點後情境輸出 '+signed(v.planGain)),e('small',v.pattern?.note||'指定條件下全段命中。'));
+ }else if(v?.gain!=null&&t.learned){
    target.append(e('div','配點後直擊輸出 '+signed(v.planGain)+' · 普通傷害牌再 '+signed(v.gain)));
    target.append(e('small','單一目標、全段命中，使用共用設定。'));
  }else target.append(e('div','配點後輸出待確認'));
@@ -310,7 +405,7 @@ function preview(plan,n){
 let refreshSheet=null,lastParams={};
 window.HansSkills={preview,bonuses};
 const canLink=(jobId,skillId)=>jobs.has(jobId)&&byID.has(skillId)&&canUse(byID.get(skillId),jobId,eligibleJobs(data.jobs,jobId,true));
-window.HansCalc.connect({dungeonsOnly:true,jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
+window.HansCalc.connect({dungeonsOnly:true,jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout,mountPanel});
 function openSkill(s,prior){
  const box=$('details');box.replaceChildren();active=s;computed=null;
  const selected=current==='job-changes'?jobChanges.context(s.id):current==='library'?$('job').value:'';
@@ -383,8 +478,8 @@ function openSkill(s,prior){
    talBox.append(goto);
  }
  box.append(talBox);
- if(enabled||s.id==='signum_crucis'&&c.id!=='super_novice'){
-   const forecast=e('button','試算「'+s.name+'」單段傷害','btn primary');
+ if(model.direct(s)||model.buffTime[s.id]||s.unit==='中毒'){
+   const forecast=e('button','試算「'+s.name+'」'+(model.direct(s)?'單段傷害':'效果'),'btn primary');
    forecast.onclick=()=>{
      leave();window.HansTalents.useJob(c.id);
      window.HansCalc.requestStrike(c.id,s.id,lastParams);
@@ -462,13 +557,17 @@ function openSkill(s,prior){
    result.append(e('div','每段 ×'+num(v.magnitude)+'　發數 ×'+num(v.countFactor)+'　頻率 ×'+num(v.frequency)));
    result.append(e('div','冷卻 '+num(v.before)+' → '+sec(v.after)+'　詠唱 '+sec(v.cast)));
    result.append(e('div','理想週期 '+num(v.before+v.cast)+' → '+sec(v.after+v.cast)));
+  }else if(v.basePerHit!=null){
+   result.append(e('div','冷卻 '+sec(v.before)+' · 詠唱 '+sec(v.cast)+' · 全中 '+(s.id==='signum_crucis'?Math.floor(6*(1+(tal.fieldDuration||0))):v.count)+' 段'));
+   if(v.pattern?.note)result.append(e('div',v.pattern.note));
+   result.append(e('small','請在輸出試算選擇目標與技能條件。一般強化牌效益待確認。'));
   }else result.append(e('div','升級效益待確認。標準冷卻 '+sec(v.before)+'　詠唱 '+sec(v.cast)+'。實際觸發間隔待確認。'));
  }
  refreshSheet=update;fields.oninput=update;fields.onchange=update;update();
  if(!$('sheet').open)$('sheet').showModal();
  $('sheet').scrollTop=0;
 }
-const sections=['profession','talents','sockets','calculator','library','job-changes','methods'];
+const sections=['profession','talents','sockets','abilities','calculator','library','job-changes','methods'];
 let current='profession';
 const manual=$('job-manual');
 const routes=$('job-routes');
@@ -512,8 +611,9 @@ listen('activate',restorePanels);
 function showSection(id){
  if(id!==current)savePanels();
  current=id;
- for(const item of sections)$(item).hidden=item!==id&&!(item==='calculator'&&id==='sockets');
+ for(const item of sections)$(item).hidden=item!==id&&!(item==='calculator'&&['sockets','abilities'].includes(id));
  $('calculator').classList.toggle('socket-step',id==='sockets');
+ $('calculator').classList.toggle('ability-step',id==='abilities');
  if(id==='profession'){
    manual.value=window.HansTalents.job();
    for(const btn of routes.children)btn.setAttribute('aria-pressed',String(btn.dataset.job===manual.value));
@@ -523,7 +623,7 @@ function showSection(id){
  }
  if(id==='talents')window.HansTalents?.activate();
  if(id==='job-changes')jobChanges.render();
- if(id==='calculator'||id==='sockets'){
+ if(['calculator','sockets','abilities'].includes(id)){
    window.HansCalc.refresh(true);
    if(id==='sockets')outfit?.restorePanels?.();
  }
@@ -553,19 +653,20 @@ function route({restoring=false}={}){
  const part=location.hash.slice(1).split('?')[0];
  showSection(sections.includes(part)?part:'profession');
  if(part&&!restoring&&(part!=='profession'||window.scrollY>document.querySelector('.skill-sections').offsetTop)){
-   $(current==='sockets'?'calculator':current).scrollIntoView({block:'start',behavior:'instant'});
+   $(['sockets','abilities'].includes(current)?'calculator':current).scrollIntoView({block:'start',behavior:'instant'});
  }
 }
 function snapshot(){
  const tal=document.querySelector('.tal-box');
  return {section:current,changes:jobChanges.snapshot(),stats:{...values},otherAttack:{...otherAttack},attrs:attrs?.snapshot(),
-   advanced:advancedStats.open,help:document.querySelector('.tal-help').open,
+   actual:Object.fromEntries(actualByJob),advanced:advancedStats.open,help:document.querySelector('.tal-help').open,
    talentTop:panelOffsets.get(tal)??tal.scrollTop,
    library:{query:$('query').value.slice(0,100),page,job:$('job').value,type:$('type').value,sort:$('sort').value,
      model:$('model').checked,casting:$('casting').checked,lineage:$('lineage').checked},
    sheet:$('sheet').open&&active?{id:active.id,params:{...lastParams}}:null};
 }
 function resume(data){
+ restoreActual(data.actual);
  // Applying six-stat mode swaps the two attack baselines. Restore both
  // baselines afterwards so output never includes those contributions twice.
  if(data.attrs)attrs?.restore(data.attrs);

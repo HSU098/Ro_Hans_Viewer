@@ -23,6 +23,7 @@ html[data-theme="light"] #search :is(#gear-filter-toggle[aria-expanded=true],#ge
 .gear-heading{display:flex;flex:1;gap:12px 20px;align-items:center}
 .gear-heading>div{min-width:0}
 .gear-jobs{margin-left:auto;max-width:40%;font-weight:600;color:var(--mint);word-break:keep-all;text-wrap:balance}
+.gear-jobs::before{content:"可裝備職業";display:block;font-size:12px;font-weight:400;color:var(--dim)}
 .equipment-page .dialogbar{flex-wrap:wrap;row-gap:0}
 .equipment-page #stage-switch.raid-switch{flex:1 0 100%;margin:4px 0 6px}
 .equipment-page #panel:has(#stage-switch:not([hidden])){scroll-padding-top:108px}
@@ -149,6 +150,11 @@ html[data-theme="light"] :is(.forge-tabs button[aria-pressed=true],#forge-roll:e
 #forge-preview strong{font-size:17px;margin-right:6px}
 .forge-base{font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--dim)}
 .forge-base .gear-stats{margin:0}
+.forge-scope{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin:8px 0 12px;padding:8px 10px;border-radius:9px;background:var(--field);font-size:13px}
+#forge-provenance{color:var(--mint);flex:1 1 175px;line-height:1.5}
+#forge-free-wrap{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+#forge-free{width:16px;height:16px;margin:0;min-height:0;accent-color:var(--mint)}
+#forge-output .forge-hypothesis{color:var(--gold);font-weight:700}
 .forge-pair{grid-template-columns:72px repeat(2,minmax(0,1fr));margin:6px 0}
 .forge-pair strong{color:var(--gold);text-align:center}
 .forge-options{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}

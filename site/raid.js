@@ -57,6 +57,23 @@ const HansRaid=(()=>{
   // 天使之光每跳沿用法陣的技能分類。首領把持續型計入近戰，地面詠唱另計遠程。
   group('magic melee ranged area holy','signum_crucis');
   group('melee','falling_star');
+  group('melee area','poison_bomb');
+  // 鐵蒺藜是地面持續型，沒有詠唱標記，首領沿用近戰與範圍。
+  group('melee area','caltrops');
+  group('third','dark_claw');
+  group('third','auto_shadow_spell');
+  group('physical','hindsight');
+  // V0.34.0 expedition flags. A persistent zone also carries the legacy aura bit.
+  group('melee area','demoralizing_shout cart_rush vending counter_kick auto_counter shield_charge claymore_trap graffiti demonstration summon_flora warmth_sun');
+  group('magic melee ranged area','fire_wall volcano deluge');
+  group('magic','sight');
+  group('magic holy','ruwach');
+  group('magic melee area holy','heal decrease_agi sanctuary');
+  group('magic melee ranged area holy','aqua_benedicta');
+  group('melee single','mammonite charge_attack bowling_bash asura_strike back_stab new_moon_kick sn_breakthrough');
+  group('ranged','blitz_beat');
+  group('melee','call_spirits call_homunculus');
+  group('third','epiclesis oratio highness_heal hells_plant mandragora_howl spirit_charm shadow_warrior flame_launcher silver_sniper cold_slower reverberation warg_strike electric_shocker dragon_tail dragon_breath dragon_howling fatal_menace feint_bomb reproduce masquerade elemental_spirit vacuum_extreme fire_walk soul_curse curse_explosion soul_explosion flash_kick nova_explosion gravity_control howling_of_lion summon_spheres frost_misty');
 
   // 三轉技能對首領按當前職業歸為單體。封印神殿的蠅巢屬機關，另有判定。
   group('third','adoramus judex cart_cannon cart_tornado spore_explosion acid_demonstration rolling_cutter cross_ripper_slasher cross_impact swirling_petal kunai_explosion kunai_splash cross_slash arms_cannon vulcan_arm severe_rainstorm metallic_sound great_echo arrow_storm cluster_bomb aimed_bolt fire_dance round_trip crimson_marker hammer_of_god howling_mine cannon_spear earth_drive shield_press genesis_ray ignition_break wind_cutter hundred_spear triangle_shot varetyr_spear psychic_wave diamond_dust espa eswhoo prominence_kick star_emperor_advent skynet_blow rampage_blaster tiger_cannon knuckle_arrow comet crimson_rock jack_frost tetra_vortex');
@@ -65,6 +82,7 @@ const HansRaid=(()=>{
     ['magic','mage acolyte wizard sage priest soul_linker arch_bishop sorcerer soul_reaper warlock'],
     ['ranged','archer ninja gunslinger hunter bard kagerou minstrel ranger rebellion']
   ])for(const id of ids.split(' '))jobs.set(id,category);
+  jobs.set('super_novice','melee');
 
   function phases(stageId){
     return Array.from(stages.get(stageId)??[],([id,{name}])=>({id,name}));

@@ -170,7 +170,12 @@ function createEquipmentIndex(data){
  const jobs=index(data.jobs||[]);
  const gear=jobs.size&&(typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear);
  // Item captions follow the registry. The filter below also checks inherited jobs.
- const listedJobsFor=x=>gear?gear.listedJobs(x).map(id=>jobs.get(id)?.name||'待確認'):[];
+ const listedJobsFor=x=>{
+   if(!gear)return ['待確認'];
+   const names=gear.listedJobs(x).map(id=>jobs.get(id)?.name||'待確認');
+   if(names.length)return names;
+   return [x.slot!=='待確認'&&x.slot!=='武器'&&data.jobs.every(j=>gear.canEquip(x,j.id))?'全職業':'待確認'];
+ };
  // Only a registered monster candidate on a map with a published tier
  // table, a direct raid roll, or an explicit set rule supplies a tier.
  // Joining a raid by monster appearance would invent extra loot.
@@ -199,6 +204,31 @@ function createEquipmentIndex(data){
    }
    dropTable.set(x.id,paths);
    return paths;
+ }
+ // Provenance belongs to the equipment ID, not the selected battle mode,
+ // the item name, or the currently filtered subset of the catalogue.
+ const versionsById=new Map();
+ function availability(x){
+   if(versionsById.has(x.id))return versionsById.get(x.id);
+   const tiers=new Set(),boundless=new Set(),regions=new Set(),raid10=[];
+   let fifth=false,registered=false;
+   for(const path of pathsFor(x)){
+     const s=path.stage,values=path.tier?[path.tier]:s.tiers;
+     for(const n of values)tiers.add(n);
+     if(path.raid&&path.tier===10)raid10.push(s.name);
+     if(path.set)registered=true;
+     if(s?.chapter===5&&values.includes(10))fifth=true;
+     if(path.set||s?.mode==='無際篇章'){
+       regions.add(path.set?.region||s.region||s.name);
+       for(const n of values)boundless.add(n);
+     }
+   }
+   const special=boundless.has(10);
+   const status=registered?'無際套裝':special?'無際掉落候選':x.hellSet?'地獄套裝限定':x.starter?'初始裝備':'無際來源待確認';
+   const choices=equipmentVersions.filter(([n])=>n===12?special:n===11?fifth:tiers.has(n));
+   const result={tiers:[...tiers].sort((a,b)=>a-b),boundless,regions:[...regions],raid10,registered,special,status,choices};
+   versionsById.set(x.id,result);
+   return result;
  }
  function drops(x,{source='',chapter='',region='',dropT='',dropD=''}={}){
    const selects=(value,key)=>!value||value.split(/[,，、]/u).some(v=>v.trim()===String(key));
@@ -309,7 +339,7 @@ function createEquipmentIndex(data){
      return search.matches(words,text,m.id);
    });
  }
- return {find,findMaterials,monster,stage,item,sets,hellSets,listedJobsFor,dropRoutes,drops};
+ return {find,findMaterials,monster,stage,item,sets,hellSets,listedJobsFor,dropRoutes,drops,availability};
 }
 
 // Additional fixed lines outside the combat calculators. Item definitions

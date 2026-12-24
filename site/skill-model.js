@@ -52,7 +52,8 @@ const HansModel=(()=>{
    // arrows of Arrow Shower's rain variant outside its adjustable volley.
    const passes=['axe_boomerang','round_trip'].includes(skillId)?2:1;
    const hits=row.hits?Math.round((row.hits[1]-row.hits[0])*step)*passes:0;
-   return {factor,hits,cdCut,cast:1,applied:true,mode,
+   const duration=!limited&&row.changes?.find(([key])=>key==='duration')?.[2];
+   return {factor,hits,cdCut,cast:1,applied:true,mode,...(duration?{duration}:{}),
      pending:!!(limited||row.dynamic||row.other||row.changes?.length||job.combinations&&limited)};
  }
  // Show timed conditions as a one-cast preview, independent of sustained DPS.
@@ -143,7 +144,7 @@ const HansModel=(()=>{
    general:0,elite:0,undead:0,area:0,hybrid:0,melee:0,derive:false,ov:false,pvp:false,kd:1,kp:1,kc:0.4,cap:0};
  const hits={sword_dance:3,desperado:4,arrow_shower:2,arrow_rain:12,flaming_petals:4,zeny_rain:3,
    throw_stone:1,shuriken:1,kunai:3,triple_action:3,rapid_shower:5,
-   double_strafe:2,pierce:3,holy_cross:2,judex:3,acid_demonstration:5,cross_impact:7,cross_slash:2,
+   double_strafe:2,pierce:3,holy_cross:2,judex:3,acid_demonstration:5,cross_impact:7,dark_claw:3,cross_slash:2,
    metallic_sound:2,hundred_spear:5,eswhoo:3,tetra_vortex:4,chain_combo:4,sonic_blow:8,fan_of_knives:2,
    cart_tornado:3,great_echo:3,fire_dance:2,earth_drive:3,skynet_blow:3,dissonance:4,axe_tornado:3,
    fire_pillar:4,magnus_exorcismus:6,thunderstorm:7,meteor_storm:4,storm_gust:10,lord_of_vermilion:12,
@@ -153,11 +154,52 @@ const HansModel=(()=>{
    huuma:2,spear_boomerang:2,shield_boomerang:2,axe_boomerang:2,kunai_splash:16,round_trip:24,
    jupitel_thunder:1,venom_knife:1,acid_terror:1,full_moon_kick:1,rolling_cutter:1,aimed_bolt:1,
    cannon_spear:1,ignition_break:1,wind_cutter:1,knuckle_arrow:1,comet:1};
- function attackStats(a,{atk=0,matk=0,extraAttributes:plus={}}={},intBonus=0){
+ function attackStats(a,{atk=0,matk=0,extraAttributes:plus={},actual={}}={},intBonus=0){
    const effective=x=>x-Math.max(0,x-99)/2;
    const str=effective(a.str)+(plus.str||0),dex=effective(a.dex)+(plus.dex||0),int=effective(a.int)+intBonus+(plus.int||0);
-   const melee=atk+3*str,ranged=atk+str+3*dex,magic=matk+3*int;
+   const melee=actual.atk??(atk+3*str),ranged=actual.rangedAtk??(atk+str+3*dex),magic=actual.matk??(matk+3*int);
    return {melee,ranged,magic,hybrid:ranged+magic};
+ }
+ // Character totals include passive talents. Preserve the original inputs for
+ // comparisons and subtract only the shared contribution from a measured stat.
+ const panelTalents={crit:'crit',critical:'critical',repeat:'repeat',pierce:'pierce',haste:'cd',castHaste:'cast',
+   general:'general',area:'area',elite:'elite',undead:'undead',melee:'melee',hybrid:'hybrid'};
+ const six=['str','agi','vit','int','dex','luk'];
+ function panelValues(p,passive={}){
+   const a=p.attributes||{},plus=p.extraAttributes||{};
+   const sixValues=Object.fromEntries(six.map(k=>[k,(a[k]||0)+(plus[k]||0)]));
+   sixValues.dex=p.dex;
+   if(p.derive)Object.assign(sixValues,{agi:p.agi,luk:p.luk});
+   const power=attackStats({str:0,dex:0,int:0,...a},p);
+   const result={...sixValues,atk:power.melee,rangedAtk:power.ranged,matk:power.magic};
+   for(const [key,field] of Object.entries(panelTalents))result[key]=p[key]+100*(passive[field]||0);
+   if(p.derive){
+     result.crit+=p.luk*.3;
+     result.repeat+=p.dex*.1+p.luk*.05;
+     result.haste+=p.agi*(1/.6-1)*100/99;
+   }
+   if(p.stat2&&a.luk)result.critical+=sixValues.luk*.15;
+   return result;
+ }
+ function applyPanel(input,actual,passive={}){
+   const p={...input,actual,extraAttributes:{...input.extraAttributes}};
+   const a=p.attributes||{},before=panelValues(input,passive);
+   for(const k of six){
+     if(!Number.isFinite(actual[k]))continue;
+     const delta=actual[k]-before[k];
+     p.extraAttributes[k]=actual[k]-(a[k]||0);
+     if(k==='dex'||p.derive&&['agi','luk'].includes(k))p[k]=actual[k];
+     if(!p.derive){
+       if(k==='luk'){p.crit+=delta*.3;p.repeat+=delta*.05}
+       if(k==='dex')p.repeat+=(actual.dex-(input.extraAttributes?.dex||0))*.1;
+       if(k==='agi')p.haste+=delta*(1/.6-1)*100/99;
+     }
+   }
+   const estimate=panelValues(p,passive);
+   for(const key of Object.keys(panelTalents)){
+     if(Number.isFinite(actual[key]))p[key]+=actual[key]-estimate[key];
+   }
+   return p;
  }
  function attackPower(x,stage){
    const z=Math.max(0,x)/15.46,first=1+.045*z*z;
@@ -169,6 +211,7 @@ const HansModel=(()=>{
      return p.attributes||x[k]>0?attackPower(x[k],p.stage):1;
    };
    const melee=power('melee')*(1+p.melee/100+(tal.melee||0));
+   if(s.id==='ruwach')return Math.max(melee,power('magic'));
    if(s.id==='atk_rod'){
      // Ordinary rod attack: attenuate the first-job power only. The change
      // in magic power at the second job is retained through the jump ratio.
@@ -203,6 +246,81 @@ const HansModel=(()=>{
    const twice=canRepeat?clamp(repeat+(tal.echo||0)):0;
    return {rate,mult,critOver,extra,normal,critical,hit,twice,canRepeat,canPierce,repeat,pierce,cast,d,x,c,expected:hit*(1+twice)};
  }
+ // Additional HANS skills use their registered nominal value, not the generic
+ // upgrade template. The schedule describes one cast against ONE living target.
+ const extraHits=new Set(('demoralizing_shout fire_wall sight heal ruwach decrease_agi aqua_benedicta mammonite cart_rush vending counter_kick charge_attack auto_counter bowling_bash shield_charge volcano deluge blitz_beat claymore_trap epiclesis oratio highness_heal hells_plant mandragora_howl spirit_charm shadow_warrior flame_launcher silver_sniper cold_slower reverberation warg_strike electric_shocker dragon_tail dragon_breath dragon_howling fatal_menace feint_bomb reproduce masquerade elemental_spirit vacuum_extreme fire_walk soul_curse curse_explosion soul_explosion flash_kick nova_explosion gravity_control howling_of_lion summon_spheres frost_misty sn_breakthrough sanctuary call_spirits asura_strike back_stab graffiti demonstration call_homunculus summon_flora warmth_sun new_moon_kick').split(' '));
+ const direct=s=>!!s.model||s.id==='signum_crucis'||extraHits.has(s.id);
+ const summons={hells_plant:[12,.8,200],silver_sniper:[10,.8,200],warg_strike:[1.35,.5,120],elemental_spirit:[12,1,120],call_homunculus:[18,1,120],summon_flora:[14,.9,200]};
+ const fields={volcano:8,deluge:8,sanctuary:8,graffiti:7,demonstration:6,warmth_sun:8,epiclesis:8};
+ const orbits={sight:2,ruwach:2,call_spirits:3,summon_spheres:3};
+ const marks={oratio:[20,6],soul_curse:[15,6],graffiti:[10,1],crimson_marker:[15,10]};
+ function noviceFactor(level,kinds,breakthrough=false){
+   const x=Math.max(1,Math.min(99,level)),n=Math.max(0,Math.min(6,kinds));
+   const blend=(a,b,low)=>a*(b/a)**clamp((x-low)/10);
+   return (x<=45?blend(.7,1.72,35):blend(1.72,3.14,65))*(1+.05*n)*(breakthrough?1+.08*n:1);
+ }
+ function schedule(s,p,t){
+   const id=s.id,dur=1+(t.duration||0),more=t.extraUnits||0;
+   const plan={times:[],extra:0,scale:1,note:'',weights:null};
+   const series=(n,delay=0,gap=0)=>{for(let i=0;i<n;i++)plan.times.push(Math.round(delay+gap*i))};
+   if(fields[id]){
+     const life=(p.jobBoost?.duration||fields[id])*dur;
+     const n=id==='epiclesis'?Math.round(life*2):Math.floor(life*2+1e-7);
+     series(n,id==='epiclesis'?250:500,500);
+     plan.note='假設目標留在單一區域 '+Number(life.toFixed(2))+' 秒，每 0.5 秒一次。';
+   }else if(summons[id]){
+     const [life,every,delay]=summons[id],units=1+more;
+     // 60 Hz cooldown subtraction. A projectile already launched may land after expiry.
+     let step=0,left=every;
+     while(left>0){step++;left-=1/60}
+     for(let frame=25;frame<=life*dur*60;frame+=step)series(units,frame*1000/60+delay);
+     plan.note=units+' 隻召喚物，假設全程在射程內且集中同一目標。移動、轉火與召喚上限待確認。';
+   }else if(orbits[id]){
+     const orbs=orbits[id]+more;
+     plan.extra=8*dur;
+     series(orbs,0,0);
+     plan.note='接觸情境，每顆假設命中一次，不計再生後重撞。持續結束才進入冷卻。';
+     if(id==='summon_spheres'){
+       series(orbs,plan.extra*1000,100);
+       plan.weights=plan.times.map((_,i)=>i<orbs?1:1.5);
+       plan.note+='另計結束時每顆 1.5 倍攻擊。';
+     }
+   }else switch(id){
+     case 'fire_wall':series(Math.ceil(3.4*dur/.35),0,350);plan.note='以單格火牆全程接觸估算，擊退可能使目標提早離開。';break;
+     case 'aqua_benedicta':series(Math.ceil(6*dur),0,1000);plan.note='水窪落地即判定，後續每秒一跳，邊界末跳待確認。';break;
+     case 'blitz_beat':
+       if(t.deadlyDive){series(1,200);plan.scale=4.5;plan.note='致命俯衝改為一次 4.5 倍。'}
+       else{for(let i=0;i<=more;i++)series(3,150+i*50,140);plan.note='各輪俯衝皆命中同一目標，不含普攻機率追擊。'}
+       break;
+     case 'claymore_trap':
+       if(t.bigTrap){series(1,200);plan.scale=3}
+       else{series(2+more,200);if(t.rearm)series(2+more,1000)}
+       plan.note='假設目標踩中全部陷阱，依首次可觸發時間估算。';break;
+     case 'bowling_bash':series(2,0,100);break;
+     case 'shadow_warrior':series(3*(1+more),120,160);break;
+     case 'flame_launcher':series(3,0,200);plan.note='單條火線全中，其他角度不疊加。';break;
+     case 'reverberation':series(2,500,350);break;
+     case 'reproduce':series(6+more,300,200);plan.note='隨機落點全中的上限，實際命中待確認。';break;
+     case 'fire_walk':
+       for(let i=0;i<Math.round(10*dur);i++)series(3+more,i*400,400);
+       plan.note='所有火焰區域重疊且全中時的上限，移動時通常較低。';break;
+     case 'flash_kick':
+       series(4,0,1500);plan.weights=[1,78/308,78/308,78/308];
+       plan.note='首踢基值 308，另有三次基值 78 的追擊。額外標記目標不算主目標連擊。';break;
+     case 'vending':plan.extra=2*dur;series(1,plan.extra*1000);plan.note='引誘結束才爆炸，引誘時間另計入循環。';break;
+     case 'charge_attack':series(1,200);plan.scale=1+(p.distance??0)/100;plan.note='依衝鋒距離計算，路徑上的其他敵人不計。';break;
+     case 'dragon_breath':series(1);plan.scale=1+.003*(p.hpRatio??100);plan.note='每次依指定的目前 HP 比例估算，與最大 HP 加成分開。';break;
+     case 'soul_explosion':series(1,250);plan.scale=Math.round((30+7*(p.souls??0))*4.42)/133;plan.note='假設每輪施放前有相同靈魂數，施放後清空。補充速度待確認。';break;
+     case 'dragon_tail':series(1);plan.scale=p.marked?1:.6;plan.note='未標記傷害為 60%。組合另檢查發射時的標記。';break;
+     case 'counter_kick':case 'auto_counter':
+       series(1);plan.counter=true;plan.note='需受擊才反擊。未設定受擊間隔時只列單次傷害。';break;
+     case 'asura_strike':series(1);plan.note='動態修正前的基準值，伺服器實傷待確認。';break;
+     default:series(1,({gravity_control:400,feint_bomb:1200,curse_explosion:200,sn_breakthrough:300})[id]||0);
+   }
+   plan.manual=!!orbits[id]||['fire_walk','reproduce','asura_strike','claymore_trap','fire_wall'].includes(id);
+   plan.times.sort((a,b)=>a-b);
+   return plan;
+ }
  function simulate(s,inputs={},tal={}){
    const p={...defaults,shots:hits[s.id]??(s.id==='soul_strike'?3:1),aspect:0,rarity:0,bonus:0,...inputs};
    const {dex,shots,aspect,rarity}=p;
@@ -211,23 +329,33 @@ const HansModel=(()=>{
       !Number.isSafeInteger(shots)||shots<1||shots>=Number.MAX_SAFE_INTEGER||!cards[aspect]?.[rarity]||
       ![0,1].includes(aspect)||![0,1,2,3].includes(rarity))return null;
    const odds=chance(s,p,tal);
+   if(extraHits.has(s.id)){
+     for(const [key,max] of [['hpRatio',100],['distance',100],['souls',10],['incoming',10],['marked',1]]){
+       const value=p[key]??0;
+       if(!Number.isFinite(value)||value<0||value>max||(key==='souls'||key==='marked')&&!Number.isInteger(value))return null;
+     }
+   }
+   const pattern=extraHits.has(s.id)?schedule(s,p,tal):null;
+   if(pattern?.counter){odds.twice=0;odds.expected=odds.hit;odds.canRepeat=false}
    const haste=p.haste/100+(p.derive?p.agi*(1/.6-1)/99:0)+(tal.cd||0);
    const castSpeed=odds.cast+(tal.skillCast||0);
    const boost=p.jobBoost;
    const cast=s.cast*Math.max(0,1-dex/(s.castKind==='area'?150:100))/(1+Math.max(0,castSpeed))*(boost?.cast??1);
    const cd=h=>s.cd*(p.loadoutCooldown??1)*(1-(boost?.cdCut??0))/(1+Math.max(0,h));
    const before=cd(haste);
-   const out={cast,before,odds,haste,castSpeed,gain:null};
+   const out={cast,before,odds,haste,castSpeed,gain:null,pattern,mark:s.id==='soul_curse'?[15,6*(1+(tal.duration||0))]:marks[s.id]};
    const field=s.id==='signum_crucis'&&p.fieldEstimate;
-   if((!s.model&&!field)||tal.blocked)return out;
+   if((!s.model&&!field&&!pattern)||tal.blocked)return out;
    const added=cards[aspect][rarity]/100;
    const after=cd(haste+(aspect===1?added:0));
    const pool=1+p.bonus/100+(tal.dmg||0);
    const magnitude=aspect===0?1+added/pool:1;
    // Both base and talent hits count every outbound and returning hit on the same target.
-   const count=(s.rankStep?shots+(tal.bolts||0):hits[s.id]?shots+(tal.hits||0):1)+(boost?.hits||0);
+   const count=pattern?pattern.times.length:s.id==='caltrops'?1+Math.floor(4.3*(1+(tal.duration||0))*60/31):
+     (s.rankStep?shots+(tal.bolts||0):hits[s.id]?shots+(tal.hits||0):1)+(boost?.hits||0);
    const countFactor=s.rankStep?(count+1)/count:1;
-   const frequency=(before+cast)/(after+cast);
+   const cycle=cd=>pattern?.counter&&p.incoming?Math.ceil(cd/p.incoming)*p.incoming:cd+cast+(pattern?.extra||0);
+   const frequency=cycle(before)/cycle(after);
    const gain=100*(magnitude*countFactor*frequency-1);
    // Compare identical encounters. Omitted equipment, target and job multipliers cancel.
    const factor=key=>1+p[key]/100+(tal[key]||0);
@@ -236,11 +364,12 @@ const HansModel=(()=>{
      *(p.boss||p.eliteTarget?factor('elite'):1)*(p.boss?factor('undead'):1)*(tal.direct??1)*(p.loadoutFactor??1)*(boost?.factor??1);
    const power=sourcePower(s,p,tal);
    const beast=p.boss&&s.id==='beast_strafing'?(tal.heavy?2.5:1.5):1;
-   const basePerHit=pool*independent*power*beast;
+   const novice=p.noviceLevel?noviceFactor(p.noviceLevel,p.noviceKinds||0,s.id==='sn_breakthrough'):1;
+   const basePerHit=pool*independent*power*beast*(pattern?.scale??1)*novice;
    const perHit=basePerHit*odds.expected;
-   const weight=perHit*count/(before+cast);
+   const weight=perHit*(pattern?.weights?.reduce((a,b)=>a+b,0)??count)/cycle(before);
    if(!Number.isFinite(gain)||!Number.isFinite(weight)||weight<=0)return null;
-   return {...out,after,gain,magnitude,countFactor,frequency,weight,basePerHit,perHit,count,pool,power};
+   return {...out,after,gain:pattern||p.noviceLevel||field?null:gain,magnitude,countFactor,frequency,weight,basePerHit,perHit,count,pool,power,cycle:cycle(before)};
  }
  function project(s,inputs,tal){
    const raw=simulate(s,inputs),now=simulate(s,inputs,tal);
@@ -248,6 +377,47 @@ const HansModel=(()=>{
    const factor=now.weight==null?null:now.weight/raw.weight;
    return {...now,raw,factor,planGain:factor==null?null:(factor-1)*100};
  }
- return {defaults,cards,hits,chance,critOverflow,simulate,project,attackStats,attackPower,elementType,elementHit,forgeArea,grips,withHands,jobBoost,timedCast,spellForge};
+ // Status applications use their own power and tick rules. They cannot crit
+ // or inherit a direct hit's single-target, area or overflow multiplier.
+ const buffTime={hiding:4,shadowstep:2,cloaking:4,hallucination_walk:8,
+   provoke:5,endure:8,hp_recovery:10,concentration:10,blessing:12,enlarge_weight:4,sprint:5,
+   spear_quicken:10,auto_guard:12,detecting:6,sandman:2.5,lauda_ramus:10,neutral_barrier:10,
+   windmill_rush:12,frigg_song:12,fear_breeze:10,prestige:10,inspiration:12,giant_growth:10,
+   soul_collect:12,universe_stance:12,raising_dragon:12,sn_limit_break:10,lullaby:2.5,
+   lokis_veil:8,drum_battlefield:12,siegfried:10,impositio:15,magnificat:12,fury:12,
+   divest_weapon:8,weapon_perfection:14,chemical_protection:15,union:15,kaizel:30,kaahi:15,
+   hindsight:10,auto_shadow_spell:10};
+ function status(item,{boss=false,raid=false,lane=1,correction=1}={}){
+   const {s,t,c,result:v}=item;
+   if(!t.learned||!v)return null;
+   const duration=1+(t.duration||0),cd=v.before;
+   const uptime=buffTime[s.id]*duration;
+   if(uptime){
+     const result={kind:'buff',duration:uptime,cd,coverage:Math.min(1,uptime/(cd+(v.cast||0)))};
+     const basic=s.id==='hindsight';
+     if((basic||s.id==='auto_shadow_spell')&&[lane,correction].every(Number.isFinite)){
+       const p={...defaults,...item.stat},skill=c.factors[s.id]||[1,1,1];
+       const power=sourcePower(basic?{...s,stat:'魔法'}:s,p,t);
+       const raw=s.value*power*(1+(t.dmg||0)+(p.bonus||0)/100)*(1+p.general/100+(t.general||0))*
+         (raid?c.raid:c.normal)*skill[raid?1:0]*(boss?skill[2]:1)*lane*correction;
+       result.proc={basic,raw,chance:basic?.45:.2,gap:basic?0:150,duration:uptime};
+     }
+     return result;
+   }
+   const base={envenom:30,poison_bomb:10,venom_knife:3.1,poison_smoke:12,venom_dust:19,enchant_poison:5}[s.id];
+   if(!base)return null;
+   const p={...defaults,...item.stat},zone=['poison_smoke','venom_dust'].includes(s.id);
+   const skill=c.factors[s.id]||[1,1,1],fast=1-Math.min(.5,t.poisonFast||0);
+   const scale=(raid?c.raid:c.normal)*skill[raid?1:0]*(boss||p.eliteTarget?skill[2]:1);
+   const power=sourcePower(zone?s:{...s,stat:'近戰物理'},p,t);
+   const raw=(base+(t.poisonFlat||0))*power*(1+(t.poisonMult||0))*(1+p.general/100+(t.general||0))*scale*
+     (zone?1+(p.bonus||0)/100+(t.dmg||0):1)*(1+(t.poisonVuln||0))/fast;
+   const life=(s.id==='poison_bomb'?6:3)+(t.poisonTime||0);
+   const buff=s.id==='enchant_poison';
+   return {kind:'poison',id:s.id,cd,raw,bonus:t.poisonDmg||0,life:life*fast,repeat:v.odds.twice,zone,buff,
+     duration:zone?6*duration:buff?12*duration:0,first:s.id==='venom_dust'?.5:0,
+     applications:zone?(s.id==='venom_dust'?Math.floor(12*duration+1e-6):Math.round(12*duration)):1};
+ }
+ return {defaults,cards,hits,chance,critOverflow,simulate,project,status,attackStats,attackPower,panelValues,applyPanel,elementType,elementHit,forgeArea,grips,withHands,jobBoost,timedCast,spellForge,direct,noviceFactor,marks,buffTime};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansModel;

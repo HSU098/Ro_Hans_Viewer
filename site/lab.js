@@ -30,7 +30,7 @@ const HansLab=(()=>{
    const byJob={[job]:p.byJob[job]},key=job+'/'+byJob[job];
    const entries=Object.fromEntries(line.map(id=>[id,t.entries[id]||{branch:0,points:{}}]));
    return copy({talents:{job:t.job,active:t.active,calculator:job,entries},
-     skills:{attrs:s.attrs,stats:s.stats,otherAttack:s.otherAttack},
+     skills:{attrs:s.attrs,stats:s.stats,otherAttack:s.otherAttack,actual:{[job]:s.actual?.[job]||{}}},
      calculator:{job,battle,projection:{target,manualWeapon,byJob,bySkill:{[key]:p.bySkill[key]}},
        outfit:{gear:o.gear,strict:o.strict,maxSockets:o.maxSockets,hand:o.hand,enhance:o.enhance,giftSlot:o.giftSlot,
          conditions:o.conditions,cards:{picks:o.cards.picks.filter(p=>p.copies)}}}});
@@ -45,7 +45,8 @@ const HansLab=(()=>{
  }
  function merge(saved,current){
    const p=current.calculator.projection,o=current.calculator.outfit,c=saved.calculator;
-   return {talents:{...saved.talents,entries:{...current.talents.entries,...saved.talents.entries}},skills:saved.skills,calculator:{...c,
+   const actual={...current.skills.actual,[c.job]:saved.skills.actual?.[c.job]||{}};
+   return {talents:{...saved.talents,entries:{...current.talents.entries,...saved.talents.entries}},skills:{...saved.skills,actual},calculator:{...c,
      projection:{...p,...c.projection,manualPick:[...new Set([...(p.manualPick||[]),c.job])],byJob:{...p.byJob,...c.projection.byJob},bySkill:{...p.bySkill,...c.projection.bySkill}},
      outfit:{...o,...c.outfit,cards:{...o.cards,...c.outfit.cards}}}};
  }
@@ -290,7 +291,7 @@ const HansLab=(()=>{
          if(s.matchInput)opts.affinity=HansModel.elementHit(api.elements,s.item.s,HansModel.withHands(s.matchInput,preview.parts))?.multiplier;
        }
        const item=api.calculate(s.link,s.boss,extra);
-       const long=HansProjection.predict(item,opts);
+       const long=HansProjection.forecast(item,opts,s.partner,api,extra);
        const marked=c.path==='adoramus.b'?withMark(item,long,mark.value):null;
        const n=value(marked||HansProjection.singleCast(item,opts),marked||long);
        if(!Number.isFinite(n))return;

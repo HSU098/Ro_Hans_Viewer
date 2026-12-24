@@ -6,6 +6,7 @@ import {compile} from '../tools/build.mjs';
 import book from '../site/skills.js';
 import calc from '../site/calculator.js';
 import model from '../site/skill-model.js';
+import outfit from '../site/outfit.js';
 import projection from '../site/projection.js';
 import createPlanner from '../site/talents.js';
 const read=f=>readFileSync(new URL('../site/'+f,import.meta.url),'utf8');
@@ -14,6 +15,33 @@ const {skills,jobs}=db;
 const get=id=>skills.find(s=>s.id===id);
 const find=o=>book.find(db,o);
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' ≠ '+b);
+test('能力值估算套用配點、裝備及卡片，實際值只覆蓋指定欄，保留技能專屬增幅',()=>{
+ const attributes={str:50,agi:20,dex:30,int:109,vit:10,luk:10};
+ const input=outfit.apply({...model.defaults,attributes,derive:true,stat2:true,agi:20,dex:30,luk:10},
+   {enabled:true,stats:{atk:60,matk:80,luk:10,dex:10,int:12,crit:12,general:30,repeat:5,haste:10},multiplier:1.2,cooldownMultiplier:.95});
+ const shared={crit:.1,repeat:.05,general:.2,cd:.12};
+ const initial=model.panelValues(input,shared);
+ assert.equal(initial.atk,210);assert.equal(initial.matk,428);assert.equal(initial.rangedAtk,230);
+ near(initial.crit,31);near(initial.critical,163);near(initial.repeat,15);
+ const actual={crit:0,repeat:100,matk:320,haste:25,general:0,luk:40};
+ const applied=model.applyPanel(input,actual,shared);
+ const panel=model.panelValues(applied,shared);
+ for(const [k,n] of Object.entries(actual))near(panel[k],n);
+ assert.equal(panel.critical,166);assert.equal(panel.atk,initial.atk);
+ const v=model.simulate(get('adoramus'),applied,{...shared,crit:shared.crit+.15});
+ near(v.odds.rate,.15);near(v.odds.twice,1);near(v.haste,.25);
+ near(v.power,model.attackPower(320,1));
+ assert.equal(applied.loadoutFactor,1.2);assert.equal(applied.loadoutCooldown,.95);
+ assert.deepEqual(model.panelValues(input,shared),initial);
+});
+test('沒有套用六圍時，實際六圍仍能取代裝備提供的部分，不重加裝備 INT 或 DEX',()=>{
+ const input=outfit.apply({...model.defaults},{enabled:true,stats:{int:12,matk:20,dex:5,luk:2}});
+ const updated=model.applyPanel(input,{int:40,dex:60,luk:10});
+ const v=model.panelValues(updated);
+ assert.equal(v.matk,140);assert.equal(v.rangedAtk,180);
+ near(v.repeat,6.5);near(v.crit,6);
+ assert.equal(model.panelValues(model.applyPanel(input,{matk:0})).matk,0);
+});
 test('十字撕裂斬單王一擊，迴旋僅增幅本次直擊，追加刀刃只增加不同目標',()=>{
  const s=get('cross_ripper_slasher'),c=jobs.find(j=>j.id===s.job);
  const planner=createPlanner(JSON.parse(read('talents.json')),jobs,db.version);
@@ -53,7 +81,7 @@ test('同版資料只保留白名單欄位，40 職業、246 招，天賦分支�
  assert.equal(skills.filter(s=>s.cast>0).length,42);
  assert.equal(skills.filter(s=>s.value>0).length,201);
  assert.equal(skills.filter(s=>s.support).length,44);
- assert.equal(skills.filter(s=>s.model).length,130);
+ assert.equal(skills.filter(s=>s.model).length,133);
  assert.deepEqual(skills.filter(s=>s.value===null&&!s.support).map(s=>s.id),['abracadabra']);
  for(const j of jobs){
   assert.deepEqual(Object.keys(j).sort(),'aliases factors id name normal parent raid stage'.split(' '));
@@ -77,7 +105,7 @@ test('依職業、前置、職業別名、類型、冷卻排序與同名技能�
  assert.equal(find({job:'wizard',lineage:true}).length,15);
  assert.equal(find({job:'warlock',lineage:true}).length,21);
  assert.equal(find({job:'super_novice'}).length,50);
- assert.equal(find({job:'super_novice',model:true}).length,0);
+ assert.equal(find({job:'super_novice',model:true}).length,40);
  assert.equal(find({q:'舞孃'}).length,6);
  assert.deepEqual(find({q:'魔法師　火箭術',casting:true,job:'mage'}).map(s=>s.id),['firebolt']);
  assert.deepEqual(find({q:'盾擊',job:'crusader',lineage:true}).filter(s=>s.name==='盾擊').map(s=>s.id),['shield_bash','shield_charge']);
@@ -203,7 +231,7 @@ test('十種攻防屬性、四級相剋表共 400 筆，可估技能皆有攻擊
  assert.equal(Object.keys(elements.skills).length,131);
  for(const id of Object.keys(elements.skills))assert.ok(get(id));
  const all=Object.keys(elements.names);
- for(const s of skills.filter(s=>s.model||s.id==='signum_crucis')){
+ for(const s of skills.filter(model.direct)){
    assert.ok([...all,'weapon'].includes(model.elementType(elements,s)),s.id);
  }
  const rows=[];

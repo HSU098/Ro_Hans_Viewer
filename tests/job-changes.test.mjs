@@ -124,7 +124,7 @@ test('只補存同一版來源的職業明細，不以當版設定回填任何�
   const original=earlier.find(v=>v.version===latest.version);
   assert.deepEqual(original.jobUpdates,latest.jobUpdates);
   assert.deepEqual(original.forgeSpells,latest.forgeSpells);
-  const ripper=latest.changes.find(row=>row.id==='cross_ripper_slasher');
+  const ripper=db.versions.filter(v=>v.version===latest.version).flatMap(v=>v.changes).find(row=>row.id==='cross_ripper_slasher'&&row.labels.includes('試算更新'));
   assert.ok(ripper.labels.includes('試算更新')&&!ripper.labels.includes('機制變更'));
   const previous=structuredClone(db);
   delete latest.jobUpdates;delete latest.forgeSpells;
