@@ -32,8 +32,10 @@ html[data-theme="light"] :is(.hg,.hg-dock,#hg-open,.hg-send){--hg-ink:#1a2943;--
 #calculator .hs-lineup{grid-column:1/-1;min-width:0;margin:12px 0;padding:6px 14px;border:1px solid var(--hg-edge);border-radius:14px;background:var(--hg-panel)}
 .hs-lineup .hs-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .hs-slots>div{position:relative;min-width:0}
-.hs-slots span{position:absolute;inset:50% auto auto 8px;transform:translateY(-50%);pointer-events:none;text-align:center;font-weight:700;line-height:22px;width:22px;border-radius:7px;color:var(--hg-mint);background:var(--hg-panel)}
-#calculator .hs-slots select{display:block;width:100%;min-width:0;padding-left:35px;text-overflow:ellipsis;background-color:var(--hg-row);color:var(--hg-ink)}
+#calculator .hs-slots>div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px}
+#calculator .hs-slots button{width:36px;padding:0;font-weight:700;color:var(--hg-dim);background:var(--hg-panel)}
+#calculator .hs-slots button[aria-pressed=true]{color:var(--hg-mint);border-color:currentColor;background:var(--hg-row)}
+#calculator .hs-slots select{display:block;width:100%;min-width:0;padding-left:7px;text-overflow:ellipsis;background-color:var(--hg-row);color:var(--hg-ink)}
 .hs-lineup button[aria-pressed="true"]{background:var(--hg-row);font-weight:700}
 .hs-breakdown table{width:100%;table-layout:fixed;border-spacing:0;line-height:1.4}
 .hs-breakdown :is(th,td){padding:7px 5px;text-align:right;border-bottom:1px solid var(--hg-edge);font-size:14px}
@@ -172,3 +174,13 @@ dialog.hg-replace{width:min(440px,94vw);padding:18px;gap:12px}
 .hg .hg-verdicts button[aria-pressed=true]{font-weight:700;border-color:currentColor}
 .hg.hs .hg-release-filters select{flex:1 1 135px}
 .hg.hs .hg-release-filters select:first-child{flex-basis:230px}
+
+#calculator .hs-breakdown thead button{min-height:36px;padding:4px 8px;background:transparent;border:1px solid transparent;color:var(--hg-dim);font:inherit;white-space:nowrap}
+#calculator .hs-breakdown thead :is([aria-sort] button,button:hover){color:var(--hg-focus);border-color:var(--hg-edge);background:var(--hg-row)}
+.hs-breakdown .hs-source-count{display:block;color:var(--hg-dim);font-size:11px;font-weight:400;white-space:normal;line-height:1.4}
+.hs-breakdown .hs-share{display:block;font-size:12px;font-weight:600;color:var(--hg-dim)}
+.hs-breakdown :is(.lineup-total,.lineup-card) .hs-share{color:inherit}
+@media(max-width:700px){
+ #calculator .hs-breakdown thead button{width:100%;padding:3px 0;min-height:40px}
+ .hs-breakdown .hs-share{font-size:11px}
+}

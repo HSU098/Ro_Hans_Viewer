@@ -101,3 +101,22 @@ test('原卡圖需有 PNG 檔頭、正確尺寸、完整資料與結尾',()=>{
     assert.throws(()=>checkCardArt(bad,4220),/300 × 400 PNG，卡號 4220/);
   }
 });
+
+test('監看器區分離線及同版更新，七日輪查涵蓋全部圖片，拒絕未登錄路徑',async()=>{
+ const {batch,artwork,comparePublic,compareImages}=await import('../tools/monitor.mjs');
+ const paths=Array.from({length:7},(_,i)=>batch(i)).flat();
+ assert.equal(paths.length,4126);
+ assert.deepEqual(paths.sort(),Object.keys(artwork).sort());
+ const report=comparePublic(path=>{
+   if(path==='hans-news.json')return Buffer.from('[{"ver":"V0.34.0","highlights":[]} ]');
+   if(path.startsWith('assets/'))throw Error('offline');
+   return Buffer.from('');
+ });
+ assert.equal(report.unavailable.length,1);assert.equal(report.changes.length,5);
+ await assert.rejects(compareImages(['../login'],()=>assert.fail()),/未登錄/);
+ const r=await compareImages(paths.slice(0,2),async(url,opts)=>{
+   assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');
+   return url.endsWith(paths[0])?new Response(Buffer.from('89504e470000','hex')):new Response('',{status:404});
+ });
+ assert.deepEqual(r.changes,[paths[0]]);assert.deepEqual(r.unavailable,[paths[1]]);
+});

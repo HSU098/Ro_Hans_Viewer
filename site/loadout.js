@@ -24,6 +24,8 @@ const HansCards=(()=>{
       if(!template||!tiers[tier]?.length)continue;
       const card={id,name,slot,tier,category:cardCategory(source)};
       if(all){
+        const art=id===94441?world.cards.find(x=>x.id===4441):source;
+        if(art?.image)card.art=[art.id,...art.image];
         if([4590,4376,27328,4684].includes(id))card.setValues=row.effect[1];
         if([4367,4490].includes(id))card.setValues=row.effect.at(-1);
         // V0.31.1 appends critical scaling and stored damage to these effects.
@@ -457,6 +459,14 @@ const HansCards=(()=>{
         pick.setAttribute('aria-pressed',String(target?.number===number));
         line.append(make('span',null,'第 '+number+' 孔'),pick);
         if(card){
+          if(card.art&&typeof HansPortraits==='object'){
+            const [id,...size]=card.art;
+            const thumb=make('span','hl-card-thumb');
+            thumb.setAttribute('aria-hidden','true');
+            if(HansPortraits.mount(thumb,{path:'cards/'+id+'.png',size,card:true,alt:''},27,36,true)){
+              pick.prepend(thumb);
+            }
+          }
           const level=make('select');
           level.setAttribute('aria-label',prefix+' 等級');
           const grades=data.tiers[card.tier];

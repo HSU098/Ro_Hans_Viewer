@@ -613,3 +613,28 @@ test('無際與第四章副屬性會跟隨版本和模式。手填最終詞綴�
    extra:[{source:'other',key:'vit',base:Infinity},{source:'other',key:'vit',base:999}]};
  assert.equal(read().stats.vit,24);assert.equal(read().stats.general,undefined);assert.equal(read().skillRoll,undefined);
 });
+
+test('功能屬性自動帶入、切換強化、保留手填與回復自動',()=>{
+ const a=mountOutfit('arch_bishop',{...data,skills:skills.skills,jobs:skills.jobs});
+ a.choose('選擇裝備名稱',1624);
+ const pick=(n,v)=>a.choose('武器 '+n,v),value=i=>a.find('武器 功能屬性 '+i+'數值');
+ const read=()=>a.editor.read('arch_bishop');
+ pick('品質',4);pick('階級',10);
+ pick('功能屬性 1','crit');pick('功能屬性 2','haste');
+ assert.equal(+value(1).value,10);
+ pick('升星',10);pick('精煉',10);
+ assert.equal(+value(1).value,27.7);assert.equal(+value(2).value,27.7);
+ assert.equal(a.snapshot().gear[0].rolls.effects[0].value,null);
+ const panel=Outfit.apply({...Model.defaults},read(),'adoramus');
+ assert.equal(Math.round(panel.haste*10),277);
+ assert.equal(Math.round((panel.crit-Model.defaults.crit)*10),277);
+ value(1).value='134.1';value(1).oninput();pick('精煉',0);
+ assert.equal(read().stats.crit,134.1);assert.equal(+value(2).value,16.3);
+ a.find('武器 功能屬性 1回復自動').onclick();
+ assert.equal(+value(1).value,16.3);
+ pick('升星',0);pick('無際周目',6);
+ for(const [key,n] of Object.entries({crit:20,pierce:20,radius:20,move:20,haste:20,flee:20,armor:8,hpFlat:100})){
+   pick('功能屬性 1',key);assert.equal(+value(1).value,n,key);
+ }
+ pick('品質',0);assert.equal(read().stats.haste,undefined);
+});

@@ -290,285 +290,285 @@ items/1139.png items/1139_art.png items/1141.png items/1141_art.png items/1142.p
 items/1143.png items/1143_art.png items/1148.png items/1148_art.png items/1152.png items/1155.png
 items/1155_art.png items/1158.png items/1158_art.png items/1162.png items/1162_art.png items/1163.png
 items/1163_art.png items/1164.png items/1164_art.png items/1165.png items/1165_art.png items/1167.png
-items/1168.png items/1168_art.png items/1169.png items/1169_art.png items/1170.png items/1170_art.png
-items/1171.png items/1171_art.png items/1175.png items/1175_art.png items/1180.png items/1180_art.png
-items/1181.png items/1181_art.png items/1182.png items/1182_art.png items/1185.png items/1185_art.png
-items/1186.png items/1186_art.png items/1187.png items/1187_art.png items/1189.png items/1189_art.png
-items/1201.png items/1201_art.png items/1202.png items/1202_art.png items/1207.png items/1207_art.png
-items/1208.png items/1208_art.png items/1210.png items/1210_art.png items/1211.png items/1211_art.png
-items/1214.png items/1214_art.png items/1216.png items/1216_art.png items/1217.png items/1217_art.png
-items/1219.png items/1219_art.png items/1220.png items/1220_art.png items/1222.png items/1222_art.png
-items/1228.png items/1228_art.png items/1229.png items/1229_art.png items/1230.png items/1230_art.png
-items/1231.png items/1231_art.png items/1232.png items/1232_art.png items/1233.png items/1233_art.png
-items/1234.png items/1234_art.png items/1236.png items/1236_art.png items/1237.png items/1237_art.png
-items/1238.png items/1238_art.png items/1239.png items/1239_art.png items/1241.png items/1241_art.png
-items/1244.png items/1244_art.png items/1250.png items/1250_art.png items/1252.png items/1252_art.png
-items/1253.png items/1253_art.png items/1254.png items/1254_art.png items/1256.png items/1256_art.png
-items/1258.png items/1258_art.png items/1259.png items/1259_art.png items/1260.png items/1260_art.png
-items/1261.png items/1261_art.png items/1262.png items/1262_art.png items/1263.png items/1263_art.png
-items/1264.png items/1264_art.png items/1265.png items/1265_art.png items/1268.png items/1268_art.png
-items/1269.png items/1269_art.png items/1270.png items/1270_art.png items/1271.png items/1271_art.png
-items/1273.png items/1273_art.png items/1274.png items/1274_art.png items/1275.png items/1275_art.png
-items/1276.png items/1276_art.png items/1279.png items/1279_art.png items/1280.png items/1280_art.png
-items/1281.png items/1281_art.png items/1282.png items/1282_art.png items/1283.png items/1283_art.png
-items/1284.png items/1284_art.png items/1285.png items/1285_art.png items/1290.png items/1290_art.png
-items/1291.png items/1291_art.png items/13001.png items/13001_art.png items/13002.png items/13002_art.png
-items/13004.png items/13004_art.png items/13005.png items/13005_art.png items/13006.png items/13006_art.png
-items/13007.png items/13007_art.png items/13008.png items/13008_art.png items/13009.png items/13009_art.png
-items/1301.png items/13011.png items/13011_art.png items/13013.png items/13013_art.png items/13015.png
-items/13015_art.png items/1301_art.png items/1302.png items/13026.png items/13026_art.png items/13027.png
-items/13027_art.png items/1302_art.png items/1303.png items/13034.png items/13034_art.png items/13035.png
-items/13035_art.png items/1303_art.png items/1304.png items/13046.png items/13046_art.png items/13047.png
-items/13047_art.png items/1304_art.png items/1305.png items/1305_art.png items/1306.png items/13061.png
-items/13061_art.png items/1306_art.png items/1307.png items/13078.png items/13078_art.png items/1307_art.png
-items/1308.png items/1308_art.png items/1309.png items/1310.png items/13100.png items/13100_art.png
-items/13101.png items/13101_art.png items/13102.png items/13102_art.png items/13103.png items/13103_art.png
-items/13104.png items/13104_art.png items/13105.png items/13105_art.png items/13106.png items/13106_art.png
-items/13107.png items/13107_art.png items/13108.png items/13108_art.png items/13109.png items/13109_art.png
-items/1310_art.png items/1311.png items/13110.png items/13110_art.png items/13112.png items/13112_art.png
-items/13113.png items/13113_art.png items/1311_art.png items/1312.png items/1312_art.png items/13150.png
-items/13150_art.png items/13151.png items/13151_art.png items/13153.png items/13153_art.png items/13154.png
-items/13154_art.png items/13155.png items/13155_art.png items/13156.png items/13156_art.png items/13157.png
-items/13157_art.png items/13160.png items/13160_art.png items/13161.png items/13161_art.png items/13162.png
-items/13162_art.png items/13163.png items/13163_art.png items/13164.png items/13164_art.png items/13165.png
-items/13165_art.png items/13166.png items/13166_art.png items/13167.png items/13167_art.png items/13168.png
-items/13168_art.png items/13169.png items/13169_art.png items/13170.png items/13170_art.png items/13171.png
-items/13171_art.png items/13173.png items/13173_art.png items/13175.png items/13175_art.png items/13176.png
-items/13176_art.png items/13178.png items/13178_art.png items/13180.png items/13180_art.png items/13181.png
-items/13181_art.png items/13186.png items/13186_art.png items/1319.png items/1319_art.png items/13300.png
-items/13300_art.png items/13301.png items/13301_art.png items/13302.png items/13302_art.png items/13303.png
-items/13303_art.png items/13304.png items/13304_art.png items/13305.png items/13305_art.png items/13306.png
-items/13306_art.png items/13307.png items/13307_art.png items/13308.png items/13308_art.png items/13309.png
-items/13309_art.png items/13310.png items/13310_art.png items/13311.png items/13311_art.png items/13312.png
-items/13312_art.png items/13313.png items/13313_art.png items/13314.png items/13314_art.png items/13315.png
-items/13315_art.png items/13316.png items/13316_art.png items/13317.png items/13317_art.png items/13404.png
-items/13404_art.png items/1341.png items/13412.png items/13412_art.png items/13413.png items/13413_art.png
-items/13414.png items/13414_art.png items/1341_art.png items/13469.png items/13469_art.png items/1351.png
-items/1351_art.png items/1355.png items/1357.png items/1357_art.png items/1358.png items/1358_art.png
-items/1363.png items/1363_art.png items/1364.png items/1364_art.png items/1365.png items/1365_art.png
-items/1366.png items/1366_art.png items/1369.png items/1369_art.png items/1370.png items/1370_art.png
-items/1375.png items/1375_art.png items/1376.png items/1376_art.png items/1377.png items/1377_art.png
-items/1383.png items/1383_art.png items/1384.png items/1384_art.png items/1385.png items/1385_art.png
-items/1387.png items/1387_art.png items/1393.png items/1393_art.png items/1401.png items/1401_art.png
-items/1402.png items/1402_art.png items/1405.png items/1407.png items/1408.png items/1408_art.png
-items/1411.png items/1411_art.png items/1413.png items/1413_art.png items/1415.png items/1415_art.png
-items/1416.png items/1416_art.png items/1417.png items/1417_art.png items/1420.png items/1420_art.png
-items/1421.png items/1421_art.png items/1422.png items/1422_art.png items/1425.png items/1425_art.png
-items/1426.png items/1426_art.png items/1433.png items/1433_art.png items/1435.png items/1435_art.png
-items/1452.png items/1458.png items/1458_art.png items/1460.png items/1466.png items/1466_art.png
-items/1468.png items/1468_art.png items/1469.png items/1469_art.png items/1470.png items/1470_art.png
-items/1471.png items/1471_art.png items/1472.png items/1472_art.png items/1473.png items/1473_art.png
-items/1474.png items/1474_art.png items/1475.png items/1475_art.png items/1476.png items/1476_art.png
-items/1477.png items/1477_art.png items/1478.png items/1478_art.png items/1484.png items/1484_art.png
-items/1490.png items/1490_art.png items/15000.png items/15000_art.png items/15008.png items/15008_art.png
-items/1501.png items/15014.png items/15014_art.png items/1501_art.png items/1502.png items/1502_art.png
-items/15036.png items/15036_art.png items/15039.png items/15039_art.png items/1504.png items/1504_art.png
-items/1505.png items/15051.png items/15051_art.png items/15055.png items/15055_art.png items/1505_art.png
-items/15068.png items/15068_art.png items/1511.png items/1511_art.png items/1513.png items/1513_art.png
-items/1517.png items/1517_art.png items/1519.png items/1519_art.png items/1520.png items/1520_art.png
-items/1522.png items/1522_art.png items/1523.png items/1523_art.png items/1524.png items/1524_art.png
-items/1525.png items/1525_art.png items/1526.png items/1526_art.png items/1527.png items/1527_art.png
-items/1528.png items/1528_art.png items/1529.png items/1529_art.png items/1530.png items/1530_art.png
-items/1531.png items/1531_art.png items/1532.png items/1532_art.png items/1534.png items/1534_art.png
-items/15378.png items/15378_art.png items/15383.png items/15383_art.png items/1539.png items/15390.png
-items/15390_art.png items/1539_art.png items/1541.png items/1541_art.png items/1542.png items/1542_art.png
-items/1544.png items/1544_art.png items/1546.png items/1546_art.png items/1548.png items/1548_art.png
-items/1549.png items/1549_art.png items/1550.png items/1550_art.png items/1551.png items/1551_art.png
-items/1552.png items/1552_art.png items/1553.png items/1553_art.png items/1554.png items/1554_art.png
-items/1555.png items/1555_art.png items/1556.png items/1556_art.png items/1557.png items/1557_art.png
-items/1558.png items/1558_art.png items/1559.png items/1559_art.png items/1560.png items/1560_art.png
-items/1561.png items/1561_art.png items/1562.png items/1562_art.png items/1564.png items/1564_art.png
-items/1565.png items/1565_art.png items/1568.png items/1568_art.png items/1569.png items/1569_art.png
-items/1571.png items/1571_art.png items/1572.png items/1572_art.png items/1573.png items/1573_art.png
-items/1574.png items/1574_art.png items/1575.png items/1575_art.png items/1576.png items/1576_art.png
-items/1577.png items/1577_art.png items/1578.png items/1578_art.png items/1579.png items/1579_art.png
-items/1580.png items/1580_art.png items/1584.png items/1584_art.png items/16000.png items/16000_art.png
-items/16001.png items/16001_art.png items/1601.png items/1601_art.png items/1602.png items/1602_art.png
-items/1604.png items/1604_art.png items/1607.png items/1607_art.png items/1610.png items/1610_art.png
-items/1613.png items/1613_art.png items/1614.png items/1614_art.png items/1615.png items/1615_art.png
-items/1616.png items/1616_art.png items/1617.png items/1617_art.png items/1621.png items/1621_art.png
-items/1624.png items/1624_art.png items/1626.png items/1626_art.png items/1629.png items/1629_art.png
-items/1630.png items/1630_art.png items/1631.png items/1631_art.png items/1632.png items/1632_art.png
-items/1636.png items/1636_art.png items/1637.png items/1637_art.png items/1640.png items/1640_art.png
-items/1642.png items/1642_art.png items/1643.png items/1643_art.png items/1646.png items/1646_art.png
-items/1648.png items/1648_art.png items/1659.png items/1659_art.png items/1701.png items/1701_art.png
-items/1702.png items/1702_art.png items/1704.png items/1704_art.png items/1708.png items/1708_art.png
-items/1711.png items/1711_art.png items/1715.png items/1715_art.png items/1716.png items/1716_art.png
-items/1718.png items/1718_art.png items/1719.png items/1719_art.png items/1720.png items/1720_art.png
-items/1721.png items/1721_art.png items/1722.png items/1722_art.png items/1723.png items/1723_art.png
-items/1725.png items/1725_art.png items/1727.png items/1727_art.png items/1729.png items/1729_art.png
-items/1730.png items/1730_art.png items/1731.png items/1731_art.png items/1732.png items/1732_art.png
-items/1733.png items/1733_art.png items/1734.png items/1734_art.png items/1736.png items/1736_art.png
-items/1737.png items/1737_art.png items/1740.png items/1740_art.png items/1741.png items/1741_art.png
-items/1743.png items/1743_art.png items/1744.png items/1744_art.png items/1745.png items/1745_art.png
-items/1800.png items/1800_art.png items/1801.png items/1801_art.png items/1802.png items/1802_art.png
-items/1803.png items/1803_art.png items/1804.png items/1804_art.png items/1805.png items/1805_art.png
-items/1806.png items/1806_art.png items/1807.png items/1807_art.png items/1808.png items/1808_art.png
-items/1809.png items/1809_art.png items/1810.png items/1810_art.png items/1811.png items/18111.png
-items/18111_art.png items/1811_art.png items/1812.png items/1812_art.png items/1813.png items/1813_art.png
-items/1814.png items/1814_art.png items/1815.png items/1815_art.png items/1816.png items/1816_art.png
-items/1817.png items/1817_art.png items/1818.png items/1818_art.png items/1819.png items/1819_art.png
-items/1820.png items/1820_art.png items/1821.png items/1821_art.png items/1822.png items/1822_art.png
-items/1823.png items/1823_art.png items/1824.png items/1824_art.png items/1825.png items/1825_art.png
-items/1826.png items/1826_art.png items/1827.png items/1827_art.png items/1828.png items/1828_art.png
-items/1829.png items/1829_art.png items/1830.png items/1830_art.png items/1831.png items/1831_art.png
-items/1832.png items/1832_art.png items/1833.png items/1833_art.png items/1834.png items/1834_art.png
-items/1836.png items/1836_art.png items/1837.png items/1837_art.png items/1839.png items/1839_art.png
-items/1846.png items/1846_art.png items/18505.png items/18505_art.png items/18537.png items/18537_art.png
-items/18612.png items/18612_art.png items/18613.png items/18613_art.png items/1862.png items/1862_art.png
-items/18656.png items/18656_art.png items/1866.png items/1866_art.png items/1867.png items/1867_art.png
-items/18691.png items/18691_art.png items/1870.png items/1870_art.png items/18776.png items/18776_art.png
-items/18941.png items/18941_art.png items/1901.png items/1901_art.png items/1902.png items/1902_art.png
-items/1904.png items/1904_art.png items/1905.png items/1905_art.png items/1908.png items/1908_art.png
-items/1909.png items/1909_art.png items/1910.png items/1910_art.png items/1912.png items/1912_art.png
-items/1913.png items/1913_art.png items/1914.png items/1914_art.png items/1915.png items/1915_art.png
-items/1916.png items/1916_art.png items/1917.png items/1917_art.png items/1918.png items/1918_art.png
-items/1919.png items/1919_art.png items/1920.png items/1920_art.png items/1923.png items/1923_art.png
-items/1924.png items/1924_art.png items/1925.png items/1925_art.png items/1926.png items/1926_art.png
-items/1927.png items/1927_art.png items/1928.png items/1928_art.png items/19295.png items/19295_art.png
-items/1931.png items/1931_art.png items/1950.png items/1950_art.png items/1954.png items/1954_art.png
-items/1956.png items/1956_art.png items/1957.png items/1957_art.png items/1958.png items/1958_art.png
-items/1961.png items/1961_art.png items/1962.png items/1962_art.png items/1963.png items/1963_art.png
-items/1964.png items/1964_art.png items/1965.png items/1965_art.png items/1966.png items/1966_art.png
-items/1967.png items/1967_art.png items/1968.png items/1968_art.png items/1969.png items/1969_art.png
-items/1970.png items/1970_art.png items/1971.png items/1971_art.png items/1972.png items/1972_art.png
-items/1973.png items/1973_art.png items/1974.png items/1974_art.png items/1976.png items/1976_art.png
-items/1977.png items/1977_art.png items/1978.png items/1978_art.png items/1979.png items/1979_art.png
-items/1980.png items/1980_art.png items/1981.png items/1981_art.png items/2000.png items/2000_art.png
-items/2001.png items/2001_art.png items/2002.png items/2002_art.png items/2003.png items/2003_art.png
-items/2004.png items/2004_art.png items/2005.png items/2005_art.png items/2009.png items/2009_art.png
-items/20710.png items/20710_art.png items/20935.png items/20935_art.png items/20939.png items/20939_art.png
-items/20945.png items/20945_art.png items/2101.png items/2101_art.png items/2102.png items/2102_art.png
-items/2103.png items/2103_art.png items/2104.png items/21055.png items/21055_art.png items/2106.png
-items/2106_art.png items/2107.png items/2107_art.png items/2109.png items/2109_art.png items/2110.png
-items/2110_art.png items/2111.png items/2111_art.png items/2114.png items/2114_art.png items/2115.png
-items/2115_art.png items/2116.png items/2116_art.png items/2122.png items/2122_art.png items/2124.png
-items/2124_art.png items/2125.png items/2125_art.png items/2129.png items/2129_art.png items/2135.png
-items/2135_art.png items/2136.png items/2136_art.png items/2139.png items/2139_art.png items/2145.png
-items/2145_art.png items/2153.png items/2153_art.png items/2159.png items/2159_art.png items/2169.png
-items/2169_art.png items/2193.png items/2193_art.png items/2201.png items/22015.png items/22015_art.png
-items/2201_art.png items/2203.png items/2203_art.png items/2205.png items/2205_art.png items/2206.png
-items/2206_art.png items/2207.png items/2207_art.png items/2208.png items/2208_art.png items/2209.png
-items/2209_art.png items/2210.png items/2210_art.png items/2211.png items/2211_art.png items/2212.png
-items/2212_art.png items/2213.png items/2213_art.png items/2214.png items/2214_art.png items/22199.png
-items/22199_art.png items/2220.png items/22204.png items/22204_art.png items/22206.png items/22206_art.png
-items/2220_art.png items/2221.png items/2221_art.png items/2226.png items/2226_art.png items/2234.png
-items/2234_art.png items/2235.png items/2235_art.png items/2236.png items/2236_art.png items/2244.png
-items/2245.png items/2246.png items/2246_art.png items/2247.png items/2247_art.png items/2248.png
-items/2248_art.png items/2250.png items/2250_art.png items/2251.png items/2251_art.png items/2252.png
-items/2252_art.png items/2254.png items/2254_art.png items/2255.png items/2255_art.png items/2256.png
-items/2256_art.png items/2257.png items/2257_art.png items/2258.png items/2258_art.png items/2260.png
-items/2260_art.png items/2262.png items/2262_art.png items/2263.png items/2263_art.png items/2264.png
-items/2264_art.png items/2266.png items/2266_art.png items/2267.png items/2267_art.png items/2268.png
-items/2268_art.png items/2270.png items/2270_art.png items/2272.png items/2272_art.png items/2274.png
-items/2274_art.png items/2277.png items/2277_art.png items/2278.png items/2278_art.png items/2279.png
-items/2279_art.png items/2280.png items/2280_art.png items/2281.png items/2281_art.png items/2282.png
-items/2282_art.png items/2283.png items/2283_art.png items/2284.png items/22847.png items/22847_art.png
-items/2284_art.png items/2285.png items/2285_art.png items/2286.png items/2286_art.png items/2287.png
-items/2287_art.png items/2288.png items/2288_art.png items/2289.png items/2289_art.png items/2290.png
-items/2290_art.png items/2291.png items/2291_art.png items/2292.png items/2292_art.png items/2294.png
-items/2294_art.png items/2296.png items/2296_art.png items/2297.png items/2297_art.png items/2298.png
-items/2298_art.png items/2299.png items/2299_art.png items/2301.png items/2301_art.png items/2302.png
-items/2302_art.png items/2303.png items/2303_art.png items/2304.png items/2304_art.png items/2305.png
-items/2305_art.png items/2306.png items/2306_art.png items/2307.png items/2307_art.png items/2308.png
-items/2308_art.png items/2310.png items/2310_art.png items/2311.png items/2311_art.png items/2314.png
-items/2314_art.png items/2315.png items/2315_art.png items/2316.png items/2316_art.png items/2317.png
-items/2317_art.png items/2318.png items/2318_art.png items/2319.png items/2319_art.png items/2320.png
-items/2320_art.png items/2321.png items/2321_art.png items/2324.png items/2324_art.png items/2327.png
-items/2327_art.png items/2329.png items/2329_art.png items/2330.png items/2330_art.png items/2331.png
-items/2331_art.png items/2333.png items/2333_art.png items/2334.png items/2334_art.png items/2335.png
-items/2335_art.png items/2336.png items/2336_art.png items/2337.png items/2337_art.png items/2338.png
-items/2338_art.png items/2342.png items/2342_art.png items/2344.png items/2344_art.png items/2353.png
-items/2353_art.png items/2354.png items/2354_art.png items/2355.png items/2355_art.png items/2357.png
-items/2357_art.png items/2358.png items/2358_art.png items/2364.png items/2364_art.png items/2365.png
-items/2365_art.png items/2366.png items/2366_art.png items/2367.png items/2367_art.png items/2374.png
-items/2374_art.png items/2375.png items/2375_art.png items/2386.png items/2386_art.png items/2388.png
-items/2388_art.png items/2389.png items/2389_art.png items/2401.png items/2401_art.png items/2404.png
-items/2404_art.png items/2405.png items/2405_art.png items/2406.png items/2406_art.png items/2407.png
-items/2407_art.png items/2408.png items/2408_art.png items/2410.png items/2410_art.png items/2411.png
-items/2411_art.png items/2417.png items/2417_art.png items/2418.png items/2418_art.png items/2419.png
-items/2419_art.png items/2420.png items/2420_art.png items/2421.png items/2421_art.png items/2422.png
-items/2422_art.png items/2423.png items/2423_art.png items/2424.png items/2424_art.png items/2425.png
-items/2425_art.png items/2426.png items/2426_art.png items/2432.png items/2432_art.png items/2433.png
-items/2433_art.png items/2441.png items/2441_art.png items/2447.png items/2447_art.png items/2450.png
-items/2450_art.png items/2459.png items/2459_art.png items/2467.png items/2467_art.png items/2469.png
-items/2469_art.png items/2475.png items/2475_art.png items/2476.png items/2476_art.png items/2477.png
-items/2477_art.png items/2478.png items/2478_art.png items/2480.png items/2480_art.png items/2483.png
-items/2483_art.png items/2491.png items/2491_art.png items/2501.png items/2501_art.png items/2503.png
-items/2503_art.png items/2504.png items/2504_art.png items/2505.png items/2505_art.png items/2507.png
-items/2507_art.png items/2508.png items/2508_art.png items/2509.png items/2509_art.png items/2511.png
-items/2511_art.png items/2513.png items/2513_art.png items/2515.png items/2515_art.png items/2518.png
-items/2518_art.png items/2519.png items/2519_art.png items/2520.png items/2520_art.png items/2521.png
-items/2521_art.png items/2524.png items/2524_art.png items/2529.png items/2529_art.png items/2532.png
-items/2532_art.png items/2536.png items/2536_art.png items/2537.png items/2537_art.png items/2542.png
-items/2542_art.png items/2544.png items/2544_art.png items/2546.png items/2546_art.png items/2550.png
-items/2550_art.png items/2554.png items/2554_art.png items/2568.png items/2568_art.png items/2570.png
-items/2570_art.png items/2574.png items/2574_art.png items/2575.png items/2575_art.png items/2577.png
-items/2577_art.png items/2578.png items/2578_art.png items/2580.png items/2580_art.png items/2581.png
-items/2581_art.png items/2589.png items/2589_art.png items/2590.png items/2590_art.png items/26007.png
-items/26007_art.png items/2601.png items/2601_art.png items/2602.png items/2602_art.png items/2603.png
-items/2603_art.png items/2604.png items/2604_art.png items/2605.png items/2605_art.png items/2607.png
-items/2607_art.png items/2608.png items/2608_art.png items/2609.png items/2609_art.png items/2610.png
-items/2610_art.png items/2611.png items/2611_art.png items/2612.png items/2612_art.png items/2613.png
-items/26138.png items/26138_art.png items/2613_art.png items/2614.png items/2614_art.png items/2615.png
-items/2615_art.png items/2616.png items/2616_art.png items/2617.png items/2617_art.png items/2618.png
-items/2618_art.png items/2619.png items/2619_art.png items/2620.png items/2620_art.png items/2621.png
-items/2621_art.png items/2627.png items/2627_art.png items/2629.png items/2629_art.png items/2630.png
-items/2630_art.png items/2635.png items/2635_art.png items/2636.png items/2636_art.png items/2637.png
-items/2637_art.png items/2638.png items/2638_art.png items/2639.png items/2639_art.png items/2645.png
-items/2645_art.png items/2647.png items/2647_art.png items/2648.png items/2648_art.png items/2649.png
-items/2649_art.png items/2654.png items/2654_art.png items/2664.png items/2664_art.png items/2675.png
-items/2675_art.png items/2677.png items/2677_art.png items/2678.png items/2678_art.png items/2679.png
-items/2679_art.png items/2680.png items/2680_art.png items/2683.png items/2683_art.png items/2700.png
-items/2700_art.png items/2718.png items/2718_art.png items/2728.png items/2728_art.png items/2729.png
-items/2729_art.png items/2732.png items/2732_art.png items/2743.png items/2743_art.png items/2747.png
-items/2747_art.png items/2748.png items/2748_art.png items/2749.png items/2749_art.png items/2762.png
-items/2762_art.png items/2779.png items/2779_art.png items/2780.png items/2780_art.png items/2788.png
-items/2788_art.png items/2790.png items/2790_art.png items/2802.png items/28023.png items/28023_art.png
-items/2802_art.png items/28223.png items/28223_art.png items/28224.png items/28224_art.png items/2858.png
-items/2858_art.png items/2861.png items/2861_art.png items/2883.png items/2883_art.png items/2887.png
-items/2887_art.png items/28907.png items/28907_art.png items/2891.png items/2891_art.png items/2894.png
-items/2894_art.png items/2907.png items/2907_art.png items/2910.png items/2910_art.png items/2911.png
-items/2911_art.png items/2957.png items/2957_art.png items/32027.png items/32027_art.png items/32221.png
-items/32221_art.png items/5002.png items/5002_art.png items/5003.png items/5003_art.png items/5008.png
-items/5008_art.png items/5012.png items/5012_art.png items/5013.png items/5013_art.png items/5017.png
-items/5017_art.png items/5019.png items/5019_art.png items/5022.png items/5022_art.png items/5024.png
-items/5024_art.png items/5025.png items/5025_art.png items/5028.png items/5028_art.png items/5030.png
-items/5030_art.png items/5031.png items/5031_art.png items/5034.png items/5034_art.png items/5035.png
-items/5035_art.png items/5038.png items/5038_art.png items/5042.png items/5042_art.png items/5043.png
-items/5043_art.png items/5045.png items/5045_art.png items/5046.png items/5046_art.png items/5047.png
-items/5047_art.png items/5048.png items/5048_art.png items/5051.png items/5051_art.png items/5053.png
-items/5053_art.png items/5059.png items/5059_art.png items/5060.png items/5060_art.png items/5064.png
-items/5064_art.png items/5066.png items/5066_art.png items/5068.png items/5068_art.png items/5069.png
-items/5069_art.png items/5072.png items/5072_art.png items/5074.png items/5074_art.png items/5084.png
-items/5084_art.png items/5086.png items/5086_art.png items/5087.png items/5087_art.png items/5091.png
-items/5091_art.png items/5093.png items/5093_art.png items/5096.png items/5096_art.png items/5098.png
-items/5098_art.png items/5103.png items/5103_art.png items/5104.png items/5104_art.png items/5111.png
-items/5111_art.png items/5113.png items/5113_art.png items/5115.png items/5115_art.png items/5121.png
-items/5121_art.png items/5122.png items/5122_art.png items/5124.png items/5124_art.png items/5125.png
-items/5125_art.png items/5126.png items/5126_art.png items/5127.png items/5127_art.png items/5128.png
-items/5128_art.png items/5130.png items/5130_art.png items/5136.png items/5136_art.png items/5138.png
-items/5138_art.png items/5141.png items/5141_art.png items/5142.png items/5142_art.png items/5143.png
-items/5143_art.png items/5152.png items/5152_art.png items/5162.png items/5162_art.png items/5166.png
-items/5166_art.png items/5169.png items/5169_art.png items/5170.png items/5170_art.png items/5171.png
-items/5171_art.png items/5177.png items/5177_art.png items/5197.png items/5197_art.png items/5204.png
-items/5204_art.png items/5210.png items/5210_art.png items/5211.png items/5211_art.png items/5212.png
-items/5212_art.png items/5214.png items/5214_art.png items/5225.png items/5225_art.png items/5226.png
-items/5226_art.png items/5227.png items/5227_art.png items/5252.png items/5252_art.png items/5263.png
-items/5263_art.png items/5271.png items/5271_art.png items/5284.png items/5284_art.png items/5292.png
-items/5292_art.png items/5293.png items/5293_art.png items/5302.png items/5302_art.png items/5362.png
-items/5362_art.png items/5367.png items/5367_art.png items/5371.png items/5371_art.png items/5381.png
-items/5381_art.png items/5382.png items/5382_art.png items/5384.png items/5384_art.png items/5398.png
-items/5398_art.png items/5420.png items/5420_art.png items/5421.png items/5421_art.png items/5436.png
-items/5436_art.png items/5441.png items/5441_art.png items/5445.png items/5445_art.png items/5457.png
-items/5457_art.png items/5482.png items/5482_art.png items/5495.png items/5495_art.png items/5497.png
-items/5497_art.png items/5502.png items/5502_art.png items/5531.png items/5531_art.png items/5548.png
-items/5548_art.png items/5573.png items/5573_art.png items/5579.png items/5579_art.png items/5594.png
-items/5594_art.png items/560004.png items/560004_art.png items/560072.png items/560072_art.png items/5654.png
-items/5654_art.png items/5690.png items/5690_art.png items/570002.png items/570002_art.png items/5738.png
-items/5738_art.png items/5742.png items/5742_art.png items/5788.png items/5788_art.png items/5808.png
-items/5808_art.png items/5811.png items/5811_art.png items/650047.png items/650047_art.png items/800042.png
-items/800042_art.png
+items/1167_art.png items/1168.png items/1168_art.png items/1169.png items/1169_art.png items/1170.png
+items/1170_art.png items/1171.png items/1171_art.png items/1175.png items/1175_art.png items/1180.png
+items/1180_art.png items/1181.png items/1181_art.png items/1182.png items/1182_art.png items/1185.png
+items/1185_art.png items/1186.png items/1186_art.png items/1187.png items/1187_art.png items/1189.png
+items/1189_art.png items/1201.png items/1201_art.png items/1202.png items/1202_art.png items/1207.png
+items/1207_art.png items/1208.png items/1208_art.png items/1210.png items/1210_art.png items/1211.png
+items/1211_art.png items/1214.png items/1214_art.png items/1216.png items/1216_art.png items/1217.png
+items/1217_art.png items/1219.png items/1219_art.png items/1220.png items/1220_art.png items/1222.png
+items/1222_art.png items/1228.png items/1228_art.png items/1229.png items/1229_art.png items/1230.png
+items/1230_art.png items/1231.png items/1231_art.png items/1232.png items/1232_art.png items/1233.png
+items/1233_art.png items/1234.png items/1234_art.png items/1236.png items/1236_art.png items/1237.png
+items/1237_art.png items/1238.png items/1238_art.png items/1239.png items/1239_art.png items/1241.png
+items/1241_art.png items/1244.png items/1244_art.png items/1250.png items/1250_art.png items/1252.png
+items/1252_art.png items/1253.png items/1253_art.png items/1254.png items/1254_art.png items/1256.png
+items/1256_art.png items/1258.png items/1258_art.png items/1259.png items/1259_art.png items/1260.png
+items/1260_art.png items/1261.png items/1261_art.png items/1262.png items/1262_art.png items/1263.png
+items/1263_art.png items/1264.png items/1264_art.png items/1265.png items/1265_art.png items/1268.png
+items/1268_art.png items/1269.png items/1269_art.png items/1270.png items/1270_art.png items/1271.png
+items/1271_art.png items/1273.png items/1273_art.png items/1274.png items/1274_art.png items/1275.png
+items/1275_art.png items/1276.png items/1276_art.png items/1279.png items/1279_art.png items/1280.png
+items/1280_art.png items/1281.png items/1281_art.png items/1282.png items/1282_art.png items/1283.png
+items/1283_art.png items/1284.png items/1284_art.png items/1285.png items/1285_art.png items/1290.png
+items/1290_art.png items/1291.png items/1291_art.png items/13001.png items/13001_art.png items/13002.png
+items/13002_art.png items/13004.png items/13004_art.png items/13005.png items/13005_art.png items/13006.png
+items/13006_art.png items/13007.png items/13007_art.png items/13008.png items/13008_art.png items/13009.png
+items/13009_art.png items/1301.png items/13011.png items/13011_art.png items/13013.png items/13013_art.png
+items/13015.png items/13015_art.png items/1301_art.png items/1302.png items/13026.png items/13026_art.png
+items/13027.png items/13027_art.png items/1302_art.png items/1303.png items/13034.png items/13034_art.png
+items/13035.png items/13035_art.png items/1303_art.png items/1304.png items/13046.png items/13046_art.png
+items/13047.png items/13047_art.png items/1304_art.png items/1305.png items/1305_art.png items/1306.png
+items/13061.png items/13061_art.png items/1306_art.png items/1307.png items/13078.png items/13078_art.png
+items/1307_art.png items/1308.png items/1308_art.png items/1309.png items/1310.png items/13100.png
+items/13100_art.png items/13101.png items/13101_art.png items/13102.png items/13102_art.png items/13103.png
+items/13103_art.png items/13104.png items/13104_art.png items/13105.png items/13105_art.png items/13106.png
+items/13106_art.png items/13107.png items/13107_art.png items/13108.png items/13108_art.png items/13109.png
+items/13109_art.png items/1310_art.png items/1311.png items/13110.png items/13110_art.png items/13112.png
+items/13112_art.png items/13113.png items/13113_art.png items/1311_art.png items/1312.png items/1312_art.png
+items/13150.png items/13150_art.png items/13151.png items/13151_art.png items/13153.png items/13153_art.png
+items/13154.png items/13154_art.png items/13155.png items/13155_art.png items/13156.png items/13156_art.png
+items/13157.png items/13157_art.png items/13160.png items/13160_art.png items/13161.png items/13161_art.png
+items/13162.png items/13162_art.png items/13163.png items/13163_art.png items/13164.png items/13164_art.png
+items/13165.png items/13165_art.png items/13166.png items/13166_art.png items/13167.png items/13167_art.png
+items/13168.png items/13168_art.png items/13169.png items/13169_art.png items/13170.png items/13170_art.png
+items/13171.png items/13171_art.png items/13173.png items/13173_art.png items/13175.png items/13175_art.png
+items/13176.png items/13176_art.png items/13178.png items/13178_art.png items/13180.png items/13180_art.png
+items/13181.png items/13181_art.png items/13186.png items/13186_art.png items/1319.png items/1319_art.png
+items/13300.png items/13300_art.png items/13301.png items/13301_art.png items/13302.png items/13302_art.png
+items/13303.png items/13303_art.png items/13304.png items/13304_art.png items/13305.png items/13305_art.png
+items/13306.png items/13306_art.png items/13307.png items/13307_art.png items/13308.png items/13308_art.png
+items/13309.png items/13309_art.png items/13310.png items/13310_art.png items/13311.png items/13311_art.png
+items/13312.png items/13312_art.png items/13313.png items/13313_art.png items/13314.png items/13314_art.png
+items/13315.png items/13315_art.png items/13316.png items/13316_art.png items/13317.png items/13317_art.png
+items/13404.png items/13404_art.png items/1341.png items/13412.png items/13412_art.png items/13413.png
+items/13413_art.png items/13414.png items/13414_art.png items/1341_art.png items/13469.png items/13469_art.png
+items/1351.png items/1351_art.png items/1355.png items/1357.png items/1357_art.png items/1358.png
+items/1358_art.png items/1363.png items/1363_art.png items/1364.png items/1364_art.png items/1365.png
+items/1365_art.png items/1366.png items/1366_art.png items/1369.png items/1369_art.png items/1370.png
+items/1370_art.png items/1375.png items/1375_art.png items/1376.png items/1376_art.png items/1377.png
+items/1377_art.png items/1383.png items/1383_art.png items/1384.png items/1384_art.png items/1385.png
+items/1385_art.png items/1387.png items/1387_art.png items/1393.png items/1393_art.png items/1401.png
+items/1401_art.png items/1402.png items/1402_art.png items/1405.png items/1407.png items/1408.png
+items/1408_art.png items/1411.png items/1411_art.png items/1413.png items/1413_art.png items/1415.png
+items/1415_art.png items/1416.png items/1416_art.png items/1417.png items/1417_art.png items/1420.png
+items/1420_art.png items/1421.png items/1421_art.png items/1422.png items/1422_art.png items/1425.png
+items/1425_art.png items/1426.png items/1426_art.png items/1433.png items/1433_art.png items/1435.png
+items/1435_art.png items/1452.png items/1458.png items/1458_art.png items/1460.png items/1466.png
+items/1466_art.png items/1468.png items/1468_art.png items/1469.png items/1469_art.png items/1470.png
+items/1470_art.png items/1471.png items/1471_art.png items/1472.png items/1472_art.png items/1473.png
+items/1473_art.png items/1474.png items/1474_art.png items/1475.png items/1475_art.png items/1476.png
+items/1476_art.png items/1477.png items/1477_art.png items/1478.png items/1478_art.png items/1484.png
+items/1484_art.png items/1490.png items/1490_art.png items/15000.png items/15000_art.png items/15008.png
+items/15008_art.png items/1501.png items/15014.png items/15014_art.png items/1501_art.png items/1502.png
+items/1502_art.png items/15036.png items/15036_art.png items/15039.png items/15039_art.png items/1504.png
+items/1504_art.png items/1505.png items/15051.png items/15051_art.png items/15055.png items/15055_art.png
+items/1505_art.png items/15068.png items/15068_art.png items/1511.png items/1511_art.png items/1513.png
+items/1513_art.png items/1517.png items/1517_art.png items/1519.png items/1519_art.png items/1520.png
+items/1520_art.png items/1522.png items/1522_art.png items/1523.png items/1523_art.png items/1524.png
+items/1524_art.png items/1525.png items/1525_art.png items/1526.png items/1526_art.png items/1527.png
+items/1527_art.png items/1528.png items/1528_art.png items/1529.png items/1529_art.png items/1530.png
+items/1530_art.png items/1531.png items/1531_art.png items/1532.png items/1532_art.png items/1534.png
+items/1534_art.png items/15378.png items/15378_art.png items/15383.png items/15383_art.png items/1539.png
+items/15390.png items/15390_art.png items/1539_art.png items/1541.png items/1541_art.png items/1542.png
+items/1542_art.png items/1544.png items/1544_art.png items/1546.png items/1546_art.png items/1548.png
+items/1548_art.png items/1549.png items/1549_art.png items/1550.png items/1550_art.png items/1551.png
+items/1551_art.png items/1552.png items/1552_art.png items/1553.png items/1553_art.png items/1554.png
+items/1554_art.png items/1555.png items/1555_art.png items/1556.png items/1556_art.png items/1557.png
+items/1557_art.png items/1558.png items/1558_art.png items/1559.png items/1559_art.png items/1560.png
+items/1560_art.png items/1561.png items/1561_art.png items/1562.png items/1562_art.png items/1564.png
+items/1564_art.png items/1565.png items/1565_art.png items/1568.png items/1568_art.png items/1569.png
+items/1569_art.png items/1571.png items/1571_art.png items/1572.png items/1572_art.png items/1573.png
+items/1573_art.png items/1574.png items/1574_art.png items/1575.png items/1575_art.png items/1576.png
+items/1576_art.png items/1577.png items/1577_art.png items/1578.png items/1578_art.png items/1579.png
+items/1579_art.png items/1580.png items/1580_art.png items/1584.png items/1584_art.png items/16000.png
+items/16000_art.png items/16001.png items/16001_art.png items/1601.png items/1601_art.png items/1602.png
+items/1602_art.png items/1604.png items/1604_art.png items/1607.png items/1607_art.png items/1610.png
+items/1610_art.png items/1613.png items/1613_art.png items/1614.png items/1614_art.png items/1615.png
+items/1615_art.png items/1616.png items/1616_art.png items/1617.png items/1617_art.png items/1621.png
+items/1621_art.png items/1624.png items/1624_art.png items/1626.png items/1626_art.png items/1629.png
+items/1629_art.png items/1630.png items/1630_art.png items/1631.png items/1631_art.png items/1632.png
+items/1632_art.png items/1636.png items/1636_art.png items/1637.png items/1637_art.png items/1640.png
+items/1640_art.png items/1642.png items/1642_art.png items/1643.png items/1643_art.png items/1646.png
+items/1646_art.png items/1648.png items/1648_art.png items/1659.png items/1659_art.png items/1701.png
+items/1701_art.png items/1702.png items/1702_art.png items/1704.png items/1704_art.png items/1708.png
+items/1708_art.png items/1711.png items/1711_art.png items/1715.png items/1715_art.png items/1716.png
+items/1716_art.png items/1718.png items/1718_art.png items/1719.png items/1719_art.png items/1720.png
+items/1720_art.png items/1721.png items/1721_art.png items/1722.png items/1722_art.png items/1723.png
+items/1723_art.png items/1725.png items/1725_art.png items/1727.png items/1727_art.png items/1729.png
+items/1729_art.png items/1730.png items/1730_art.png items/1731.png items/1731_art.png items/1732.png
+items/1732_art.png items/1733.png items/1733_art.png items/1734.png items/1734_art.png items/1736.png
+items/1736_art.png items/1737.png items/1737_art.png items/1740.png items/1740_art.png items/1741.png
+items/1741_art.png items/1743.png items/1743_art.png items/1744.png items/1744_art.png items/1745.png
+items/1745_art.png items/1800.png items/1800_art.png items/1801.png items/1801_art.png items/1802.png
+items/1802_art.png items/1803.png items/1803_art.png items/1804.png items/1804_art.png items/1805.png
+items/1805_art.png items/1806.png items/1806_art.png items/1807.png items/1807_art.png items/1808.png
+items/1808_art.png items/1809.png items/1809_art.png items/1810.png items/1810_art.png items/1811.png
+items/18111.png items/18111_art.png items/1811_art.png items/1812.png items/1812_art.png items/1813.png
+items/1813_art.png items/1814.png items/1814_art.png items/1815.png items/1815_art.png items/1816.png
+items/1816_art.png items/1817.png items/1817_art.png items/1818.png items/1818_art.png items/1819.png
+items/1819_art.png items/1820.png items/1820_art.png items/1821.png items/1821_art.png items/1822.png
+items/1822_art.png items/1823.png items/1823_art.png items/1824.png items/1824_art.png items/1825.png
+items/1825_art.png items/1826.png items/1826_art.png items/1827.png items/1827_art.png items/1828.png
+items/1828_art.png items/1829.png items/1829_art.png items/1830.png items/1830_art.png items/1831.png
+items/1831_art.png items/1832.png items/1832_art.png items/1833.png items/1833_art.png items/1834.png
+items/1834_art.png items/1836.png items/1836_art.png items/1837.png items/1837_art.png items/1839.png
+items/1839_art.png items/1846.png items/1846_art.png items/18505.png items/18505_art.png items/18537.png
+items/18537_art.png items/18612.png items/18612_art.png items/18613.png items/18613_art.png items/1862.png
+items/1862_art.png items/18656.png items/18656_art.png items/1866.png items/1866_art.png items/1867.png
+items/1867_art.png items/18691.png items/18691_art.png items/1870.png items/1870_art.png items/18776.png
+items/18776_art.png items/18941.png items/18941_art.png items/1901.png items/1901_art.png items/1902.png
+items/1902_art.png items/1904.png items/1904_art.png items/1905.png items/1905_art.png items/1908.png
+items/1908_art.png items/1909.png items/1909_art.png items/1910.png items/1910_art.png items/1912.png
+items/1912_art.png items/1913.png items/1913_art.png items/1914.png items/1914_art.png items/1915.png
+items/1915_art.png items/1916.png items/1916_art.png items/1917.png items/1917_art.png items/1918.png
+items/1918_art.png items/1919.png items/1919_art.png items/1920.png items/1920_art.png items/1923.png
+items/1923_art.png items/1924.png items/1924_art.png items/1925.png items/1925_art.png items/1926.png
+items/1926_art.png items/1927.png items/1927_art.png items/1928.png items/1928_art.png items/19295.png
+items/19295_art.png items/1931.png items/1931_art.png items/1950.png items/1950_art.png items/1954.png
+items/1954_art.png items/1956.png items/1956_art.png items/1957.png items/1957_art.png items/1958.png
+items/1958_art.png items/1961.png items/1961_art.png items/1962.png items/1962_art.png items/1963.png
+items/1963_art.png items/1964.png items/1964_art.png items/1965.png items/1965_art.png items/1966.png
+items/1966_art.png items/1967.png items/1967_art.png items/1968.png items/1968_art.png items/1969.png
+items/1969_art.png items/1970.png items/1970_art.png items/1971.png items/1971_art.png items/1972.png
+items/1972_art.png items/1973.png items/1973_art.png items/1974.png items/1974_art.png items/1976.png
+items/1976_art.png items/1977.png items/1977_art.png items/1978.png items/1978_art.png items/1979.png
+items/1979_art.png items/1980.png items/1980_art.png items/1981.png items/1981_art.png items/2000.png
+items/2000_art.png items/2001.png items/2001_art.png items/2002.png items/2002_art.png items/2003.png
+items/2003_art.png items/2004.png items/2004_art.png items/2005.png items/2005_art.png items/2009.png
+items/2009_art.png items/20710.png items/20710_art.png items/20935.png items/20935_art.png items/20939.png
+items/20939_art.png items/20945.png items/20945_art.png items/2101.png items/2101_art.png items/2102.png
+items/2102_art.png items/2103.png items/2103_art.png items/2104.png items/21055.png items/21055_art.png
+items/2106.png items/2106_art.png items/2107.png items/2107_art.png items/2109.png items/2109_art.png
+items/2110.png items/2110_art.png items/2111.png items/2111_art.png items/2114.png items/2114_art.png
+items/2115.png items/2115_art.png items/2116.png items/2116_art.png items/2122.png items/2122_art.png
+items/2124.png items/2124_art.png items/2125.png items/2125_art.png items/2129.png items/2129_art.png
+items/2135.png items/2135_art.png items/2136.png items/2136_art.png items/2139.png items/2139_art.png
+items/2145.png items/2145_art.png items/2153.png items/2153_art.png items/2159.png items/2159_art.png
+items/2169.png items/2169_art.png items/2193_v2.png items/2193_v2_art.png items/2201.png items/22015.png
+items/22015_art.png items/2201_art.png items/2203.png items/2203_art.png items/2205.png items/2205_art.png
+items/2206.png items/2206_art.png items/2207.png items/2207_art.png items/2208.png items/2208_art.png
+items/2209.png items/2209_art.png items/2210.png items/2210_art.png items/2211.png items/2211_art.png
+items/2212.png items/2212_art.png items/2213.png items/2213_art.png items/2214.png items/2214_art.png
+items/22199.png items/22199_art.png items/2220.png items/22204.png items/22204_art.png items/22206.png
+items/22206_art.png items/2220_art.png items/2221.png items/2221_art.png items/2226.png items/2226_art.png
+items/2234.png items/2234_art.png items/2235.png items/2235_art.png items/2236.png items/2236_art.png
+items/2244.png items/2245.png items/2246.png items/2246_art.png items/2247.png items/2247_art.png
+items/2248.png items/2248_art.png items/2250.png items/2250_art.png items/2251.png items/2251_art.png
+items/2252.png items/2252_art.png items/2254.png items/2254_art.png items/2255.png items/2255_art.png
+items/2256.png items/2256_art.png items/2257.png items/2257_art.png items/2258.png items/2258_art.png
+items/2260.png items/2260_art.png items/2262.png items/2262_art.png items/2263.png items/2263_art.png
+items/2264.png items/2264_art.png items/2266.png items/2266_art.png items/2267.png items/2267_art.png
+items/2268.png items/2268_art.png items/2270.png items/2270_art.png items/2272.png items/2272_art.png
+items/2274.png items/2274_art.png items/2277.png items/2277_art.png items/2278.png items/2278_art.png
+items/2279.png items/2279_art.png items/2280.png items/2280_art.png items/2281.png items/2281_art.png
+items/2282.png items/2282_art.png items/2283.png items/2283_art.png items/2284.png items/22847.png
+items/22847_art.png items/2284_art.png items/2285.png items/2285_art.png items/2286.png items/2286_art.png
+items/2287.png items/2287_art.png items/2288.png items/2288_art.png items/2289.png items/2289_art.png
+items/2290.png items/2290_art.png items/2291.png items/2291_art.png items/2292.png items/2292_art.png
+items/2294.png items/2294_art.png items/2296.png items/2296_art.png items/2297.png items/2297_art.png
+items/2298.png items/2298_art.png items/2299.png items/2299_art.png items/2301.png items/2301_art.png
+items/2302.png items/2302_art.png items/2303.png items/2303_art.png items/2304.png items/2304_art.png
+items/2305.png items/2305_art.png items/2306.png items/2306_art.png items/2307.png items/2307_art.png
+items/2308.png items/2308_art.png items/2310.png items/2310_art.png items/2311.png items/2311_art.png
+items/2314.png items/2314_art.png items/2315.png items/2315_art.png items/2316.png items/2316_art.png
+items/2317.png items/2317_art.png items/2318.png items/2318_art.png items/2319.png items/2319_art.png
+items/2320.png items/2320_art.png items/2321.png items/2321_art.png items/2324.png items/2324_art.png
+items/2327.png items/2327_art.png items/2329.png items/2329_art.png items/2330.png items/2330_art.png
+items/2331.png items/2331_art.png items/2333.png items/2333_art.png items/2334.png items/2334_art.png
+items/2335.png items/2335_art.png items/2336.png items/2336_art.png items/2337.png items/2337_art.png
+items/2338.png items/2338_art.png items/2342.png items/2342_art.png items/2344.png items/2344_art.png
+items/2353.png items/2353_art.png items/2354.png items/2354_art.png items/2355.png items/2355_art.png
+items/2357.png items/2357_art.png items/2358.png items/2358_art.png items/2364.png items/2364_art.png
+items/2365.png items/2365_art.png items/2366.png items/2366_art.png items/2367.png items/2367_art.png
+items/2374.png items/2374_art.png items/2375.png items/2375_art.png items/2386.png items/2386_art.png
+items/2388.png items/2388_art.png items/2389.png items/2389_art.png items/2401.png items/2401_art.png
+items/2404.png items/2404_art.png items/2405.png items/2405_art.png items/2406.png items/2406_art.png
+items/2407.png items/2407_art.png items/2408.png items/2408_art.png items/2410.png items/2410_art.png
+items/2411.png items/2411_art.png items/2417.png items/2417_art.png items/2418.png items/2418_art.png
+items/2419.png items/2419_art.png items/2420.png items/2420_art.png items/2421.png items/2421_art.png
+items/2422.png items/2422_art.png items/2423.png items/2423_art.png items/2424.png items/2424_art.png
+items/2425.png items/2425_art.png items/2426.png items/2426_art.png items/2432.png items/2432_art.png
+items/2433.png items/2433_art.png items/2441.png items/2441_art.png items/2447.png items/2447_art.png
+items/2450.png items/2450_art.png items/2459.png items/2459_art.png items/2467.png items/2467_art.png
+items/2469.png items/2469_art.png items/2475.png items/2475_art.png items/2476.png items/2476_art.png
+items/2477.png items/2477_art.png items/2478.png items/2478_art.png items/2480.png items/2480_art.png
+items/2483.png items/2483_art.png items/2491.png items/2491_art.png items/2501.png items/2501_art.png
+items/2503.png items/2503_art.png items/2504.png items/2504_art.png items/2505.png items/2505_art.png
+items/2507.png items/2507_art.png items/2508.png items/2508_art.png items/2509.png items/2509_art.png
+items/2511.png items/2511_art.png items/2513.png items/2513_art.png items/2515.png items/2515_art.png
+items/2518.png items/2518_art.png items/2519.png items/2519_art.png items/2520.png items/2520_art.png
+items/2521.png items/2521_art.png items/2524.png items/2524_art.png items/2529.png items/2529_art.png
+items/2532.png items/2532_art.png items/2536.png items/2536_art.png items/2537.png items/2537_art.png
+items/2542.png items/2542_art.png items/2544.png items/2544_art.png items/2546.png items/2546_art.png
+items/2550.png items/2550_art.png items/2554.png items/2554_art.png items/2568.png items/2568_art.png
+items/2570.png items/2570_art.png items/2574.png items/2574_art.png items/2575.png items/2575_art.png
+items/2577.png items/2577_art.png items/2578.png items/2578_art.png items/2580.png items/2580_art.png
+items/2581.png items/2581_art.png items/2589.png items/2589_art.png items/2590.png items/2590_art.png
+items/26007.png items/26007_art.png items/2601.png items/2601_art.png items/2602.png items/2602_art.png
+items/2603.png items/2603_art.png items/2604.png items/2604_art.png items/2605.png items/2605_art.png
+items/2607.png items/2607_art.png items/2608.png items/2608_art.png items/2609.png items/2609_art.png
+items/2610.png items/2610_art.png items/2611.png items/2611_art.png items/2612.png items/2612_art.png
+items/2613.png items/26138.png items/26138_art.png items/2613_art.png items/2614.png items/2614_art.png
+items/2615.png items/2615_art.png items/2616.png items/2616_art.png items/2617.png items/2617_art.png
+items/2618.png items/2618_art.png items/2619.png items/2619_art.png items/2620.png items/2620_art.png
+items/2621.png items/2621_art.png items/2627.png items/2627_art.png items/2629.png items/2629_art.png
+items/2630.png items/2630_art.png items/2635.png items/2635_art.png items/2636.png items/2636_art.png
+items/2637.png items/2637_art.png items/2638.png items/2638_art.png items/2639.png items/2639_art.png
+items/2645.png items/2645_art.png items/2647.png items/2647_art.png items/2648.png items/2648_art.png
+items/2649.png items/2649_art.png items/2654.png items/2654_art.png items/2664.png items/2664_art.png
+items/2675.png items/2675_art.png items/2677.png items/2677_art.png items/2678.png items/2678_art.png
+items/2679.png items/2679_art.png items/2680.png items/2680_art.png items/2683.png items/2683_art.png
+items/2700.png items/2700_art.png items/2718.png items/2718_art.png items/2728.png items/2728_art.png
+items/2729.png items/2729_art.png items/2732.png items/2732_art.png items/2743.png items/2743_art.png
+items/2747.png items/2747_art.png items/2748.png items/2748_art.png items/2749.png items/2749_art.png
+items/2762.png items/2762_art.png items/2779.png items/2779_art.png items/2780.png items/2780_art.png
+items/2788.png items/2788_art.png items/2790.png items/2790_art.png items/2802.png items/28023.png
+items/28023_art.png items/2802_art.png items/28223.png items/28223_art.png items/28224.png items/28224_art.png
+items/2858.png items/2858_art.png items/2861.png items/2861_art.png items/2883.png items/2883_art.png
+items/2887.png items/2887_art.png items/28907_v2.png items/28907_v2_art.png items/2891.png items/2891_art.png
+items/2894.png items/2894_art.png items/2907.png items/2907_art.png items/2910.png items/2910_art.png
+items/2911.png items/2911_art.png items/2957.png items/2957_art.png items/32027.png items/32027_art.png
+items/32221.png items/32221_art.png items/5002.png items/5002_art.png items/5003.png items/5003_art.png
+items/5008.png items/5008_art.png items/5012.png items/5012_art.png items/5013.png items/5013_art.png
+items/5017.png items/5017_art.png items/5019.png items/5019_art.png items/5022.png items/5022_art.png
+items/5024.png items/5024_art.png items/5025.png items/5025_art.png items/5028.png items/5028_art.png
+items/5030.png items/5030_art.png items/5031.png items/5031_art.png items/5034.png items/5034_art.png
+items/5035.png items/5035_art.png items/5038.png items/5038_art.png items/5042.png items/5042_art.png
+items/5043.png items/5043_art.png items/5045.png items/5045_art.png items/5046.png items/5046_art.png
+items/5047.png items/5047_art.png items/5048.png items/5048_art.png items/5051.png items/5051_art.png
+items/5053.png items/5053_art.png items/5059.png items/5059_art.png items/5060.png items/5060_art.png
+items/5064.png items/5064_art.png items/5066.png items/5066_art.png items/5068.png items/5068_art.png
+items/5069.png items/5069_art.png items/5072.png items/5072_art.png items/5074.png items/5074_art.png
+items/5084.png items/5084_art.png items/5086.png items/5086_art.png items/5087.png items/5087_art.png
+items/5091.png items/5091_art.png items/5093.png items/5093_art.png items/5096.png items/5096_art.png
+items/5098.png items/5098_art.png items/5103.png items/5103_art.png items/5104.png items/5104_art.png
+items/5111.png items/5111_art.png items/5113.png items/5113_art.png items/5115.png items/5115_art.png
+items/5121.png items/5121_art.png items/5122.png items/5122_art.png items/5124.png items/5124_art.png
+items/5125.png items/5125_art.png items/5126.png items/5126_art.png items/5127.png items/5127_art.png
+items/5128.png items/5128_art.png items/5130.png items/5130_art.png items/5136.png items/5136_art.png
+items/5138.png items/5138_art.png items/5141.png items/5141_art.png items/5142.png items/5142_art.png
+items/5143.png items/5143_art.png items/5152.png items/5152_art.png items/5162.png items/5162_art.png
+items/5166.png items/5166_art.png items/5169.png items/5169_art.png items/5170.png items/5170_art.png
+items/5171.png items/5171_art.png items/5177.png items/5177_art.png items/5197.png items/5197_art.png
+items/5204.png items/5204_art.png items/5210.png items/5210_art.png items/5211.png items/5211_art.png
+items/5212.png items/5212_art.png items/5214.png items/5214_art.png items/5225.png items/5225_art.png
+items/5226.png items/5226_art.png items/5227.png items/5227_art.png items/5252.png items/5252_art.png
+items/5263.png items/5263_art.png items/5271.png items/5271_art.png items/5284.png items/5284_art.png
+items/5292.png items/5292_art.png items/5293.png items/5293_art.png items/5302.png items/5302_art.png
+items/5362.png items/5362_art.png items/5367.png items/5367_art.png items/5371.png items/5371_art.png
+items/5381.png items/5381_art.png items/5382.png items/5382_art.png items/5384.png items/5384_art.png
+items/5398.png items/5398_art.png items/5420.png items/5420_art.png items/5421.png items/5421_art.png
+items/5436.png items/5436_art.png items/5441.png items/5441_art.png items/5445.png items/5445_art.png
+items/5457.png items/5457_art.png items/5482.png items/5482_art.png items/5495.png items/5495_art.png
+items/5497.png items/5497_art.png items/5502.png items/5502_art.png items/5531.png items/5531_art.png
+items/5548.png items/5548_art.png items/5573.png items/5573_art.png items/5579.png items/5579_art.png
+items/5594.png items/5594_art.png items/560004.png items/560004_art.png items/560072.png items/560072_art.png
+items/5654.png items/5654_art.png items/5690.png items/5690_art.png items/570002.png items/570002_art.png
+items/5738.png items/5738_art.png items/5742.png items/5742_art.png items/5788.png items/5788_art.png
+items/5808.png items/5808_art.png items/5811.png items/5811_art.png items/650047.png items/650047_art.png
+items/800042.png items/800042_art.png
 `.trim().split(/\s+/);
 const allowed=new Set([
   ...itemPaths,
@@ -576,6 +576,14 @@ const allowed=new Set([
   ...cardIds.map(id=>'cards/'+id+'.png'),
   ...spriteIds.map(id=>'sprites/'+id+'.png')
 ]);
+// Generated only for byte-identical PNGs of the same family.
+const equivalent=[["items/1104.png","items/1105.png"],["items/1104_art.png","items/1105_art.png"],["items/1107.png","items/1108.png"],["items/1107_art.png","items/1108_art.png"],["items/1126.png","items/1127.png"],["items/1126_art.png","items/1127_art.png"],["items/1168.png","items/1171.png"],["items/1168_art.png","items/1171_art.png"],["items/1201.png","items/1202.png"],["items/1201_art.png","items/1202_art.png"],["items/1207.png","items/1208.png"],["items/1207_art.png","items/1208_art.png"],["items/1216.png","items/1217.png"],["items/1216_art.png","items/1217_art.png"],["items/1219.png","items/1220.png"],["items/1219_art.png","items/1220_art.png"],["items/1252.png","items/1253.png"],["items/1252_art.png","items/1253_art.png"],["items/1263.png","items/1274.png"],["items/1263_art.png","items/1274_art.png"],["items/1271.png","items/1279.png","items/1280.png"],["items/1271_art.png","items/1279_art.png","items/1280_art.png"],["items/1273.png","items/1281.png"],["items/1273_art.png","items/1281_art.png"],["items/13005.png","items/13026.png"],["items/13005_art.png","items/1308_art.png"],["items/1301.png","items/1302.png"],["items/1301_art.png","items/1302_art.png"],["items/1303.png","items/1319.png"],["items/1303_art.png","items/1319_art.png"],["items/1304.png","items/1309.png"],["items/1305.png","items/1310.png"],["items/1305_art.png","items/1310_art.png"],["items/13100.png","items/13108.png","items/13112.png"],["items/13100_art.png","items/13108_art.png","items/13112_art.png"],["items/13102.png","items/13103.png","items/13113.png"],["items/13102_art.png","items/13103_art.png","items/13113_art.png"],["items/13106.png","items/13110.png"],["items/13106_art.png","items/13110_art.png"],["items/13107.png","items/13109.png"],["items/13107_art.png","items/13109_art.png"],["items/13154.png","items/13181.png"],["items/13154_art.png","items/13181_art.png"],["items/13155.png","items/13178.png"],["items/13155_art.png","items/13178_art.png"],["items/13163.png","items/13164.png","items/13176.png"],["items/13163_art.png","items/13164_art.png","items/13176_art.png"],["items/13165.png","items/13166.png"],["items/13165_art.png","items/13166_art.png"],["items/13168.png","items/13169.png"],["items/13168_art.png","items/13169_art.png"],["items/13170.png","items/13175.png"],["items/13170_art.png","items/13175_art.png"],["items/13173.png","items/13186.png"],["items/13173_art.png","items/13186_art.png"],["items/13302.png","items/13305.png","items/13306.png","items/13309.png","items/13311.png"],["items/13302_art.png","items/13305_art.png","items/13306_art.png","items/13309_art.png","items/13311_art.png"],["items/13304.png","items/13307.png","items/13310.png","items/13312.png","items/13317.png"],["items/13304_art.png","items/13307_art.png","items/13310_art.png","items/13312_art.png","items/13317_art.png"],["items/1357.png","items/1358.png"],["items/1357_art.png","items/1358_art.png"],["items/1401.png","items/1402.png"],["items/1401_art.png","items/1402_art.png"],["items/1407.png","items/1408.png"],["items/1411.png","items/1475.png"],["items/1425.png","items/1426.png"],["items/1425_art.png","items/1426_art.png"],["items/1472.png","items/1616.png"],["items/1473.png","items/2002.png"],["items/1473_art.png","items/2002_art.png"],["items/1501.png","items/1502.png"],["items/1501_art.png","items/1502_art.png"],["items/1504.png","items/1505.png"],["items/1504_art.png","items/1505_art.png"],["items/15068.png","items/2358.png"],["items/1522.png","items/1532.png"],["items/1522_art.png","items/1532_art.png"],["items/1531.png","items/1534.png"],["items/1531_art.png","items/1534_art.png"],["items/1551.png","items/1559.png","items/1574.png","items/1575.png","items/1578.png"],["items/1551_art.png","items/1574_art.png","items/1575_art.png","items/1578_art.png"],["items/1552.png","items/1576.png"],["items/1552_art.png","items/1576_art.png"],["items/1554.png","items/1569.png"],["items/1554_art.png","items/1569_art.png"],["items/1556.png","items/1571.png"],["items/1556_art.png","items/1571_art.png"],["items/1564.png","items/1580.png"],["items/1564_art.png","items/1580_art.png"],["items/1565.png","items/1579.png"],["items/1565_art.png","items/1579_art.png"],["items/1601.png","items/1602.png"],["items/1601_art.png","items/1602_art.png"],["items/1615.png","items/1636.png"],["items/1615_art.png","items/1636_art.png"],["items/1621.png","items/1640.png"],["items/1621_art.png","items/1640_art.png"],["items/1701.png","items/1702.png"],["items/1701_art.png","items/1702_art.png"],["items/1719.png","items/1744.png"],["items/1719_art.png","items/1744_art.png"],["items/1720.png","items/1729.png"],["items/1720_art.png","items/1729_art.png"],["items/1805.png","items/1806.png"],["items/1805_art.png","items/1806_art.png"],["items/1807.png","items/1808.png","items/1823.png","items/1824.png","items/1827.png","items/1829.png","items/1834.png"],["items/1807_art.png","items/1808_art.png","items/1823_art.png","items/1824_art.png","items/1827_art.png","items/1829_art.png","items/1834_art.png"],["items/1810.png","items/1826.png","items/1832.png"],["items/1810_art.png","items/1826_art.png","items/1832_art.png"],["items/1814.png","items/1816.png"],["items/1814_art.png","items/1816_art.png"],["items/1817.png","items/1828.png"],["items/1817_art.png","items/1828_art.png"],["items/18776.png","items/5125.png"],["items/18776_art.png","items/5125_art.png"],["items/1908.png","items/1923.png","items/1924.png"],["items/1908_art.png","items/1923_art.png","items/1924_art.png"],["items/1919.png","items/1927.png"],["items/1919_art.png","items/1927_art.png"],["items/1920.png","items/1928.png"],["items/1920_art.png","items/1928_art.png"],["items/1925.png","items/1931.png"],["items/1925_art.png","items/1931_art.png"],["items/1956.png","items/1957.png"],["items/1956_art.png","items/1957_art.png"],["items/1961.png","items/1971.png"],["items/1962.png","items/1977.png","items/1978.png","items/1981.png"],["items/1962_art.png","items/1977_art.png","items/1978_art.png","items/1981_art.png"],["items/1970.png","items/1976.png"],["items/1970_art.png","items/1976_art.png"],["items/2000.png","items/2003.png"],["items/2000_art.png","items/2003_art.png"],["items/20710.png","items/2521.png"],["items/20710_art.png","items/2521_art.png"],["items/2101.png","items/2102.png"],["items/2101_art.png","items/2102_art.png"],["items/2103.png","items/2104.png"],["items/2208.png","items/2209.png"],["items/2208_art.png","items/2209_art.png"],["items/2220.png","items/2221.png"],["items/2220_art.png","items/2221_art.png"],["items/2236.png","items/5136.png"],["items/2236_art.png","items/5136_art.png"],["items/2301.png","items/2302.png"],["items/2301_art.png","items/2302_art.png"],["items/2303.png","items/2304.png"],["items/2303_art.png","items/2304_art.png"],["items/2305.png","items/2306.png"],["items/2305_art.png","items/2306_art.png"],["items/2307.png","items/2308.png"],["items/2307_art.png","items/2308_art.png"],["items/2335.png","items/2336.png"],["items/2335_art.png","items/2336_art.png"],["items/2405.png","items/2406.png"],["items/2405_art.png","items/2406_art.png"],["items/2503.png","items/2504.png"],["items/2503_art.png","items/2504_art.png"],["items/2636.png","items/2675.png"],["items/2636_art.png","items/2675_art.png"],["items/2637.png","items/2683.png"],["items/2637_art.png","items/2683_art.png"],["items/2677.png","items/2680.png"],["items/2677_art.png","items/2680_art.png"],["items/5053.png","items/5166.png"],["items/5053_art.png","items/5166_art.png"],["items/5152.png","items/5271.png"],["items/5152_art.png","items/5271_art.png"],["icons/ab_judex.png","icons/wl_reading_sb.png"],["icons/ac_chargearrow.png","icons/ma_chargearrow.png"],["icons/ac_double.png","icons/ma_double.png"],["icons/ac_shower.png","icons/ma_shower.png"],["icons/al_blessing.png","icons/mer_blessing.png"],["icons/al_decagi.png","icons/mer_decagi.png"],["icons/al_heal.png","icons/st_stealbackpack.png"],["icons/al_incagi.png","icons/mer_incagi.png"],["icons/am_acidterror.png","icons/rk_refresh.png"],["icons/am_axemastery.png","icons/rk_giantgrowth.png"],["icons/am_berserkpitcher.png","icons/rk_stonehardskin.png"],["icons/am_bioethics.png","icons/rk_vitalityactivation.png"],["icons/am_biotechnology.png","icons/rk_stormblast.png"],["icons/am_callhomun.png","icons/rk_fightingspirit.png"],["icons/am_cannibalize.png","icons/rk_abundance.png"],["icons/am_cp_shield.png","icons/rk_crushstrike.png"],["icons/as_poisonreact.png","icons/as_refpoison.png"],["icons/as_poisonzone.png","icons/as_venomdust.png"],["icons/asc_edp.png","icons/asc_enchantpoison.png"],["icons/at_aero_crash.png","icons/at_aero_sync.png"],["icons/at_six_sense.png","icons/at_sixth_sense.png"],["icons/ba_frostjoke.png","icons/ba_frostjoker.png"],["icons/ba_poembragi.png","icons/ba_poembragi2.png"],["icons/cg_longingfreedom.png","icons/cg_specialsinger.png"],["icons/cr_autoguard.png","icons/ml_autoguard.png"],["icons/cr_defender.png","icons/ml_defender.png"],["icons/cr_reflectshield.png","icons/ms_reflectshield.png"],["icons/dc_fortunekiss.png","icons/dc_fortunekiss2.png"],["icons/gc_weaponblocking.png","icons/mer_invincibleoff2.png"],["icons/ht_blitzbeat.png","icons/ht_blizbeat.png"],["icons/ht_landmine.png","icons/ma_landmine.png"],["icons/ht_poisonslow.png","icons/pr_slowpoison.png"],["icons/ht_sandman.png","icons/ma_sandman.png"],["icons/ht_skidtrap.png","icons/ma_skidtrap.png"],["icons/kn_bowlingbash.png","icons/ms_bowlingbash.png"],["icons/kn_twohandquicken.png","icons/mer_quicken.png"],["icons/lk_berserk.png","icons/ms_berserk.png"],["icons/lk_parrying.png","icons/ms_parrying.png"],["icons/lmn_bo_hall.png","icons/lmn_mt_mace.png"],["icons/lmn_bo_sword.png","icons/lmn_dk_sword.png","icons/lmn_ig_sword.png"],["icons/ma_sharpshooting.png","icons/sn_sharpshooting.png"],["icons/sm_autoberserk.png","icons/mer_autoberserk.png"],["icons/mer_estimation.png","icons/wz_estimation.png"],["icons/mer_kyrie.png","icons/pr_kyrie.png"],["icons/mer_lexdivina.png","icons/pr_lexdivina.png"],["icons/mer_magnificat.png","icons/pr_magnificat.png"],["icons/sm_provoke.png","icons/mer_provoke.png"],["icons/mer_sight.png","icons/sn_sight.png"],["icons/mh_sonic_claw.png","icons/mh_sonic_craw.png"],["icons/mo_balkyoung.png","icons/wl_chainlightning_atk.png"],["icons/mo_callspirits.png","icons/wl_tetravortex_fire.png"],["icons/mo_chaincombo.png","icons/wl_tetravortex_water.png"],["icons/mo_combofinish.png","icons/wl_tetravortex_wind.png"],["icons/mo_dodge.png","icons/wl_tetravortex_ground.png"],["icons/mo_investigate.png","icons/wl_summon_atk_fire.png"],["icons/mo_ironhand.png","icons/wl_summon_atk_wind.png"],["icons/mo_kitranslation.png","icons/wl_summon_atk_water.png"],["icons/mo_spiritsrecovery.png","icons/wl_summon_atk_ground.png"],["icons/sm_bash.png","icons/ms_bash.png"],["icons/sm_magnum.png","icons/ms_magnum.png"],["icons/nc_trainigaxe.png","icons/nc_trainingaxe.png"],["icons/ra_electricshocker.png","icons/ra_erectricshork.png"],["icons/rk_deathbound.png","icons/wl_freeze_sp.png"],["icons/sa_elementfire.png","icons/sa_elementground.png","icons/sa_elementwater.png","icons/sa_elementwind.png"],["icons/ske_rising_moon.png","icons/ske_rsing_moon.png"],["icons/wl_earthstrain.png","icons/wl_eathstrain.png"],["icons/wl_recognizedspell.png","icons/wl_recognizespell.png"],["icons/wl_spellfrozen.png","icons/wl_stasis.png"],["icons/wz_heaven.png","icons/wz_heavendrive.png"],["icons/wz_jupitel.png","icons/wz_yupitel.png"],["icons/wz_lord.png","icons/wz_vermilion.png"],["icons/wz_meteor.png","icons/wz_meteorstorm.png"],["sprites/alicel.png","sprites/alicel_prototype.png"],["sprites/aliot.png","sprites/aliot_guardian.png"],["sprites/aliza.png","sprites/aliza_head_maid.png"],["sprites/ancient_mummy.png","sprites/c5_ancient_mummy.png"],["sprites/ant_egg.png","sprites/ant_egg_nest.png"],["sprites/assaulter.png","sprites/assaulter_captain.png"],["sprites/buwaya.png","sprites/buwaya_fake.png"],["sprites/c5_isis.png","sprites/isis.png"],["sprites/c5_matyr.png","sprites/matyr.png"],["sprites/c5_mimic.png","sprites/mimic.png"],["sprites/c5_minorous.png","sprites/minorous.png"],["sprites/c5_mummy.png","sprites/mummy.png"],["sprites/c5_verit.png","sprites/mutant_verit.png","sprites/verit.png"],["sprites/dark_lord.png","sprites/sealed_dark_lord.png"],["sprites/deniro.png","sprites/soldier_ant_captain.png"],["sprites/desert_wolf.png","sprites/desert_wolf_alpha.png"],["sprites/engkanto.png","sprites/engkanto_elder.png"],["sprites/evil_nymph.png","sprites/evil_nymph_queen.png"],["sprites/evil_snake_lord.png","sprites/evil_snake_lord_b1.png"],["sprites/frilldora.png","sprites/frilldora_king.png"],["sprites/golem.png","sprites/golem_king.png"],["sprites/ifrit.png","sprites/sealed_ifrit.png"],["sprites/incubus.png","sprites/incubus_duke.png"],["sprites/lava_golem.png","sprites/lava_golem_king.png"],["sprites/lude.png","sprites/raid_soul_lamp.png"],["sprites/manananggal.png","sprites/manananggal_queen.png"],["sprites/mangkukulam.png","sprites/mangkukulam_elder.png"],["sprites/mao_guai.png","sprites/mao_guai_lord.png"],["sprites/md_octopus_leg.png","sprites/raid_tentacle.png"],["sprites/medusa.png","sprites/medusa_queen.png"],["sprites/megalith.png","sprites/raid_fly_nest.png"],["sprites/necromancer.png","sprites/raid_apostle.png"],["sprites/sandman.png","sprites/sandman_colossus.png"],["sprites/satan_morocc.png","sprites/wounded_morocc.png"],["sprites/succubus.png","sprites/succubus_duchess.png"],["sprites/tarou.png","sprites/tarou_bite.png","sprites/tarou_burrow.png","sprites/tarou_plague.png"],["sprites/tikbalang.png","sprites/tikbalang_king.png"],["sprites/wakwak.png","sprites/wakwak_giant.png","sprites/wakwak_giant_e.png"]];
+const canonical=new Map(),variants=new Map();
+for(const [first,...others] of equivalent){
+  variants.set(first,others);
+  for(const path of others)canonical.set(path,first);
+}
+const imageKey=path=>canonical.get(path)||path;
 const root=new URL('./_art/'+version+'/',self.registration.scope).href;
 const prefix='hans-pictures:'+self.registration.scope+':';
 const cacheName=prefix+version;
@@ -684,6 +692,14 @@ async function load(path,epoch){
     cache=await caches.open(cacheName);
     const hit=await cache.match(root+path);
     if(hit)return {image:hit,saved:remember(cache,path,null,epoch)};
+    // Offline upgrades can reuse an older copy stored under another item ID.
+    const {recent}=await inventory(cache);
+    if(variants.has(path)){
+      for(const alias of variants.get(path))if(recent.has(alias)){
+        const old=await cache.match(root+alias);
+        if(old)return {image:old,saved:remember(cache,alias,null,epoch)};
+      }
+    }
   }catch{cache=null}
   const image=await fetch(remote+path,{
     method:'GET',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow'
@@ -738,6 +754,7 @@ self.addEventListener('fetch',event=>{
   event.waitUntil(done);
 });
 function requestArt(path){
+  path=imageKey(path);
   if(!pending.has(path)){
     const result=load(path,generation);
     const done=result.then(r=>r.saved,()=>{}).finally(()=>{
@@ -765,22 +782,23 @@ async function planPictures(cap){
 let batch;
 async function downloadBatch(kind,offset){
   const epoch=generation;
-  const paths=[...allowed].filter(path=>group(path)===kind);
+  const paths=[...allowed].filter(path=>group(path)===kind&&!canonical.has(path));
+  const saved=path=>state.recent.has(path)||variants.get(path)?.some(x=>state.recent.has(x));
   const state=await inventory(await caches.open(cacheName));
   let i=offset,failed=0;
   while(i<paths.length&&i<offset+20&&epoch===generation){
     const work=[];
     while(i<paths.length&&i<offset+20&&work.length<3){
-      if(state.recent.has(paths[i])){i++;continue}
+      if(saved(paths[i])){i++;continue}
       if(state.recent.size+work.length>=state.limit)break;
       const path=paths[i++];
-      work.push(requestArt(path).done.then(()=>{if(!state.recent.has(path))failed++}));
+      work.push(requestArt(path).done.then(()=>{if(!saved(path))failed++}));
     }
     if(!work.length)break;
     await Promise.all(work);
   }
   return {offset:i,total:paths.length,failed,stopped:epoch!==generation||state.recent.size>=state.limit,
-    saved:paths.filter(path=>state.recent.has(path)).length};
+    saved:paths.filter(saved).length};
 }
 async function counts(){
   const cache=await caches.open(cacheName);
@@ -804,11 +822,14 @@ self.addEventListener('message',event=>{
   const {type,path}=event.data||{};
   if(type==='forget-image'&&allowed.has(path)){
     // An opaque response can only be validated by decoding it in <img>.
-    pending.delete(path);
+    const key=imageKey(path);
+    pending.delete(key);
     event.waitUntil(mutate(async()=>{
       const cache=await caches.open(cacheName);
-      await cache.delete(root+path);
-      if(index)(await index).recent.delete(path);
+      for(const id of [key,...(variants.get(key)||[])]){
+        await cache.delete(root+id);
+        if(index)(await index).recent.delete(id);
+      }
     }).catch(()=>{}));
     return;
   }

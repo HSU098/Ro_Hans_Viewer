@@ -119,6 +119,8 @@ const HansGear=(()=>{
   // tier, enhancement and battle mode. A null extra value means automatic.
   const sources={imprint:'遠征刻印',difficulty:'難度／章節強化',hero:'英雄詞綴',other:'其他／待確認'};
   const functions={crit:'暴擊',haste:'急速',radius:'技能範圍',pierce:'穿透機率',hpFlat:'最大 HP',armor:'護甲',move:'移動速度',flee:'閃避'};
+  // HANS Qy rolls at the effective tier. Percent stats use percentage points here.
+  const functionalBase={crit:1,haste:1,radius:1,pierce:1,hpFlat:5,armor:.4,move:1,flee:1};
   const limits=q=>({secondary:[0,1,1,2,2][q],functions:[0,0,1,2,2][q],skill:q===4});
   const numeric=x=>typeof x==='number'&&x>=0&&x<=1000000?x:null;
   function normalizeRolls(raw,skillIds){
@@ -164,18 +166,19 @@ const HansGear=(()=>{
       g.display=Math.round(g.raw);
       add(stats,g.key,g.panel);
     }
-    for(const {key,value} of r.effects.slice(0,slots.functions)){
-      if(!key)continue;
-      if(value===null){pending.push(functions[key]+'未填值');continue}
-      add(['crit','pierce','haste'].includes(key)?stats:utility,key,value);
-    }
+    const automatic=r.effects.slice(0,slots.functions).map(({key,value})=>{
+      if(!key)return null;
+      const base=functionalBase[key]*grade*factor;
+      add(['crit','pierce','haste'].includes(key)?stats:utility,key,value??base);
+      return Number(base.toFixed(['armor','hpFlat'].includes(key)?2:1));
+    });
     if(slots.skill&&r.skill.key){
       if(r.skill.value===null)pending.push('技能增傷未填值');
       else entry.skillRoll={...r.skill};
     }
     if(r.secondary.slice(slots.secondary).some(Boolean)||r.effects.slice(slots.functions).some(x=>x.key)||!slots.skill&&r.skill.key)
       pending.push('超出品質的詞綴已保留');
-    entry.rollInfo={grade,factor,defaults,groups:[...groups.values()],utility,pending};
+    entry.rollInfo={grade,factor,defaults,automatic,groups:[...groups.values()],utility,pending};
   }
   function statsOf(entry,frontier,combat){
     const {item,tier,quality,refine,star,lap,stats,notes}=entry;

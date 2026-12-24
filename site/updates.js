@@ -95,10 +95,17 @@ function mountUpdates(){
     append(original,'h3',official?'HANS 公告原文':revision?'對應公告':'HANS 公告 · 原文待確認');
     if(official){
       append(original,'h4',official.title);
-      let ul;
+      let ul,section=original;
       for(const line of official.lines){
-        if(line.startsWith('### ')){append(original,'h5',line.slice(4));ul=null;continue}
-        if(!ul)ul=append(original,'ul','');
+        if(line.startsWith('### ')){
+          if(line.startsWith('### 職業平衡')){
+            section=append(original,'details','');
+            append(section,'summary',line.slice(4));
+            section.open=!!filters().q.trim();
+          }else append(original,'h5',line.slice(4));
+          ul=null;continue;
+        }
+        if(!ul)ul=append(section,'ul','');
         append(ul,'li',line);
       }
       const feed=official.source==='news';

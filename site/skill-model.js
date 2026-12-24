@@ -53,9 +53,24 @@ const HansModel=(()=>{
    // Boomerangs count both directions. Keep the existing extra two
    // arrows of Arrow Shower's rain variant outside its adjustable volley.
    const passes=['axe_boomerang','round_trip'].includes(skillId)?2:1;
-   const hits=row.hits?Math.round((row.hits[1]-row.hits[0])*step)*passes:0;
+   // HANS uses the same field for a target limit, a full magazine and actual hits.
+   const conditional=skillId==='round_trip',multiTarget=skillId==='esma';
+   const added=row.hits?Math.round((row.hits[1]-row.hits[0])*step)*passes:0;
+   const hits=conditional||multiTarget?0:added;
+   const extra={};
+   if(conditional&&added)extra.magazineHits=added;
+   if(multiTarget&&row.changes?.some(([key])=>key==='num')&&!limited)extra.burst=1.25;
+   if(jobId==='ranger'&&['warg_strike','aimed_bolt'].includes(skillId)&&mode!=='wb'){
+     // Delayed bonus is based on the recorded impact, net of overlapping advancement.
+     extra.biteScale=target<=0?0:Math.min(1,(1+(target-1)*c)/Math.max(1,advance))*c;
+     if(skillId==='warg_strike'&&!limited)extra.resetAt=6;
+   }
+   if(jobId==='royal_guard'&&!limited)extra.rotation=true;
+   if(jobId==='warlock'&&skillId==='tetra_vortex'&&!limited)extra.vortex=Math.max(0,1.25/Math.max(1,advance)-1);
+   // A folded follow-up is damage, not another set of direct-hit triggers.
+   if(jobId==='wizard'&&skillId==='jupitel_thunder')extra.followUp=5*(mode==='raid'&&(boss||elite) ? 0.73 : 1);
    const duration=!limited&&row.changes?.find(([key])=>key==='duration')?.[2];
-   return {factor,hits,cdCut,cast:1,applied:true,mode,...(duration?{duration}:{}),
+   return {factor,hits,cdCut,cast:1,applied:true,mode,...extra,...(duration?{duration}:{}),
      pending:!!(limited||row.dynamic&&!ignition||row.other||row.changes?.length||job.combinations&&limited)};
  }
  // Show timed conditions as a one-cast preview, independent of sustained DPS.
@@ -323,8 +338,34 @@ const HansModel=(()=>{
    plan.times.sort((a,b)=>a-b);
    return plan;
  }
+ // HANS V0.34.0. A quantity roll can add a pulse, a projectile, a
+ // target or a separate unit. Never add all four to a single target.
+ const group=ids=>new Set(ids.split(' '));
+ const pulses=group('sword_dance fan_of_knives desperado cart_tornado rolling_cutter great_echo fire_dance earth_drive ignition_break wind_cutter skynet_blow dissonance axe_tornado full_moon_kick');
+ const impacts=group('thunderstorm arrow_rain flaming_petals ground_drift zeny_rain meteor_storm fire_pillar storm_gust lord_of_vermilion heavens_drive adoramus swirling_petal severe_rainstorm arrow_storm genesis_ray varetyr_spear psychic_wave diamond_dust star_emperor_advent comet jack_frost magnus_exorcismus ore_discovery');
+ const missiles=group('shield_bash arcane_shot fire_arrow arrow_repel throw_stone shuriken kunai huuma triple_action rapid_shower spear_boomerang shield_boomerang jupitel_thunder beast_strafing phantasmic_arrow kunai_splash vulcan_arm aimed_bolt round_trip cannon_spear triangle_shot knuckle_arrow arrow_vulcan finger_offensive venom_knife axe_boomerang acid_terror');
+ const returning=group('huuma spear_boomerang shield_boomerang axe_boomerang round_trip');
+ const units=group('sight ruwach call_spirits summon_spheres blitz_beat claymore_trap hells_plant shadow_warrior silver_sniper warg_strike reproduce elemental_spirit fire_walk call_homunculus summon_flora');
+ function expedition(s,job=s.job,amount=0){
+   const id=s.id;
+   const unit=pulses.has(id)?'次脈衝':impacts.has(id)?'次衝擊':id==='arrow_shower'?'輪齊射':missiles.has(id)?'發':units.has(id)?'個單位':'';
+   const novice=job==='super_novice'&&s.job!==job;
+   const cap=!unit||novice?0:id==='arrow_repel'?3:10;
+   // The possible final legendary +1 is a separate scenario, not the default.
+   const qty=Math.min(cap===10?11:cap,Math.max(0,Math.trunc(Number(amount)||0)));
+   return {unit,cap,qty,novice,passes:returning.has(id)?2:1,isUnit:units.has(id),rankStep:!!s.rankStep&&!novice};
+ }
  function simulate(s,inputs={},tal={}){
    const p={...defaults,shots:hits[s.id]??(s.id==='soul_strike'?3:1),aspect:0,rarity:0,bonus:0,...inputs};
+   const pick=p.expedition;
+   let extra=0;
+   if(pick){
+     const {isUnit,qty,passes,novice}=expedition(s,pick.job,pick.amount);
+     if(isUnit)tal={...tal,extraUnits:(tal.extraUnits||0)+qty};
+     else extra=qty*passes;
+     p.bonus+=pick.damage??0;
+     if(!novice)p.haste+=pick.haste??0;
+   }
    const {dex,shots,aspect,rarity}=p;
    if(![p.bonus,...Object.keys(defaults).filter(k=>typeof defaults[k]==='number').map(k=>p[k])].every(Number.isFinite)||
       p.bonus<=-100||dex<0||p.agi<0||p.luk<0||p.critical<0||p.cap<0||[p.kd,p.kp,p.kc].some(k=>k<0||k>10)||
@@ -343,7 +384,7 @@ const HansModel=(()=>{
    const castSpeed=odds.cast+(tal.skillCast||0);
    const boost=p.jobBoost;
    const cast=s.cast*Math.max(0,1-dex/(s.castKind==='area'?150:100))/(1+Math.max(0,castSpeed))*(boost?.cast??1);
-   const cd=h=>s.cd*(p.loadoutCooldown??1)*(1-(boost?.cdCut??0))/(1+Math.max(0,h));
+   const cd=h=>Math.min(boost?.resetAt??Infinity,s.cd*(p.loadoutCooldown??1)*(1-(boost?.cdCut??0))/(1+Math.max(0,h)));
    const before=cd(haste);
    const out={cast,before,odds,haste,castSpeed,gain:null,pattern,mark:s.id==='soul_curse'?[15,6*(1+(tal.duration||0))]:marks[s.id]};
    const field=s.id==='signum_crucis'&&p.fieldEstimate;
@@ -353,9 +394,10 @@ const HansModel=(()=>{
    const pool=1+p.bonus/100+(tal.dmg||0);
    const magnitude=aspect===0?1+added/pool:1;
    // Both base and talent hits count every outbound and returning hit on the same target.
+   const volley=n=>Math.round(n*(boost?.burst??1));
    const count=pattern?pattern.times.length:s.id==='caltrops'?1+Math.floor(4.3*(1+(tal.duration||0))*60/31):
-     (s.rankStep?shots+(tal.bolts||0):hits[s.id]?shots+(tal.hits||0):1)+(boost?.hits||0);
-   const countFactor=s.rankStep?(count+1)/count:1;
+     (s.rankStep?volley(shots)+(tal.bolts||0):hits[s.id]?shots+(tal.hits||0):1)+(boost?.hits||0)+(p.magazine?boost?.magazineHits||0:0)+extra;
+   const countFactor=s.rankStep?(volley(shots+1)+(tal.bolts||0))/count:1;
    const cycle=cd=>pattern?.counter&&p.incoming?Math.ceil(cd/p.incoming)*p.incoming:cd+cast+(pattern?.extra||0);
    const frequency=cycle(before)/cycle(after);
    const gain=100*(magnitude*countFactor*frequency-1);
@@ -369,9 +411,10 @@ const HansModel=(()=>{
    const novice=p.noviceLevel?noviceFactor(p.noviceLevel,p.noviceKinds||0,s.id==='sn_breakthrough'):1;
    const basePerHit=pool*independent*power*beast*(pattern?.scale??1)*novice;
    const perHit=basePerHit*odds.expected;
-   const weight=perHit*(pattern?.weights?.reduce((a,b)=>a+b,0)??count)/cycle(before);
+   const delayed=s.id==='warg_strike'&&count>=2?boost?.biteScale||0:0;
+   const weight=perHit*((1+(boost?.followUp||0)+(boost?.vortex||0))*(pattern?.weights?.reduce((a,b)=>a+b,0)??count)+delayed)/cycle(before);
    if(!Number.isFinite(gain)||!Number.isFinite(weight)||weight<=0)return null;
-   return {...out,after,gain:pattern||p.noviceLevel||field?null:gain,magnitude,countFactor,frequency,weight,basePerHit,perHit,count,pool,power,cycle:cycle(before)};
+   return {...out,jobBoost:boost,after,gain:pattern||p.noviceLevel||field?null:gain,magnitude,countFactor,frequency,weight,basePerHit,perHit,count,pool,power,cycle:cycle(before)};
  }
  function project(s,inputs,tal){
    const raw=simulate(s,inputs),now=simulate(s,inputs,tal);
@@ -420,6 +463,24 @@ const HansModel=(()=>{
      duration:zone?6*duration:buff?12*duration:0,first:s.id==='venom_dust'?.5:0,
      applications:zone?(s.id==='venom_dust'?Math.floor(12*duration+1e-6):Math.round(12*duration)):1};
  }
- return {defaults,cards,hits,chance,critOverflow,simulate,project,status,attackStats,attackPower,panelValues,applyPanel,elementType,elementHit,forgeArea,grips,withHands,jobBoost,timedCast,spellForge,direct,noviceFactor,marks,buffTime};
+ // This is a simulation policy, not a claim that the server accepts every hit.
+ function hitPolicy(s){
+   if(!direct(s))return {eligible:false,note:'此招沒有可直接計數的直擊。輔助、追擊或狀態傷害不另累積卡片次數，實際觸發待確認。'};
+   const note={
+     tetra_vortex:'直擊 4 段為基礎。一般場次首擊後超過 1.3 秒才補差額，補傷不另累積卡片次數。',
+     warg_strike:'同次施放的第 2 口後 0.45 秒補 1 口。世界王除外，補傷不加卡片次數。',
+     aimed_bolt:'同一目標被座狼咬過後 1.5 秒內，命中可補傷。世界王除外。',
+     jupitel_thunder:'一發直擊按 1 次命中，合併補傷不多算 5 次。',
+     earth_drive:'加農矛帶出的 3 次震波另列補傷。遠征與世界王不加震波傷害。',
+     shield_press:'加農矛重置冷卻後，須實際再施放才多算命中。',
+     cannon_spear:'重置盾壓本身沒有傷害。大地衝擊連動另計。',
+     esma:'目標增加不會多打同一隻王。適用場次每目標連數另乘 1.25 再四捨五入。',
+     round_trip:'一般場次滿 6 彈才會多 3 發，來回全中多 6 段。表格採未滿彈。',
+     rolling_cutter:'每圈命中同一個目標計 1 次。迴旋層數不會增加卡片觸發次數。',
+     cross_ripper_slasher:'追加目標與彈射不算同一隻王的直擊。迴旋層數只增加傷害。'
+   }[s.id];
+   return {eligible:true,note:note|| (extraHits.has(s.id)?'依接觸、持續時間或召喚物實際命中估計，卡片觸發待確認。':'每次全中按直擊段數累積，連放另算。')};
+ }
+ return {hitPolicy,defaults,cards,hits,expedition,chance,critOverflow,simulate,project,status,attackStats,attackPower,panelValues,applyPanel,elementType,elementHit,forgeArea,grips,withHands,jobBoost,timedCast,spellForge,direct,noviceFactor,marks,buffTime};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansModel;

@@ -1,7 +1,7 @@
 'use strict';
 const HansPortraits=(()=>{
  const itemImage='display:block;width:100%;height:100%;object-fit:contain;object-position:center;';
- const itemPath=/^items\/[1-9]\d*(?:_art)?\.png$/;
+ const itemPath=/^items\/[1-9]\d*(?:_v2)?(?:_art)?\.png$/;
  const portraitPath=/^(cards\/\d+|sprites\/[a-zA-Z0-9_-]+|icons\/[a-z0-9_-]+)\.png$/;
  function mediaURL(info){
    const rule=info.item===true?itemPath:portraitPath;
@@ -12,7 +12,10 @@ const HansPortraits=(()=>{
  function frameHTML(info,width,height){
    const src=mediaURL(info);
    let box='width:100%;height:100%',style=itemImage;
-   if(!info.item){
+   if(info.icon){
+     // The talent grid can resize after mount. Fit the live iframe viewport.
+     style+='image-rendering:pixelated;';
+   }else if(!info.item){
      const [x,y,w,h]=info.rect||[0,0,...info.size];
      const scale=Math.min(width/w,height/h,info.card?1:3);
      box='position:absolute;top:'+((height-h*scale)/2)+'px;left:'+((width-w*scale)/2)+'px;overflow:hidden;width:'+w*scale+'px;height:'+h*scale+'px';
@@ -30,8 +33,8 @@ const HansPortraits=(()=>{
  const supported=()=>!!service||fallbackAvailable();
  const root=service?new URL('./',location.href):null;
  // Keep local image URLs aligned with the current asset allowlist.
- const workerURL=service?new URL('image-cache.js?v=9',root).href:'';
- const previousURLs=service?[6,7,8].map(v=>new URL('image-cache.js?v='+v,root).href):[];
+ const workerURL=service?new URL('image-cache.js?v=10',root).href:'';
+ const previousURLs=service?[6,7,8,9].map(v=>new URL('image-cache.js?v='+v,root).href):[];
  const ownController=()=>!!service?.controller&&service.controller.scriptURL===workerURL;
  const compatible=()=>ownController()||previousURLs.includes(service?.controller?.scriptURL);
  const mounts=new WeakMap();

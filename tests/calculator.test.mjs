@@ -141,7 +141,7 @@ function editor(planGain=0){
   const ctx={window,document:{createElement:node,getElementById:id=>id==='calculator'?root:{textContent:'{}'}},
     Option:class{constructor(name,value){this.value=value}},
     HansGear:{modes,battle:v=>({id:v.mode})},
-    HansProjection:{mount:()=>({snapshot:()=>({target:'boss'}),restore:data=>events.push(data.target),refresh:j=>events.push('draw '+j.id)})}};
+    HansProjection:{mount:()=>({snapshot:()=>({target:'boss'}),restore:data=>events.push(data.target),refresh:(j,options)=>{events.push('draw '+j.id);events.push(options[0].result.planGain)}})}};
   runInNewContext(readFileSync(new URL('../site/calculator.js',import.meta.url),'utf8'),ctx);
   const jobs=[{id:'swordsman',name:'劍士',stage:1},{id:'mage',name:'法師',stage:1}];
   const skill=link=>({link,c:jobs.find(j=>j.id===link.jobId),s:{name:'火箭術',id:link.skillId},
@@ -153,50 +153,22 @@ function editor(planGain=0){
       snapshot:()=>({gear:[707]}),restore:(data,notify)=>events.push('gear '+data.gear[0]+' '+notify)
     })};
   window.HansCalc.connect(api);window.HansCalc.refresh();
-  const set=(title,value)=>{
-    const field=controls.get(title);
-    field.value=value;
-    if(field.tag==='select')field.onchange();
-    else root.events.input({target:field});
-  };
-  const click=label=>nodes.find(n=>n.tag==='button'&&n.textContent===label).onclick();
-  return {events,controls,set,click,restore,save:()=>JSON.parse(JSON.stringify(save()))};
+  return {events,controls,setBattle:api.setBattle,restore,save:()=>JSON.parse(JSON.stringify(save()))};
 }
-test('負天賦增幅仍可連動、切換模式及還原，保留單次升級效益',()=>{
+test('切換輸出目標後以當前天賦刷新，負增幅可還原且不需戰報欄位',()=>{
   const old=editor(-12.345);
-  old.set('試算職業','mage');
-  old.set('連動技能 A','firebolt');
-  old.set('戰鬥模式','worldBoss');
+  old.setBattle('worldBoss');
+  assert.deepEqual(old.events.slice(-3),['sync swordsman worldBoss','draw swordsman',-12.345]);
   const next=editor(-12.345);
   next.restore(old.save());
-  assert.equal(next.controls.get('連動技能 A').value,'firebolt');
-  assert.equal(next.controls.get('方案 A 該招增幅百分比').value,'25');
+  assert.equal(next.save().battle,'worldBoss');
+  assert.deepEqual(next.events.slice(-3),['sync swordsman worldBoss','draw swordsman',-12.345]);
+  for(const name of ['試算職業','連動技能 A','方案 A 該招增幅百分比','戰鬥模式'])assert.ok(!next.controls.has(name));
 });
-test('重開後各職業的戰報和方案獨立，先還原目標與裝備，再依最新倍率重算',()=>{
-  const old=editor();
-  old.set('來源 1名稱','手動來源');
-  old.set('來源 1 占比百分比','38.9');
-  old.set('試算職業','mage');
-  old.set('戰鬥模式','worldBoss');
-  old.set('連動技能 A','firebolt');
-  old.click('只計對王');old.click('輸入傷害');old.click('已含天賦');
-  old.set('來源 1 傷害','9,999,999,999,999,999');
-  old.set('方案 B 該招增幅百分比','17');
-  old.set('方案 B 消耗點數','3');
-  const data=old.save();
-  data.reports.mage.changes[0].gain='123';
-  const reopened=editor();
-  reopened.restore(data);
-  assert.deepEqual(reopened.events.slice(-4),['sync mage worldBoss','gear 707 false','sync mage worldBoss','draw mage']);
-  const current=reopened.save().reports.mage;
-  assert.deepEqual([current.mode,current.scope,current.selected,current.selectedPlan],[1,1,1,1]);
-  const value=label=>reopened.controls.get(label).value;
-  assert.equal(value('來源 1 傷害'),'9,999,999,999,999,999');
-  assert.equal(value('連動技能 A'),'firebolt');
-  assert.equal(value('方案 A 該招增幅百分比'),'25');
-  assert.equal(value('方案 B 該招增幅百分比'),'17');
-  assert.equal(value('方案 B 消耗點數'),'3');
-  reopened.set('試算職業','swordsman');
-  assert.equal(value('來源 1名稱'),'手動來源');
-  assert.equal(value('來源 1 占比百分比'),'38.9');
+test('舊存檔只還原職業、目標和裝備，用最新倍率重算，略過手動戰報',()=>{
+  const reopened=editor(17);
+  reopened.restore({job:'mage',battle:'worldBoss',projection:{target:'boss'},outfit:{gear:[707]},
+    reports:{mage:{changes:[{gain:'123'}]}}});
+  assert.deepEqual(reopened.events.slice(-6),['boss','sync mage worldBoss','gear 707 false','sync mage worldBoss','draw mage',17]);
+  assert.deepEqual(reopened.save(),{job:'mage',battle:'worldBoss',projection:{target:'boss'},outfit:{gear:[707]}});
 });

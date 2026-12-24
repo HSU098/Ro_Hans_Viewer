@@ -27,11 +27,12 @@ const HansLab=(()=>{
  function compact({talents:t,skills:s,calculator:c},line){
    const {job,battle,outfit:o,projection:p}=c;
    const {target,manualWeapon}=p;
-   const byJob={[job]:p.byJob[job]},key=job+'/'+byJob[job];
+   const byJob={[job]:p.byJob[job]};
+   const bySkill=Object.fromEntries(Object.entries(p.bySkill).filter(([key])=>key.startsWith(job+'/')));
    const entries=Object.fromEntries(line.map(id=>[id,t.entries[id]||{branch:0,points:{}}]));
    return copy({talents:{job:t.job,active:t.active,calculator:job,entries},
      skills:{attrs:s.attrs,stats:s.stats,otherAttack:s.otherAttack,actual:{[job]:s.actual?.[job]||{}}},
-     calculator:{job,battle,projection:{target,manualWeapon,byJob,bySkill:{[key]:p.bySkill[key]}},
+     calculator:{job,battle,projection:{target,manualWeapon,byJob,bySkill},
        outfit:{gear:o.gear,strict:o.strict,maxSockets:o.maxSockets,hand:o.hand,enhance:o.enhance,giftSlot:o.giftSlot,
          conditions:o.conditions,cards:{picks:o.cards.picks.filter(p=>p.copies)}}}});
  }
@@ -164,16 +165,12 @@ const HansLab=(()=>{
  }
  function mount({api,projection,catalog,setup,buildTitle}){
    const app=window.HansApp,g=window.HansGuide;
-   const {el,btn,select}=g,gear=api.outfit.gear,data=catalog.cards;
-   const lab=el(setup,'details',null,'hg lab');
+   const {el,btn}=g,gear=api.outfit.gear,data=catalog.cards;
+   const lab=el(setup,'div',null,'hg hg-row hg-transfer');
    buildTitle.after(lab);
-   el(lab,'summary','配裝方案、A/B 比較與升級推薦');
-   const notice=el(lab,'p','','hg-note');notice.setAttribute('role','status');
-   const say=message=>{lab.open=true;notice.textContent=message};
-   const bar=el(lab,'div',null,'hg-row');
-   const name=el(bar,'input');name.placeholder='方案名稱，例如讚頌左線';name.maxLength=26;
-   name.setAttribute('aria-label','方案名稱');
-   const state=g.state,profiles=state.plans;
+   lab.hidden=true;
+   const notice=el(lab,'span');notice.setAttribute('role','status');
+   const say=message=>{lab.hidden=false;notice.textContent=message;back.hidden=!undo};
    const capture=()=>compact(app.capture(),window.HansTalents.line());
    let undo;
    function apply(build,message){
@@ -186,231 +183,12 @@ const HansLab=(()=>{
          (x?.parts.entries.some(e=>e.reason)?' 有不適用的裝備。':''));
      }catch{say('無法帶入，請確認版本與配裝內容。')}
    }
-   function save(label){
-     const b=capture(),i=profiles.findIndex(p=>p.label===label);
-     if(i<0&&profiles.length>=32)return say('已達 32 組，請先刪除舊方案。');
-     const s=projection.current();
-     const p={label,build:b,version:api.version,skill:s?.item.s.name,job:s?.item.c.name,target:s?.target,
-       values:s?.x?{...s.x,cd:s.item.result.before,dps:s.long?.dps}:{}};
-     if(i>=0)profiles.splice(i,1,p);else profiles.push(p);
-     refreshList(label);say(g.save()?'已儲存「'+label+'」。':'儲存空間不足，僅本次可用。');
-   }
-   btn(bar,'儲存方案',()=>{
-     const label=name.value.trim();
-     if(!label||['A','B'].includes(label))return say('請輸入名稱，A 和 B 保留給比較用。');
-     if(!profiles.some(p=>p.label===label)||confirm('覆蓋同名方案？'))save(label);
+   const back=btn(lab,'復原帶入',()=>{
+     if(undo){app.applyBuild(undo);undo=null;say('已復原上次帶入前的設定。')}
    });
-   btn(bar,'記為 A',()=>save('A'));btn(bar,'記為 B',()=>save('B'));
-   const row=el(lab,'div',null,'hg-row');
-   const list=select(row,'已存方案',[]);
-   const find=()=>profiles.find(p=>p.label===list.value);
-   btn(row,'套用',()=>{const p=find();if(p)apply(p.build,'已套用「'+p.label+'」，依目前版本重算。')});
-   btn(row,'只套用天賦',()=>{
-     const p=find(),b=capture();if(!p)return;
-     if(b.talents.job!==p.build.talents.job)return say('請選同職業線，或套用完整方案。');
-     b.talents=p.build.talents;apply(b,'已套用天賦，其餘面板和裝備保留。');
-   });
-   btn(row,'刪除',()=>{const p=find();if(p&&confirm('刪除「'+p.label+'」？')){profiles.splice(profiles.indexOf(p),1);g.save();refreshList();say('已刪除。')}});
-   const back=btn(row,'復原帶入',()=>{if(undo){app.applyBuild(undo);undo=null;back.disabled=true;say('已復原上次帶入前的設定。')}});
-   back.disabled=true;
-   const share=el(lab,'div',null,'hg-row');
-   btn(share,'分享目前配裝',async()=>{
-     try{
-       const url=new URL('skills.html',location.href);
-       url.hash='calculator?build='+pack(capture());
-       link.hidden=false;link.value=url.href;link.select();
-       try{await navigator.clipboard.writeText(url.href);say('連結已複製，只包含目前職業線、面板、目標與配裝。')}
-       catch{say('請複製已選取的配裝連結。')}
-     }catch(e){say(e.message)}
-   });
-   const link=el(share,'input');link.readOnly=true;link.hidden=true;link.setAttribute('aria-label','分享連結');
-   const incoming=btn(share,'套用分享方案',()=>{apply(pending,'已套用分享方案。');incoming.hidden=true});
+   back.hidden=true;
+   const incoming=btn(lab,'套用分享方案',()=>{apply(pending,'已套用分享方案。');incoming.hidden=true});
    incoming.hidden=true;
-   const table=el(lab,'div',null,'hg-ab');
-   function refreshList(label){
-     list.replaceChildren();
-     for(const p of profiles)list.append(new Option(p.label+' · '+(p.skill||p.job||'配點'),p.label));
-     if(label)list.value=label;
-     table.replaceChildren();
-     const [a,b]=['A','B'].map(id=>profiles.find(p=>p.label===id));
-     if(!a||!b){el(table,'p','先記為 A，換卡、改天賦或鍛造後記為 B，就能比較兩組輸出。','hg-note');return}
-     for(const p of [a,b])el(table,'p',p.label+' · '+[p.job,p.skill,p.target].filter(Boolean).join(' / '));
-     if([a,b].some(p=>p.version!==api.version))el(table,'strong','含舊版快照，請重新套用並存回 A、B。');
-     if(a.skill!==b.skill||a.target!==b.target||a.build.calculator.battle!==b.build.calculator.battle)
-       el(table,'strong','技能或目標不同，差異包含戰鬥條件。');
-     const grid=el(table,'div',null,'hg-grid');
-     for(const t of ['項目','A','B','B 相對 A'])el(grid,'b',t);
-     for(const [k,title] of Object.entries(metrics)){
-       const x=a.values[k],y=b.values[k];
-       for(const t of [title,fmt(x),fmt(y)])el(grid,'span',t);
-       el(grid,'span',delta(x,y),x===y?'':(y-x)*(k==='cd'?-1:1)>0?'hg-up':'hg-down');
-     }
-     const diffs=el(table,'details');el(diffs,'summary','配點、卡片與裝備差異');
-     for(const p of [a,b]){
-       const {talents,calculator:c}=p.build;
-       const points=Object.entries(talents.entries).map(([j,t])=>api.jobs.find(i=>i.id===j)?.name+' '+Object.values(t.points).reduce((n,v)=>n+v,0)+' 點');
-       el(diffs,'p',p.label+' · '+points.join(' / '));
-       el(diffs,'p',c.outfit.gear.map(e=>catalog.gear.items.find(i=>i.id===e.id)?.name+' 精煉+'+e.refine+' ★'+e.star).join('、')||'未穿裝備');
-       el(diffs,'p',c.outfit.cards.picks.map(e=>data.cards.find(i=>i.id===e.id)?.name+' '+HansCards.pickLabel(e)).join('、')||'未裝卡片');
-     }
-   }
-   refreshList();
-   const box=el(lab,'div',null,'hg-rank');
-   el(box,'h3','目前技能的升級效益');
-   const controls=el(box,'div',null,'hg-row');
-   const goal=select(controls,'比較指標',[['dps','平均 DPS'],...Object.entries(metrics).filter(([k])=>!['dps','cd'].includes(k))]);
-   const kind=select(controls,'比較類型',[['stats','屬性與鍛造'],['branch','左右分支'],['worn','已裝備的貢獻'],['cards','換卡推薦'],['sets','補齊套裝'],['gear','換裝推薦']]);
-   const mark=select(controls,'讚頌烙印狀態',[['after','首段後有烙印'],['on','全程有烙印'],['off','不計烙印']]);
-   const replace=select(controls,'要替換的卡片或部位',[]);
-   const ownedBox=el(controls,'label'),owned=el(ownedBox,'input');owned.type='checkbox';ownedBox.append(' 只看已擁有');
-   const note=el(box,'p',null,'hg-note');
-   const run=btn(controls,'比較效益',rank);
-   const result=el(box,'div');
-   let seq=0;
-   function clear(){
-     seq++;result.replaceChildren();run.disabled=false;
-     replace.hidden=!['cards','gear'].includes(kind.value);
-     ownedBox.hidden=!['cards','sets','gear'].includes(kind.value);
-     const prior=replace.value;replace.replaceChildren();
-     if(kind.value==='gear')for(const slot of gear.slots)replace.append(new Option(slot,slot));
-     if(kind.value==='cards'){
-       replace.append(new Option('加一張新卡',''));
-       for(const p of api.outfit.snapshot().cards.picks.filter(x=>x.copies))
-         replace.append(new Option('替換一張 '+data.cards.find(c=>c.id===p.id)?.name,p.id));
-     }
-     if([...replace.options].some(o=>o.value===prior))replace.value=prior;
-     const s=projection.current();
-     mark.hidden=kind.value!=='branch'||s?.link.skillId!=='adoramus';
-     note.textContent=s?.x?s.item.s.name+' · '+s.target+' · 改變設定後請重新比較。':'請先選擇已學習且可試算的技能，並確認目標。';
-   }
-   controls.onchange=clear;projection.observe(clear);clear();
-   async function rank(){
-     const s=projection.current(),metric=goal.value,type=kind.value;
-     const value=(x,long)=>metric==='dps'?long?.dps:x?.[metric];
-     const baseline=value(s?.x,s?.long);
-     if(!Number.isFinite(baseline))return say('目前沒有可比較的傷害，請先完成技能與目標設定。');
-     const id=++seq,base=api.outfit.snapshot(),{jobId}=s.link,ctx={...s.context,boss:s.boss,mode:api.battle(s.boss).id};
-     const results=[],jobs=[];
-     run.disabled=true;result.replaceChildren();
-     const offer=(title,changes={},info='')=>jobs.push({title,changes,info});
-     if(type==='stats'){
-       for(const [key,n,title] of [['atk',100,'物攻 +100'],['matk',100,'魔攻 +100'],['crit',5,'爆率 +5%'],['critical',10,'爆傷 +10%'],['repeat',5,'雙重 +5%'],['castHaste',5,'詠唱加速 +5%'],['general',10,'全域傷害 +10%']])
-         offer(title,{delta:{[key]:n}});
-       for(const [hand,n,field] of [['主手',s.next,'forgeLevel'],['副手',s.nextOff,'offLevel']]){
-         if(!n)continue;
-         const x=api.elements.forge.levels[n];
-         offer(hand+'鍛造 +'+n,{step:{[field]:n}},'成功率 '+x.rate+'% · 每種材料各 '+x.stones+' 顆、'+fmt(x.kafra)+' 卡普拉點數');
-       }
-     }else if(type==='branch'){
-       const rows=window.HansTalents.alternatives(jobId,s.item.s);
-       for(const {path,label,t,points} of rows){
-         const side=path.endsWith('.a')?'左線':path.endsWith('.b')?'右線':'分支';
-         offer(side+' · '+label,{talent:t,path},points+' 點'+(t.omitted.length?' · 有未計入的效果':''));
-       }
-     }else if(type==='worn'){
-       for(const p of base.cards.picks.filter(x=>x.copies))offer(data.cards.find(c=>c.id===p.id).name+' ×'+p.copies,{remove:p.id});
-       for(const p of base.gear)offer(p.slot+' · '+catalog.gear.items.find(i=>i.id===p.id)?.name,{strip:p.slot});
-     }else if(type==='gear'){
-       for(const item of gear.options(replace.value,jobId,base.gear)){
-         if(owned.checked&&!g.has('gear',item.id)||base.gear.some(e=>e.slot===replace.value&&e.id===item.id))continue;
-         offer(item.name,{item,slot:replace.value},'未強化 · '+(item.region?'12':'1')+' 階');
-       }
-     }else{
-       const worn=base.cards.picks.filter(p=>p.copies).map(p=>p.id);
-       const choices=type==='cards'?data.cards.map(c=>({name:c.name,cards:[c.id]})):data.sets;
-       for(const row of choices){
-         const ids=row.cards.filter(n=>!worn.includes(n));
-         if(!ids.length||owned.checked&&!ids.every(n=>g.has('card',n)))continue;
-         const cards=ids.map(n=>({id:n,grade:g.grade(n)||data.tiers[data.cards.find(c=>c.id===n)?.tier]?.[0]}));
-         offer(row.name,{cards,swap:type==='cards'?Number(replace.value):0},
-           type==='cards'?cards[0].grade:'補 '+ids.length+' 種成員卡');
-       }
-     }
-     function evaluate({title,changes:c,info}){
-       const opts={...s.opts},extra={...s.context},o=copy(base);
-       if(c.delta)extra.delta=c.delta;
-       if(c.step)opts.affinity=HansModel.elementHit(api.elements,s.item.s,{...s.matchInput,...c.step})?.multiplier;
-       if(c.talent)extra.talent=c.talent;
-       if(type!=='stats'&&type!=='branch'){
-         if(c.remove)o.cards.picks=o.cards.picks.filter(p=>p.id!==c.remove);
-         if(c.strip)o.gear=o.gear.filter(p=>p.slot!==c.strip);
-         if(c.item)equip(o,gear,jobId,c.item,{},c.slot);
-         if(c.swap)o.cards.picks.find(p=>p.id===c.swap).copies--;
-         if(c.cards)for(const p of c.cards)addCard(o,data,p.id,p.grade);
-         const preview=api.outfit.preview(jobId,ctx,o);
-         if(preview.parts.entries.some(e=>e.reason)||type!=='worn'&&o.strict&&preview.plan.extras.length)return;
-         if(preview.plan.extras.length&&type!=='worn')info+=' · 缺孔，僅自由試配';
-         const newSets=preview.set.rows.filter(r=>r.active&&!s.item.setup?.set.rows.some(old=>old.id===r.id&&old.active));
-         if(newSets.length)info+=' · 啟動 '+newSets.map(r=>r.name).join('、');
-         extra.preview=preview;
-         if(s.matchInput)opts.affinity=HansModel.elementHit(api.elements,s.item.s,HansModel.withHands(s.matchInput,preview.parts))?.multiplier;
-       }
-       const item=api.calculate(s.link,s.boss,extra);
-       const long=HansProjection.forecast(item,opts,s.partner,api,extra);
-       const marked=c.path==='adoramus.b'?withMark(item,long,mark.value):null;
-       const n=value(marked||HansProjection.singleCast(item,opts),marked||long);
-       if(!Number.isFinite(n))return;
-       const [before,after]=type==='worn'?[n,baseline]:[baseline,n];
-       const key=[type,title,c.cards?.map(x=>x.grade).join('/')||'',c.level||'',c.slot||''].join('|');
-       results.push({title,info,before,after,gain:after-before,key,cost:state.costs[key],o:['gear','cards','sets'].includes(type)?o:null});
-     }
-     let skipped=0;
-     try{
-       for(let i=0;i<jobs.length;i++){
-         if(i%24===0){
-           note.textContent='比較中 '+i+' / '+jobs.length;
-           await new Promise(r=>setTimeout(r,0));if(seq!==id)return;
-         }
-         try{evaluate(jobs[i])}catch{skipped++}
-       }
-       results.sort((a,b)=>b.gain-a.gain);
-       note.textContent=s.item.s.name+' · '+s.target+' · '+metrics[metric]+' '+fmt(baseline)+'。'+
-        (type==='stats'?'各項獨立試加，沿用目前溢出設定。'+(s.next||s.nextOff?'鍛造列出成功後增幅。':'無適用的下一級鍛造。'):
-         type==='worn'?'各列獨立移除再裝回，含失去的套裝加成，不可相加。':
-         '依目前孔位規則，沿用面板和鍛造。套裝按補齊名單比較，缺卡依登記等級或原卡。')+
-        ' 未計卡片觸發傷害及市價。'+(skipped?' 條件待確認 '+skipped+' 筆。':'');
-       if(type==='branch'){
-         note.textContent='同面板與目標，假設單一分支點滿。只比較可換算效果，前置點數及剩餘點數仍需在天賦樹確認。'+
-          (s.link.skillId==='adoramus'?'烙印僅套用於此處的右線，單段指第一段。':'')+' 不更動配點。';
-         if(results.length>=2){
-           const [best,other]=results;
-           el(result,'strong',Math.abs(best.after-other.after)<1e-8?'兩線的這項輸出相同。':
-             '依'+metrics[metric]+' 推薦 '+best.title+'，較另一線 '+delta(other.after,best.after),'hg-up');
-         }else el(result,'p','這招沒有兩條可核對的分支，或尚未確認分支傷害。');
-       }else if(!results.length)el(result,'p','沒有符合的項目，請確認擁有清單、裝備相容性與孔位。');
-       const cp=type!=='branch'&&type!=='worn'&&results.length>0;
-       const recommendation=el(result,'p',null,'hg-note');
-       function updateCosts(){
-         const [best]=costOrder(results);
-         recommendation.textContent=best?'已填成本中，優先選「'+best.title+'」。每 100 單位成本增加 '+fmt(best.gain/best.cost*100)+' '+metrics[metric]+'。':
-           '按增幅排序。填入同單位的總成本可比較 CP 值，留空不排名。鍛造請填成功一次的預期總成本。';
-       }
-       if(cp)updateCosts();
-       const list=el(result,'div'),more=btn(result,'再顯示 10 筆',page);
-       let offset=0;
-       function page(){
-         for(const r of results.slice(offset,offset+10)){
-           const line=el(list,'div',null,'hg-item');
-           const text=el(line,'div');el(text,'b',r.title);
-           el(text,'small',type==='branch'?r.info:(r.info?r.info+' · ':'')+fmt(r.before)+' → '+fmt(r.after));
-           el(line,'strong',type==='branch'?fmt(r.after):delta(r.before,r.after),r.gain>0?'hg-up':r.gain<0?'hg-down':'');
-           if(cp&&r.gain>0){
-             const cost=el(line,'input',null,'hg-cost');cost.type='number';cost.min=0;cost.step='any';
-             cost.placeholder='總成本';cost.setAttribute('aria-label',r.title+'總成本');cost.value=r.cost||'';
-             cost.oninput=()=>{
-               const n=cost.valueAsNumber;
-               if(Number.isFinite(n)&&n>0)r.cost=state.costs[r.key]=n;
-               else{delete state.costs[r.key];delete r.cost}
-               g.save();updateCosts();
-             };
-           }
-           if(r.o)btn(line,'試用',()=>{const b=capture();b.calculator.outfit=r.o;apply(b,'已試用「'+r.title+'」，可復原帶入。')});
-         }
-         offset+=10;more.hidden=offset>=results.length;
-       }
-       page();
-     }finally{if(seq===id)run.disabled=false}
-   }
    const picker=el(setup.closest('main'),'dialog',null,'hg hg-dialog hg-replace');
    picker.setAttribute('aria-labelledby','replace-heading');
    const notices={};
@@ -508,7 +286,7 @@ const HansLab=(()=>{
    }
    app.listen('ready',incomingBuild);
    app.listen('activate',incomingBuild);app.listen('hashchange',incomingBuild);
-   if(typeof HansStrategy!=='undefined')HansStrategy.mount({api,projection,catalog,lab,apply,capture,save,gear});
+   if(typeof HansStrategy!=='undefined')HansStrategy.mount({api,projection,catalog,lab,gear});
  }
  return {mount,valid,compact,merge,delta,addCard,guideBuild,equip,atlasCards,atlasGear,pack,unpack,costOrder,withMark};
 })();

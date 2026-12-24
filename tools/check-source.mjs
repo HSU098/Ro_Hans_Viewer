@@ -9,10 +9,10 @@ import {publicJobSettings} from './job-updates.mjs';
 import {isDeepStrictEqual as same} from 'node:util';
 const version='0.34.0';
 const host='https://ro.hans-webgametw.com/';
-const expected=[
+export const expected=[
   ['build/main-BNOcv2PN.hza8263724.js','b6a2111dc8ddba725c15774e96fbcad2a15c9b2a0abf670c90b947710c2292e8'],
   ['build/soul_linker-DllBVIRO.hz792c7ac4.js','eac854b247c4e64fcd2451407d19fd17f20019a6d8658c81b0c3d617c01d553a'],
-  ['assets/manifest.json?v=1b3ae686','edc5a2b7ec1402cab709d06fe4dff401b7b52e4390564eeafc103ede584ad9bd']
+  ['assets/manifest.json?v=1b3ae686','6ca2931e6c51f68e7cb896d0640805ee953d266b3d71c80797ad9598f4159b41']
 ];
 // The manifest metadata and the actual image files can be released independently.
 const restored=[4220,4246,4305,4311,4331,4582,4583,4584,4585,4586,4587,4588,4589,4590,4591,4592];
@@ -20,7 +20,8 @@ const hasCardSize=size=>Array.isArray(size)&&size.length===2&&size[0]===300&&siz
 function check(ok,message){
   if(!ok)throw new Error(message);
 }
-function readPublic(path){
+export function readPublic(path){
+  check(path===''||path==='hans-news.json'||expected.some(x=>x[0]===path)||/^assets\/(?:sprites|icons|cards|items)\/[a-zA-Z0-9_-]+\.(?:png|json)$/.test(path),'未允許的公開路徑');
   // Fixed URLs. No user curl configuration, redirect following, cookie jar, or header logs.
   const proc=spawnSync(process.platform==='win32'?'curl.exe':'curl',[
     '-q','--proto','=https','--max-redirs','0','--fail','--silent','--max-time','30',
@@ -35,7 +36,8 @@ function readPublic(path){
   return proc.stdout.subarray(0,-3);
 }
 const notices=[
-  ['V0.34.0','2026-12-24',22,'94f385ecba582420'],
+  ['V0.34.0','2026-12-24',25,'364b693c075e651a'],
+  ['V0.34.0','2026-12-24',30,'16b2446f0e28fbab'],
   ['V0.33.2','2026-12-23',13,'c79714072be79fd1']
 ];
 export function checkRelease(news,{baseline=false,rules=notices}={}){
@@ -157,7 +159,7 @@ export function checkPNG(bytes,size,message='PNG 圖片待確認'){
   throw new Error(message);
 }
 export function checkPublicImage(path,size){
-  check(/^(?:cards\/\d+|sprites\/[a-zA-Z0-9_-]+|icons\/[a-z0-9_-]+|items\/[1-9]\d*(?:_art)?)\.png$/.test(path),'圖檔路徑待確認');
+  check(/^(?:cards\/\d+|sprites\/[a-zA-Z0-9_-]+|icons\/[a-z0-9_-]+|items\/[1-9]\d*(?:_v2)?(?:_art)?)\.png$/.test(path),'圖檔路徑待確認');
   const data=readPublic('assets/'+path);
   checkPNG(data,size);
   return createHash('sha256').update(data).digest('hex');
@@ -244,6 +246,134 @@ function checkData(main,soul,manifest,world,catalog){
   check([...stageIds].every(id=>localStages.has(id)),'世界圖鑑缺少無際篇章關卡');
   check([...monsterIds].every(id=>localMonsters.has(id)),'世界圖鑑缺少已登錄怪物');
 }
+// Parse literal registrations only. Never evaluate the client bundle.
+export function checkSkillBook(soul,db,icons){
+  const rows=[...soul.matchAll(/(?:\$e|Ce)\((['"])(\w+)\1,\s*(['"])(.*?)\3,\s*['"]([\w-]+)['"](?:,\s*\{([^}]+)\})?/g)];
+  const skills=new Map(db.skills.map(s=>[s.id,s]));
+  check(rows.length===skills.size&&new Set(rows.map(r=>r[2])).size===skills.size,'技能登錄數量或重複代碼待確認');
+  const table=name=>soul.match(new RegExp('\\b'+name+'=\\{([^}]+)\\}'))?.[1]||'';
+  const baseCD=Object.fromEntries([...table('TE').matchAll(/(\w+):([\d.]+)/g)].map(r=>[r[1],+r[2]]));
+  const firstCast=new Map([...table('Np').matchAll(/(\w+):\["(\w+)","(\w+)"\]/g)].map(r=>[r[1],r.slice(2)]));
+  const factors=soul.match(/AL:(\{"brandish_spear":[^}]+\}),SPLITS:(\[[^\]]+\])/);
+  check(factors&&soul.includes('Math.round(c / Math.sqrt(f) * 100) / 100')&&
+    soul.includes('tC={single:2,area:5}')&&soul.includes('"CAST_ADJ":{"fire":-0.1,"wind":0.2}')&&
+    soul.includes('Rm={thunderstorm:t=>1+4*(t-1)/($v-1),fire_wall:t=>2-(t-1)/($v-1),soul_strike:()=>1,aqua_benedicta:()=>1}'),'冷卻或詠唱規則待確認');
+  const scale=JSON.parse(factors[1]),split=JSON.parse(factors[2]);
+  for(const [,,id,,name,icon,meta] of rows){
+    const s=skills.get(id);
+    check(s&&soul.includes(JSON.stringify(name)+':'+JSON.stringify(s.name))&&icons.skills[id]===icon,'技能名稱或圖示異動 '+id);
+    const adj=meta?.match(/\bcd:\s*K\.alcd\(['"](\w+)['"],\s*([\d.]+)\)/);
+    let cd=meta?Number(meta.match(/\bcd:\s*([\d.]+)/)?.[1]):baseCD[id];
+    if(adj&&adj[1]===id)cd=split.includes(id)?Math.round(Number(adj[2])/Math.sqrt(Math.max(1,scale[id]||1))*100)/100:Number(adj[2]);
+    check(cd===s.cd,'冷卻異動 '+id+' '+cd+' / '+s.cd);
+    const [kind=null,element]=meta?.match(/\bcast:\s*\[\s*['"](\w+)['"],\s*['"](\w+)['"]/)?.slice(1)??firstCast.get(id)??[];
+    const base=({thunderstorm:1,fire_wall:2,soul_strike:1,aqua_benedicta:1})[id]??({single:2,area:5})[kind]??0;
+    const cast=base+({fire:-.1,wind:.2}[element]||0);
+    check(s.castKind===kind&&s.cast===cast,'初始詠唱異動 '+id+' '+kind+' '+cast+' / '+s.castKind+' '+s.cast);
+  }
+}
+export function checkMultipliers(main,db){
+  const start=main.indexOf('var RO_JOBMULT={');
+  check(start>=0,'找不到現職倍率');
+  const src=main.slice(start+16,start+60000);
+  function read(name){
+    const match=src.match(new RegExp('(?:^|,)'+name+':(?=\\{)'));
+    check(match,'找不到現職倍率 '+name);
+    const pos=match.index+match[0].length;
+    let depth=0;
+    for(let j=pos;j<src.length;j++){
+      if(src[j]==='{')depth++;
+      else if(src[j]==='}'&&!--depth)return JSON.parse(src.slice(pos,j+1));
+    }
+    throw Error('職業倍率格式異動');
+  }
+  const M=read('M'),ES=read('ES'),ER=read('ER'),S=read('S'),K=read('K');
+  let verified=0;
+  for(const {id,normal,raid,factors} of db.jobs){
+    check((ES[id]??M[id]??1)===normal&&(ER[id]??M[id]??1)===raid,'職業倍率異動 '+id);
+    for(const key of new Set([...Object.keys(factors),...Object.keys(S[id]||{}),...Object.keys(K[id]||{})])){
+      if(key.startsWith('atk_'))continue;
+      const [dungeon,standard]=K[id]?.[key]??[1,1];
+      check(same(factors[key],[standard,dungeon,S[id]?.[key]??1]),'技能倍率異動 '+id+' / '+key);
+      verified++;
+    }
+  }
+  return verified;
+}
+export function checkArtPaths(assets,gear,world,icons){
+  const keys=new Set([...Object.values(icons.skills),...Object.values(icons.trees).flat().flatMap(b=>[b.icon,...Object.values(b.nodes)])]);
+  for(const id of keys)check(assets.icons[id]==='icons/'+id+'.png','技能或天賦圖片異動 '+id);
+  for(const id of Object.keys(world.sprites))check(assets.sprites[id]==='sprites/'+id+'.json','怪物圖集異動 '+id);
+  for(const item of gear.items){
+    const entry=assets.items[item.id];
+    check(entry&&item.icon===entry.icon&&item.art===entry.art,'裝備圖像異動 #'+item.id);
+  }
+  return keys.size;
+}
+// Read literal arrays without executing HANS JS. Nested constructors may
+// contain commas in callbacks and strings, so split only at the outer level.
+function parts(src){
+  const pieces=[];
+  let start=1,depth=1,quote='';
+  for(let i=1;i<src.length;i++){
+    const ch=src[i];
+    if(quote){if(ch==='\\')i++;else if(quote===ch)quote='';continue}
+    if(ch==='"'||ch==="'"||ch.charCodeAt(0)===96){quote=ch;continue}
+    if('([{'.includes(ch))depth++;
+    if(')]}'.includes(ch))depth--;
+    if(depth===1&&ch===','||!depth){
+      let piece=src.slice(start,i).trim();if(piece)pieces.push(piece);start=i+1;
+      if(!depth)return pieces;
+    }
+  }
+  return [];
+}
+function arrayOf(src,key){
+  const pos=src.search(new RegExp('\\b'+key+':\\s*\\['));
+  return pos<0?[]:parts(src.slice(src.indexOf('[',pos)));
+}
+export function checkTalentArt(soul,trees,icons){
+  const groups=[...soul.matchAll(/\{\s*name:\s*(?:"[^"]+"|'[^']+'),\s*icon:\s*["'](\w+)["'],\s*desc:/g)];
+  const errors=[];let count=0,nodes=0,learn=0;
+  for(const [job,list] of Object.entries(trees))list.forEach((branch,i)=>{
+    const art=icons.trees[job][i];
+    const candidates=groups.filter(g=>g[1]===art.icon).map(g=>soul.slice(g.index,g.index+13000));
+    const pair=branch.nodes.filter(n=>n.id==='s1'||n.id==='s2').map(n=>n.skill);
+    const text=candidates.find(src=>pair.length?arrayOf(src,'skills').map(x=>x.slice(1,-1)).join()===pair.join():
+      src.slice(0,1400).includes('"'+branch.nodes[0].id+'"'));
+    if(!text){errors.push([job,i,art.icon,candidates.length]);return}
+    count++;
+    const indexed=new Map();
+    if(pair.length){
+      arrayOf(text,'passives').forEach((p,k)=>indexed.set('p'+k,p));
+      arrayOf(text,'paths').forEach((p,k)=>{
+        const prefix=['s1a','s1b','s2a','s2b'][k];
+        arrayOf(p,'steps').forEach((v,n)=>indexed.set(prefix+(n+1),v));
+        indexed.set(prefix+'f',p.slice(p.search(/\bfinal:/)));
+      });
+    }else{
+      for(const entry of arrayOf(text,'talents')){
+        const id=entry.match(/^[\w$]+\(\s*\d+,\s*\d+,\s*["'](\w+)["']/)?.[1];
+        if(id)indexed.set(id,entry);
+      }
+    }
+    for(const node of branch.nodes){
+      const key=art.nodes[node.id],entry=indexed.get(node.id);
+      const inherit=node.skill&&key===icons.skills[node.skill]&&entry?.includes('"'+node.skill+'"')&&soul.includes('ui=t=>{var e;return((e=yt[t])==null?void 0:e.icon)');
+      const ref=entry?.match(/^E\(\d+,\d+,"\w+",([\w$]+)[,)]/)?.[1];
+      const infusion=entry?.match(/E0\("[^"]+","(\w+)"\)/)?.[1];
+      const indirect=ref&&soul.includes(ref+'={name:')&&soul.slice(soul.indexOf(ref+'={name:'),soul.indexOf(ref+'={name:')+120).includes('icon:"'+key+'"');
+      const derived=infusion&&soul.includes('icon:MV[e]')&&soul.match(/MV=\{[^}]+\}/)?.[0].includes(infusion+':"'+key+'"')||
+        ref==='t8'&&soul.includes('"'+key+'"),t8={...Gw,gearStat:')||
+        entry==='C8(4)'&&soul.includes('C8=t=>Le("Pisotón","'+key+'"');
+      const direct=entry&&(entry.includes('"'+key+'"')||entry.includes("'"+key+"'"));
+      const ok=node.learn?key===icons.skills[node.skill]&&(pair.includes(node.skill)||entry?.includes('"'+node.skill+'"')):direct||indirect||derived||inherit;
+      if(!ok)errors.push([job,i,node.id,key,entry?.slice(0,75)]);else nodes++;
+      if(node.learn)learn++;
+    }
+  });
+  return {count,nodes,learn,errors};
+}
 function run(){
   const baseline=process.argv[2]==='--baseline';
   check(process.argv.length===2||baseline&&process.argv.length===3,'僅支援無參數或 --baseline');
@@ -252,7 +382,12 @@ function run(){
   const news=JSON.parse(readPublic('hans-news.json'));
   if(!baseline&&(news?.news||news)?.[0]?.ver==='即將更新')console.log('有即將更新預告，正式版本及預告分開核對。');
   checkRelease(news,{baseline});
-  console.log('V0.33.2 與 V0.34.0 兩則正式公告的版號、日期和 35 項內容相符。');
+  const newsRows=(news.news||news).filter(n=>n.ver==='V'+version);
+  const official=JSON.parse(readFileSync(new URL('../docs/hans-announcements.json',import.meta.url),'utf8'))[version];
+  check(newsRows.length===2&&newsRows[0].title===official.title&&same(official.lines,[
+    ...newsRows[0].highlights,'### '+newsRows[1].title,...newsRows[1].highlights
+  ]),'同版公告或職業平衡分頁異動');
+  console.log('V0.33.2 與 V0.34.0 三則正式公告的版號、日期和 68 項內容相符。');
   if(!baseline){
     const homepage=readPublic('').toString('utf8');
     for(const [path] of expected.slice(0,2)){
@@ -310,6 +445,27 @@ function run(){
     '念咒追擊、靈魂詛咒、神之雷鎚或易傷標記規則異動');
   check(same(jobs,skills.jobUpdates)&&same(spells,skills.elements.forge.spells),'職業增幅或魔法鍛造資料不符');
   const assets=JSON.parse(manifest);
+  const icons=JSON.parse(readFileSync(new URL('../site/skill-icons.json',import.meta.url),'utf8'));
+  checkSkillBook(soul,skills,icons);
+  console.log(skills.jobs.length+' 職的場次倍率與 '+checkMultipliers(main,skills)+' 組技能輸出倍率相符。');
+  check(main.includes('const JUP = 5, FOLD = 6')&&main.includes('"jup":{"raid":{"mob":1,"boss":0.73},"wb":1}')&&
+    main.includes("api.hits(g, 'round_trip', n >= P.max ? 15 : 12)")&&main.includes('const CD6 = 6, BITE3 = 0.45')&&
+    main.includes('"name":"burst","kind":"num","from":1,"to":1.25,"hid":"hdec6f146"'),'雷鳴術、往返射擊、座狼突襲或艾斯麻機制異動');
+  check(main.includes("if (n === 2) S.q.push(")&&main.includes("if (t - b.at < BITE3)")&&main.includes("t - o.at > MARK")&&
+    main.includes("LIFE = 0.55, QN = 3, QGAP = 0.3")&&main.includes("if (md !== 'raid' && md !== 'wb') api.deal(g, ED")&&
+    main.includes("api.ready(g, 'rot', ROT_GAP)")&&main.includes("QK = 0.35"),'座狼、瞄準射擊或盾槍連動異動');
+  check(main.includes('const WIN = 1.3, CUT = 0.5')&&main.includes('Math.max(0, SEG - sig) / sig')&&main.includes('const SEG = 1.25'),'四重漩渦時間或補傷異動');
+  const talent=checkTalentArt(soul,JSON.parse(readFileSync(new URL('../site/talents.json',import.meta.url),'utf8')),icons);
+  check(!talent.errors.length&&talent.count===118&&talent.nodes===3013&&talent.learn===182,
+    '天賦圖示需核對 '+talent.errors.length+' 處 '+talent.errors.slice(0,3).map(e=>e.slice(0,3).join('/')).join('、'));
+  console.log('118 個分支、3013 個天賦節點的圖示相符，含 182 個學習節點。');
+  const iconCount=checkArtPaths(assets,gear,world,icons);
+  console.log(skills.skills.length+' 招名稱、圖示、冷卻和初始詠唱相符。'+iconCount+' 個技能與天賦圖示、'+Object.keys(world.sprites).length+' 套圖集及 '+gear.items.length+' 件裝備圖片路徑相符。');
+  for(const id of [1167,2193,28907]){
+    const {icon,art}=assets.items[id];
+    checkPublicImage(art,[75,100]);
+    checkPublicImage(icon,[24,24]);
+  }
   const actor=world.monsters.find(x=>x.id==='skogul_b1');
   const animation=JSON.parse(readPublic('assets/sprites/skogul.json'));
   const frame=animation.frames?.[animation.actions?.idle?.dirs?.[0]?.[0]]?.slice(0,4);

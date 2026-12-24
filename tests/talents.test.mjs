@@ -816,3 +816,20 @@ test('246 招使用可核對的單輪與支線，不預設每招皆能加十段'
    }
  }
 });
+
+test('圖鑑與試算共用現職段數和觸發說明，條件補傷不加段',()=>{
+ for(const s of skills){
+   const h=pathCounts(s.id);
+   const rule=model.hitPolicy(s);
+   assert.ok(rule.note);
+   assert.equal(rule.eligible,!!h.basic);
+   if(!h.basic)continue;
+   for(const r of [h.basic,...h.rows]){
+     assert.ok(Number.isInteger(r.stage)&&r.stage>0,s.id);
+     assert.equal(r.stageTotal,r.stage*r.rounds);
+   }
+ }
+ assert.equal(pathCounts('shield_press').basic.stage,2);
+ assert.equal(pathCounts('jupitel_thunder').basic.stage,1);
+ assert.equal(pathCounts('warg_strike').basic.stage,2);
+});

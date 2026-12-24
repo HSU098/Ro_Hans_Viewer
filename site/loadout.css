@@ -270,3 +270,20 @@
  #calculator .ho-positions button{grid-template-columns:28px minmax(0,1fr);column-gap:4px}
  #calculator .ho-positions b{font-size:13px}
 }
+
+#calculator .ho-skillrow .tal-icon{--icon-size:28px;justify-self:center}
+#calculator .ho-roll input[data-automatic="true"]{font-weight:700;color:var(--hc-aqua)}
+#calculator .ho-roll .ho-auto{grid-column:1/-1;justify-self:end;width:auto;min-height:30px;padding:2px 8px;font-size:12px}
+#calculator .ho-roll .ho-auto:disabled{background:none;border:0;box-shadow:none;color:var(--hc-muted);opacity:1}
+#calculator .ho-functional+.ho-edit{align-items:start}
+
+#calculator .hl-hole .hl-hole-name:not(.hl-empty){display:flex;align-items:center;gap:7px;padding-block:4px}
+.hl-card-thumb{container-type:size;display:grid;place-items:center;flex:none;width:27px;height:36px;border-radius:4px;overflow:hidden;pointer-events:none}
+.hl-card-thumb .portrait-window{position:relative;display:block;overflow:hidden}
+.hl-card-thumb img{position:absolute;max-width:none}
+.hl-card-thumb iframe{display:block;border:0;width:100%;height:100%}
+@container (max-width:300px){
+ .hl-hole:has(.hl-card-thumb){grid-template-columns:40px minmax(0,1fr) 38px}
+ .hl-hole:has(.hl-card-thumb)>span{grid-row:1/3}
+ .hl-hole:has(.hl-card-thumb) .hl-hole-name{grid-column:2/-1}
+}

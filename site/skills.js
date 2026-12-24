@@ -58,6 +58,7 @@ if(typeof module!=='undefined')module.exports={find,simulate,eligibleJobs,restor
 if(typeof document==='undefined')return;
 const $=id=>document.getElementById(id);
 const data=JSON.parse($('skill-data').textContent);
+data.balance=JSON.parse($('balance-data')?.textContent||'{}');
 const jobs=new Map(data.jobs.map(j=>[j.id,j]));
 const byID=new Map(data.skills.map(s=>[s.id,s]));
 const e=(tag,text,cl='')=>{
@@ -206,7 +207,7 @@ function makeStats(quick=false){
    const l=e('label',null,'stat-toggle'),c=e('input');
    c.type='checkbox';c.checked=values[id];widgets[id]=c;l.append(c,label);box.append(l);
  }
- note('本頁共用，填配點前的百分比，爆傷 160 代表 ×1.6。裝備技能詞綴自動套用，同技增傷欄只填其他來源。初始值為範例。');
+ note('本頁共用，填配點前的百分比，爆傷 160 代表 ×1.6。裝備技能詞綴僅對指定技能生效。初始值為範例。');
  const weapon=quick?panel:group();
  number(weapon,'atk','面板 ATK');number(weapon,'matk','面板 MATK');
  const base=group();
@@ -429,7 +430,7 @@ function branchPreview(s,c,prior){
  const read=()=>window.HansTalents.hitPaths(s,data,c.id,opts);
  const initial=read();
  if(!initial.rows.length){
-   root.append(e('strong',initial.note),e('p',s.note||guideFor(s).talent));
+   root.append(e('strong',initial.note),e('p',s.note||guideFor(s).talent),e('small',model.hitPolicy(s).note,'hit-context'));
    return root;
  }
  const {base,cap,unit,rankStep,canRepeat}=initial;
@@ -465,7 +466,7 @@ function branchPreview(s,c,prior){
    table.replaceChildren();
    const titles=table.createTHead().insertRow();
    const label=qty>cap?'遠征假設':cap&&qty===cap?(initial.scenario?'遠征估計':'遠征選滿'):cap?'遠征 +'+qty:rankStep?'遠征升階':'遠征';
-   for(const text of ['配點','未選牌',label]){
+   for(const text of ['配點','一般全中',label]){
      const cell=e('th',text);cell.scope='col';titles.append(cell);
    }
    const body=table.createTBody();
@@ -477,16 +478,17 @@ function branchPreview(s,c,prior){
      if(row.names.length)name.append(e('small',row.names.join('、')));
      line.append(name);
      for(const raid of [false,true]){
-       const item=line.insertCell(),count=raid?row.raid:row.normal;
+       const item=line.insertCell(),count=raid?row.raid:row.stage;
        item.append(e('strong',count+' 段'));
-       if(row.rounds===2)item.append(e('small','2 輪 '+(raid?row.raidTotal:row.total)+' 下'));
+       if(row.rounds===2)item.append(e('small','2 輪 '+(raid?row.raidTotal:row.stageTotal)+' 下'));
+       if(!raid&&row.stage!==row.normal)item.append(e('small','增幅前 '+row.normal+' 段'));
        if(raid&&cap&&!row.conditional&&row.panel)item.append(e('small','+'+row.panel+' '+unit));
      }
    }
    caveat.hidden=qty<=cap;
    caveat.textContent=qty>cap?'傳說雙數量超過 +10 的實戰結果待確認。':'';
  }
- root.append(head,table);
+ root.append(head,table,e('small',model.hitPolicy(s).note,'hit-context'));
  if(controls.childElementCount)root.append(controls);
  root.append(caveat);
  if(rankStep||initial.scenario)root.append(e('small',rankStep?initial.note:'依全程命中估計，實戰上限待確認。','hit-context'));
@@ -504,6 +506,7 @@ function branchPreview(s,c,prior){
  if(cap===10)help.append(e('p','一般數量牌加到 +10。傳說牌的兩條效果分開抽取，若在 +9 時同時抽中數量，理論可達 +11。遠征是否保留超額待確認。'));
  if(cap&&unit!=='個單位')help.append(e('p','遊戲的「+數量」已含天賦，不含技能原有的數量。'+(s.id==='rolling_cutter'?'例如 +12 次脈衝加上原有 1 圈，每輪共 13 圈。':'')));
  if(initial.scenario)help.append(e('p','以原始持續時間和支線天賦估算，只調整數量牌。額外延長時間、召喚上限及實際接觸次數待確認。'));
+ help.append(e('p','單王存活且全部命中時，猛瑪每累積 8 下、法老每 5 下、雙子星每 10 下達門檻。法老層數有時限，雙子星另有冷卻。伊夫需暴擊，封印伊夫另需範圍攻擊。補傷和持續傷害暫不累積新次數。'));
  for(const note of guideFor(s).notes)help.append(e('p',note));
  root.append(help);draw();
  return root;
@@ -512,9 +515,6 @@ function openSkill(s,prior){
  const root=$('details'),box=e('details',null,'skill-more');
  root.replaceChildren();active=s;computed=null;
  box.append(e('summary','配點明細、倍率與強化牌試算'));
- const actions=$('slot-a').parentElement;
- actions.hidden=true;
- box.ontoggle=()=>{if(root.contains(box))actions.hidden=!box.open};
  const selected=current==='job-changes'?jobChanges.context(s.id):current==='library'?$('job').value:'';
  const j=jobs.get(s.job),chosen=jobs.get(selected||window.HansTalents.job());
  context=chosen&&canUse(s,chosen.id,eligibleJobs(data.jobs,chosen.id,true))?chosen:j;
@@ -525,6 +525,14 @@ function openSkill(s,prior){
  title.prepend(window.HansTalents.skillIcon(s.id,40));
  const attack=elementLabel(data,s);
  root.append(title,branchPreview(s,c,prior));
+ const bulletin=data.balance[c.id]?.filter(line=>line.includes(s.name));
+ if(bulletin?.length){
+   const update=e('details',null,'jc-bulletin');
+   update.append(e('summary','HANS 職業平衡 · '+c.name+' · '+data.version));
+   for(const line of bulletin)update.append(e('p',line));
+   update.append(e('small','公告描述現職強化後的效果。下方基礎數值尚未加成，請勿重複帶入。'));
+   root.append(update);
+ }
  if(s.id==='cross_ripper_slasher'||s.id==='rolling_cutter'){
    const ref=e('a','遠征群怪與單王怎麼點？彈射刀刃與伏擊 →','myth-ref');
    ref.href='./myths.html#myths/ambush';
@@ -549,7 +557,7 @@ function openSkill(s,prior){
    for(const [job,j] of updates){
      const r=j.entries[s.id];
      const bits=[r.coef&&'直擊 ×'+num(r.coef),r.mob&&'小怪 ×'+num(r.mob),r.boss&&'頭目 ×'+num(r.boss),
-       r.hits&&'段數參數 '+r.hits.join(' → '),r.cd&&'冷卻削減 '+num(100*r.cd)+'%',
+       r.hits&&s.id!=='flash_kick'&&(s.id==='esma'?'目標數 ':s.id==='round_trip'?'滿 6 彈單向發數 ':'段數參數 ')+r.hits.join(' → '),r.cd&&'冷卻削減 '+num(100*r.cd)+'%',
        r.boundless?.mob&&'無際小怪 ×'+num(r.boundless.mob),r.boundless?.boss&&'無際頭目 ×'+num(r.boundless.boss),
        r.world&&'世界王 ×'+num(r.world),
        ...(r.changes||[]).map(([k,a,b])=>({radius:'半徑',prob:'機率',duration:'持續',num:'效果',count:'次數'}[k]||'參數')+' '+a+' → '+b)];
@@ -655,11 +663,6 @@ function openSkill(s,prior){
   if(shots)link.params.shots=shots.valueAsNumber;
   lastParams=link.params;
   computed=valid?calculate(link,window.HansCalc.boss()).result:null;
-  for(const slot of ['slot-a','slot-b'])$(slot).disabled=!computed||!tal.learned;
-  for(const letter of ['A','B']){
-   const tag=!tal.learned?' · 尚未學習':computed?.gain!=null?'　+'+num(computed.gain,2)+'%':'';
-   $('slot-'+letter.toLowerCase()).textContent='帶入 '+letter+tag;
-  }
   if(!computed){result.textContent='請檢查輸入。發數須為正整數，DEX 不可為負，數值不可空白。';return}
   const v=computed;
   result.replaceChildren();
@@ -758,12 +761,6 @@ function leave(){
  }
  if($('sheet').open)$('sheet').close();
 }
-for(const letter of ['A','B'])$('slot-'+letter.toLowerCase()).onclick=()=>{
- if(!active||!computed)return;
- const from=active.job!==context.id?'（'+jobs.get(active.job).name+'）':'';
- const payload={jobId:context.id,skillId:active.id,params:{...lastParams},name:active.name+from,job:context.name,slot:letter,mult:active.value,gainPct:computed.gain,cost:computed.gain==null?null:1,cd:computed.gain==null?null:computed.before+computed.cast};
- leave();window.HansTalents.useJob(context.id);showSection('calculator');window.HansCalc.selectSkill(payload);history.replaceState(null,'','#calculator');window.HansApp?.remember();window.HansCalc.focusSlot(letter);
-};
 $('close').onclick=leave;
 $('sheet').oncancel=event=>{event.preventDefault();leave()};
 function route({restoring=false}={}){

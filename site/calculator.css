@@ -425,3 +425,33 @@
 }
 
 #calculator .ho-preview[hidden]{display:none}
+
+#calculator .hp-expedition{display:grid;gap:7px;background:var(--hc-field);border:1px solid var(--hc-line);border-radius:12px;padding:10px 12px;margin-top:10px}
+#calculator .hp-pick-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#calculator .hp-pick-head strong{margin-right:auto;color:var(--hc-gold)}
+#calculator .hp-pick-head :is(select,button){width:auto;max-width:100%;font-size:13px;min-height:36px;padding-block:4px}
+#calculator .hp-pick-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+#calculator .hp-pick-fields label{display:grid;gap:3px;color:var(--hc-muted);font-size:13px}
+#calculator .hp-pick-summary{color:var(--hc-aqua);font-variant-numeric:tabular-nums}
+#calculator .hs-breakdown .lineup-skill button{font-size:12px;padding:3px 7px;min-height:30px;margin-left:6px;color:var(--hg-mint)}
+#calculator .hs-breakdown .hs-counts{color:var(--hg-dim);background:var(--hg-row);font-variant-numeric:tabular-nums}
+@media(max-width:670px){
+ #calculator .hp-pick-head strong{flex-basis:100%}
+ #calculator .hp-pick-head select{flex:1}
+ #calculator .hp-pick-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #calculator .hp-pick-fields label:has(select){grid-column:1/-1}
+ #calculator .hs-breakdown .hs-counts td[colspan]{grid-column:1/-1}
+}
+
+#calculator .hp-target label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;font-weight:650}
+#calculator .hp-target select{width:100%}
+#calculator .hp-conditions:not(:has(label:not([hidden]))){display:none}
+#calculator .hp-conditions{margin:10px 0}
+#calculator .hp-settings:not([hidden]){margin-top:10px}
+#calculator .hc-forecast:has(.hp-target){border:0;padding:0;background:none}
+#calculator .hc-forecast>.hp-target{padding:10px 12px;border:1px solid var(--hc-line);border-radius:12px;background:var(--hc-panel)}
+@media(max-width:530px){
+ #calculator .hs-lineup .hs-slots{grid-template-columns:minmax(0,1fr)}
+ #calculator .hs-slots>div{grid-template-columns:42px minmax(0,1fr)}
+ #calculator .hs-slots button{width:42px}
+}

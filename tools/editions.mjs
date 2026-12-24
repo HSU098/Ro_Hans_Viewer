@@ -34,6 +34,7 @@ export function fingerprints({world:w,skills:s,equipment:e,talents:t}){
   const related=['sanctuary','signum_crucis','aqua_benedicta','ruwach','magnus_exorcismus','epiclesis','holy_light'];
   const mammoth=hash([adStomp,s.skills.filter(x=>related.includes(x.id)),t.acolyte,t.priest]);
   const classModels=model(['projection','talent-rules','talents','loadout','set-bonus','outfit','raid','gear-bonus']);
+  classModels.push(readFileSync(new URL('./job-guides.mjs',import.meta.url),'utf8').replaceAll('\r\n','\n'));
   const guides=Object.fromEntries(Object.entries(jobGuideDependencies()).map(([id,row])=>[id,
     hash([mechanics,classModels,s.jobUpdates?.[id],s.elements?.forge?.spells,e.frontier?.hellSets,e.frontier?.hellCap,cards(row.cards),row.jobs.map(j=>[s.jobs.find(x=>x.id===j),t[j]]),
       s.skills.filter(x=>row.skills.includes(x.id)),w.stages.filter(x=>row.stages.includes(x.id))])]));

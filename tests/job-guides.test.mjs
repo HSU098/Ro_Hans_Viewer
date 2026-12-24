@@ -200,3 +200,20 @@ test('三種地獄部件組合只比較套裝本身，10 個範例各自重跑�
     }
   }
 });
+
+test('450 組單王配卡統一開場與 30 秒排序，切換輸出時間不換裝',async()=>{
+ const {timedJobComparison}=await import('../tools/job-guides.mjs');
+ let total=0;
+ for(const stage of ['raid_r5','c5_rift']){
+   const results=timedJobComparison(all,data.combat,stage);
+   assert.equal(results.length,5);
+   for(const [i,r] of results.entries()){
+     total+=r.tried;
+     assert.ok(!i||r.run.dps[2]<=results[i-1].run.dps[2]);
+     assert.ok(r.run.dps[2]>=r.other.run.dps[2]&&r.share>=0&&r.share<=100);
+     assert.deepEqual(r.run.horizons,[5,10,30,60]);
+     assert.deepEqual(r.run.dps,Battle.lineup([r.row.input],data.combat,Model).dps);
+   }
+ }
+ assert.equal(total,450);
+});

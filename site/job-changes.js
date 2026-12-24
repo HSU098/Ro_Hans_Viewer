@@ -11,7 +11,7 @@ const HansJobChanges=(()=>{
  const stages=['','一轉與擴充','二轉','三轉'];
  const judex={
    use:'審判庭的聖屬性魔法。鎖定視野內最強的敵人，連打 3 發，每發間隔 0.18 秒。周圍敵人受到一半傷害，對不死系傷害加倍。',
-   limit:'「審判之光」屬於審判庭，「讚美詩」屬於讚美詩班。三轉只能專精一棵樹，同一套配點無法兼學。後續命中三倍的實際觸發方式待確認。',
+   limit:'「審判之光」屬於審判庭，「讚美詩」屬於讚美詩班。三轉只能專精一棵樹，同一套配點無法兼學。公告 3 → 7 道指主目標的等值傷害。自身增益的實際取得途徑待確認。',
    party:'「讚美詩」是輔助技，基礎效果為施放者急速 +15、暴擊率 +8%，持續 10 秒。附近隊友獲得急速 +15、傷害 +8%，遊戲把這份增益記為「天使之賜福」，因此隊友唱詩也無法觸發三倍。「讚頌」則是另一招範圍攻擊。',
    rule:'第一發造成正傷害的審判直擊會檢查自身是否有「讚美詩」增益。若有，從首批命中的存活敵人中鎖定累積受傷最高的一隻。鎖定後 1.2 秒內，只有打中牠的後續審判之光能套用三倍。首發照常，卡片追擊不參與鎖定。',
    example:'假設每發原本打 100，三發全中是 300。只有在上述條件成立、後兩發都打中鎖定目標時，才是 100、300、300，共 700。一般配點的試算不加這筆傷害。'
@@ -49,7 +49,7 @@ const HansJobChanges=(()=>{
    }
    const [label,unit,note]={
      duration:['持續時間','秒'],radius:['半徑參數','','距離單位待確認。'],
-     count:['次數參數','','對應效果待確認。'],num:['爆發參數','']
+     count:['次數參數','','對應效果待確認。'],num:[id==='esma'?'每目標連數倍率':'爆發參數','']
    }[key]||['效果參數','','作用待確認。'];
    return diff('effect',label,a,b,unit,m,note);
  }
@@ -73,7 +73,7 @@ const HansJobChanges=(()=>{
      case 'merchant':return rule('遠征傷害加成',raid,'遠征每 0.5 秒檢查一次，效果持續 1.2 秒。');
      case 'monk':return rule('遠征小怪加成',raid,'遠征額外增幅作用於小怪。頭目的場次縮放為 0。');
      case 'knight':return {...rule('現職與遠征增幅',all,'一般 ×1.022，遠征再乘 1.13。'),after:'一般 ×1.022 · 遠征約 ×1.1549'};
-     case 'wizard':return rule('世界王限定',world,'世界王場次定期刷新 1 秒的加成，其他場次不套用六倍。');
+     case 'wizard':return rule('雷鳴術合併傷害',all,'直擊 1 發，另補相當於 5 發的傷害，世界王改為刷新增幅。遠征頭目補傷按 73% 估計，合計約 4.65 倍。卡片不多算 5 次命中。');
      case 'mage':return rule('鎖定世界王',world,'只對鎖定的世界王生效，每次維持 1 秒，不擴及附近小怪。');
      case 'genetic':return rule('推車命中指定目標',world,(id==='cart_cannon'?'腐蝕每 2 層多一份，最多 4 份。':'')+'目標位於印記內再乘 1.15，限選中的目標。');
      case 'mechanic':return rule('熱度達標',world,'熱度至少 12，裝有這招並找到目標時，世界王場次可維持 7 秒。');
@@ -98,9 +98,11 @@ const HansJobChanges=(()=>{
  }
  function example(l){
    if(l.kind==='direct')return (l.label.includes('係數')?'同一係數基準':'同一次命中')+'原為 1,000，套用這一列後約 '+num(l.to*1000,2)+'。';
+   if(l.kind==='hit'&&l.label==='日月連動')return '10 秒內日、月技能各放過一次，下一記閃光踢才有額外兩腳。';
    if(l.kind==='hit')return '全中時 '+l.before+' → '+l.after+'。目標分散或移動時，單體命中可能更少。';
    if(l.kind==='cd')return '從第 0 秒施放，忽略詠唱與急速，下次可用時間從 '+l.before+' 改為 '+l.after+'。';
    if(l.kind==='forge')return '符合條件的 1,000 傷害，套用此鍛造倍率後為 1,750。';
+   if(l.label==='最多目標')return '場上只有一隻王時，新增目標不會多打一輪。';
    if(l.kind==='effect'&&l.label.includes('機率'))return '每 100 次有效判定，平均觸發次數由 '+num(l.from)+' 變為 '+num(l.to)+'。';
    if(l.kind==='effect'&&l.to!=null)return '同一次施放的'+l.label+'由 '+l.before+' 改成 '+l.after+'，不能直接換算成增傷。';
    if(l.label==='無際專屬增傷')return '頭目基準 1,000，個人副本為 1,186，無際為 2,372。';
@@ -108,7 +110,7 @@ const HansJobChanges=(()=>{
    if(l.label==='消耗係數')return '若原本消耗 100 單位，'+(l.after.includes('0.6667')?'手動約消耗 66.67，自動消耗 100。':'手動消耗 50，自動消耗 0。');
    if(l.label==='目標上限')return '場上有 30 隻敵人時，這一項最多選取 24 隻，單王不會因此多打 24 段。';
    if(l.label.startsWith('讚美詩連動'))return '一般三發各 100 合計 300。若符合條件，首發仍是 100，後兩發才可能各 300。';
-   if(l.label==='技能連動')return '盾壓正在冷卻時，若加農矛觸發重置，可提前再用盾壓。沒有觸發就照原冷卻。';
+   if(l.label==='技能連動')return '盾壓正在冷卻時，加農矛可每秒重置一次。裝備大地衝擊時落點另追 3 震，每震 35%。沒有觸發就照原冷卻。';
    if(l.label==='延遲補傷')return '目標在 1 秒時已被擊倒，就沒有 1.3 秒後的補傷。';
    if(l.label==='下次詠唱')return '觸發後第一次詠唱由 '+l.before+' 降到 '+l.after+'，下一次需重新觸發。';
    if(l.ceiling)return ({
@@ -128,16 +130,24 @@ const HansJobChanges=(()=>{
    }
    const back=['round_trip','axe_boomerang'].includes(id);
    const base=skill?.model&&r.hits?model.hits[id]??1:null;
-   if(r.hits&&(base===null||id==='arrow_rain'||back)){
+   if(id==='warg_strike'){
+     lines.push(diff('cd','冷卻重置',9,6,'秒',standard,'滿 6 秒可重置，急速已縮短至 6 秒內則照原冷卻。','條件'));
+     lines.push(diff('hit','含延後補傷',2,3,'口',standard,'同次施放第 2 口後 0.45 秒補第 3 口，目標須存活。世界王不補第三口，補傷能否觸發卡片待確認。','條件'));
+   }
+   if(id==='esma'){
+     lines.push(diff('effect','最多目標',1,2,'隻',standard,'目標數不等於單體連數。'));
+   }else if(id==='flash_kick'){
+     lines.push(diff('hit','日月連動',1,3,'腳',standard,'10 秒內須放過日、月技能。星之印記另計。','條件'));
+   }else if(r.hits&&(base===null||id==='arrow_rain'||back)){
      const unscaled=r.modes.filter(mode=>mode!=='raid'&&mode!=='wb');
-     lines.push(diff('hit',back?'單向段數':id==='arrow_rain'?'可變箭數':'段數參數',...r.hits,'段',unscaled,
+     lines.push(diff('hit',id==='round_trip'?'滿 6 彈 · 單向段數':back?'單向段數':id==='arrow_rain'?'可變箭數':'段數參數',...r.hits,'段',unscaled,
        base===null?'單一目標實際命中段數待確認。':'場次縮放前的設定。'));
    }
    for(const mode of r.modes){
      const boss=model.jobBoost(data,job.id,id,{mode,boss:true});
      const mob=mode==='wb'?null:model.jobBoost(data,job.id,id,{mode});
-     if(base!==null)add(back?'往返合計':id==='arrow_rain'?'含固定 2 箭':'全中段數',mode,
-       ['hit',base,base+boss.hits,'段']);
+     if(base!==null&&id!=='esma')add(boss.magazineHits?'滿 6 彈 · 往返合計':back?'往返合計':id==='arrow_rain'?'含固定 2 箭':'全中段數',mode,
+       ['hit',base,base+boss.hits+(boss.magazineHits||0),'段']);
      if(r.cd)add('基礎冷卻',mode,['cd',skill.cd,skill.cd*(1-boss.cdCut),'秒']);
      if(mob&&mob.factor===boss.factor){
        if(boss.factor!==1)add('全目標直擊',mode,['direct',1,boss.factor,'×']);
@@ -169,11 +179,11 @@ const HansJobChanges=(()=>{
    }
    if(id==='tetra_vortex'&&job.id==='warlock'){
      lines.push({kind:'trigger',label:'延遲補傷',after:'1.3 秒後判定',scope:standard,basis:'條件',
-       note:'目標仍存活且傷害未達標時才可能追加。前後傷害待確認。'});
+       note:'公告 4 → 5 段指傷害等值。目標仍存活且未達 ×1.25 時才可能補足差額。額外卡片判定待確認。'});
    }
    if(id==='cannon_spear'&&job.id==='royal_guard'){
      lines.push({kind:'trigger',label:'技能連動',after:'盾壓、大地衝擊',scope:standard,basis:'條件',
-       note:'加農矛可在特定條件下重置盾壓，並連動大地衝擊。觸發頻率與追加傷害待確認。'});
+       note:'一般場次加農矛每秒最多重置 1 次盾壓。若同時裝備大地衝擊，落點追加 3 震，每震取近期大地衝擊傷害的 35%。遠征與世界王不計震波補傷。實際命中與卡片觸發待確認。'});
    }
    if(id==='grand_cross'){
      const royal=job.id==='royal_guard';
@@ -303,7 +313,13 @@ const HansJobChanges=(()=>{
    }
    function detail(g,mode){
      const node=e('div',null,'jc-list');
-     if(!g.count)node.append(e('p','V0.34.0 公告列為維持原設定，本批沒有新增現職增幅。','mini'));
+     if(data.balance?.[g.job.id]){
+       const news=e('div',null,'jc-bulletin');
+       news.append(e('strong','HANS 職業平衡 · '+g.job.name));
+       for(const paragraph of data.balance[g.job.id])news.append(e('p',paragraph));
+       if(g.count)news.append(e('small','公告為強化後示例。下方依場次分列試算，數值不重複累加。'));
+       node.append(news);
+     }else if(!g.count)node.append(e('p','V0.34.0 公告列為維持原設定，本批沒有新增現職增幅。','mini'));
      for(const item of g.items){
        const part=e('div',null,'jc-item');
        if(item.skill){

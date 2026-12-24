@@ -343,3 +343,12 @@ test('還原清單不會載入全部卡片，處於隱藏分頁時等可見才�
   assert.equal(c.ui.snapshot().top,0);
   assert.equal(c.find('勾選闇答萊屍卡片').checked,true);
 });
+
+test('試算孔位沿用圖鑑原卡尺寸和圖號，補償卡共用圖但保留自己的卡號',()=>{
+ const {cards}=extract(world,{all:true});
+ assert.equal(cards.length,468);
+ for(const c of cards){
+   const art=world.cards.find(x=>x.id===(c.id===94441?4441:c.id));
+   assert.deepEqual(c.art,[art.id,...art.image]);
+ }
+});

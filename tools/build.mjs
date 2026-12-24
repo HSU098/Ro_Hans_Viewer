@@ -14,6 +14,35 @@ import {stamp} from './editions.mjs';
 
 // Keep game announcements, viewer annotations and observations distinct.
 // A same-version recheck is not a new HANS announcement.
+// One version may have several HANS posts. Keep the shared text in the
+// version log, and split the balance post by current job for the skill page.
+export function jobNews(database,lines){
+  const index=lines.findIndex(x=>x.startsWith('### 職業平衡'));
+  if(index<0)throw Error('缺少職業平衡公告');
+  const jobs=new Map(database.jobs.map(j=>[j.name,j.id])),result={};
+  const add=(name,text)=>{
+    if(!jobs.has(name)||!text)throw Error('職業公告分組待確認 '+name);
+    (result[jobs.get(name)]??=[]).push(text);
+  };
+  for(const line of lines.slice(index+2)){
+    const match=line.match(/職業平衡・([^：]+)：(.+)/);
+    if(!match)throw Error('職業公告格式待確認');
+    const label=match[1].replace(/（[一二]）$/,''),body=match[2];
+    if(label==='盜賊系'){
+      for(const job of ['盜賊','刺客','十字斬首者'])add(job,body.split('。')[0]+'。');
+      for(const job of ['流氓','魅影追蹤者'])add(job,body.split(job+'－')[1].split('魅影追蹤者－')[0]);
+    }else if(!label.includes('、'))add(label,body);
+    else if(!body.includes('－')){
+      for(const job of label.split('、'))add(job,body);
+    }else{
+      const [first,next]=label.split('、');
+      const [a,b]=body.split(next+'－');
+      add(first,a.replace(first+'－',''));add(next,b);
+    }
+  }
+  if(Object.keys(result).length!==jobs.size)throw Error('職業公告遺漏');
+  return result;
+}
 function releaseDetails(news,history){
   const readDoc=file=>JSON.parse(readFileSync(new URL('../docs/'+file,import.meta.url),'utf8'));
   const official=readDoc('hans-announcements.json');
@@ -247,8 +276,8 @@ export function compile(){
   if(!gearBlock.test(gearSheet)||gear.source!==world.source||gear.version!==world.version)throw Error('裝備頁缺少內嵌區塊或資料版本不一致');
   const sourceIndex=createAtlas(world);
   const gearData=EquipmentModel.buildEquipment(world,gear.items,gear.frontier,database.jobs,sourceIndex.raidGearGuide);
-  if(gearData.items.length!==gear.items.length||gearData.items.some(x=>(x.icon&&!/^items\/[1-9]\d*\.png$/.test(x.icon))||
-    (x.art&&!/^items\/[1-9]\d*_art\.png$/.test(x.art))))throw Error('裝備清單或圖片路徑有誤');
+  if(gearData.items.length!==gear.items.length||gearData.items.some(x=>(x.icon&&!/^items\/[1-9]\d*(?:_v2)?\.png$/.test(x.icon))||
+    (x.art&&!/^items\/[1-9]\d*(?:_v2)?_art\.png$/.test(x.art))))throw Error('裝備清單或圖片路徑有誤');
   const forgeBlock=/(<script type="application\/json" id="forge-data">)[\s\S]*?(<\/script>)/;
   if(!forgeBlock.test(gearSheet))throw Error('裝備頁缺少鍛造屬性資料區塊');
   const {names,chart,cap,forge}=database.elements;
@@ -305,7 +334,20 @@ export function compile(){
   const lines=(entries,cols)=>entries.map((entry,i)=>(i%cols===0?'\n':' ')+entry).join('')+'\n';
   const cards=world.cards.filter(c=>c.image).map(c=>c.id);
   const sprites=Object.keys(world.sprites).sort();
-  const worker=source.replace(/(const cardIds=`)[\s\S]*?(`\.trim\(\))/,(_,open,end)=>open+lines(cards,16)+end)
+  const digests=JSON.parse(readFileSync(new URL('./art-digests.json',import.meta.url)));
+  const families=[paths,keys.map(k=>'icons/'+k+'.png'),sprites.map(k=>'sprites/'+k+'.png'),cards.map(k=>'cards/'+k+'.png')];
+  const equivalents=families.flatMap(list=>{
+    const byHash=new Map();
+    for(const path of list){
+      const hash=digests[path];
+      if(!/^[a-f0-9]{64}$/.test(hash))throw Error('缺少圖片核對記錄 '+path);
+      if(!byHash.has(hash))byHash.set(hash,[]);
+      byHash.get(hash).push(path);
+    }
+    // Prefer original player skill icons over alternate versions.
+    return [...byHash.values()].filter(a=>a.length>1).map(a=>a.sort((x,y)=>Number(y.startsWith('icons/sm_'))-Number(x.startsWith('icons/sm_'))));
+  });
+  const worker=source.replace(/const equivalent=\[[^;]*\];/,'const equivalent='+JSON.stringify(equivalents)+';').replace(/(const cardIds=`)[\s\S]*?(`\.trim\(\))/,(_,open,end)=>open+lines(cards,16)+end)
     .replace(/(const spriteIds=`)[\s\S]*?(`\.trim\(\))/,(_,open,end)=>open+lines(sprites,8)+end)
     .replace(iconIds,(_,open,end)=>open+lines(keys,8)+end)
     .replace(itemPaths,(_,open,end)=>open+lines(paths,6)+end);
@@ -322,7 +364,9 @@ export function compile(){
   const encounters=encounterData(world,{...gear,raidTiers,raidLevels});
   const targets=/<script type="application\/json" id="encounter-data">[\s\S]*?<\/script>/;
   if(!targets.test(sheet))throw Error('缺少副本試算資料');
-  const skills=sheet.replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
+  const balance=jobNews(database,JSON.parse(readFileSync(new URL('../docs/hans-announcements.json',import.meta.url),'utf8'))[database.version].lines);
+  const newsSlot=/<script type="application\/json" id="balance-data">[\s\S]*?<\/script>/;
+  const skills=sheet.replace(newsSlot,()=>'<script type="application/json" id="balance-data">'+JSON.stringify(balance).replaceAll('<','\\u003c')+'</script>').replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
     .replace(treeSlot,(_,open,end)=>open+JSON.stringify(talents).replaceAll('<','\\u003c')+end)
     .replace(iconSlot,(_,open,end)=>open+JSON.stringify(icons).replaceAll('<','\\u003c')+end);
   const news=releases();
@@ -364,7 +408,7 @@ export function compile(){
     const intro=html.replace('<div class="job-guide-intro">','<aside class="myth-verdict"><small class="myth-proof">結論與推薦</small>')
       .replace('</div><div class="myth-grid">','</aside><div class="myth-grid">');
     const related=id==='guillotine_cross'?'<div class="myth-links"><a href="./myths.html#myths/ambush">群怪與單王怎麼選？十字撕裂斬、彈射刀刃與伏擊 →</a></div>':'';
-    return header+'   '+related+intro+'\n   <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在配裝方案中復原。第五章方案選莫洛克化身・真，遠征方案選地獄 IV 森靈皇后。</p>\n  </section>';
+    return header+'   '+related+intro+'\n   <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在帶入提示按「復原帶入」。第五章方案選莫洛克化身・真，遠征方案選地獄 IV 森靈皇后。</p>\n  </section>';
   }).join('\n  ');
   const myths=fillExamples(readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
     .replace(/<!-- raid-guide -->[\s\S]*?<!-- \/raid-guide -->/,()=>renderRaidGuide(sourceIndex))

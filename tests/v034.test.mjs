@@ -98,7 +98,14 @@ test('盾壓段數、回力雙向、冷卻與單招 DPS 連動，動態效果不
   assert.equal(run('royal_guard','shield_press','excluded').count,1);
   close(run('royal_guard','shield_press').weight/run('royal_guard','shield_press','excluded').weight,2);
   assert.equal(run('blacksmith','axe_boomerang').count,4);
-  assert.equal(run('rebellion','round_trip').count,30);
+  assert.equal(run('rebellion','round_trip').count,24);
+  const boosted=(job,id,mode,params={})=>model.simulate(get(id),{jobBoost:boost(job,id,{mode,boss:true}),...params});
+  for(const mode of ['stage','raid','wb'])assert.equal(boosted('rebellion','round_trip',mode,{magazine:1}).count,mode==='stage'?30:24);
+  assert.equal(boosted('soul_linker','esma','stage',{shots:4}).count,5);
+  assert.equal(boosted('ranger','warg_strike','stage').before,6);
+  assert.equal(boosted('ranger','warg_strike','stage',{haste:100}).before,4.5);
+  assert.equal(run('wizard','jupitel_thunder').count,1);
+  close(run('wizard','jupitel_thunder').weight/run('wizard','jupitel_thunder','excluded').weight,6);
   const cd=get('grand_cross').cd;
   close(run('royal_guard','grand_cross').before,cd*(1-.3333));
   close(run('crusader','grand_cross').before,cd/2);

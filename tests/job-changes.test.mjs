@@ -34,9 +34,9 @@ test('職業改動完整列出 321 筆，33 組魔法鍛造與同職同招合併
       }
     }
   }
-  assert.equal(items({kind:'hit'}).length,16);
-  assert.equal(items({kind:'cd'}).length,6);
-  assert.equal(items({kind:'effect'}).flatMap(i=>i.lines).length,14);
+  assert.equal(items({kind:'hit'}).length,15);
+  assert.equal(items({kind:'cd'}).length,7);
+  assert.equal(items({kind:'effect'}).flatMap(i=>i.lines).length,16);
   assert.equal(items({kind:'forge'}).length,33);
   assert.ok(items({kind:'forge'}).every(i=>i.lines[0].to===1.75));
   assert.equal(items({kind:'forge',mode:'raid'}).length,0);
@@ -57,7 +57,12 @@ test('所有直擊、冷卻與可試算段數均與現職輸出模型相同，�
         assert.equal(matching[0]?.to??1,boost.factor);
         if(entry.cd)assert.equal(lines.find(x=>x.kind==='cd').to,item.skill.cd*(1-boost.cdCut));
         if(entry.hits&&item.skill.model){
-          const result=model.simulate(item.skill,{boss,jobBoost:boost});
+          const result=model.simulate(item.skill,{boss,jobBoost:boost,magazine:1});
+          if(item.id==='esma'){
+            assert.equal(result.count,1);
+            assert.equal(boost.hits,0);
+            continue;
+          }
           assert.equal(lines.filter(l=>l.kind==='hit').at(-1).to,result.count);
         }
       }
@@ -116,7 +121,7 @@ test('設定與實際段數分開，機率以百分點呈現，動態上限不�
   assert.deepEqual(bd.map(l=>l.to),[2.5,2.372]);
   assert.equal(model.jobBoost(data,'rune_knight','ignition_break',{mode:'bd',boss:true,active:false}).factor,1);
   assert.ok(view('rune_knight','ignition_break','bd','trigger')[0].example.includes('2,372'));
-  assert.equal(view('wizard','jupitel_thunder','stage','trigger').length,0);
+  assert.match(view('wizard','jupitel_thunder','stage','trigger')[0].note,/補相當於 5 發/);
   assert.deepEqual(changes.elementExample(data).map(h=>[h.attack,h.multiplier]),[['fire',0],['water',3]]);
 });
 

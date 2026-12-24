@@ -25,15 +25,15 @@ test('建置裝備頁、圖片清單與編號對應一致，屬性缺值與零�
  assert.equal(gear.verified,world.verified);
  assert.equal(data.items.length,918);
  assert.equal(data.items.filter(x=>x.icon).length,918);
- assert.equal(data.items.filter(x=>x.art).length,906);
+ assert.equal(data.items.filter(x=>x.art).length,907);
  assert.equal(data.items.filter(x=>x.base).length,788);
  assert.equal(data.items.filter(x=>x.region||x.worldBoss).filter(x=>x.icon).length,54);
  assert.equal(new Set(data.items.map(x=>x.slot)).size,9);
  const paths=new Set();
  for(const x of data.items){
-   if(x.icon){assert.match(x.icon,/^items\/[1-9]\d*\.png$/);paths.add(x.icon)}
+   if(x.icon){assert.match(x.icon,/^items\/[1-9]\d*(?:_v2)?\.png$/);paths.add(x.icon)}
    else assert.ok(x.region&&!x.art);
-   if(x.art){assert.match(x.art,/^items\/[1-9]\d*_art\.png$/);paths.add(x.art)}
+   if(x.art){assert.match(x.art,/^items\/[1-9]\d*(?:_v2)?_art\.png$/);paths.add(x.art)}
    if(x.base)for(const stat of ['atk','matk','def'])assert.ok(Number.isFinite(x.base[stat]));
  }
  const list=worker.match(/const itemPaths=`([\s\S]*?)`/)[1];

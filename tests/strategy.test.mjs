@@ -486,3 +486,141 @@ test('收藏只提示該卡和所屬套裝的未讀版本，已讀後不重複�
   assert.ok(rows.every(x=>x.row.id==='4487'||x.row.cards?.includes(4487)));
   assert.equal(guide.alerts(archive,[4487],archive.versions.at(-1).hash).length,0);
 });
+
+test('遠征強化依實際天賦計算每輪段數、同池傷害、急速及跨時段觸發',()=>{
+ const expedition={job:'arch_bishop',amount:10,damage:40,haste:12};
+ const t={hits:2,echo:1,dmg:.2};
+ const original=contextual('adoramus',{},t),picked=contextual('adoramus',{expedition,repeat:100},t);
+ assert.equal(original.long.count,6);
+ assert.equal(picked.long.count,16);
+ close(picked.long.hit/original.long.hit,1.6/1.2);
+ close(picked.long.cycle,9/1.12);
+ close(picked.long.dps,picked.long.hit*32/picked.long.cycle);
+ const cards=battle.deck([{...card(4462),index:5},card(4148)],rules);
+ const r=lineup({...picked.p,...cards});
+ assert.equal(r.triggers[0].direct,32);
+ assert.equal(r.triggers[0].stomp,4);
+ assert.equal(r.triggers[0].pharaoh,6);
+ assert.equal(r.events.hits,r.triggers.at(-1).direct);
+ for(const [i,c] of r.triggers.entries()){
+   assert.equal(c.stomp,Math.floor(c.direct/8));
+   close(r.dps[i],r.totals[i]/r.horizons[i]);
+ }
+ assert.ok(r.triggers[1].direct<64);
+ assert.ok(r.rows.find(x=>x.key==='stomp').damage[0]>0);
+});
+test('遠征數量牌區分脈衝、發數、單位與目標，僅計一次雙重施放',()=>{
+ const q=(id,t={},job,amount=10)=>contextual(id,{expedition:{job,amount},repeat:100},t);
+ const cut=q('rolling_cutter',{hits:2,echo:1});
+ assert.equal(cut.long.count,13);
+ close(cut.long.cast,26*cut.long.hit);
+ assert.equal(q('cross_ripper_slasher').long.count,1);
+ assert.equal(q('judex').long.count,3);
+ assert.equal(q('sonic_blow').long.count,8);
+ assert.equal(q('round_trip').long.count,44);
+ assert.equal(q('arrow_repel').long.count,4);
+ assert.equal(q('sword_dance',{},'super_novice').long.count,3);
+ assert.equal(q('claymore_trap',{bigTrap:true}).long.count,1);
+ assert.equal(q('claymore_trap',{rearm:true}).long.count,24);
+ assert.equal(q('shield_bash').long.count,11);
+ const r=lineup(cut.p,q('cross_ripper_slasher').p);
+ assert.ok(r.events.spent>0);
+ assert.ok(r.triggers[0].direct>=26);
+});
+test('雙子啟動、複製、伊夫點燃及火柱依事件計次，不拿燃燒跳數代替',()=>{
+ const r=lineup(slot('adoramus',{count:16,crit:1,ifrit:0,sealed:0,gemini:0}));
+ const c=r.triggers[0];
+ assert.equal(c.direct,16);
+ assert.equal(c.ignitions,16);
+ assert.equal(c.pillar,8);
+ assert.equal(c.shadows,1);
+ assert.equal(c.gemini,7);
+ assert.deepEqual(r.triggers[3],c);
+});
+
+test('輸出表使用各時段原值排序，占比含卡片、法杖與持續傷害，保留同分順序',()=>{
+ const time=[5,10,30,60];
+ const a={damage:[9,0,0,50]},b={damage:[100,0,1,20]},c={damage:[9,0,5,80]};
+ const rows=[a,b,c];
+ assert.deepEqual(strategy.orderedSources(rows,time,5),[b,a,c]);
+ assert.deepEqual(strategy.orderedSources(rows,time,-60),[b,a,c]);
+ assert.deepEqual(strategy.orderedSources(rows,time,60),[c,a,b]);
+ assert.deepEqual(strategy.orderedSources(rows,time,0),[a,b,c]);
+ assert.deepEqual(rows,[a,b,c]);
+ const pct=strategy.outputShare;
+ assert.deepEqual([pct(0,0),pct(0,50),pct(30,50),pct(50,50),pct(1,1e6),pct(999999,1e6)],['—','0%','60%','100%','<0.01%','>99.99%']);
+ const r=lineup(slot('adoramus',{...battle.deck([card(4462),card(4148)],rules),count:16,cycle:9,bleed:.45}));
+ r.totals.forEach((total,i)=>{
+   const shares=r.rows.map(row=>Number.parseFloat(pct(row.damage[i],total)));
+   close(shares.reduce((a,b)=>a+b),100,.03);
+ });
+});
+
+test('雷鳴術補傷納入全中與組合 DPS，實際直擊次數不乘六',()=>{
+ const make=mode=>contextual('jupitel_thunder',{jobBoost:model.jobBoost(db,'wizard','jupitel_thunder',{mode,boss:true})});
+ const ref=make('excluded'),live=make('stage'),raid=make('raid');
+ close(live.long.full/live.long.hit,6);
+ close(raid.long.full/raid.long.hit,4.65);
+ const base=lineup(ref.p),x=lineup(live.p);
+ close(x.dps[3]/base.dps[3],6);
+ assert.equal(x.events.hits,base.events.hits);
+ assert.ok(base.events.hits>0);
+});
+
+test('座狼以同次施放的第二口為基準，延後補傷不增加卡片觸發，世界王排除',()=>{
+ const make=mode=>contextual('warg_strike',{jobBoost:model.jobBoost(db,'ranger','warg_strike',{boss:true,mode})});
+ const {p,long}=make('stage');
+ close(long.full,long.hit*3);
+ const r=lineup({...p,cycle:60,crit:0,castChance:0,pharaoh:0,stomp:0});
+ assert.equal(r.triggers[0].direct,2);
+ close(r.sources.bonus,p.normal);
+ close(r.sources.direct,2*p.normal);
+ const two=lineup(slot('warg_strike',{biteScale:1,count:2,delay:4000,interval:200}),slot('aimed_bolt',{biteScale:1,delay:5000}));
+ assert.equal(two.rows.find(x=>x.key==='bonus'&&x.id==='warg_strike').damage[0],0);
+ assert.equal(two.sources.bonus,200);
+ assert.equal(make('wb').p.biteScale,0);
+ assert.equal(lineup(slot('warg_strike',{biteScale:1,count:1,cycle:2})).sources.bonus,0);
+ assert.equal(lineup(slot('warg_strike',{biteScale:1,count:2}),slot('aimed_bolt',{biteScale:1,delay:2000})).sources.bonus,100);
+});
+test('加農矛的冷卻重置與 0.55 秒落地三震按時間結算，補傷不引爆法老',()=>{
+ const spear=slot('cannon_spear',{rotation:true,cycle:6,delay:0});
+ const press=slot('shield_press',{rotation:true,cycle:7});
+ const quake=slot('earth_drive',{rotation:true,cycle:60,normal:200});
+ const r=lineup(spear,press,quake);
+ assert.equal(r.events.resetsUsed,9);
+ assert.equal(r.triggers[0].direct,3);
+ assert.equal(r.triggers[2].direct,11);
+ assert.equal(r.rows.find(x=>x.key==='bonus').counts[0],3);
+ close(r.sources.bonus,2100);
+ assert.equal(lineup(spear,{...press,cycle:6}).events.resetsUsed,0);
+ assert.equal(lineup({...spear,rotation:false},quake).sources.bonus,0);
+ assert.equal(model.jobBoost(db,'royal_guard','cannon_spear',{mode:'raid'}).rotation,undefined);
+});
+test('雷鳴術補傷和共享計數分離，各技能卡片次數與總次數相符',()=>{
+ const a=slot('jupitel_thunder',{followUp:5,count:1,cycle:3,pharaoh:0,stomp:0,crit:1,ifrit:0,gemini:0});
+ const b=slot('firebolt',{count:3,cycle:3,crit:1});
+ const r=lineup(a,b);
+ assert.equal(r.triggers[0].direct,8);
+ assert.equal(r.triggers[0].stomp,1);
+ assert.equal(r.triggers[0].pharaoh,1);
+ close(r.sources.bonus,160*5*20);
+ for(let i=0;i<4;i++){
+   for(const key of ['direct','pharaoh','stomp','gemini'])
+     close(r.rows.filter(x=>x.key===key).reduce((n,x)=>n+x.counts[i],0),r.triggers[i][key]);
+   close(r.rows.filter(x=>x.key==='burn').reduce((n,x)=>n+x.starts[i],0),r.triggers[i].ignitions);
+   close(r.rows.filter(x=>x.key==='gemini').reduce((n,x)=>n+x.starts[i],0),r.triggers[i].shadows);
+ }
+});
+
+test('四重漩渦從首擊計 1.3 秒，補差額不算第五次卡片命中，進階與場次不重疊',()=>{
+ const v=(advance,mode='stage')=>model.jobBoost(db,'warlock','tetra_vortex',{mode,advance,boss:true}).vortex;
+ const make=cast=>lineup(slot('tetra_vortex',{vortex:v(1),count:4,cast,pharaoh:0}));
+ close(v(1),.25);close(v(1.1),1.25/1.1-1);
+ assert.equal(v(1.25),0);
+ assert.equal(v(1,'raid'),undefined);
+ const r=make(3.1),b=r.rows.find(x=>x.key==='bonus');
+ assert.deepEqual(b.damage,[0,100,100,100]);
+ assert.equal(r.triggers[1].direct,4);
+ assert.equal(r.triggers[1].pharaoh,0);
+ assert.equal(make(3).totals[0],500);
+});

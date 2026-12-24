@@ -476,7 +476,7 @@ const HansOutfit=(()=>{
       }
       el(drawer,'small',null,'刻印先用同階基準，難度詞綴採階級表推估。英雄與其他原值待確認。★ 固有屬性另計。');
       if(slots.functions){
-        heading('功能屬性','裝備顯示的最終值','ho-functional');
+        heading('功能屬性','自動帶值 · 可改填實際值','ho-functional');
         const fields=el(panel,'div','ho-edit');
         for(let i=0;i<slots.functions;i++){
           const x=r.effects[i],line=el(fields,'div','ho-roll'),name='功能屬性 '+(i+1);
@@ -484,13 +484,32 @@ const HansOutfit=(()=>{
           for(const [k,title] of Object.entries(Gear.functions))opt(f,k,title+(['armor','hpFlat'].includes(k)?'':' %'));
           f.value=x.key;
           f.onchange=()=>{r.effects[i]={key:f.value,value:null};commit(label(name))};
-          number(line,name+'數值',x.value,v=>{x.value=v}).disabled=!x.key;
+          const auto=entry.rollInfo.automatic[i];
+          const input=number(line,name+'數值',x.value??auto,v=>{
+            x.value=v;syncLabel();
+          },auto===null?'數值':'自動 '+auto);
+          input.disabled=!x.key;
+          if(!x.key)continue;
+          const reset=button(line,'',()=>{x.value=null;commit(label(name+'數值'))});
+          reset.className='ho-auto';
+          reset.setAttribute('aria-label',label(name+'回復自動'));
+          function syncLabel(){
+            reset.disabled=x.value===null;
+            reset.textContent=reset.disabled?'自動':'回復自動 '+auto;
+            input.dataset.automatic=String(reset.disabled);
+          }
+          input.onblur=()=>{if(x.value===null)input.value=String(auto)};
+          input.onfocus=()=>{if(x.value===null)input.select()};
+          syncLabel();
         }
+        const groups=r.effects.slice(0,slots.functions).filter(x=>x.key).map(x=>['crit','haste','radius','pierce'].includes(x.key));
+        const atypical=groups.length===2&&groups[0]===groups[1]||slots.functions===1&&groups[0]===false;
+        el(panel,'small',atypical?'ho-warning':null,atypical?'此為自由試算。一般史詩與傳說各有一條攻擊與防禦功能，額外來源待確認。':'自動值隨強化調整，試算保留小數。手填採用裝備最終值，清空可回復自動。');
       }
       if(slots.skill){
         heading('技能屬性','傳說 · 指定技能傷害 %','ho-skilltitle');
         const line=el(panel,'div','ho-roll ho-skillrow'),x=r.skill;
-        const icon=el(line,'span','ho-symbol');picture(icon,data.icons?.[x.key],false,28);
+        const icon=el(line,'span','tal-icon');picture(icon,data.icons?.[x.key],false,28);
         const f=select(line,label('技能屬性'));opt(f,'','未設定');
         const related=new Set();
         for(let j=(data.jobs||[]).find(t=>t.id===job);j&&!related.has(j.id);j=data.jobs.find(t=>t.id===j.parent))related.add(j.id);

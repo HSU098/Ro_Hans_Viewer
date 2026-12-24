@@ -222,3 +222,8 @@ dialog::backdrop{background:#060817d9}
  .hit-table strong{font-size:17px}
  .hit-table small{line-height:1.4}
 }
+
+.jc-bulletin{margin:10px 12px;padding:10px 12px;border-left:3px solid var(--mint);border-radius:8px;background:color-mix(in srgb,var(--mint) 8%,transparent);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.jc-bulletin p{margin:5px 0}
+.jc-bulletin summary,.jc-bulletin strong{color:var(--mint);font-weight:700}
+.jc-bulletin summary{cursor:pointer}

@@ -101,10 +101,16 @@ function evaluate({s,c,t,plans,branch,route,path,boost},deck,combat,stage,gearHP
   const x=Projection.singleCast(item,opts),long=Projection.predict(item,opts);
   check(x&&long&&result.odds.twice===1&&result.odds.rate>=1,s.id+' 命中');
   const input=Battle.inputs({item,x,long},combat,'normal',{seconds,...Battle.timing(s.id),mark:t.mark||0,gearHP});
-  const sample=Battle.simulate(input,combat,Model);
+  const run=check(Battle.lineup([input],combat,Model),s.id+' 時間軸');
+  const i=run.horizons.indexOf(seconds),sources={...run.sources};
+  for(const key of Object.keys(sources))sources[key]=0;
+  for(const line of run.rows)sources[line.key==='ignite'?'burn':line.key]+=line.damage[i];
+  const counts=run.triggers[i];
+  const sample={seconds,trials:run.trials,damage:run.totals[i],dps:run.dps[i],sources,
+    events:{hits:counts.direct,pillars:counts.pillar,explosions:counts.pharaoh,stomps:counts.stomp,copies:counts.gemini}};
   check(sample?.trials===1&&sample.dps>0,s.id+' 模擬');
-  return {s,c,t,boost,plans,branch,route,path,stage,phase,deck,x,long,sample,opts,input,
-    proc:sample.damage-sample.sources.direct};
+  return {s,c,t,boost,plans,branch,route,path,stage,phase,deck,x,long,sample,run,opts,input,
+    proc:sample.damage-sample.sources.direct-(sample.sources.bonus||0)-(sample.sources.bleed||0)};
 }
 
 export function compareJobGuides({world,skills:db,talents,combat}){
@@ -173,14 +179,14 @@ const profiles={
   royal_guard:{
     goal:'burst',skillA:'shield_press',skillB:'genesis_ray',
     weapon:'單手矛配盾',
-    update:'盾壓段數設定由一段調至兩段。加農矛另有重置盾壓及連動大地衝擊的條件。聖十字審判的冷卻削減設定約 33.33%，不要再疊上十字軍的 50%。無際的 12 筆小怪增傷不沿用到頭目。',
+    update:'盾壓段數設定由一段調至兩段。加農矛、盾壓與大地衝擊分屬不同專精，正常配點無法兼學，未計重置或震波。聖十字審判的冷卻削減設定約 33.33%，不要再疊上十字軍的 50%。無際的 12 筆小怪增傷不沿用到頭目。',
     a:'帶盾貼王。盾壓優先找強敵，重擊有利於點燃。盾壓屬單體，封印伊夫在此提供焰王與面板，沒有火柱。',
     b:'先把怪群引進光區再開創世之光。王一移動就可能漏段，只有一隻高速目標時優先盾壓。'
   },
   warlock:{
     goal:'burst',skillA:'jack_frost',skillB:'comet',
     weapon:'單手法杖配盾',
-    update:'一般、英雄、無際和個人模式可先開元素法球，使下一次彗星術詠唱減半。四重漩渦在 1.3 秒檢查存活目標，未達門檻才補傷。兩者都沒有列入指定鍛造名單。DEX 已達瞬發時，詠唱減半不會再加快施法。',
+    update:'元素法球能使下一次彗星術詠唱減半，但分屬不同專精，正常配點無法兼學。四重漩渦在 1.3 秒檢查存活目標，未達門檻才補傷。兩者都沒有列入指定鍛造名單。DEX 已達瞬發時，詠唱減半不會再加快施法。',
     a:'對王取右線的單段威力，靠反覆冰霜暴擊疊燃燒。不要把凍結當成能控住首領的前提。',
     b:'彗星術左線適合抓一波密集怪群。三顆都落在同一隻才有這份傷害，落點分散或下一波來得快就選冰霜。'
   },
@@ -276,6 +282,35 @@ function article(rows,id,stage,p,data){
     '<a href="./skills.html#skill-'+s.id+'">技能說明 →</a><a href="./myths.html#myths/gear">套裝比較 →</a></div></article>';
 }
 
+// Compare all legal samples again on the planner clock. Unlike the thematic
+// guides, both encounters here optimize the same 30-second total.
+export function timedJobComparison(sets,combat,stage){
+  return Object.entries(sets).map(([id,rows])=>{
+    const samples=rows.filter(r=>r.stage===stage).map(row=>{
+      const run=row.run??check(Battle.lineup([row.input],combat,Model),row.s.id+' 時間軸');
+      const proc=run.rows.filter(x=>['pillar','ignite','burn','stomp','pharaoh','gemini','wootan','packet'].includes(x.key))
+        .reduce((n,x)=>n+x.damage[2],0);
+      return {id,row,run,share:100*proc/run.totals[2]};
+    }).sort((a,b)=>b.run.dps[2]-a.run.dps[2]);
+    const top=samples[0],other=samples.find(s=>s.row.s.id!==top.row.s.id||s.row.route!==top.row.route);
+    return {...top,other,tried:samples.length};
+  }).sort((a,b)=>b.run.dps[2]-a.run.dps[2]);
+}
+function renderTimed(sets,combat,stage){
+  const results=timedJobComparison(sets,combat,stage);
+  const unit=n=>(n/1e8).toFixed(2);
+  const title=stage===raid?'地獄 IV 卡等 · 森靈皇后':'第五章六周目 · 莫洛克化身・真';
+  const rows=results.map(({id,row:r,run,share,other,tried})=>{
+    const alt=other.row;
+    const details='<details><summary>配卡與次選</summary>'+links(r.deck.entries)+
+      '<p>次選 '+alt.s.name+side(alt)+' · '+unit(other.run.dps[2])+' 億 DPS。首選高 '+fmt(100*(run.dps[2]/other.run.dps[2]-1))+'%。共比較 '+tried+' 組。</p></details>';
+    return '<tr data-timed="'+id+'"><th scope="row">'+text(r.c.name)+'<small>'+profiles[id].weapon+'</small></th><td>'+text(r.s.name)+side(r)+details+'</td>'+
+      run.dps.map((n,i)=>'<td data-period="'+run.horizons[i]+' 秒">'+unit(n)+'</td>').join('')+
+      '<td data-period="卡片">'+fmt(share)+'%</td></tr>';
+  });
+  return '<table><caption>'+title+'</caption><thead><tr><th>職業</th><th>主攻技</th><th>5 秒</th><th>10 秒</th><th>30 秒</th><th>60 秒</th><th>卡片占比</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+
 // Use the exact same ranked loadouts and equipment logic as the ten articles.
 export function renderJobComparison(data,sets=compareJobGuides(data)){
   const dps=n=>(n/1e8).toFixed(2);
@@ -293,6 +328,11 @@ export function renderJobComparison(data,sets=compareJobGuides(data)){
       '<th>基準</th><th>四加二</th><th>黑龍六件</th><th>主套六件</th><th>提升</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
   }
   return '<details id="job-compare" hidden><summary>五職配裝與輸出比較 · 10 套方案</summary>'+
+    '<h3>單王全中 · 30 秒含特效推薦</h3>'+
+    '<p>同一面板比較各職候選主攻技、左右線與七張卡，按 30 秒平均 DPS 排序。數字單位為億，四個時間都用同一套配裝。卡片占比只計 30 秒已結算的特效，常駐加成已含在技能傷害中。</p>'+
+    renderTimed(sets,data.combat,raid)+renderTimed(sets,data.combat,chapter)+
+    '<p>使用輸出試算的開場時間與共用卡片計數。每套只放一招，攻擊或魔攻 300、DEX 150、暴擊率 40%、爆傷 180%、急速 30%、雙重 100%，再套配點與插卡。物理打紅階段，魔法打藍階段。60 秒欄固定同色，實戰第 40 秒換色後的傷害待確認。未計普攻、鍛造、地獄套裝及其他技能連動。完整六招實戰排名待確認。</p>'+
+    '<h3>依用途選配 · 地獄套裝換裝效益</h3>'+
     '<p>單位為億 DPS。每列固定技能、面板與七張卡，基準不含地獄套裝。四加二使用主套四件與兩件黑龍飾品。提升幅度比較主套六件和基準。</p>'+
     table(raid,'A　地獄 IV 森靈皇后 · 30 秒含卡片特效')+
     '<p>物理職打紅色階段，魔法職打藍色階段。只計 30 秒內結算的傷害。盾牌卡要持盾才生效。</p>'+

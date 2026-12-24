@@ -68,3 +68,6 @@
 .updates-page #audit-list summary{padding-block:9px;cursor:pointer;color:var(--mint)}
 .updates-page #audit-list details{border-top:1px solid var(--line)}
 .updates-page #audit-list p{font-size:14px;color:var(--dim)}
+
+.updates-page .log-official details{padding:10px 0;border-block:1px solid var(--line);margin-bottom:10px}
+.updates-page .log-official summary{font-weight:700;color:var(--mint);cursor:pointer}

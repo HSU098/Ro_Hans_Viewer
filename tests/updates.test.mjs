@@ -76,3 +76,15 @@ test('公告原文、歷史摘要與核對明細分開，預告及同版修正�
    assert.ok(indexed.find({q:r.official.title.slice(0,16)}).some(x=>x.id===id),id);
  }
 });
+
+test('同版的職業平衡分頁可搜尋，依現職切開合併公告',()=>{
+ const {details}=JSON.parse(updates.match(/id="updates-data">([\s\S]*?)<\/script>/)[1]);
+ const book=JSON.parse(readFileSync(new URL('../site/skills.html',import.meta.url),'utf8').match(/id="balance-data">([\s\S]*?)<\/script>/)[1]);
+ assert.equal(Object.keys(book).length,40);
+ assert.ok(Object.values(book).every(list=>list.length&&list.every(line=>line&&!line.includes('－'))));
+ assert.match(book.arch_bishop[0],/3 → 7 道/);
+ assert.doesNotMatch(book.arch_bishop[0],/猛龍/);
+ assert.equal(book.crusader.length,2);
+ assert.match(book.assassin[0],/不變/);
+ assert.ok(createUpdates(news,details).find({q:'職業平衡 座狼突襲'}).some(x=>x.id==='0.34.0'));
+});

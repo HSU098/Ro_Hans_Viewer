@@ -118,8 +118,8 @@ test('白名單只含同版卡圖、待機圖集、技能與天賦圖示、裝�
   assert.ok(paths.includes('sprites/skogul.png'));
   assert.equal(iconPaths.length,1459);
   for(const x of equipment.items){
-    if(x.icon)assert.match(x.icon,/^items\/[1-9]\d*\.png$/);
-    if(x.art)assert.match(x.art,/^items\/[1-9]\d*_art\.png$/);
+    if(x.icon)assert.match(x.icon,/^items\/[1-9]\d*(?:_v2)?\.png$/);
+    if(x.art)assert.match(x.art,/^items\/[1-9]\d*(?:_v2)?_art\.png$/);
   }
   assert.deepEqual([...w.allowlist].sort(),[...paths,...iconPaths,...itemPaths].sort());
   await w.dispatch('install').done;
@@ -180,7 +180,7 @@ test('舊版圖片服務升至 v7，裝備使用本機快取網址及匿名備�
   holder.classList.remove=holder.classList.delete;
   assert.ok(load(service).mount(holder,info,44,44,true));
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(registrations,[[base+'image-cache.js?v=9',base]]);
+  assert.deepEqual(registrations,[[base+'image-cache.js?v=10',base]]);
   const box=holder.children[0],img=box.children[0];
   assert.equal(box.style.width,'100%');assert.equal(box.style.height,'100%');
   assert.equal(img.src,base+'_art/'+artVersion+'/'+x.icon);
@@ -353,7 +353,11 @@ test('大量天賦圖示可借用空位，仍保留其他分類，重開後沿�
   assert.deepEqual(await b.message('image-counts'),{cards:2,sprites:1,icons:4,items:1,limited:false});
   for(const path of keep)assert.ok(b.stored.has(b.root+path));
   assert.equal(b.stored.has(b.root+paths[1]),false);
-  assert.ok(b.stored.has(b.root+iconPaths[96]));
+  const file=iconPaths[96],hash=JSON.parse(readFileSync(new URL('../tools/art-digests.json',import.meta.url)));
+  assert.ok([...b.stored.keys()].some(key=>hash[key.slice(b.root.length)]===hash[file]));
+  const visits=b.calls.length;
+  await b.readImage(file);
+  assert.equal(b.calls.length,visits);
 });
 test('額度不足或順序毀損不會因新圖寫入失敗而移除舊圖',async()=>{
   const a=worker();
@@ -417,4 +421,36 @@ test('v6 控制器更新失敗仍可顯示本機圖，稍後新請求可重試�
   await art.clearCache();
   assert.equal(attempts,2);
   assert.deepEqual(requests,['image-counts','clear-images']);
+});
+
+test('天賦縮放時備用圖示適應視窗，兩面盾牌只登錄新版路徑',()=>{
+ const html=portraits.frameHTML({icon:true,path:'icons/sm_bash.png',size:[24,24]},24,24);
+ assert.match(html,/width:100%;height:100%;object-fit:contain/);
+ assert.doesNotMatch(html,/width:24px/);
+ for(const id of [2193,28907])for(const suffix of ['','_art']){
+   assert.ok(itemPaths.includes('items/'+id+'_v2'+suffix+'.png'));
+   assert.ok(!itemPaths.includes('items/'+id+suffix+'.png'));
+ }
+ assert.ok(itemPaths.includes('items/1167_art.png'));
+});
+
+test('已核對相同的技能圖示共用一次下載，清除別名後可重載',async()=>{
+ const w=worker();
+ const ids=['icons/ms_bash.png','icons/sm_bash.png'];
+ await Promise.all(ids.map(id=>w.readImage(id)));
+ assert.equal(w.calls.length,1);
+ assert.equal(w.calls[0].url,remote+ids[1]);
+ assert.equal((await w.message('image-counts')).icons,1);
+ await w.dispatch('message',{data:{type:'forget-image',path:ids[0]}}).done;
+ await w.readImage(ids[1]);assert.equal(w.calls.length,2);
+ const digest=JSON.parse(readFileSync(new URL('../tools/art-digests.json',import.meta.url)));
+ assert.equal(Object.keys(digest).length,w.allowlist.length);
+ const groups=JSON.parse(source.match(/const equivalent=(\[.*\]);/)[1]);
+ assert.equal(groups.length,277);
+ assert.equal(groups.reduce((n,g)=>n+g.length-1,0),327);
+ for(const group of groups)for(const id of group){
+   assert.ok(w.allowlist.includes(id));
+   assert.equal(digest[id],digest[group[0]]);
+   assert.equal(id.split('/')[0],group[0].split('/')[0]);
+ }
 });
