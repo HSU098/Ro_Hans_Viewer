@@ -289,14 +289,50 @@ const HansBattle=(()=>{
  // Trial-local cooldown queue. A critical hit is rolled once and reused for
  // damage. A late projectile can reset the next timer, never a card timer.
  function castClock(s,seed,end,tick=1){
-   const rng=generator((seed+1)*12347+(s.seed||0)),resets=[];
-   const refunds=cooldownRefund(s,end*tick);
-   let cursor=0;
-   function impact(at){
-     if(!s.joker)return;
+   const rng=generator((seed+1)*12347+(s.seed||0)),refunds=cooldownRefund(s,end*tick);
+   const enabled=s.joker&&!s.pattern?.counter&&s.normal+s.critical>0&&s.critical>0;
+   const dt=1000/60/tick,limit=Math.ceil(end/dt),marks=enabled?new Uint8Array(limit):null;
+   let cursor=0,success=0,early=0,echoSuccess=0;
+   function impact(at,echo=false){
+     if(!enabled)return;
      const critical=rng()<s.crit;
-     if(critical&&rng()<s.joker)resets.push(at);
+     if(at<end&&critical&&rng()<s.joker){
+       success++;if(echo)echoSuccess++;
+       marks[Math.min(limit-1,Math.round(at/dt))]=1;
+     }
      return critical;
+   }
+   // Each skill has one pending echo. Resolve old projectiles and due echoes
+   // before checking the timer. Only one release can occur per update.
+   function play(first,period,repeat,roll,fire,adjust=x=>x){
+     const cast=Math.round((s.cast||0)*60),cd=Math.max(1,Math.ceil(period/dt-cast-1e-8));
+     const gap=tick===1?12:echoFrames;
+     let echo=Infinity,release=Math.round(first/dt),ready=release-cast,extra=false;
+     for(let f=release;f<limit;f++){
+       if(f===echo){echo=Infinity;fire(f*dt,true)}
+       while(cursor<refunds.length&&refunds[cursor].at<=f*1000/60){
+         if(f<ready){ready=Math.max(f,ready-Math.round(refunds[cursor].value*.06));release=ready+cast}
+         cursor++;
+       }
+       if(marks[f]){
+         if(f<ready){ready=f;release=f+cast;early++}
+         else if(f<release)extra=true;
+         marks[f]=0;
+       }
+       if(f<release)continue;
+       fire(f*dt,false);
+       if(roll()<repeat)echo=f+gap;
+       const instant=extra||marks[f];
+       if(instant)early++;
+       extra=false;
+       const natural=(f+cd)*dt;
+       ready=instant?f+1:Math.max(f+1,Math.ceil(adjust(natural,f*dt)/dt-1e-8));
+       release=ready+cast;
+     }
+   }
+   function record(events){
+     if(!enabled)return;
+     for(const [key,n] of Object.entries({jokerRolls:success,jokerEcho:echoSuccess,jokerCuts:early}))events[key]=(events[key]||0)+n;
    }
    function next(at,natural){
      let due=natural;
@@ -305,17 +341,13 @@ const HansBattle=(()=>{
        const event=refunds[cursor++];
        due=Math.max(event.at/tick,due-event.value/tick);
      }
-     for(const when of resets)if(when>=at&&when<due)due=when;
-     const ready=Math.max(at+1000/60/tick,due)+(due<natural?(s.cast||0)*1000/tick:0);
-     // Conservative projection: later hits keep their damage but cannot
-     // bank a second reset on the next cast. Cross-cast timing is unverified.
-     resets.length=0;
+     const ready=Math.max(at+dt,due)+(due<natural?(s.cast||0)*1000/tick:0);
      return tick===1?ready:Math.ceil(ready);
    }
-   return {impact,next};
+   return {impact,next,play,record,enabled};
  }
  function bladeTimeline(plan,seconds,seed=0){
-   const end=seconds*60,queue=[],events={casts:0,repeat:0,generated:0,wasted:0,spent:0,remaining:0,
+   const end=seconds*60,queue=[],payments=[],events={casts:0,repeat:0,generated:0,wasted:0,spent:0,remaining:0,
      cutterCasts:0,ripperCasts:0,cutterEcho:0,ripperEcho:0,echoSpent:0,cutterHits:0,ripperHits:0,fullSpends:0};
    for(const [i,s] of plan.skills.entries()){
      if(!s)continue;
@@ -324,10 +356,15 @@ const HansBattle=(()=>{
      const clock=castClock(s,seed,end,1000/60);
      function cast(frame,echo){
        if(frame>=end)return;
+       if(!echo&&s.blood)payments.push(Math.round(frame*1000/60));
        events[echo?'repeat':'casts']++;
        events[i?(echo?'ripperEcho':'ripperCasts'):(echo?'cutterEcho':'cutterCasts')]++;
-       if(i)queue.push({frame,spend:true,echo,critical:clock.impact(frame+flight)});
-       else for(const gap of s.gaps)if(frame+gap<end)queue.push({frame:frame+gap,echo,cast:frame,critical:clock.impact(frame+gap)});
+       if(i)queue.push({frame,spend:true,echo,critical:clock.impact(frame+flight,echo)});
+       else for(const gap of s.gaps)if(frame+gap<end)queue.push({frame:frame+gap,echo,cast:frame,critical:clock.impact(frame+gap,echo)});
+     }
+     if(clock.enabled){
+       clock.play(opening,s.step,s.repeat,roll,cast);
+       clock.record(events);continue;
      }
      for(let at=opening;at<end;at=clock.next(at,at+s.step)){
        // A skill has one pending echo. Echoes never roll another echo.
@@ -365,7 +402,7 @@ const HansBattle=(()=>{
      const applied=plan.skills[h.id].mark;
      if(applied){mark=Math.max(mark,applied);until=h.frame+240}
    }
-   return {hits,events};
+   return {hits,events,payments};
  }
  // Loadout comparisons often change damage while leaving every cast identical.
  // Cache only the event weights, never a player's attack, crit or card results.
@@ -455,11 +492,11 @@ const HansBattle=(()=>{
  const horizons=[5,10,30,60];
  const bladeIds=['rolling_cutter','cross_ripper_slasher'];
  function lineupTimeline(group,blades,n,end=60000,openingMs=400){
-   const hits=[],wishCasts=[];
+   const hits=[],wishCasts=[],payments=[];
    let casts=0,repeat=0,spin;
    if(blades){
-     const row=bladeTimeline(blades,60,n);
-     spin=row.events;
+     const row=bladeTimeline(blades,end/1000,n);
+     spin=row.events;payments.push(...row.payments);
      casts=row.events.casts;repeat=row.events.repeat;
      const owners=bladeIds.map(id=>group.find(s=>s.skill===id));
      for(const h of row.hits)hits.push({ms:h.ms,critical:h.critical,castAt:h.echo?null:h.cast*1000/60,owner:owners[h.id],factor:h.id?1+h.stacks*.12:1});
@@ -476,16 +513,18 @@ const HansBattle=(()=>{
      }
    }
    let resetsUsed=0;
+   const stats={};
    for(const owner of group){
      if(bladeIds.includes(owner.skill)||owner.poison?.buff||owner.proc)continue;
      const roll=generator(Math.imul(n+1,2654435761)+owner.seed);
      if(owner.poison?.zone){
        const p=owner.poison;
-       for(let at=opening;at<60*60;at+=frames(p.cd)){
+       for(let at=opening;at<end*.06;at+=frames(p.cd)){
+         if(owner.blood)payments.push(at*1000/60);
          casts++;
          const twice=roll()<p.repeat;
          if(twice&&at+echoFrames<60*60)repeat++;
-         zoneHits(p,at,60*60,twice,ms=>hits.push({owner,ms}));
+         zoneHits(p,at,end*.06,twice,ms=>hits.push({owner,ms}));
        }
        continue;
      }
@@ -495,8 +534,7 @@ const HansBattle=(()=>{
      const first=owner.pattern?.counter?owner.incoming*1000:openingMs+owner.cast*1000;
      let resetIndex=0;
      const clock=castClock(owner,n,end);
-     function next(at){
-       const natural=clock.next(at,at+owner.cycle*1000);
+     function adjust(natural,at){
        if(owner!==press)return natural;
        while(resets[resetIndex]<=at)resetIndex++;
        let due=natural;
@@ -507,24 +545,32 @@ const HansBattle=(()=>{
        }
        return due;
      }
-     for(let at=first;at<end;at=next(at)){
-       casts++;
-       if(owner.assumeCards&&owner.conditional?.[4638]&&!owner.pattern?.counter)wishCasts.push({ms:Math.round(at),owner});
-       const twice=roll()<owner.castChance;
-       if(twice&&at+200<end)repeat++;
+     function fire(at,echo){
+       if(echo)repeat++;
+       else {
+         casts++;
+         if(owner.blood&&!owner.pattern?.counter)payments.push(at);
+         if(owner.assumeCards&&owner.conditional?.[4638]&&!owner.pattern?.counter)wishCasts.push({ms:Math.round(at),owner});
+       }
        for(let j=0;j<count;j++){
          const ms=Math.round(at+(owner.pattern?.times[j]??delay+j*interval));
          const factor=owner.pattern?.weights?.[j]??1;
          if(ms>=end)break;
-         hits.push({ms,owner,factor,critical:clock.impact(ms),castAt:at});
-         if(twice&&ms+200<end)hits.push({ms:ms+200,owner,factor,critical:clock.impact(ms+200),castAt:'echo'+at});
-         if(!j&&owner===spear&&earth&&ms<=at+550){
+         hits.push({ms,owner,factor,critical:factor>0?clock.impact(ms,echo):undefined,castAt:echo?'echo'+at:at});
+         if(!echo&&!j&&owner===spear&&earth&&ms<=at+550){
            for(let k=0;k<3;k++){
              const when=Math.round(at+550+300*k);
              if(when<end)hits.push({ms:when,owner:earth,quake:true});
            }
          }
        }
+     }
+     if(clock.enabled){
+       clock.play(first,owner.cycle*1000,owner.castChance,roll,fire,adjust);
+       clock.record(stats);
+     }else for(let at=first;at<end;at=adjust(clock.next(at,at+owner.cycle*1000),at)){
+       fire(at,false);
+       if(roll()<owner.castChance&&at+200<end)fire(at+200,true);
      }
    }
    hits.sort((a,b)=>a.ms-b.ms||a.owner.order-b.owner.order);
@@ -535,7 +581,8 @@ const HansBattle=(()=>{
      bites.set(h.castAt,n);
      if(n===2)h.third=true;
    }
-   return {hits,wishCasts:wishCasts.sort((a,b)=>a.ms-b.ms),events:{...spin,casts,repeat,resetsUsed}};
+   for(const k in stats)stats[k]+=spin?.[k]||0;
+   return {hits,payments,wishCasts:wishCasts.sort((a,b)=>a.ms-b.ms),events:{...spin,...stats,casts,repeat,resetsUsed}};
  }
  function lineup(profiles,rules,model,trials=120){
    if(!Array.isArray(profiles)||!profiles.length||profiles.length>6||new Set(profiles.map(x=>x?.skill)).size!==profiles.length)return null;
@@ -708,12 +755,18 @@ const HansBattle=(()=>{
      !Number.isInteger(p.count)||p.count<1||!Number.isFinite(p.normal+p.critical+p.hp+p.dot)||
      p.count*Math.ceil(p.seconds/p.cycle)>20000||!Number.isInteger(trials)||trials<1||trials>512)return null;
    if(!p.group&&!p.blades&&(p.joker||p.blood||p.sources035?.[4403])&&p.skill){
-     const s={...p,cast:p.cast||0,order:0,seed:0};
+     const s={...p,...timing(p.skill),cast:p.cast||0,order:0,seed:0};
      if(s.blood&&!s.proc&&!s.poison?.buff&&!s.pattern?.counter){
        s.cycle=s.cast+Math.max(1/60,(s.cycle-s.cast)*s.blood.scale);
        s.cd=Math.max(1/60,(s.cd??p.cycle)*s.blood.scale);
      }
      p={...s,group:[s],solo035:true};
+   }
+   if(!p.group&&p.blades&&(p.joker||p.blood)){
+     const pair=p.blades.skills.map(s=>s&&{...s,joker:p.joker,blood:p.blood,cd:s.cd*(p.blood?.scale||1)});
+     const blades=bladePlan(...pair);
+     if(!blades)return null;
+     p={...p,blades};
    }
    const {burn,factors}=effects(rules,model);
    const mode=p.mode==='worldBoss'?2:['pvp','battlefield'].includes(p.mode)?1:0;
@@ -794,7 +847,9 @@ const HansBattle=(()=>{
    const fixed=!p.joker&&!barrage&&!optional.some(c=>c.chance)&&!red&&!(p.pairs>=5&&(mud||proto))&&[p.crit,p.castChance,staffCrit,staffRepeat].every(n=>n===0||n===1)&&
      (!p.blades||p.blades.fixed&&p.blades.skills.every(s=>!s||s.crit===0||s.crit===1));
    const stable=group?.every(s=>!s.joker&&(s.castChance===0||s.castChance===1));
-   const planned=group?(stable?lineupTimeline(group,p.blades,0,end,p.solo035?0:400):null):p.blades?.fixed?bladeTimeline(p.blades,seconds):null;
+   // Bound the sampling cost when many delayed hits can reset successive timers.
+   if(p.joker)trials=Math.min(trials,16);
+   const planned=group?(stable?lineupTimeline(group,p.blades,0,end,p.solo035?0:400):null):p.blades?.fixed&&!p.joker?bladeTimeline(p.blades,seconds):null;
    if(p.blades&&!group)Object.assign(events,{cutDamage:0,slashDamage:0});
    if(fixed&&(!group||stable&&group.every(s=>s.crit===0||s.crit===1)))trials=1;
    const ledger=new Map();
@@ -841,24 +896,24 @@ const HansBattle=(()=>{
      const bleedTimes=[],bleedRates=[];
      const comboRoll=generator((n+1)*12773),losses=[];
      let spikes=0,readySpike=0,nextSun=sun?sun.every*1000:Infinity,life=100,lost=0;
-     const costs=[];
-     if(p.blood&&rotation){
-       const seen=new Set();
-       for(const h of rotation.hits)if(typeof h.castAt==='number'&&!h.owner?.proc){
-         const key=h.owner?.skill+'/'+h.castAt;
-         if(!seen.has(key)){costs.push(h.castAt);seen.add(key)}
-       }
-       costs.sort((a,b)=>a-b);
-     }
-     let ci=0;
+     const costs=p.blood&&rotation?rotation.payments.map(t=>Math.round(t)).sort((a,b)=>a-b):[];
+     const floor=100/Math.max(1,p.absoluteHp||10000);
+     let ci=0,peakFlow=0;
      function through(ms){
-       while(ci<costs.length&&costs[ci]<=ms){
-         const amount=Math.min(Math.max(0,life-(p.absoluteHp?100/p.absoluteHp:0)),life*p.blood.cost);
+       while(ci<costs.length&&costs[ci]<ms){
+         const amount=Math.min(Math.max(0,life-floor),life*p.blood.cost);
          life-=amount;
-         if(flow){lost+=amount;losses.push([costs[ci]+flow.win*1000,amount])}
+         if(flow&&amount>0){
+           const expires=costs[ci]+flow.win*1000;
+           lost+=amount;
+           if(losses.at(-1)?.[0]===expires)losses.at(-1)[1]+=amount;
+           else losses.push([expires,amount]);
+           if(losses.length>512)lost-=losses.shift()[1];
+         }
          ci++;
        }
        while(losses.length&&losses[0][0]<=ms)lost-=losses.shift()[1];
+       if(!losses.length)lost=0;
        while(nextSun<=ms){
          if(average>0)add('sun',average*sun.mult,nextSun,'solar');
          nextSun+=sun.every*1000;
@@ -1012,6 +1067,7 @@ const HansBattle=(()=>{
        // #4276 checks the target before this hit applies or refreshes a burn.
        if(sun||p.blood)through(ms);
        const boost=hpDamage*(1+Math.max(0,lost)*(flow?.per||0)*(flow?.nCards||0)*(mode===1?.5:1));
+       if(flow&&p.blood&&!(rod&&staff.fixed))peakFlow=Math.max(peakFlow,(boost/hpDamage-1)*100);
        const base=rod&&staff.fixed?unbranded:unbranded*boost*(ms<burnUntil?1+(p.burningBonus||0):1)*(ms<rageUntil?1+p.wrath:1);
        if(blade)events[hit.id?'slashDamage':'cutDamage']+=base;
        // Only the incremental portion of an empowered main hit is attributed
@@ -1169,6 +1225,12 @@ const HansBattle=(()=>{
          for(const charge of active)credit(bleedOwners[charge.index],k,v*charge.dps/sum,t);
        }:add);
      if(sun)through(end-1);
+     if(p.blood){
+       nextSun=Infinity;through(end);
+       events.bloodCosts=(events.bloodCosts||0)+ci;
+       events.hpLeft=(events.hpLeft||0)+life;
+       events.peakFlow=(events.peakFlow||0)+peakFlow;
+     }
      incomingThrough(end-1);
      if(red)events.packets+=Math.floor((end-1)/packetPeriod);
      releaseVortex(end-1);

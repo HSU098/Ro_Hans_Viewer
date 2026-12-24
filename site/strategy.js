@@ -250,14 +250,24 @@ const HansStrategy=(()=>{
    const clockStart=control(procLine,'clockStart','齊爾五件套',[[0,'從戰鬥開場'],[60,'從超頻開始（假設）']],0);
    const procNote=note(procBox,'');
    procLine.addEventListener('change',()=>{invalidate();app.remember()});
+   function cardTimingNotes(box,p,e,seconds){
+     if(p.joker){
+       note(box,'事實 · 鬼牌每次合格技能暴擊有 '+num(p.joker*100,1)+'% 機會清除該招冷卻。後續段與雙重追加可再判定，不儲存施放次數。');
+       note(box,'猜測 · '+seconds+' 秒內鬼牌判定成功 '+num(e.jokerRolls||0,1)+' 次，含雙重追加 '+num(e.jokerEcho||0,1)+' 次。估計縮短冷卻 '+num(e.jokerCuts||0,1)+' 次。以每秒 60 幀、全中推估，連續重置時可能高估。實際施放頻率待確認。');
+     }
+     if(p.blood){
+       note(box,'事實 · 血祭冷卻 ×'+num(p.blood.scale,4)+'，每次消耗目前 HP 的 '+num(p.blood.cost*100,1)+'%，至少留 1 HP。雙重追加不再扣血。');
+       note(box,'猜測 · 滿血起算，最大 HP '+num(p.absoluteHp||10000)+(p.absoluteHp?'':'（預設）')+'，無治療或其他受傷。'+seconds+' 秒血祭 '+num(e.bloodCosts,1)+' 次，剩餘 HP '+num(e.hpLeft,2)+'%。'+(p.effects035[4705]?'命中時血流峰值平均 +'+num(e.peakFlow,2)+'%。':''));
+     }
+   }
    function procControls(p){
      const list=Object.values(p.conditional||{}),enabled=+assumeCards.value===1&&list.length>0;
      const cards=enabled?p.conditional:{};
      const dodge=p.gemini>=0||p.proto>=0||cards[4510]||cards[4516],hurt=p.recoil>=0||!!p.wrath||cards[27125]||cards[27224];
-     procBox.hidden=!(list.length||dodge||hurt||p.overclock||p.sources035?.[4403]);
+     procBox.hidden=!(p.blood||list.length||dodge||hurt||p.overclock||p.sources035?.[4403]);
      assumeCards.parentElement.hidden=!list.some(c=>c.id!==27308);
      killGap.parentElement.hidden=!(cards[4607]||cards[27025]||p.sources035?.[4403]);
-     absoluteHp.parentElement.hidden=!(cards[27125]||cards[27224]);
+     absoluteHp.parentElement.hidden=!(p.blood||cards[27125]||cards[27224]);
      incomingHit.parentElement.hidden=!cards[27224];
      dodgeGap.parentElement.hidden=!dodge;
      hurtGap.parentElement.hidden=!hurt;
@@ -547,8 +557,11 @@ const HansStrategy=(()=>{
        if(p.quakeParams)note(breakdown,'冰原踐踏 · 共用每 8 擊一次。合併倍率 ×'+num(p.quakeParams[0],4)+'，最大 HP 加成係數 '+num(p.quakeParams[1],4)+'。');
        if(p.extraCurse)note(breakdown,'米杜沙 · 每 5 層共用一次引爆，追加倍率 '+num(p.extraCurse,4)+'。');
        if(p.effects035[4700])note(breakdown,'鐵血 · 每滿 10% 最大 HP 加成計一階。依能力值估計 '+Math.floor(Math.max(0,p.hp)/10+1e-9)+' 階，已併入直擊。');
-       if(p.blood)note(breakdown,'血祭 · 冷卻部分 ×'+num(p.blood.scale,4)+'，每次消耗目前 HP '+num(p.blood.cost*100,1)+'%。猜測 · 滿血開場，不回血，血流只計此消耗。實際生存待確認。');
-       if(p.joker)note(breakdown,'鬼牌 · 合格技能暴擊時 '+num(p.joker*100,1)+'% 重置本招。猜測 · 依各段判定，每輪最多重置一次，最早下一幀重施，普攻與卡片追加不觸發。伺服器施放限制待確認。');
+       if(p.blood&&p.effects035[4705]){
+         const without=HansBattle.lineup(profiles.map(q=>({...q,effects035:{...q.effects035,4705:null}})),rules,HansModel,result.trials);
+         if(without)note(breakdown,'猜測 · 固定血祭與其他素質，血流額外 DPS　'+result.horizons.map((t,i)=>t+' 秒 '+(without.dps[i]>0?'+'+num((result.dps[i]/without.dps[i]-1)*100,2)+'%':'待確認')).join(' ／ '));
+       }
+       cardTimingNotes(breakdown,p,result.events,60);
        if(p.effects035[4694]||p.effects035[4707])note(breakdown,'普攻效果只估法杖，假設持續命中、無受擊衰減。疾風連擊不再累積踐踏。');
      }
      if(p.sources035?.[4403])note(breakdown,'超頻 · 依設定的小怪擊殺間隔估計冷卻退還。未填或單王無擊殺時不退還。');
@@ -825,6 +838,7 @@ const HansStrategy=(()=>{
      if(p.stomp>=0)balanceReport(s,p,x);
      if(p.pharaoh>=0)note(outcome,(p.pharaohHero?'英雄・':'')+'法老王 · '+rules.tiers[p.pharaoh]+' · 詛咒引爆 '+num(ev.explosions)+' 次。單一目標 5 層引爆，僅計王本身受到的傷害。');
      if(p.gemini>=0)note(outcome,(p.geminiHero?'英雄・':'')+'雙子星 · '+rules.tiers[p.gemini]+' · 啟動 '+num(ev.shadows)+' 次，複製 '+num(ev.copies)+' 下。閃避加成 '+num(p.flee)+'%，其中閃避啟動 '+num(ev.dodgeShadows)+' 次。');
+     cardTimingNotes(outcome,p,x.events,x.seconds);
      if(x.trials>1)note(outcome,'固定亂數取樣 '+x.trials+' 場。單場總傷害第 10 至 90 百分位約 '+num(x.low)+' 至 '+num(x.high)+'。');
      const branches=window.HansTalents.alternatives(s.link.jobId,s.item.s);
      if(branches.length>1){

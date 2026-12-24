@@ -215,9 +215,7 @@ test('背景讀到新版本不影響目前畫面，只有實際切換時才存�
     assert.equal(b.field().name,'atlas');
     b.fire('myths.html#myths/burn',{link:{menu:false}});await settle();
     assert.deepEqual(b.reloads,[href(ios?'atlas.html?app=myths#myths/burn':'myths.html#myths/burn')]);
-    const row=JSON.parse(storage.getItem(key('atlas')));
-    assert.equal(row.parts.atlas.text,'卡片篩選');
-    assert.equal(row.top,430);
+    assert.equal(storage.getItem(key('atlas')),null);
     assert.deepEqual(b.starts,['atlas']);
   }
 });
@@ -306,7 +304,7 @@ test('技能頁在脫離文件前儲存內部位置，重新接上後才恢復',
 });
 
 for(const prior of [true,false]){
-  test('從版本頁查卡後按上一頁，再選世界圖鑑'+(prior?'還原原有篩選和捲動':'回到卡片清單'),async()=>{
+  test('從版本頁查卡後按上一頁，再選世界圖鑑'+(prior?'清除之前的篩選與位置':'回到預設清單'),async()=>{
     const list=href('atlas.html#cards?q=abc'),updates=href('updates.html#news');
     const b=browser({start:prior?list:updates});
     let modal;
@@ -333,8 +331,8 @@ for(const prior of [true,false]){
     b.fire('atlas.html');
     await settle();
     assert.equal(b.field().name,'atlas');
-    assert.equal(b.location.href,prior?list:href('atlas.html#cards'));
-    assert.equal(b.window.scrollY,prior?415:0);
+    assert.equal(b.location.href,href('atlas.html'));
+    assert.equal(b.window.scrollY,0);
     assert.equal(modal.open,false);
   });
 }
@@ -385,26 +383,23 @@ function savePanel(b,name='atlas'){
   b.window.HansApp.persist(name,()=>({text:b.field().value}),s=>{b.field().value=s.text});
   b.events.DOMContentLoaded();
 }
-test('頁面隱藏時立即保存，重新整理、重開首頁和指定連結的還原優先權',()=>{
-  const storage=memory(),url=href('atlas.html#cards?chapter=1&page=3');
-  const a=browser({storage,start:url});
-  savePanel(a);
-  a.field().value='第一章';a.window.scrollY=349;a.events.pagehide();
-  assert.equal(storage.getItem(key('last')),'atlas');
-  for(const start of [url,href('atlas.html')]){
-    const b=browser({storage,start});
-    savePanel(b);
-    assert.equal(b.location.href,url);
-    assert.equal(b.field().value,'第一章');
-    assert.equal(b.window.scrollY,349);
+test('圖鑑及套裝不儲存位置、篩選或試配，分享連結可照常使用',()=>{
+  for(const [page,query] of [['atlas','#cards?chapter=1&page=3'],['sets','#sets?kind=abc']]){
+    const storage=memory(),start=href(page+'.html'+query);
+    storage.setItem(key('skills'),'unchanged');
+    storage.setItem('hans-boss-cards-v1','[4699]');
+    const a=browser({storage,start});savePanel(a,page);
+    assert.equal(a.location.href,start);
+    a.field().value='篩選';a.window.scrollY=349;a.events.pagehide();
+    assert.equal(storage.getItem(key(page)),null);
+    assert.equal(storage.getItem(key('last')),null);
+    assert.equal(storage.getItem('hans-boss-cards-v1'),'[4699]');
+    assert.equal(storage.getItem(key('skills')),'unchanged');
+    const b=browser({storage,start:href(page+'.html')});savePanel(b,page);
+    assert.equal(b.location.hash,'');assert.equal(b.window.scrollY,0);
   }
-  const link=href('atlas.html#monsters?q=波利');
-  const shared=browser({storage,start:link});
-  savePanel(shared);
-  assert.equal(shared.location.href,link);
-  assert.equal(shared.window.scrollY,0);
 });
-test('從其他圖鑑第一次進入單卡也沿用已保存的篩選，返回後仍停在原處',async()=>{
+test('跨頁進入指定單卡不還原舊清單，主選單回預設',async()=>{
   const storage=memory(),url=href('atlas.html#cards?chapter=1&page=3');
   const a=browser({storage,start:url});
   savePanel(a);a.window.scrollY=623;a.events.pagehide();
@@ -419,23 +414,23 @@ test('從其他圖鑑第一次進入單卡也沿用已保存的篩選，返回�
   b.events.DOMContentLoaded();
   b.fire('atlas.html#cards/300251',{link:{menu:false}});
   await settle();
-  assert.deepEqual(visited,[url,false]);
+  assert.deepEqual(visited,[href('atlas.html#cards/300251')]);
   assert.equal(b.location.href,href('atlas.html#cards/300251'));
   b.history.go(-1);
   b.fire('atlas.html');
-  assert.equal(b.location.href,url);
-  assert.equal(b.window.scrollY,623);
+  await settle();assert.equal(b.location.href,href('atlas.html'));
+  assert.equal(b.window.scrollY,0);
 });
 test('舊分頁關閉時不會蓋掉其他分頁已更新或已清除的進度',()=>{
   const storage=memory();
-  const old=browser({storage}),fresh=browser({storage});
-  savePanel(old);savePanel(fresh);
+  const old=browser({storage,start:href('myths.html')}),fresh=browser({storage,start:href('myths.html')});
+  savePanel(old,'myths');savePanel(fresh,'myths');
   fresh.field().value='新版';fresh.events.pagehide();
   old.field().value='舊版';old.events.pagehide();
-  assert.equal(JSON.parse(storage.getItem(key('atlas'))).parts.atlas.text,'新版');
-  storage.removeItem(key('atlas'));
+  assert.equal(JSON.parse(storage.getItem(key('myths'))).parts.myths.text,'新版');
+  storage.removeItem(key('myths'));
   fresh.events.scroll();fresh.events.pagehide();
-  assert.equal(storage.getItem(key('atlas')),null);
+  assert.equal(storage.getItem(key('myths')),null);
 });
 test('技能頁依序還原配點、面板、試算；模組未載入時不破壞先前資料',()=>{
   const storage=memory();
@@ -492,7 +487,7 @@ test('只儲存允許的圖鑑欄位，阻擋任意導向與壞資料，無儲�
   const b=browser({storage,start:href('atlas.html?unrelated=ignored#cards?q=波利&other=hidden')});
   savePanel(b);b.events.pagehide();
   const raw=storage.getItem(key('atlas'));
-  assert.doesNotMatch(raw,/unrelated|ignored|other|hidden/);
+  assert.equal(raw,null);
   for(const broken of ['{',JSON.stringify({...JSON.parse(raw),list:'//example.org/atlas.html'})]){
     storage.setItem(key('atlas'),broken);
     const c=browser({storage});savePanel(c);
@@ -610,7 +605,7 @@ test('主畫面與標準獨立模式在同一文件內切換所有圖鑑，寬�
   assert.equal(normal.window.HansApp.standalone,false);
   assert.equal(normal.document.documentElement.style['--app-lift'],'46px');
 });
-test('主畫面將舊王卡進度和分享網址移入冒險圖鑑，保留原記錄與捲動位置',async()=>{
+test('主畫面不還原舊王卡進度，仍可使用王卡分享網址',async()=>{
   const storage=memory(),original=JSON.stringify({route:'?chapter=2&page=3',list:'?chapter=2&page=3',top:489,parts:{boss:{folded:true}}});
   storage.setItem(key('boss'),original);
   for(const start of [href('atlas.html?launch=home'),href('atlas.html?app=boss&chapter=2&page=3'),href('atlas.html')]){
@@ -618,12 +613,12 @@ test('主畫面將舊王卡進度和分享網址移入冒險圖鑑，保留原�
     const b=browser({storage,start,ios:true});
     savePanel(b);
     await settle();
-    assert.equal(b.location.href,href('atlas.html?app=atlas#cards?chapter=2&page=3'));
+    assert.equal(b.location.href,href('atlas.html?app=atlas'+(start.includes('app=boss')?'#cards?chapter=2&page=3':'')));
     assert.equal(b.field().name,'atlas');
-    assert.equal(b.window.scrollY,489);
+    assert.equal(b.window.scrollY,0);
     assert.equal(b.requests.length,0);
     b.events.pagehide();
-    assert.equal(storage.getItem(key('last')),'atlas');
+    assert.equal(storage.getItem(key('last')),null);
     assert.equal(storage.getItem(key('boss')),original);
   }
   const link=browser({storage,start:href('atlas.html#cards?q=波利'),ios:true});
@@ -643,22 +638,13 @@ test('舊王卡分享連結帶入指定單卡等級，進入清單則忽略等�
     assert.equal(new URLSearchParams(query).get('grade'),target?'改⁵+1':null);
   }
 });
-test('冒險圖鑑的舊版範圍不會留在進度中，原有條件和位置仍可復原',()=>{
-  for(const [old,canonical] of [
-    ['#bosses?chapter=2&scope=boss&page=2','#monsters?chapter=2&page=2'],
-    ['#cards?scope=boss&lap=6&saved=1','#cards?lap=6&saved=1']
-  ]){
+test('舊版圖鑑與套裝進度不再還原',()=>{
+  for(const name of ['atlas','sets']){
     const storage=memory();
-    storage.setItem(key('atlas'),JSON.stringify({route:old,list:old,top:548,parts:{atlas:{text:'保留'}}}));
-    const b=browser({storage,start:href('atlas.html')});
-    savePanel(b);
-    assert.equal(b.location.hash,canonical);
-    assert.equal(b.window.scrollY,548);
-    assert.equal(b.field().value,'保留');
-    b.events.pagehide();
-    const record=JSON.parse(storage.getItem(key('atlas')));
-    assert.equal(record.route,canonical);
-    assert.equal(record.list,canonical);
+    storage.setItem(key(name),JSON.stringify({route:'',list:'',top:548,parts:{[name]:{text:'舊資料'}}}));
+    const b=browser({storage,start:href(name+'.html')});savePanel(b,name);
+    assert.equal(b.window.scrollY,0);assert.notEqual(b.field().value,'舊資料');
+    assert.equal(storage.getItem(key(name)),null);
   }
 });
 test('App 中的站內詳情與新分頁連結留在啟動頁，外部和下載連結不攔截',async()=>{
@@ -756,6 +742,7 @@ test('首頁先顯示，閒置時依序準備技能和裝備，預載不掛載�
   assert.equal(b.timer(),false);
   savePanel(b);
   const before=[...storage.records],first=b.field();
+  b.window.HansApp.listen('resetBrowse',()=>{first.value=''});
   first.value='既有篩選';b.window.scrollY=270;
   const order=['skills','equipment','sets','myths','updates'];
   for(const name of order){
@@ -782,8 +769,8 @@ test('首頁先顯示，閒置時依序準備技能和裝備，預載不掛載�
   b.menu[3].click();
   assert.equal(b.field().name,'skills');
   b.menu[0].click();
-  assert.equal(b.field().value,'既有篩選');
-  assert.equal(b.window.scrollY,270);
+  assert.equal(b.field().value,'');
+  assert.equal(b.window.scrollY,0);
   assert.equal(b.requests.length,names.length-2);
 });
 test('缺少 idle callback 時使用計時器，使用者先點選仍只下載一次，慢速預載不搶走畫面',async()=>{
@@ -845,40 +832,16 @@ test('預載失敗不自動重試，其他圖鑑仍能預載，手動點選會�
   assert.equal(b.field().name,'skills');
   assert.deepEqual(b.requests.map(r=>r.url),['skills','equipment','skills'].map(name=>href(name+'.html')));
 });
-test('主畫面先還原上次所在的裝備頁，之後才預載技能，清單與捲動不受影響',async()=>{
-  const storage=memory();
-  const setup=browser({storage,start:href('equipment.html#equipment?page=3')});
-  savePanel(setup,'equipment');
-  setup.field().value='長劍';setup.window.scrollY=380;setup.events.pagehide();
-  const b=browser({storage,ios:true});
-  b.window.HansApp.register('equipment',()=>{
-    b.window.HansApp.persist('equipment',()=>({text:b.field().value}),data=>{b.field().value=data.text});
-  });
-  savePanel(b);
-  assert.equal(b.timer(),false);
-  assert.equal(b.requests[0].url,href('equipment.html'));
-  assert.equal(b.requests[0].options.priority,'auto');
-  await settle();
-  assert.equal(b.field().name,'equipment');
-  b.timer();await settle();
-  assert.equal(b.requests[1].url,href('skills.html'));
-  assert.equal(storage.getItem(key('last')),'equipment');
-  assert.equal(b.field().value,'長劍');
-  assert.equal(b.window.scrollY,380);
-  assert.equal(b.location.hash,'#equipment?page=3');
-});
-
-test('裝備頁重開後保留鍛造模擬分頁與原搜尋條件',async()=>{
-  const storage=memory();
-  const start=href('equipment.html#equipment?q=1104&simulate=1');
+test('冒險圖鑑的裝備清單不記憶搜尋和位置，但保留鍛造與屬性試算',()=>{
+  const storage=memory(),start=href('equipment.html#equipment?q=1104&simulate=1');
   const setup=browser({storage,start});
-  savePanel(setup,'equipment');
-  setup.events.pagehide();
-  const b=browser({storage,ios:true});
-  b.window.HansApp.register('equipment',()=>{});
-  savePanel(b);
-  await settle();
-  assert.equal(b.location.hash,'#equipment?q=1104&simulate=1');
+  setup.window.HansApp.persist('equipment',()=>({grid:true,forge:{id:1104},affinity:{level:3}}));
+  setup.events.DOMContentLoaded();setup.window.scrollY=380;setup.events.pagehide();
+  const record=JSON.parse(storage.getItem(key('equipment')));
+  assert.equal(record.route,'');assert.equal(record.top,0);
+  assert.deepEqual(record.parts.equipment,{forge:{id:1104},affinity:{level:3}});
+  const b=browser({storage,ios:true});savePanel(b);
+  assert.equal(b.field().name,'atlas');assert.equal(b.window.scrollY,0);
 });
 test('每個入口只列出裝備與技能缺少的帶版本資源，清單本身不觸發下載',()=>{
   const files=html=>[...html.matchAll(/(?:src|href)="(\.\/[a-z-]+\.(?:js|css)\?v=[a-f0-9]{12})"/g)].map(m=>m[1]);

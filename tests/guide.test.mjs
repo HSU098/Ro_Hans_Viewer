@@ -146,6 +146,11 @@ test('分享只帶目前職業線，備份還原配裝時保留其他技能、�
   assert.equal(lab.unpack('!!'),undefined);
   assert.equal(lab.unpack(lab.pack(current)),undefined);
 });
+test('冒險圖鑑與卡片套裝不新增最近瀏覽紀錄',()=>{
+  const before=guide.state.history.slice();
+  for(const type of ['stage','monster','card','gear','set'])guide.recent(type,{id:1,name:'測試'});
+  assert.deepEqual(guide.state.history,before);
+});
 test('全站搜尋沿用精準卡號、多詞及正規化規則，涵蓋職業、套裝、裝備與版本',()=>{
   const rows=guide.buildIndex(w,embed('equipment','equipment-data'),db,embed('updates','updates-data'),json('talents'),embed('atlas','card-history'));
   assert.deepEqual(guide.search(rows,'#4487','card').map(x=>x.name),['封印伊夫利特卡片']);

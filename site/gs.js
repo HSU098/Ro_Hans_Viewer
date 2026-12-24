@@ -1,6 +1,6 @@
 'use strict';
 // Each score belongs to a card, grade and job group.
-function createCardGS(groups,data){
+function createCardGS(groups,data,remember=true){
   const key='hans-card-job-v1';
   const lapKey='hans-card-lap-v1';
   const difficultyKey='hans-card-difficulty-v1';
@@ -23,6 +23,7 @@ function createCardGS(groups,data){
   const caps=new Map(createCardGS.gradeCaps(data?.levels?.tiers||[]).map(cap=>[cap.value,cap]));
   const parseLap=n=>caps.has(n)?n:/^[1-6]$/.test(String(n))?Number(n):null;
   function restore(){
+    if(!remember){job='';lap=1;difficulty='';return}
     try{
       const previous=localStorage.getItem(key);
       job=aliases.get(previous)??'';
@@ -36,7 +37,7 @@ function createCardGS(groups,data){
   function setJob(name){job=aliases.get(name)??job}
   function choose(name){
     job=aliases.get(name)??'';
-    try{localStorage.setItem(key,job)}catch{}
+    if(remember)try{localStorage.setItem(key,job)}catch{}
   }
   const options={
     job:[['','全部'],...display.map(name=>[name,name])],
@@ -54,13 +55,13 @@ function createCardGS(groups,data){
     const next=parseLap(value);
     if(next===null)return;
     lap=next;
-    if(save)try{localStorage.setItem(lapKey,String(lap))}catch{}
+    if(remember&&save)try{localStorage.setItem(lapKey,String(lap))}catch{}
   }
   function bindLap(select,update){bindSelect(select,options.lap,String(lap),setLap,update)}
   function setDifficulty(value,save=false){
     if(value!==''&&!Object.hasOwn(difficulties,value))return;
     difficulty=value;
-    if(save)try{localStorage.setItem(difficultyKey,value)}catch{}
+    if(remember&&save)try{localStorage.setItem(difficultyKey,value)}catch{}
   }
   function bindDifficulty(select,update){bindSelect(select,options.difficulty,difficulty,setDifficulty,update)}
   function level(c,i=0){

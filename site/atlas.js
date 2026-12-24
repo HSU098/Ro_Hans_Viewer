@@ -3,7 +3,7 @@
 function createAtlas(data,history){
  const ui=typeof module==='object'&&module.exports?require('./card-ui.js'):CardUI;
  const {stages,monsters,cards,sets,gear,sprites}=data;
- const gs=(typeof module==='object'&&module.exports?require('./gs.js'):createCardGS)(data.gs.groups,data);
+ const gs=(typeof module==='object'&&module.exports?require('./gs.js'):createCardGS)(data.gs.groups,data,false);
  const level=gs.level;
  const byId=list=>new Map(list.map(x=>[x.id,x]));
  const monster=byId(monsters),card=byId(cards),stageById=byId(stages);
@@ -772,8 +772,7 @@ function mountAtlas(){
  by('stamp').textContent='HANS   V'+data.version+'　·　'+data.verified+' 核對';
  by('tabs').innerHTML=Object.entries(tabs).map(([key,t])=>'<a href="#'+key+'">'+t+'<small>'+roster[key].length+'</small></a>').join('')+
    '<a href="./equipment.html">裝備<small>'+esc(by('tabs').dataset?.equipment)+'</small></a>';
- // Keep one list per tab. Its link includes the filters so Back and shared links
- // are still authoritative, even after the tab has been used several times.
+ // A new tab starts clean. Explicit deep links still carry their own filters.
  const links=new Map([...by('tabs').querySelectorAll('a')].filter(a=>a.hash).map(a=>[a.hash.slice(1),a]));
  const views=new Map();
  let visible=null;
@@ -914,7 +913,8 @@ function mountAtlas(){
      view={kind,page,pages,signature,hash,top,count:rows.length,total:all.length,liked:liked.length,nodes:Array.from(results.childNodes),
        quick:isCard?quickMatches(rows):null};
      views.set(kind,view);
-     if(links.has(kind))links.get(kind).href=hash;
+     // Keep filter parameters on detail/return links only.
+     if(links.has(kind))links.get(kind).href='#'+kind;
    }else if(visible!==view)results.replaceChildren(...view.nodes);
    if(isCard){
      by('total').textContent=view.total;by('saved').textContent=view.liked;
@@ -1015,7 +1015,10 @@ function mountAtlas(){
    }else if(!dialog.open||!row){
      // During a cross-page transition the viewport still belongs to the
      // outgoing page. Keep each atlas tab's own offset on both sides.
-     if(visible&&old!==kind)visible.top=parkedTop??window.scrollY;
+     if(visible&&old!==kind){
+       views.delete(old);
+       app.gs.restore();cardUI.restore();moreEffects(false);
+     }
      for(const [key,a] of links){
        if(key===kind)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
      }
@@ -1073,7 +1076,7 @@ function mountAtlas(){
    // underlying list must retain its own filters when the user goes back.
    const preview=kind==='cards'&&(resumeList||dialog.open)&&
      ['lap','difficulty','job'].some(key=>params.has(key));
-   const gs=preview?createCardGS(data.gs.groups,data):app.gs;
+   const gs=preview?createCardGS(data.gs.groups,data,false):app.gs;
    if(preview){
      const difficulty=params.get('difficulty')??app.gs.difficulty;
      gs.setJob(params.get('job')??app.gs.job);gs.setLap(params.get('lap')??app.gs.lap);
@@ -1187,6 +1190,15 @@ function mountAtlas(){
    by('card-notice').textContent=saved.toggle(id);render(true);renderPlan();
    (by('results').querySelector('[data-star="'+id+'"]')||by('starred')).focus({preventScroll:true});
  };
+ listen('resetBrowse',()=>{
+   views.clear();visible=null;origin=quickOrigin=null;
+   for(const [key,a] of links)a.href='#'+key;
+   if(frontier)frontier.open=false;
+   if(help)help.open=false;
+   if(planner)planner.open=false;
+   onlyStars=false;planKey='';grade.value='normal';team.value='30';
+   app.gs.restore();cardUI.restore();cardUI.setFolded();moreEffects(false);
+ });
  listen('pageshow',e=>{
    if(e.persisted){app.gs.restore();cardUI.restore();saved.restore();visit();renderPlan()}
  });

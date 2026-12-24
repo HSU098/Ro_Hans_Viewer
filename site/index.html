@@ -22,6 +22,7 @@
     try{
       const root=new URL('./',location.href).pathname;
       let last=localStorage.getItem('hans-progress-v1:'+root+':last');
+      if(['atlas','boss','sets','equipment'].includes(last))last=null;
       try{
         const home=JSON.parse(localStorage.getItem('hans-guide-v1:'+root))?.home;
         if(['atlas','boss','sets','equipment','skills','myths','updates'].includes(home))last=home;

@@ -445,7 +445,7 @@ test('猛瑪分支圖只放在猛瑪主題，十九個主題的範例、結果�
       assert.doesNotMatch(staticBody,/<(?:input|button|select|form|textarea)\b/);
     }
     const cases=[...body.matchAll(/<article [\s\S]*?<\/article>/g)];
-    assert.equal(cases.length,({burn:6,skill:3,mammoth:6,gemini:3,forge:4,gear:4})[topic]??2,topic);
+    assert.equal(cases.length,({aberrant:3,burn:6,skill:3,mammoth:6,gemini:3,forge:4,gear:4})[topic]??2,topic);
     for(const [item] of cases){
       assert.deepEqual([...item.matchAll(/<h4>([^<]+)<\/h4>/g)].map(m=>m[1]),['範例','結果','推薦']);
       assert.doesNotMatch(item,/<(?:input|button|select|form|textarea|details)\b/);

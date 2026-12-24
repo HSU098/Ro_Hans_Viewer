@@ -1,7 +1,13 @@
 'use strict';
 // Only named page controls participate. Never serialize the DOM, an arbitrary URL
 // or browser storage belonging to another project on the same Pages origin.
-function createProgress(root,pages,header){
+function createProgress(root,pages,header,browse=()=>false){
+ // Equipment belongs to the atlas, but its independent forge tools are user builds.
+ const transient=name=>browse(name)&&name!=='equipment';
+ function toolsOnly(row){
+   const {forge,affinity}=row.parts.equipment||{};
+   return {route:'',list:'',top:0,inside:0,parts:{equipment:{forge,affinity}}};
+ }
  const prefix='hans-progress-v1:'+root.pathname+':';
  const allowed={
    atlas:'positive proc chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page raid',
@@ -47,11 +53,11 @@ function createProgress(root,pages,header){
  function last(){
    try{
      const name=window.localStorage.getItem(prefix+'last');
-     return pages.includes(name)?name:undefined;
+     return pages.includes(name)&&!browse(name)?name:undefined;
    }catch{blocked=true}
  }
  function read(name){
-   if(cleared)return;
+   if(cleared||transient(name))return;
    let raw;
    try{raw=window.localStorage.getItem(prefix+name)}
    catch{blocked=true;return}
@@ -60,14 +66,25 @@ function createProgress(root,pages,header){
    try{
      const data=JSON.parse(raw);
      if(!record(data)||!validRoute(name,data.route)||!validRoute(name,data.list)||!record(data.parts))return;
+     if(browse(name))return toolsOnly(data);
      if(name==='atlas'){
        for(const key of ['route','list'])data[key]=route(name,new URL('atlas.html'+data[key],root));
      }
      return {...data,top:offset(data.top),inside:offset(data.inside)};
    }catch{ /* Ignore a damaged entry without touching other pages. */ }
  }
+ function enter(name){
+   if(!browse(name)||cleared)return;
+   try{
+     const storage=window.localStorage;
+     storage.removeItem(prefix+'last');
+     if(transient(name))storage.removeItem(prefix+name);
+   }catch{blocked=true}
+ }
  function write(name,data,edited=false){
    if(cleared)return;
+   if(transient(name))return;
+   if(browse(name)&&data)data=toolsOnly(data);
    if(!data){incomplete=true;info?.();return}
    incomplete=false;
    try{
@@ -81,7 +98,7 @@ function createProgress(root,pages,header){
      if(stale){info?.();return}
      if(previous!==text)storage.setItem(prefix+name,text);
      seen.set(name,text);
-     if(storage.getItem(prefix+'last')!==name)storage.setItem(prefix+'last',name);
+     if(!browse(name)&&storage.getItem(prefix+'last')!==name)storage.setItem(prefix+'last',name);
      lastWrite=new Date();blocked=false;
    }catch{blocked=true}
    info?.();
@@ -118,7 +135,7 @@ function createProgress(root,pages,header){
    const title=make('h2','','本機進度');title.id='progress-title';
    const status=make('p','progress-state');
    status.setAttribute('role','status');
-   const note=make('p','','重新開啟首頁時會回到上次瀏覽的頁面。篩選、捲動位置、配點與試算設定只存於這個瀏覽器，不會同步到其他裝置。');
+   const note=make('p','','冒險圖鑑與卡片套裝不記住瀏覽狀態。收藏、持有標記、鍛造設定、職業配點與輸出試算仍保存在此瀏覽器。');
    const transfer=make('button','progress-backup','匯出或匯入備份');
    transfer.type='button';
    transfer.onclick=()=>{
@@ -261,7 +278,7 @@ function createProgress(root,pages,header){
    return Object.values(parts).every(record);
  }
  function prepareBackup(data,extra){
-   if(!only(data?.records,pages)||!only(data.preferences,prefs)||!Object.keys(data.records).length||
+   if(!only(data?.records,pages)||!only(data.preferences,prefs)||(!Object.keys(data.records).length&&!extra)||
      data.last!=null&&(!pages.includes(data.last)||!Object.hasOwn(data.records,data.last)))throw Error('找不到可還原的圖鑑進度。');
    const writes=new Map();
    for(const name of pages){
@@ -271,7 +288,7 @@ function createProgress(root,pages,header){
        ['top','inside'].some(k=>row[k]!=null&&offset(row[k])!==row[k])||
        !(name==='skills'?validBuild(row.parts):only(row.parts,[name])&&Object.values(row.parts).every(record))))
        throw Error('進度格式錯誤，未匯入。');
-     writes.set(prefix+name,raw??null);
+     writes.set(prefix+name,transient(name)?null:browse(name)&&row?JSON.stringify(toolsOnly(row)):raw??null);
    }
    for(const key of prefs){
      const text=data.preferences[key];
@@ -282,7 +299,8 @@ function createProgress(root,pages,header){
      if(!validTree(extra)||!list(extra.plans,32,p=>validBuild(p.build)))throw Error('試算方案格式錯誤。');
      writes.set('hans-guide-v1:'+root.pathname,JSON.stringify(extra));
    }
-   writes.set(prefix+'last',data.last??Object.keys(data.records)[0]);
+   const target=data.last??Object.keys(data.records)[0];
+   writes.set(prefix+'last',browse(target)?null:target);
    return writes;
  }
  function restoreBackup(data,extra){
@@ -305,7 +323,7 @@ function createProgress(root,pages,header){
    }
    cleared=true;
  }
- return {route,read,last,write,install,clear,backup,validateBackup:(data,extra)=>{prepareBackup(data,extra)},restoreBackup};
+ return {route,read,last,enter,write,install,clear,backup,validateBackup:(data,extra)=>{prepareBackup(data,extra)},restoreBackup};
 }
 if(typeof module==='object'&&module.exports)module.exports=createProgress;
 if(typeof window!=='undefined')window.HansProgress=createProgress;

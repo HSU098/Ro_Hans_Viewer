@@ -726,6 +726,7 @@ function mountEquipment(){
  by('gear-view').onclick=()=>{grid=!grid;update()};
  by('close').onclick=close;
  panel.oncancel=e=>{e.preventDefault();close()};
+ listen('resetBrowse',()=>{grid=false;lastTier=undefined;raidQuality=4;lastList=null});
  listen('hashchange',visit);
  visit();
  window.HansApp?.persist?.('equipment',()=>({

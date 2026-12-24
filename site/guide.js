@@ -80,6 +80,7 @@ const HansGuide=(()=>{
  const has=(type,id)=>state.stock.find(p=>p.type===type&&p.id===id);
  const grade=id=>has('card',id)?.grade;
  function recent(type,x){
+   if(['stage','monster','card','gear','set'].includes(type))return;
    const {name,id}=x;if(!safeId(id)||!name)return;
    state.history=state.history.filter(p=>p.type!==type||p.id!==id);
    state.history.unshift({type,name,id});state.history.length=Math.min(state.history.length,30);save();

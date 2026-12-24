@@ -182,6 +182,10 @@ function mountSetList(){
   by('search').oninput=()=>draw(true);
   by('close').onclick=()=>{location.hash=hash()};
   panel.oncancel=e=>{e.preventDefault();location.hash=hash()};
+  listen('resetBrowse',()=>{
+    picks.clear();grades.clear();current=previous=null;
+    if(help)help.open=false;
+  });
   listen('hashchange',visit);
   visit();
   window.HansApp?.persist?.('sets',()=>({

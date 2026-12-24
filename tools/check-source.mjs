@@ -12,7 +12,7 @@ import {isDeepStrictEqual as same} from 'node:util';
 const version='0.35.0';
 const host='https://ro.hans-webgametw.com/';
 export const expected=[
-  ['build/main-BNOcv2PN.hz41170d2f.js','66982769ca35bb7943e45d3e1b06b6d83a8486b7a348d29577982a62136ccf89'],
+  ['build/main-BNOcv2PN.hz4f362e50.js','365337c341101cebd6bfdd30687ed2fba3334fcf8442e641ec1f4d8ad1758538'],
   ['build/soul_linker-DllBVIRO.hz5a0a2c91.js','d01f9aaa5e9c49eb019fb25f38dd7b9312f3f04994d86d4a29848bc3067adef0'],
   ['assets/manifest.json?v=1b3ae686','b8f4d8d9fd27a745c4a73c52d936c07f6760332eef4904b80a911a59f41d0114']
 ];
@@ -38,7 +38,7 @@ export function readPublic(path){
   return proc.stdout.subarray(0,-3);
 }
 const notices=[
-  ['V0.35.0','2026-12-24',9,'2efbafb9f60ef70f'],
+  ['V0.35.0','2026-12-24',11,'b1098782220a5696'],
   ['V0.34.0','2026-12-24',25,'364b693c075e651a'],
   ['V0.34.0','2026-12-24',30,'16b2446f0e28fbab'],
   ['V0.33.2','2026-12-23',13,'c79714072be79fd1']
@@ -415,7 +415,7 @@ function run(){
   const newsRows=(news.news||news).filter(n=>n.ver==='V'+version);
   const official=JSON.parse(readFileSync(new URL('../docs/hans-announcements.json',import.meta.url),'utf8'))[version];
   check(newsRows.length===1&&newsRows[0].title===official.title&&same(official.lines,newsRows[0].highlights),'同版公告或職業平衡分頁異動');
-  console.log('V0.33.2 至 V0.35.0 四則正式公告的版號、日期和 77 項內容相符。');
+  console.log('V0.33.2 至 V0.35.0 四則正式公告的版號、日期和 79 項內容相符。');
   if(!baseline){
     const homepage=readPublic('').toString('utf8');
     for(const [path] of expected.slice(0,2)){
@@ -440,6 +440,11 @@ function run(){
   }
   check(same(world.card035,rebuilt.card035)&&same(world.levels,rebuilt.levels)&&same(world.gs,rebuilt.gs)&&same(world.cards,rebuilt.cards),'V0.35.0 卡等、效果、名稱或疊加欄位不同');
   console.log('15 張異●、15 張舊卡共 270 階特效與現行公開表相符。');
+  check(['s && s.part','s.src !== g.basicAttack && !g.roG && !pV','Q(x, 4699).chance * cpN(g, 4699)','jkReset(g, s.src)','w.timer > 1e-9) w.timer = 0','(+w.cdExtra || 0) - b',
+    'P6.cdx * Math.pow(P6.cdK, n - 1)','Math.min(g.hp - 1, g.hp * c)','if (x[4705]) bfAdd(st, t, d)','bfGet(st, t, P5.win) / mx(g) * 100','lo * P5.per * cpN(g, 4705)','L[0][0] > t - win'].every(s=>main.includes(s)),'鬼牌、血祭或血流條件需重核');
+  const echo=soul.split('fireEcho(e){')[1]?.split('echoAim(e,a){')[0];
+  check(echo?.includes('this.roFire(1,e,')&&!/ka\.cast|startCooldown|\.release\(/.test(echo)&&soul.includes('const $H=.2')&&soul.includes('for(const n of ka.cast)n(e,this)')&&soul.includes('this.finalCooldown(e)+this.cdExtra'),'雙重施放與冷卻順序需重核');
+  console.log('鬼牌重置、雙重追加、血祭扣血與血流取樣相符。');
   checkForgeGuide(main);
   check(main.includes('只乘傷害加成，不乘戰力加成')&&main.includes('雙刀兩手鍛造同一個屬性時兩手相加')&&
     main.includes('第一～五章轉換器不生效、照樣加成'),'持武倍率或轉換器條件已變動');

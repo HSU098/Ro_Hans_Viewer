@@ -69,3 +69,43 @@ test('法杖連擊保底不灌入踐踏次數，血祭不提早光柱',()=>{
  assert.ok(c.sources.sun>0);
  assert.equal(c.sources.sun,d.sources.sun);
 });
+
+test('鬼牌可跨輪重置，同時命中的多次成功不可儲存，雙重追加獨立判定',()=>{
+ const forced={...deck([4699]),joker:1};
+ const main={cycle:20,cd:20,delay:1000,crit:1};
+ const one=run(forced,main).events;
+ const same=run(forced,{...main,count:2,interval:0}).events;
+ assert.equal(one.casts,60);
+ assert.equal(same.casts,one.casts);
+ assert.equal(same.jokerRolls,2*one.jokerRolls);
+ assert.equal(same.jokerCuts,one.jokerCuts);
+ const delayed=run(forced,{...main,count:2,interval:400}).events;
+ assert.ok(delayed.casts>same.casts);
+ const twice=run(forced,{...main,castChance:1}).events;
+ assert.ok(twice.jokerEcho>0&&twice.casts>one.casts);
+ const staff=run(forced,{...main,crit:0,staff:{first:50,interval:100,crit:1,damage:100,critical:100}});
+ assert.equal(staff.events.jokerRolls,0);
+ assert.equal(staff.events.casts,3);
+});
+test('血流採用近五秒實扣 HP，雙重追加不二次扣血，血祭至少留一點',()=>{
+ const d=deck([4706],[4705]),s={cycle:100,cd:100,absoluteHp:10000,delay:150};
+ const x=run(d,{...s,castChance:1});
+ assert.equal(x.events.hpLeft,98);
+ assert.equal(x.events.bloodCosts,1);
+ assert.equal(x.events.repeat,1);
+ assert.ok(Math.abs(x.events.peakFlow-3.6)<1e-8);
+ assert.equal(run(d,{...s,delay:5000}).events.peakFlow,0);
+ assert.equal(run(d,{...s,delay:0}).events.peakFlow,0);
+ const fast=run(d,{cycle:1/.7,absoluteHp:10000});
+ assert.ok(Math.abs(fast.events.peakFlow-180*(1-.98**5))<1e-8);
+ const low=run(d,{cycle:.1,absoluteHp:10});
+ assert.equal(low.events.hpLeft,10);
+});
+test('六招同時施放，以共用生命池計血流，跨職業技能不共用鬼牌冷卻',()=>{
+ const s={...deck([4706],[4705]),normal:100,critical:100,absoluteHp:10000,cycle:100,cd:100,delay:150,interval:100,count:1,crit:0,roleCrit:0,mult:1.5,castChance:1,cast:0,mode:'normal'};
+ const all=Battle.lineup(Array.from({length:6},(_,i)=>({...s,skill:'spell'+i})),rules,Model,1);
+ assert.equal(all.events.bloodCosts,6);
+ assert.ok(Math.abs(all.events.hpLeft-100*.98**6)<1e-8);
+ const pair=Battle.lineup([{...s,skill:'a',joker:1,crit:1},{...s,skill:'b',joker:1}],rules,Model,1);
+ assert.equal(pair.rows.find(x=>x.id==='b'&&x.key==='direct').counts[3],2);
+});

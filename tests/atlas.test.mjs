@@ -412,7 +412,7 @@ test('效果預設顯示傷害及各類增傷，武器卡可分別比對傷害�
    assert.equal(catalog.find('cards',{...filters,tag}).length,n,tag);
  }
 });
-test('收合後可查看和移除特效與正值條件，返回裝備不覆寫各分頁的捲動位置',()=>{
+test('收合後可查看和移除特效與正值條件，跨分頁清除捲動位置',()=>{
  const {elements:e,events,location,links,window}=launchAtlas('#cards?tag=詠唱速度&positive=1&proc=暴擊',new Map(),{},true);
  assert.match(e['filter-chips'].innerHTML,/特效「暴擊」/);
  assert.match(e['filter-chips'].innerHTML,/只看加成/);
@@ -423,8 +423,8 @@ test('收合後可查看和移除特效與正值條件，返回裝備不覆寫�
  window.scrollY=410;location.hash=links[2].hash;
  let restored;
  events.hashchange({parkedTop:720,restoreTop:value=>{restored=value}});
- assert.equal(restored,850);
- assert.equal(events.snapshot().tabs.monsters.top,720);
+ assert.equal(restored,0);
+ assert.equal(events.snapshot().tabs.monsters,undefined);
 });
 test('卡片快切只列出本卡所有已知等級，固定等級卡不顯示按鈕',()=>{
  for(const c of cards){
@@ -554,7 +554,7 @@ test('普通副本清單與原卡分開，詳情只對照前一難度及實際�
  e.close.onclick();
  assert.equal(e.difficulty.value,'normal');
  e.difficulty.value='normal';e.difficulty.onchange();
- assert.equal(stored.get('hans-card-difficulty-v1'),'normal');
+ assert.equal(stored.get('hans-card-difficulty-v1'),undefined);
 });
 test('八座遠征攻略依隊伍人數與難度提供門檻、機制、掉落區及連結',()=>{
  for(const [i,key] of raidKeys.entries()){
@@ -879,36 +879,13 @@ test('冒險圖鑑的卡片手機預設收合、保留章節名稱，進入結�
  e['view-matches'].onclick();e.next.onclick();e.prev.onclick();
  assert.equal(calls,3);
 });
-test('重開冒險圖鑑保留各區搜尋、頁碼、檢視和位置，未再次瀏覽的分頁也能繼續保存',()=>{
- const first=launchAtlas('#stages?chapter=4',new Map(),{});
- first.elements.next.onclick();
- first.window.scrollY=418;
- first.location.replace('#monsters?q=波利');
- first.window.scrollY=736;
- first.location.replace('#cards?chapter=1&view=list&sort=gs-asc&page=2');
- first.elements['fold-filters'].onclick();
- assert.equal(first.elements.images,undefined);
- first.window.scrollY=825;
- first.location.replace('#monsters?q=波利');
- first.window.scrollY=736;
- const second=launchAtlas('#monsters?q=波利',new Map(),first.events.snapshot());
- second.window.scrollY=736;
- const {elements:e,links,location,window}=launchAtlas('#monsters?q=波利',new Map(),second.events.snapshot());
- window.scrollY=736;
- location.replace(links[2].hash);
- assert.equal(window.scrollY,825);
- assert.equal(e.images,undefined);
- assert.equal(e['fold-filters']['aria-expanded'],'false');
+test('切離冒險圖鑑再回到清單不保留篩選與分頁',()=>{
+ const {elements:e,links,location,events}=launchAtlas('#cards?chapter=1&view=grid&lap=6&sort=gs-asc&page=2',new Map(),{});
  assert.equal(e.sort.value,'gs-asc');
- assert.equal(e.list['aria-pressed'],'true');
- assert.match(e.pager.innerHTML,/2 \/ 8/);
- location.replace(links[0].hash);
- assert.equal(e.chapter.value,'4');
- assert.match(e.pager.innerHTML,/2 \/ /);
- assert.equal(window.scrollY,418);
- location.replace(links[1].hash);
- assert.equal(e.q.value,'波利');
- assert.equal(window.scrollY,736);
+ events.resetBrowse();location.replace('#stages');location.replace(links[2].hash);
+ assert.equal(e.sort.value,'gs-desc');assert.equal(e.list['aria-pressed'],'true');
+ assert.equal(e.chapter.value,'');assert.equal(e.lap.value,'1');
+ assert.match(e.pager.innerHTML,/1 \/ /);
 });
 test('世界圖鑑不把損毀的暫存或外部連結當成分頁目標',()=>{
  const prior={folded:'false',tabs:{
@@ -956,11 +933,11 @@ test('卡片詳情恢復套裝及改版紀錄展開狀態，仍能讀取舊版�
  assert.match(open({detail:{grade:5}},true).e.detail.innerHTML,/<strong>改⁵<\/strong>/);
  assert.match(open({detail:{grade:80,expanded:'bad'}},true).e.detail.innerHTML,/<strong>原卡<\/strong>/);
 });
-test('世界圖鑑各分頁保留篩選、頁數與捲動位置，重用節點且外部查詢優先',()=>{
+test('世界圖鑑各分頁重設篩選與頁數，保留外部查詢',()=>{
  const {elements:e,location,links,window}=launchAtlas('#stages?chapter=4');
  e.next.onclick();
  const pageTwo=e.results.childNodes[0];
- assert.match(links[0].hash,/chapter=4&page=2/);
+ assert.equal(links[0].hash,'#stages');assert.match(location.hash,/chapter=4&page=2/);
  window.scrollY=418;
  location.replace(links[1].hash);
  e.q.value='波利';e.search.oninput();
@@ -971,40 +948,37 @@ test('世界圖鑑各分頁保留篩選、頁數與捲動位置，重用節點�
  assert.equal(e.chapter.value,'');
  const writes=e.results.writes;
  location.replace(links[0].hash);
- assert.equal(e.results.childNodes[0],pageTwo);
- assert.equal(e.chapter.value,'4');
- assert.equal(window.scrollY,418);
+ assert.notEqual(e.results.childNodes[0],pageTwo);
+ assert.equal(e.chapter.value,'');
  location.replace(links[1].hash);
- assert.equal(e.q.value,'波利');
- assert.equal(e.results.childNodes[0],poring);
- assert.equal(window.scrollY,112);
- assert.equal(e.results.writes,writes);
+ assert.equal(e.q.value,'');
+ assert.notEqual(e.results.childNodes[0],poring);
+ assert.ok(e.results.writes>writes);
  location.replace('#monsters?q=水晶龍');
  assert.equal(e.q.value,'水晶龍');
  assert.notEqual(e.results.childNodes[0],poring);
  e.search.onreset();
  assert.equal(links[1].hash,'#monsters');
 });
-test('卡片切換與詳情返回保留原列表，收藏改變才更新',()=>{
+test('卡片詳情返回保留原列表，切換頁籤重設，收藏仍有效',()=>{
  const {elements:e,location,links,events,stored}=launchAtlas('#cards?q=4640&view=list&sort=gs-asc');
  const node=e.results.childNodes[0];
- location.replace('#cards/4640?'+links[2].hash.split('?')[1]);
+ location.replace(location.hash.replace('#cards?','#cards/4640?'));
  assert.ok(e.panel.open);
  assert.equal(node,e.results.childNodes[0]);
  e.close.onclick();
  assert.equal(node,e.results.childNodes[0]);
  location.replace(links[1].hash);
  location.replace(links[2].hash);
- assert.equal(e.sort.value,'gs-asc');
- assert.equal(e.list['aria-pressed'],'true');
- assert.equal(e['card-q'].value,'4640');
- assert.equal(node,e.results.childNodes[0]);
- events.activate();
- assert.equal(node,e.results.childNodes[0]);
+ assert.equal(e.sort.value,'gs-desc');
+ assert.equal(e['card-q'].value,'');
+ assert.notEqual(node,e.results.childNodes[0]);
+ const clean=e.results.childNodes[0];
+ events.activate();assert.equal(clean,e.results.childNodes[0]);
  stored.set('hans-boss-cards-v1','[4640]');
  events.activate();
  assert.equal(e.saved.textContent,1);
- assert.notEqual(node,e.results.childNodes[0]);
+ assert.notEqual(clean,e.results.childNodes[0]);
 });
 test('無際五區的卡號逐一反查，宿主、闖入與世界王不可混計',()=>{
  const active=a.find('cards',{chapter:'6'});
@@ -1269,13 +1243,13 @@ test('所有頁籤、圖鑑項目和明細的連結均能解析',()=>{
 });
 
 
-test('卡片清單記住強化上限，詳情保留實際卡等與最近瀏覽紀錄',()=>{
+test('卡片清單不記住強化上限，詳情保留實際卡等並傳遞正確卡號',()=>{
  const saved=new Map(),{elements:e,location,window}=launchAtlas('#cards?q=波利&sort=id',saved);
  e.lap.value='plus5';e.lap.onchange();
- assert.equal(saved.get('hans-card-lap-v1'),'plus5');
+ assert.equal(saved.get('hans-card-lap-v1'),undefined);
  assert.match(location.hash,/lap=plus5/);
  assert.match(e.results.innerHTML,/波利卡片.*?GS 172.*?改⁵\+3.*?波利之王卡片.*?GS 871.*?改⁵\+5/s);
- assert.equal(launchAtlas('#cards',saved).elements.lap.value,'plus5');
+ assert.equal(launchAtlas('#cards',saved).elements.lap.value,'1');
  const reads=[];
  window.HansGuide={recent:(type,row)=>reads.push([type,row.id])};
  location.replace(location.hash.replace('#cards?','#cards/4001?'));
