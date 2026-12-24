@@ -631,6 +631,38 @@ test('四種屬性石與六種屬性材料可反查來源，未計入 918 件裝
 const edit=(e,key,value)=>{
  const n=e['forge-'+key];n.value=String(value);(n.oninput||n.onchange)();
 };
+test('鍛造模擬分開切換兩側難度，支援複製、存檔、換裝還原及取消不相容的副本階級',()=>{
+ const {nodes:e,events}=launch('#equipment?simulate=1',{forge:{id:2109,before:{tier:6},after:{tier:10}}});
+ assert.equal(e['forge-a-difficulty'].hidden,false);
+ assert.match(e['forge-b-difficulty'].innerHTML,/非副本.*普通.*惡夢.*地獄 I.*地獄 IV.*地獄 V/);
+ edit(e,'a-difficulty','hell1');edit(e,'b-difficulty','hell4');
+ assert.equal(e['forge-a-tier'].value,'8');
+ assert.match(e['forge-output'].innerHTML,/地獄 I.*地獄 IV.*×1.07.*×1.13.*×1.1.*×2.3/);
+ e['forge-copy'].onclick();
+ assert.equal(e['forge-b-difficulty'].value,'hell1');
+ edit(e,'b-difficulty','hell5');
+ assert.match(e['forge-output'].innerHTML,/INT.*待確認.*待確認/);
+ edit(e,'item',1104);
+ const restored=launch('#equipment?simulate=1',events.snapshot()).nodes;
+ edit(restored,'item',2109);
+ assert.equal(restored['forge-a-difficulty'].value,'hell1');
+ assert.equal(restored['forge-b-difficulty'].value,'hell5');
+ edit(restored,'b-tier',7);
+ assert.equal(restored['forge-b-difficulty'].value,'');
+ assert.equal(restored['forge-a-difficulty'].value,'hell1');
+});
+
+test('副本裝備詳情帶入鍛造目標包含難度與品質，保留目前欄',()=>{
+ const {nodes:e,events}=launch('#equipment/2109?raid=raid_r8&difficulty=hell4&quality=3',{});
+ e['forge-import'].onclick();
+ const {before,after}=events.snapshot().forge;
+ assert.equal(before.difficulty,undefined);
+ assert.equal(after.difficulty,'hell4');
+ assert.equal(after.tier,10);
+ assert.equal(after.quality,3);
+ assert.equal(after.lap,0);
+});
+
 test('謊言紀錄本 #2109 的副本 T10 不帶無際階級或周目，舊存檔保留精煉與升星',()=>{
  const {nodes:e,events}=launch('#equipment?simulate=1',{forge:{id:2109,before:{tier:1},after:{tier:12,quality:4,refine:10,star:10,lap:6}}});
  const output=()=>e['forge-output'].innerHTML;

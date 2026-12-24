@@ -49,8 +49,15 @@ function buildEquipment(world,items=[],frontier,jobs,raidGuide){
      ...links,stages:routes.map(s=>s.id),chapters});
  }
  equipment.sort((a,b)=>a.id-b.id);
+ // Only direct raid rolls qualify. Shared by the forge and job simulators.
+ const raidTier=new Map(stages.filter(s=>s.mode==='遠征副本'&&s.perTen).map(s=>[s.id,s.tier]));
+ const raidTiers={};
+ for(const item of equipment){
+   const tiers=[...new Set(item.direct.map(id=>raidTier.get(id)).filter(Boolean))].sort((a,b)=>a-b);
+   if(tiers.length&&!item.starter&&!item.hellSet)raidTiers[item.id]=tiers;
+ }
  return {source,version,verified,items:equipment,monsters,stages,...(frontier?{frontier}:{}),
-   ...(raidGuide?{raidLevels:raidGuide.levels}:{}),
+   ...(raidGuide?{raidLevels:raidGuide.levels,raidTiers}:{}),
    ...(jobs?{jobs:jobs.map(({id,name,stage})=>({id,name,stage,
      gsType:world.gs?.groups.find(g=>g.jobs.includes(name))?.name}))}:{})};
 }

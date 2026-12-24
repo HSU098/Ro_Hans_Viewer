@@ -88,17 +88,21 @@ const HansForge=(()=>{
     const canDual=item=>offhands.has(item.id);
     function evaluate(item,state,{otherForge='',otherLevel=0,mode='normal',forgeSlot='main',converter='',defense='fire',level=3}){
       const {tier=item.hellSet?10:1,quality=0,star=0,refine=0,lap=0,forge='',forgeLevel=0}=state;
-      const row={id:item.id,tier,quality,refine,star,lap};
+      const row={id:item.id,tier,quality,refine,star,lap,difficulty:state.difficulty};
       const equipment=gear.compute([row],undefined,{mode});
-      const {stats,sockets,notes,reason}=equipment.entries[0];
+      const {stats,sockets,notes,reason,raid}=equipment.entries[0];
+      if(raid?.gear===null){
+        const i=notes.findIndex(n=>n.includes('整件倍率待確認'));
+        if(i>=0)notes[i]=raid.label+' 整件倍率待確認，受影響的能力值與差值暫不顯示。';
+      }
       const element=equipment.element;
-      const result={stats,sockets,notes,reason,element,hit:null};
+      const result={stats,sockets,notes,reason,element,hit:null,raid};
       if(reason)return result;
       if(item.starter){
         notes.push('新手裝備的強化數值待確認，不納入比較。');
         return result;
       }
-      const defensive=defenseModel.stats(item,row,data.frontier,mode);
+      const defensive=defenseModel.stats(item,{...row,raid},data.frontier,mode);
       Object.assign(stats,defensive.stats);
       for(const note of defensive.notes){
         // The common equipment model already describes lap and refinement restrictions.
@@ -142,10 +146,11 @@ const HansForge=(()=>{
       const keys=new Set([...Object.keys(a.stats),...Object.keys(b.stats),'sockets']);
       const rows=[];
       if(!a.reason&&!b.reason)for(const key of keys){
-        const previous=key==='sockets'?a.sockets:a.stats[key]??0;
-        const next=key==='sockets'?b.sockets:b.stats[key]??0;
+        // An unconfirmed whole-item multiplier cannot yield a stat or a delta.
+        const value=side=>key==='sockets'?side.sockets:side.raid?.gear===null?null:side.stats[key]??0;
+        const previous=value(a),next=value(b);
         rows.push({key,label:labels[key]||key.toUpperCase(),unit:flat.has(key)?'':'%',
-          before:previous,after:next,delta:round(next-previous)});
+          before:previous,after:next,delta:previous===null||next===null?null:round(next-previous)});
       }
       const gain=a.hit?.multiplier>0&&b.hit&&!a.hit.pending&&!b.hit.pending?round((b.hit.multiplier/a.hit.multiplier-1)*100):null;
       return {before:a,after:b,rows,gain};

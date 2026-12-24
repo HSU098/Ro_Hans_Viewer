@@ -383,13 +383,7 @@ export function compile(){
     .replace(itemPaths,(_,open,end)=>open+lines(paths,6)+end);
   const treeSlot=/(<script type="application\/json" id="talent-data">)[\s\S]*?(<\/script>)/;
   if(!treeSlot.test(sheet))throw new Error('職業技能頁缺少天賦資料區塊');
-  // Share only verified expedition roll tiers, not monster and exchange drops.
-  const raidTier=new Map(gearData.stages.filter(s=>s.mode==='遠征副本'&&s.perTen).map(s=>[s.id,s.tier]));
-  const raidTiers={};
-  for(const item of gearData.items){
-    const tiers=unique(item.direct.map(id=>raidTier.get(id)).filter(Boolean)).sort((a,b)=>a-b);
-    if(tiers.length&&!item.starter&&!item.hellSet)raidTiers[item.id]=tiers;
-  }
+  const {raidTiers}=gearData;
   const raidLevels=gearData.raidLevels.map(({id,label,gear,affix})=>({id,label,gear,affix}));
   const encounters=encounterData(world,{...gear,raidTiers,raidLevels});
   const targets=/<script type="application\/json" id="encounter-data">[\s\S]*?<\/script>/;

@@ -612,7 +612,11 @@ function mountEquipment(){
    }
    by('return').href='#equipment'+query;
    by('return').textContent=affinity.active?'返回屬性說明':compare.active?'返回素質比較':power.active?'返回強度排行':'返回清單';
-   by('forge-import').onclick=()=>switchTool(true,x.id);
+   by('forge-import').onclick=()=>{
+     const selection=raid?.selection();
+     switchTool(true,x.id);
+     if(selection)simulator.applyTarget(selection);
+   };
    if(!panel.open)panel.showModal();
    panel.scrollTop=0;
    draw(by('detail'),false);
@@ -1046,7 +1050,8 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
  // Only keep one price book. Inactive builds use compact records so that
  // inactive equipment fits in the existing per-page progress budget.
  const builds=new Map();
- const fields=['tier','quality','refine','star','lap','forge','forgeLevel'];
+ const fields=['tier','quality','refine','star','lap','forge','forgeLevel','difficulty'];
+ const raidTiers=()=>data.raidTiers[current.id]||[];
  const unpack=values=>Object.fromEntries(fields.map((field,i)=>[field,values[i]]));
  function archive(){
    const pack=side=>{const values=read(side);return fields.map(field=>values[field])};
@@ -1115,6 +1120,10 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
  function configure(side,state={}){
    const id=key=>side+'-'+key;
    selectTier(side,state.tier);
+   const tiers=raidTiers();
+   node('raid-label').hidden=input(side,'difficulty').hidden=!tiers.length;
+   options(id('difficulty'),[['','非副本'],...data.raidLevels.map(d=>[d.id,d.label])],
+     tiers.includes(Number(input(side,'tier').value))?state.difficulty:'');
    options(id('quality'),qualities,state.quality);
    options(id('refine'),levels,state.refine);
    options(id('star'),levels,state.star);
@@ -1125,14 +1134,22 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
  function read(side){
    const value=key=>Number(input(side,key).value);
    const tier=value('tier'),level=value('forgeLevel');
+   const difficulty=input(side,'difficulty').value;
    return {tier,quality:value('quality'),refine:sim.gear.canRefine(current)?value('refine'):0,
-     star:value('star'),lap:canUseLap(tier)?value('lap'):0,
+     star:value('star'),lap:!difficulty&&canUseLap(tier)?value('lap'):0,
+     ...(difficulty?{difficulty}:{}),
      forge:isWeapon()&&level?input(side,'forge').value:'',forgeLevel:isWeapon()?level:0};
  }
  function constraints(side,changed){
    const get=key=>input(side,key);
    const refine=sim.gear.canRefine(current);
-   const lap=canUseLap(Number(get('tier').value));
+   const difficulty=get('difficulty'),tiers=raidTiers(),tier=Number(get('tier').value);
+   if(difficulty.value&&!tiers.includes(tier)){
+     if(changed==='difficulty'&&tiers.length){
+       get('tier').value=String(tiers.find(t=>t>=tier)??tiers.at(-1));
+     }else difficulty.value='';
+   }
+   const lap=!difficulty.value&&canUseLap(Number(get('tier').value));
    for(const key of ['tier','quality','star'])get(key).disabled=!!current.starter;
    get('tier').disabled=tierChoices().length===1;
    get('refine').disabled=!refine;
@@ -1163,9 +1180,14 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    node('other-level').disabled=!rule.otherForge;
    const {before,after,rows,gain}=sim.compare(current,read('a'),read('b'),rule);
    if(isWeapon())showRates(rule);
+   const raid=before.raid||after.raid;
+   const detail=(label,show)=>'<tr><th scope="row">'+label+'</th><td>'+show(before.raid)+'</td><td>'+show(after.raid)+'</td><td>—</td></tr>';
+   const context=raid?detail('副本難度',d=>d?esc(d.label):'非副本')+
+     detail('整件倍率',d=>!d?'—':d.gear==null?'待確認':'×'+text(d.gear))+
+     detail('隨機詞綴',d=>d?.affix?'×'+text(d.affix):'—'):'';
    const change=rows.map(r=>'<tr><th scope="row">'+esc(r.label)+'</th><td>'+display(r.before,r.unit)+
      '</td><td>'+display(r.after,r.unit)+'</td><td>'+signed(r.delta,r.unit)+'</td></tr>').join('');
-   let result=change&&!current.starter?'<table><thead><tr><th>單件能力</th><th>目前</th><th>目標</th><th>差值</th></tr></thead><tbody>'+change+'</tbody></table>':'';
+   let result=change&&!current.starter?'<table><thead><tr><th>單件能力</th><th>目前</th><th>目標</th><th>差值</th></tr></thead><tbody>'+context+change+'</tbody></table>':'';
    if(compareHit){
      const comparison=h=>!h?.candidates?'':'<br><small>'+h.candidates.map(c=>
        esc(c.source)+' ×'+text(c.multiplier)).join('、')+'<br>'+
@@ -1179,6 +1201,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
        '<p>屬性倍率變化 '+(before.hit?.pending||after.hit?.pending?'待確認':zero?'原倍率為 0，無法計算增幅':signed(gain,'%'))+'。未計入上方攻擊力差值。</p>';
    }
    const notes=new Set([before.reason,after.reason,...before.notes,...after.notes].filter(Boolean));
+   if(raid)notes.add('副本裝備按所選 T 階再加一階計算。隨機詞綴只影響一條屬性，未計入差值。');
    const unknown=(current.stars||[]).filter(s=>!rows.some(r=>r.label===s.name));
    if(unknown.length)notes.add(unknown.map(s=>s.name).join('、')+'的強化效果待確認，未計入。');
    const src=availability(current);
@@ -1343,6 +1366,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    node('weapon').hidden=node('costs').hidden=!isWeapon();
    node('copy').disabled=!!x.starter;
    const rules=[];
+   if(raidTiers().length)rules.push('副本可選 '+equipmentTierText(raidTiers())+'。選難度時會自動調整不符的階級，改到其他階級則切回非副本。');
    if(x.starter)rules.push('初始裝備無法進行屬性鍛造。');
    else if(!sim.gear.canRefine(x))rules.push('此部位不可精煉。');
    if(isWeapon()&&x.element&&!x.defaultElement)rules.push('固定屬性武器僅供假設試算，鍛造開放狀態待確認。');
@@ -1448,7 +1472,11 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
      before:read('a'),after:read('b'),settings:settings(),prices,custom:node('source').value==='custom',trial,
      ...(limit?{limit:+limit.value}:{}),costs:node('costs').open,builds:[...builds]}:prior;
  }
- return {show,snapshot,get active(){return !panel.hidden}};
+ function applyTarget(selection){
+   configure('b',{...read('b'),...selection,lap:0});
+   constraints('b');calculate();costForm();
+ }
+ return {show,snapshot,applyTarget,get active(){return !panel.hidden}};
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('equipment',mountEquipment);
 else mountEquipment();

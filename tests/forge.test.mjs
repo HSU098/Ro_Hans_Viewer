@@ -14,6 +14,37 @@ const blade=item(1104);
 const water={forge:'water',forgeLevel:10};
 const target={defense:'fire',level:3};
 
+test('副本整件倍率和額外詞綴分開，主屬性與防禦都套用難度，地獄 V 不假造差值',()=>{
+  const book=item(2109),base={tier:8,refine:8,star:10,quality:4};
+  assert.deepEqual(data.raidTiers[2109],[8,9,10]);
+  const result=difficulty=>sim.compare(book,base,{...base,tier:10,difficulty});
+  const stats=d=>result(d).rows.map(r=>[r.before,r.after,r.delta]);
+  assert.deepEqual(stats('normal'),[[19,26,7],[57.1,78.5,21.4],[2,2,0]]);
+  assert.deepEqual(stats('hell4'),[[19,30,11],[57.1,88.7,31.6],[2,2,0]]);
+  assert.deepEqual(stats('hell5'),[[19,null,null],[57.1,null,null],[2,2,0]]);
+  for(const row of [{tier:7},{tier:10,lap:1},{tier:12}])
+    assert.match(sim.evaluate(book,{...row,difficulty:'hell4'},{}).reason,/副本難度/);
+});
+
+test('所有擲骰裝備的每個合法階級都能比較七種難度，與職業技能共用副本來源',()=>{
+  const skills=JSON.parse(read('skills.html').split('id="encounter-data">')[1].split('</script>')[0]);
+  assert.deepEqual(data.raidTiers,skills.gear.raidTiers);
+  assert.equal(data.raidLevels.length,7);
+  for(const x of data.items)for(const tier of data.raidTiers[x.id]||[]){
+    for(const d of data.raidLevels){
+      const state={tier,difficulty:d.id,quality:4,star:10,refine:8};
+      const a=sim.evaluate(x,state,{});
+      assert.equal(a.raid?.id,d.id);
+      assert.doesNotMatch(a.reason,/副本難度/);
+      if(!a.reason&&x.slot==='武器'&&d.gear!=null){
+        const b=sim.gear.compute([{...state,id:x.id}]).entries[0];
+        assert.equal(a.stats.atk,b.stats.atk);
+        assert.equal(a.stats.matk,b.stats.matk);
+      }
+    }
+  }
+});
+
 test('裝備頁共用職業技能相剋表，全部裝備均可比較，限制新手裝備與非武器',()=>{
   assert.equal(data.items.length,918);
   assert.deepEqual(data.elements.chart,JSON.parse(read('skills.json')).elements.chart);
