@@ -62,8 +62,11 @@ function createAtlas(data,history){
      const v=gs.preview(x);
      const attributes={stats:ui.splitStats(v.stats)};
      effects=gs.effectTags(attributes);gains=gs.effectTags(attributes,true);
+     const body=v.effect?.replace(/^【[^】]+】/u,'')||'';
+     const plain=body?ui.readable(x.id,body):'';
+     const help=body?ui.explanation(x.id,body):'';
      effectText=norm(v.effect||'');
-     fields=[gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
+     fields=[gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,plain,help,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
      if(x.region)fields.push('卡片回收員');
    }else{
      const routes=where.get(x.id);

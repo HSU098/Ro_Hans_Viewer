@@ -185,7 +185,7 @@ export function combatData(world){
   const gs=createCardGS(world.gs.groups,world);
   const hp={},dot={},flee={},armor={},pending=[];
   for(const c of world.cards){
-    if(c.effect&&![4430,4487,4462,4148,4978,4276,4354,4641,4458,27298,4995].includes(c.id))pending.push(c.id);
+    if(c.effect&&![4430,4487,4462,4148,4978,4276,4354,4641,4352,4651,4679,4242,4643,4672,4690,4458,27298,4995].includes(c.id))pending.push(c.id);
     const stats=gs.level(c).labels.map((_,i)=>gs.level(c,i).stats);
     for(const [table,re] of [[hp,/最大 HP ([+−-][\d.]+)%/u],[dot,/中毒、燃燒與流血傷害 ([+−-][\d.]+)%/u],
       [flee,/閃避 ([+−-][\d.]+)%/u],[armor,/護甲 ([+−-][\d.]+)(?![\d.%])/u]]){
@@ -195,6 +195,8 @@ export function combatData(world){
   }
   return {tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],hp,dot,flee,armor,pending,
     sharedCap:world.cards.filter(c=>c.id!==27298&&c.sources.includes('特殊機制')).map(c=>c.id).concat(4392,4462),
+    procSets:Object.fromEntries(world.sets.filter(s=>['S2','S4','S7'].includes(s.id)).map(s=>[s.id,s.cards])),
+    wrath:world.levels.rows[4690].effect[1],
     burningBonus:world.levels.rows[4276].effect[1],
     flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],
     pairPillar:sealed.effect[3],pairFlame:sealed.effect[4],

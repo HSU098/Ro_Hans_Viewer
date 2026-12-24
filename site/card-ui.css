@@ -309,6 +309,10 @@ dialog #detail .cd-ability p,dialog .modal .cd-ability p{font-size:15px;line-hei
 dialog #detail .cd-caption+p,dialog .modal .cd-caption+p{margin-top:5px}
 .cd-ability b{color:var(--gold);padding-inline:1px;font-weight:750}
 .cd-ability b+b{margin-left:.3em}
+html[data-theme="light"] .card-catalog .ability p{color:#32425e}
+dialog .cd-ability p.cd-explain{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.cd-original{margin-top:6px;color:var(--muted,inherit);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.cd-original summary{cursor:pointer;color:var(--mint);width:fit-content;padding:4px 0}
 .cd-note{margin-top:6px}
 .cd-raid-grades{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;margin-top:8px}
 .cd-raid-grades span{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 6px;white-space:nowrap}

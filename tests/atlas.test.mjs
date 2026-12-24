@@ -1308,3 +1308,40 @@ test('卡片詳情列三類 GS 與三個小標題，依門檻直接顯示套裝�
  assert.match(text(27209),/每層每秒造成 2\.85 倍/);
  assert.match(text(4472),/57\.01 倍/);
 });
+
+test('468 張卡的每一個卡等都保留原數字、顯示完整說明並正確切換特效',()=>{
+ const app=createAtlas(world);
+ let total=0;
+ for(const c of cards){
+   const labels=app.gs.level(c).labels;
+   for(const grade of labels){
+     const v=app.gs.preview(c,grade);
+     const raw=v.effect.replace(/^【[^】]+】/u,'');
+     const plain=cardUI.readable(c.id,raw);
+     const markup=cardUI.profile(c,app.gs,v,'',[c.slot]);
+     assert.doesNotMatch(markup,/NaN|undefined|\{\w+\}|Infinity/,c.name+' '+grade);
+     assert.equal(markup.includes('class="cd-ability"'),!!raw);
+     assert.equal(markup.includes('查看圖鑑原文'),raw!==plain);
+     const numbers=text=>text.match(/\d+(?:\.\d+)?/gu)||[];
+     const left=numbers(plain);
+     for(const value of numbers(raw)){
+       assert.ok(left.includes(value),c.name+' '+grade+' 遺漏 '+value);
+       left.splice(left.indexOf(value),1);
+     }
+     total++;
+   }
+ }
+ assert.equal(total,4428);
+});
+test('卡片說明區分攻擊來源、觸發門檻與兩種岩甲重擊',()=>{
+ const app=createAtlas(world);
+ const detail=id=>app.detail('cards',cards.find(c=>c.id===id)).replace(/<[^>]*>/g,'');
+ assert.match(detail(4081),/受到的地屬性傷害減少/);
+ assert.match(detail(4458),/第 11 下才觸發/);
+ assert.match(detail(27298),/第 10 下就追加/);
+ assert.match(detail(4305),/自身周圍 2.5 公尺.*0.8 秒/);
+ assert.match(detail(4592),/間隔 0.2 秒.*每下造成.*冷卻 1 秒/);
+ assert.match(detail(300195),/每次對 2 公尺內.*平均單次/);
+ assert.match(detail(27308),/改良型天使套裝/);
+ assert.ok(app.find('cards',{q:'共用冷卻 雙子同步'}).some(c=>c.id===4354));
+});

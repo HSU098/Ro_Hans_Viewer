@@ -17,6 +17,11 @@ const HansSetBonus=(()=>{
     for(const {card,index=0} of entries){
       if(!selected.has(card.id)||index>selected.get(card.id).index)selected.set(card.id,{card,index});
     }
+    // Hero aliases occupy the same mechanism slot as their base card.
+    const members=new Map(selected);
+    for(const [hero,base] of [[4640,4392],[4641,4354],[4643,4242],[4644,4342],[4651,4352]]){
+      if(selected.has(hero))members.set(base,selected.get(hero));
+    }
     const value=id=>{
       const entry=selected.get(id);
       return entry?.card.setValues?.[entry.index];
@@ -26,9 +31,10 @@ const HansSetBonus=(()=>{
     let multiplier=1,cooldownMultiplier=1;
     const k=limited?0.5:1;
     for(const s of sets){
-      if(!s.cards.some(id=>selected.has(id)))continue;
+      const counted=s.id==='S2'||s.id==='S7'?members:selected;
+      if(!s.cards.some(id=>counted.has(id)))continue;
       const {id,name}=s;
-      const {count,unit,hint,tiers}=check(s,selected);
+      const {count,unit,hint,tiers}=check(s,counted);
       const active=tiers.some(t=>t.active);
       const controls=[],notes=[],groups=new Set();
       const row={id,name,count,unit,active,tiers,hint,controls,multiplier:1};
@@ -116,7 +122,7 @@ const HansSetBonus=(()=>{
         if(active)notes.push(cost?'瘋●卡的代價減半，卡片基礎屬性不變。':'取消瘋●卡原有代價，最大 HP −15%。');
       }else if(id==='S2'){
         notes.push('齊爾-D-01 卡片不列入此套裝。擊殺退還的冷卻僅適用於非普攻、非環繞的職業技能，卡片內部冷卻不變。');
-        if(count>=5)notes.push(limited?modeName+'不觸發套裝超頻。':'套裝超頻期間，新觸發的雙子同步或原型殘影冷卻由 5 秒縮至 2.5 秒。');
+        if(count>=5)notes.push(limited?modeName+'不觸發套裝超頻。':'每 60 秒超頻 10 秒。雙子同步、變異之軀、巨像踐踏與機甲反震由 10 次降為 5 次。新啟動的殘影冷卻由 5 秒縮至 2.5 秒，憤怒化身需受擊 7 次，冷卻 17.5 秒。猛瑪仍需 8 次命中。');
       }else if(active){
         if(regions[id]){
           const allowed=!limited&&stage===regions[id];
@@ -143,21 +149,25 @@ const HansSetBonus=(()=>{
           const own=selected.has(4590);
           condition(id,'目標夢魘已滿 6 層且仍在增傷期',(own?value(4590):10)*k);
           if(own)notes.push('依噩夢死神卡片的等級取代套裝增傷，兩者不疊加。');
-        }else if(['S7','S9'].includes(id)){
+        }else if(id==='S7'){
+          notes.push('猛瑪、變異之軀、巨像踐踏、機甲反震共用巨獸層數。每次刷新 8 秒，滿層不消耗。');
+        }else if(id==='S9'){
           notes.push('減傷、護盾、回血或餘震不改變本次技能傷害。');
         }else notes.push(noStrike);
         if(limited&&controls.length)notes.push(modeName+'套裝增傷減半。');
       }
       if(active){
         const context={
-          S1:'實驗技直接傷害',S2:'超頻觸發時機',S3:'流沙與沙暴覆蓋時間',S4:'強化卡追加攻擊',
-          S5:'兵蟻輸出',S6:'魔王形態覆蓋時間',S7:'巨獸餘震',S8:'狂暴與變身覆蓋時間',
+          S1:'實驗技直接傷害',S3:'流沙與沙暴覆蓋時間',S4:'除泥人巨像、愛麗瑟原型機以外的強化卡攻擊',
+          S5:'兵蟻輸出',S6:'魔王形態覆蓋時間',S8:'狂暴與變身覆蓋時間',
           S10:'夢魘層數與傳播',S11:'追加攻擊',S15:'時間停滯期間的變化',
           'pair-4367':'獵鷹追擊', 'pair-4485':'永夜擴散及回打','pair-4490':'狐火彈跳',
           'pair-4993':'冰暴及自然疊層','pair-4995':'額外爆竹','pair-4996':'冰霜新星連鎖',
           'pair-4997':'火山爆竹','pair-27328':'濺射與開放狀態'
         }[id];
-        if(id==='pair-4487')row.coverage='實戰依兩張卡各自等級計算火柱與燃燒。';
+        if(id==='S2')row.coverage=count<5?'僅達 3 件，尚未啟動超頻。召喚物輸出待確認。':limited?'本模式停用超頻。':'已計可模擬的小王卡超頻，其他小王卡待確認。';
+        else if(id==='S7')row.coverage=count<4?'3 件僅疊層，4 件才能觸發餘震。':'滿 10 層後的下一次震擊追加 50% 傷害，冷卻 8 秒。'+(limited?'此模式餘震比例減半。':'');
+        else if(id==='pair-4487')row.coverage='實戰依兩張卡各自等級計算火柱與燃燒。';
         else if(context)row.coverage=context+'待確認，未自動計入。';
         else if(s.levels)row.coverage='套裝追加輸出待確認，未計入 DPS。';
         else if(['S9','S12','S13','S16','S17'].includes(id))row.coverage='未折算為直擊增傷。';

@@ -29,23 +29,109 @@ const CardUI=(()=>{
    return '<div class="cd-heading"><h3>'+escape(title)+'</h3>'+(hint?'<small>'+escape(hint)+'</small>':'')+'</div>';
  }
  const highlight=text=>escape(text).replace(/[×+−-]?\d+(?:\.\d+)?(?:%|倍|秒|層|擊|公尺|次)?/gu,'<b>$&</b>');
- // Keep the full effect text. Only label triggers that the card states explicitly.
- function ability(text,pending,limit=''){
-   if(!text)return heading('特殊能力','卡面未列出');
+ // Presentation only. Read the selected grade on every render, including mixed raid albums.
+ // Order matches the numeric fields in the compact HANS descriptions (tested across grades).
+ function readable(id,body){
+   // The constant in (1 + bonus) is not a grade coefficient.
+   const n=body.replace(/（1\s*＋/gu,'（').match(/\d+(?:\.\d+)?/g)||[];
+   const [a,b,c,d,e,f]=n;
+   switch(id){
+     case 4305:return '每次命中有 '+a+'% 機率爆炸，對自身周圍 2.5 公尺內敵人造成該次傷害的 '+b+' 倍。每 0.8 秒最多一次。';
+     case 4352:case 4651:case 4679:return '每命中 '+a+' 次，對目標周圍 3 公尺內的敵人造成平均單次傷害的 '+b+' 倍。再乘上（1 ＋ 最大 HP 加成比例 × '+c+'）。';
+     case 4392:case 4640:return '每張卡提供 '+a+' 座跟隨你的砲台，依你的攻速攻擊 6 公尺內最近的敵人。每發波及 2 公尺內最多 '+d+' 隻，傷害為普攻的 '+b+'% ×（1 ＋ 急速 × '+c+'）。';
+     case 4457:return '受傷時對 3 公尺內最多 5 名敵人疊加夢魘，最多 6 層，5 秒未續疊就消失。每層以近 3 秒平均秒傷的 '+a+'% 為基礎，再乘（1 ＋ 持續傷害加成 × '+b+'）。';
+     case 4509:return '閃避時放蜂，間隔 2 秒，最多 4 隻。每隻存活 8 秒，每秒攻擊 8 公尺內一名敵人。每隻以近 3 秒平均秒傷的 '+a+'% 為基礎，再乘（1 ＋ 閃避加成 × '+b+'）。';
+     case 27298:return '每命中 '+a+' 次，對該目標追加平均單次傷害的 '+b+' 倍，再乘（1 ＋ 護甲 ÷ '+c+' × '+d+'）。';
+     case 27304:return '對主攻擊命中的敵人追加傷害，持續 1 秒。以近 3 秒平均秒傷的 '+a+'% 為基礎，再乘（1 ＋ 穿透機率 × '+b+'）。';
+     case 27310:return '每 '+a+' 秒攻擊 12 公尺內最強的敵人，頭目優先。傷害為近 3 秒平均秒傷的 '+b+' 倍 ×（1 ＋ 最大 HP 加成比例 × '+c+'）。';
+     case 27329:return '每秒攻擊 8 公尺內最近的 '+a+' 名敵人。傷害為近 3 秒平均秒傷的 '+b+'% ×（1 ＋ 急速 × '+c+'）。';
+     case 300009:return '施放技能後 1 秒內，攻擊 8 公尺內最近的 '+a+' 名敵人。傷害為近 3 秒平均秒傷的 '+b+'% ×（1 ＋ 雙重施放機率 × '+c+'）。';
+     case 300148:return '每命中 '+a+' 次，波及目標周圍 2 公尺內最多 '+b+' 名敵人。各造成平均單次傷害的 '+c+' 倍 ×（1 ＋ 技能範圍加成 × '+d+'）。';
+     case 300244:return '移動時留下蛛網，每張網每秒最多攻擊 5 名敵人。傷害為近 3 秒平均秒傷的 '+a+'% ×（1 ＋ 移速加成 × '+b+'）。對頭目減半。';
+     case 300249:return '受傷時攻擊 3 公尺內最多 '+a+' 名敵人，間隔至少 2 秒。傷害為近 3 秒平均秒傷的 '+b+'% ×（1 ＋ 最大 HP 加成比例 × '+c+'）。';
+     case 4458:return '累積 '+a+' 次命中後，下一擊造成平均單次傷害的 '+b+' 倍。每點護甲再增加 '+c+'%，最多增加 '+d+'%。';
+     case 4472:return '每 '+a+' 擊對 '+b+' 公尺內的敵人造成平均單次傷害的 '+c+' 倍。非頭目額外暈眩 '+d+' 秒。';
+     case 4508:return '每 '+a+' 秒召喚 '+b+' 隻金甲蜂，最多並存 '+c+' 隻。每隻存活 '+d+' 秒，每 '+e+' 秒叮咬一次，造成平均單次傷害的 '+f+' 倍。';
+     case 4510:return '閃避後，移動速度提高 '+b+'%，持續 '+a+' 秒。下一擊造成平均單次傷害的 '+c+' 倍。冷卻 '+d+' 秒。';
+     case 4516:case 4529:return (id===4516?'閃避':'命中')+'時有 '+a+'% 機率'+(id===4516?'降下香蕉雨':'向前衝撞')+'，對 '+c+' 公尺內的敵人造成平均單次傷害的 '+d+' 倍。冷卻 '+b+' 秒。';
+     case 4526:return '每命中 '+a+' 次掀起潮湧，對 '+b+' 公尺內的敵人造成平均單次傷害的 '+c+' 倍。';
+     case 4582:return '每命中 '+a+' 次震地，對 3 公尺內敵人造成平均單次傷害的 '+b+' 倍。非頭目暈眩 1 秒。自身攻速提高 '+c+'%，持續 4 秒。';
+     case 4590:return '每次命中疊 1 層夢魘，6 秒沒再命中就清空。滿 '+a+' 層後，目標在 5 秒內受到的傷害增加 '+b+'%，非頭目另沉睡 1.5 秒。';
+     case 4591:return '每 '+a+' 秒攻擊前方 5 公尺、70 度扇形內的敵人，各造成平均單次傷害的 '+b+' 倍。';
+     case 4592:return '每命中 '+a+' 次，對目標連咬 '+b+' 下，間隔 0.2 秒。每下造成平均單次傷害的 '+c+' 倍。冷卻 1 秒。';
+     case 4607:return '擊殺敵人時引爆屍體。對 '+b+' 公尺內的敵人造成平均單次傷害的 '+c+' 倍，並回復最大 HP 的 '+d+'%。冷卻 '+a+' 秒。';
+     case 4638:return '雙重施放時，有 '+a+'% 機率再施放一次。追加的這一次造成 '+b+' 倍傷害。';
+     case 4698:return '每命中 '+a+' 次射出鑽頭，貫穿前方 '+b+' 公尺內最多 '+c+' 個敵人。每個敵人受到平均單次傷害的 '+d+' 倍。';
+     case 27025:return '擊殺敵人時有 '+a+'% 機率召喚骷髏，最多 '+b+' 隻。每隻存活 10 秒，每 '+c+' 秒攻擊一次，造成平均單次傷害的 '+d+' 倍。';
+     case 27125:return '被擊中時有 '+a+'% 機率噴火。'+c+' 公尺內敵人受到相當於最大 HP '+d+'% 的傷害。冷卻 '+b+' 秒。';
+     case 27209:return '命中時疊加 1 層毒針，最多 '+a+' 層。每層每秒造成 '+c+' 倍平均單次傷害，'+b+' 秒內未續疊就清空。';
+     case 27224:return '受擊時獲得相當於最大 HP '+b+'% 的護盾，每 '+a+' 秒最多一次。護盾破裂時，對 3 公尺內的敵人造成平均單次傷害的 '+c+' 倍。';
+     case 27225:return '每 '+a+' 秒斬擊前方 '+b+' 公尺、'+c+' 度扇形內的敵人，各造成平均單次傷害的 '+d+' 倍。';
+     case 27306:return '每 '+a+' 秒攻擊最強的敵人，傷害為最近 '+b+' 秒總輸出的 '+c+'%。';
+     case 27308:return '受到致命傷害時保留 '+a+' HP。與「不死之心」及改良型天使套裝的免死效果共用 '+b+' 秒冷卻。';
+     case 27328:return '每 '+a+' 秒切換型態。接下來 '+b+' 秒傷害增加 '+c+'%，命中時對 2 公尺內其他敵人造成該次傷害的 '+d+'%。';
+     case 27360:return '命中時有 '+a+'% 機率揮出鐮刃，對 3 公尺內敵人造成平均單次傷害的 '+c+' 倍。每 '+b+' 秒最多一次。';
+     case 300019:return '每 '+a+' 秒朝前方 '+b+' 公尺噴吐龍息，最多命中 '+c+' 個敵人，各造成平均單次傷害的 '+d+' 倍。';
+     case 300145:return '每 '+a+' 秒射出詛咒彈，在 '+b+' 秒內分次造成傷害，總量為最近 '+c+' 秒總輸出的 '+d+'%。';
+     case 300195:return '每 '+a+' 秒發動一輪，共 '+b+' 次，間隔 '+c+' 秒。每次對 '+d+' 公尺內的敵人造成平均單次傷害的 '+e+' 倍。';
+     case 300199:return '每 '+a+' 秒張開半徑 3 公尺的蛛網，持續 4 秒。網內敵人受到的傷害增加 '+c+'%，非頭目另減速 '+b+'%。';
+     case 300272:return '每命中 '+a+' 次，對目標造成平均單次傷害的 '+b+' 倍。'+c+' 公尺內其他敵人各受到這次審判傷害的 '+d+'%。';
+   }
+   if(/^鎧甲為/.test(body))return body.replace('鎧甲為','將防具屬性改為')+'。此效果不改變武器的攻擊屬性。';
+   if(/屬性傷害 −/.test(body))return body.replace(/([地火念無水暗不死]+)屬性傷害 −/g,'受到的$1屬性傷害減少 ');
+   return body;
+ }
+ function explanation(id,body){
+   switch(id){
+     case 4354:case 4641:return '閃避與命中共用冷卻。閃避啟動會保留命中次數。齊爾五件超頻期間改為 5 次命中，新冷卻為 2.5 秒。';
+     case 4462:return '看最大 HP 的百分比加成，固定增加的 HP 不計。齊爾套裝超頻時仍需命中 8 次。';
+     case 4352:case 4651:case 4679:case 4242:case 4643:return '可累積巨獸之血。4 件滿 10 層後，下一次震擊才追加餘震。齊爾套裝超頻時門檻降為 5 次。';
+     case 4276:return '先讓敵人燃燒，再命中才有這項增傷。這張卡本身不負責點燃。';
+     case 4403:case 4973:return '擊殺退還的是職業技能冷卻。要縮短部分小王卡的冷卻，需另湊齊齊爾工廠協定 5 件。';
+     case 4458:return '第 11 下才觸發。另一張同名能力「古代伍坦防禦者」在第 10 下就追加傷害。';
+     case 27298:return '第 10 下就追加傷害，護甲最多採計 120 點。另一張同名能力「杜尼爾」在第 11 下才觸發。';
+     case 4534:return '觸手反擊每 1 秒最多觸發一次。';
+     case 4690:return '冷卻期間不累積受擊。齊爾五件超頻時需受擊 7 次，新冷卻為 17.5 秒。';
+     case 4592:case 300195:return '倍率按每一下計算。目標若提前死亡或離開範圍，實際命中次數可能較少。';
+   }
+   if([4081,4087,4109,4113,4133,4195,4311].includes(id))return '同一屬性的卡片抗性合計最多 50%。';
+   if(body.includes('平均單次傷害'))return '平均單次傷害會隨主攻擊更新，最近一擊占 3%，先前平均占 97%。';
+   return '';
+ }
+ function ability(id,text,pending,limit=''){
+   if(!text)return heading('特殊能力','卡面未列出獨立特效。套裝加成另列。');
    const [,name,body]=text.match(/^【([^】]+)】(.+)$/u)||[null,'',text];
-   const trigger=body.match(/^((?:閃避或)?每(?:命中|被擊中|被攻擊|施放)?\s*\d+(?:\.\d+)?\s*(?:次命中|次|擊|秒)|(?:範圍技能|普通攻擊|普攻)?(?:暴擊|命中)時|命中(?=疊|[0-9])|成功閃避後|(?:受到致命傷害|受到傷害|被擊中|受擊|閃避|進場|擊殺敵人|擊殺|雙重施放)時)/u)?.[1];
-   const description=body
-     .replace(/^每(\d+)擊([\d.]+)公尺([\d.]+)倍，非頭目暈([\d.]+)秒$/u,
-       '每 $1 擊對 $2 公尺內的敵人造成 $3 倍傷害。非頭目額外暈眩 $4 秒。')
-     .replace(/^命中疊毒（最多(\d+)層、(\d+)秒），每層每秒([\d.]+)倍$/u,
-       '命中時疊加中毒，最多 $1 層。每層每秒造成 $3 倍傷害，$2 秒內未續疊就會清空。');
+   const description=readable(id,body);
+   const hint=explanation(id,body);
+   const trigger=description.match(/^((?:閃避或)?每(?:命中|被擊中|被攻擊|施放|受擊)?\s*\d+(?:\.\d+)?\s*(?:次命中|次技能|次|擊|秒)|(?:範圍技能|普通攻擊|普攻)?(?:暴擊|命中)時|每次命中|成功閃避後|(?:受到致命傷害|受到傷害|受傷|被擊中|受擊|閃避|進場|擊殺敵人|擊殺|雙重施放)時)/u)?.[1];
    const caption=
      (name?'<strong>'+escape(name)+'</strong>':'')+
      (trigger?'<small>觸發 · '+escape(trigger)+'</small>':'')+
      (pending?'<small class="cd-pending">啟用待確認</small>':'');
    return '<section>'+heading('特殊能力',limit)+'<div class="cd-ability">'+
      (caption?'<div class="cd-caption">'+caption+'</div>':'')+
-     '<p>'+highlight(description)+'</p></div></section>';
+     `<p>${highlight(description)}</p>`+
+     (hint?'<p class="cd-explain">'+escape(hint)+'</p>':'')+
+     (description!==body?'<details class="cd-original"><summary>查看圖鑑原文</summary>'+escape(body)+'</details>':'')+'</div></section>';
+ }
+ // Only show definitions relevant to this card, without changing the filter labels.
+ function attributeHelp(attributes){
+   const terms=new Set();
+   for(const line of attributes){
+     if(line.startsWith('最大 HP '))terms.add(line.endsWith('%')?'最大 HP 百分比可提高猛瑪踐踏傷害。':'固定增加生命值，不計入猛瑪的最大 HP 百分比。');
+     if(line.startsWith('暴擊率 '))terms.add('暴擊率影響打出暴擊的機會。');
+     if(line.startsWith('暴擊傷害 '))terms.add('暴擊傷害影響暴擊時的倍率。');
+     if(line.startsWith('急速 '))terms.add('急速影響技能冷卻時間。');
+     if(line.startsWith('詠唱速度 '))terms.add('詠唱速度影響施放前的等待時間。');
+     if(line.startsWith('投射物速度 '))terms.add('投射物速度影響飛行快慢。');
+     if(line.startsWith('雙重施放機率 '))terms.add('支援雙重施放的技能有機會再施放一次。');
+     if(line.startsWith('中毒、燃燒與流血傷害 '))terms.add('只提高這三種持續傷害，需另有施加效果的來源。');
+     if(line.startsWith('閃避 '))terms.add('閃避是屬性加成，實際成功閃避次數還取決於敵人攻擊。');
+     if(line.startsWith('技能範圍 '))terms.add('技能範圍影響覆蓋區域，不能直接換算成攻擊段數。');
+     if(line.startsWith('對頭目與菁英傷害 '))terms.add('頭目、菁英都是適用目標。');
+     if(line.startsWith('對頭目與不死系傷害 '))terms.add('打頭目或不死系敵人時適用。');
+   }
+   return terms.size?'<details class="cd-original cd-glossary"><summary>這些素質有什麼用？</summary>'+[...terms].map(t=>'<div>'+t+'</div>').join('')+'</details>':'';
  }
  // A flat HP value and an HP percentage can occur on the same card.
  function statChanges(stats,base,label){
@@ -101,8 +187,8 @@ const CardUI=(()=>{
      gradeButtons(gs,v)+gs.detail(v.scores,previous?.scores||v.original,baseline)+'</div>'+
      '<section>'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
      (attributes.length?stats({stats:attributes}):'')+
-     (tier?statChanges(v.stats,previous?.stats||gs.level(c).stats,baseline):'')+'</section>'+
-     ability(v.effect,c.mechanismPending,limit)+mythLink(c.id)+'</section>';
+     (tier?statChanges(v.stats,previous?.stats||gs.level(c).stats,baseline):'')+attributeHelp(attributes)+'</section>'+
+     ability(c.id,v.effect,c.mechanismPending,limit)+mythLink(c.id)+'</section>';
  }
  // Keep the original image (including a credentialless iframe), the focused
  // button and the list behind the dialog mounted throughout a grade change.
@@ -124,6 +210,7 @@ const CardUI=(()=>{
      const grade=button.dataset.cardGrade;
      const v=gs.preview(c,grade);
      if(v.labels[v.i]!==grade)return;
+     const opened=['.cd-glossary','.cd-ability .cd-original'].filter(key=>root.querySelector(key)?.open);
      const state=detailState(panel),top=panel.scrollTop;
      const atEnd=top>0&&panel.scrollHeight-top-panel.clientHeight<=1;
      const anchor=top&&!atEnd&&picker&&['.cd-supplement[open] .card-history','.cd-supplement','.drop-areas','.cd-sets'].find(selector=>
@@ -145,6 +232,7 @@ const CardUI=(()=>{
      }else root.innerHTML=html;
      for(const control of panel.querySelectorAll('[data-card-grade]'))
        control.setAttribute('aria-pressed',String(control.dataset.cardGrade===grade));
+     for(const key of opened){const fold=root.querySelector(key);if(fold)fold.open=true}
      restoreDetail(panel,state);
      panel.scrollTop=atEnd?panel.scrollHeight:anchor?top+root.querySelector(anchor).getBoundingClientRect().top-before:top;
      remember(grade);
@@ -233,7 +321,7 @@ const CardUI=(()=>{
    }
    const scoreBadge=c=>'<b class="gs-badge" data-score="'+c.id+'">'+gs.label(c.gs)+'</b>';
    const description=c.hasEffect?'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+(c.mechanismPending?' · 啟用待確認':'')+'</h3>'+
-     (list?'<p>'+escape(c.effect)+'</p>':'')+'</div>':'';
+     (list?'<p>'+escape(readable(c.id,c.effect))+'</p>':'')+'</div>':'';
    const source=list?'<div class="location"><span>'+icon('crown')+escape(c.boss)+'</span><span>'+icon('pin')+escape(c.stage)+'</span></div>':'';
    const title=href?'<h2><a href="'+href+'" aria-haspopup="dialog">'+escape(c.name)+'</a></h2>':'<h2><button data-card="'+c.id+'" aria-haspopup="dialog">'+escape(c.name)+'</button></h2>';
    const meta='<div class="card-meta">'+[c.slot,c.category,c.grade.replace(/^副本 · /,'')].map(s=>'<span>'+escape(s)+'</span>').join('')+badge(history,c.id)+'</div>';
@@ -511,6 +599,6 @@ const CardUI=(()=>{
    if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
    sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
  }
- return {defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,cardSupplement,mythLink,detailState,restoreDetail};
+ return {readable,explanation,defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,cardSupplement,mythLink,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;

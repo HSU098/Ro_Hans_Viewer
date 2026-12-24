@@ -190,7 +190,7 @@ const HansStrategy=(()=>{
      const fixed=rodMode.value==='fixed';
      const staff={...shot,first:+rodFirst.value};
      if(fixed){
-       staff.damage=+rodDamage.value;staff.crit=0;
+       staff.fixed=true;staff.damage=+rodDamage.value;staff.crit=0;
        if(+rodInterval.value>0)staff.interval=+rodInterval.value;
        if(rodDouble.value==='single')staff.repeat=0;
      }
@@ -211,7 +211,7 @@ const HansStrategy=(()=>{
    const modeOf=s=>s.mode||api.battle(s.boss).id;
    function additions(s){
      const gearFlee=(s.item.setup?.parts.entries||[]).reduce((sum,e)=>sum+(e.reason?0:HansDefense.stats(e.item,e,catalog.gear.frontier,modeOf(s)).stats.flee||0),0);
-     return {dot:+dot.value,hp:+hp.value,flee:+flee.value+gearFlee,
+     return {dodgeGap:+dodgeGap.value,hurtGap:+hurtGap.value,clockStart:+clockStart.value,dot:+dot.value,hp:+hp.value,flee:+flee.value+gearFlee,
        gearHP:HansBattle.equipmentHP(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),
        gearArmor:HansBattle.equipmentArmor(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),armor:+armor.value};
    }
@@ -219,7 +219,8 @@ const HansStrategy=(()=>{
      return HansBattle.inputs(s,rules,modeOf(s),{...additions(s),mark:s.item.t.mark||0,staff:staffState(s).staff,
        burnCrit:burnCrit.value==='1',seconds:+duration.value,interval:+between.value,delay:+delay.value,...HansBattle.timing(s.item.s.id)});
    }
-   const labels={bonus:'技能補傷',direct:'技能直擊',poison:'已結算中毒',bleed:'已結算流血',staff:'法杖普攻',burn:'已結算燃燒',pillar:'地獄火柱',stomp:'冰原踐踏',pharaoh:'法老詛咒',gemini:'雙子殘影',
+   const procLabels={mutant:'變異之軀',colossus:'巨像踐踏',recoil:'機甲反震',aftershock:'巨獸餘震',proto:'原型殘影',blast:'殘影爆炸'};
+   const labels={...procLabels,bonus:'技能補傷',direct:'技能直擊',poison:'已結算中毒',bleed:'已結算流血',staff:'法杖普攻',burn:'已結算燃燒',pillar:'地獄火柱',stomp:'冰原踐踏',pharaoh:'法老詛咒',gemini:'雙子殘影',
      wootan:'古代伍坦 · 岩甲重擊',packet:'白素貞 · 紅包增傷'};
    const rosters=new Map();
    const multi=document.createElement('section');
@@ -237,6 +238,23 @@ const HansStrategy=(()=>{
      return picker;
    });
    multi.append(projection.expedition);
+   const procBox=el(multi,'div',null,'hs-proc-config'),procLine=line(procBox);
+   const intervals=[[0,'不假設發生'],...[.1,.2,.25,.5,1,2,3,5,10].map(t=>[t,'每 '+t+' 秒一次'])];
+   const dodgeGap=control(procLine,'dodgeGap','成功閃避間隔',intervals,0);
+   const hurtGap=control(procLine,'hurtGap','實際受擊間隔',intervals,0);
+   const clockStart=control(procLine,'clockStart','齊爾五件套',[[0,'從戰鬥開場'],[60,'從超頻開始（假設）']],0);
+   const procNote=note(procBox,'');
+   procLine.addEventListener('change',()=>{invalidate();app.remember()});
+   function procControls(p){
+     const dodge=p.gemini>=0||p.proto>=0,hurt=p.recoil>=0||!!p.wrath;
+     procBox.hidden=!(dodge||hurt||p.overclock);
+     dodgeGap.parentElement.hidden=!dodge;
+     hurtGap.parentElement.hidden=!hurt;
+     clockStart.parentElement.hidden=!p.overclock;
+     procNote.textContent=[dodge||hurt?'手動假設固定間隔，首次事件在一個間隔後。閃避與受擊為不同事件，未設定就不計。':'',
+       p.overclock?(+clockStart.value?'假設開場進入 10 秒超頻，其他計數從零開始。':'首輪超頻約第 60 秒開始，從開場算的 60 秒不含超頻。'):'',
+       p.recoil>=0||p.proto>=0?'假設目標在反震或爆炸範圍內。':''].join('');
+   }
    const tabs=line(multi),description=el(tabs,'strong');
    const period=select(tabs,'組合試算秒數',[['all','全部秒數'],...[5,10,30,60].map(t=>[t,t+' 秒'])]);
    const suggest=btn(tabs,'推薦技能',recommendSkills);
@@ -298,7 +316,7 @@ const HansStrategy=(()=>{
      });
      counter.textContent='單場技能組合 · '+slots.filter(n=>n.value).length+' / 6'+(saved?'':' · 自動');
    }
-   const effectLabels={stomp:'猛瑪',pharaoh:'法老王',gemini:'雙子星',burn:'伊夫燃燒',ignite:'封印伊夫燃燒',pillar:'封印伊夫火柱',wootan:'古代伍坦',packet:'白素貞'};
+   const effectLabels={...procLabels,stomp:'猛瑪',pharaoh:'法老王',gemini:'雙子星',burn:'伊夫燃燒',ignite:'封印伊夫燃燒',pillar:'封印伊夫火柱',wootan:'古代伍坦',packet:'白素貞'};
    function paintRows(){
      avgBtn.setAttribute('aria-pressed',String(!cumulative));dmgBtn.setAttribute('aria-pressed',String(cumulative));
      resetOrder.disabled=!order;
@@ -346,8 +364,10 @@ const HansStrategy=(()=>{
      const metrics=[['direct','技能命中']];
      if(p.staff)metrics.push(['staff','法杖命中']);
      if(p.stomp>=0)metrics.push(['stomp','猛瑪踐踏']);
+     if(p.wrath)metrics.push(['wrath','憤怒化身']);
      if(p.pharaoh>=0)metrics.push(['pharaoh','法老引爆']);
-     if(p.gemini>=0)metrics.push(['shadows','雙子啟動'],['gemini','雙子複製']);
+     if(p.gemini>=0)metrics.push(['shadows','雙子啟動'],['dodgeShadows','其中閃避啟動'],['gemini','雙子複製']);
+     for(const [key,label] of Object.entries(procLabels))if(Object.hasOwn(r.sources,key))metrics.push([key,label]);
      if(p.ifrit>=0)metrics.push(['ignitions','伊夫點燃']);
      if(p.sealed>=0)metrics.push(['pillar','地獄火柱']);
      if(p.wootan>=0&&p.region&&!p.sharedCap&&p.mode==='normal')metrics.push(['wootan','古代伍坦']);
@@ -436,7 +456,7 @@ const HansStrategy=(()=>{
      displayRows=null;breakdown.replaceChildren();paintRows();
      if(!s)return;
      const ids=slots.map(n=>n.value).filter(Boolean),profiles=[],skipped=[],names=new Map();
-     description.textContent='開場至指定秒數';
+     description.textContent=+clockStart.value&&!clockStart.parentElement.hidden?'超頻起算（假設）':'開場至指定秒數';
      if(!ids.length){note(breakdown,'選擇 1～6 招，或按「自動選招」帶入目前技能。');return}
      if(!valid(battle)||!s.targetReady){note(breakdown,'請檢查輸出目標與實戰設定。');return}
      for(const id of ids){
@@ -453,6 +473,8 @@ const HansStrategy=(()=>{
      if(result){
        const rows=[];
        names.set('atk_rod','法杖普攻');
+       if(result.rows.some(r=>r.id==='evade'))names.set('evade','閃避');
+       if(result.rows.some(r=>r.id==='received'))names.set('received','受擊');
        for(const [id,name] of names){
          const own=result.rows.filter(r=>r.id===id);
          if(id==='atk_rod'&&!own.length)continue;
@@ -470,7 +492,7 @@ const HansStrategy=(()=>{
            rows.push({title:name+(card?' Φ '+card:' · '+(bonus?'技能補傷':row.key==='spell'?'追擊期望':row.key==='poison'?'中毒':'流血')),damage:row.damage,counts:card||bonus?counts:null,starts:row.key==='gemini'?row.starts:null,unit,kind:card?'card':bonus?'skill':'dot'});
          }
        }
-       description.textContent=skipped.length?'已計 '+profiles.length+' 招 · 部分結果':'開場至指定秒數';
+       description.textContent=skipped.length?'已計 '+profiles.length+' 招 · 部分結果':description.textContent;
        displayRows={result,rows,p:profiles[0]};paintRows();
      }else if(profiles.length)note(breakdown,'此組合的時間或數值超出可模擬範圍，待確認。');
      if(skipped.length)note(breakdown,'未計入 · '+skipped.join('、'));
@@ -485,7 +507,9 @@ const HansStrategy=(()=>{
      }
      if(result.trials>1)note(breakdown,'次數為 '+result.trials+' 次模擬平均。各列按觸發當下的技能歸屬，各招共用同一張卡的計數與冷卻。');
      const uncertain=[...p.pending];
-     if(p.gemini>=0)uncertain.push('雙子閃避觸發');
+     if(p.gemini>=0)note(breakdown,'雙子星 · 命中與閃避共用冷卻，閃避啟動不清空命中次數。閃避屬性影響複製比例，實際閃避時機待確認。');
+     if(p.beast>=4)note(breakdown,'巨獸之血 · 4 種震擊共用 10 層，滿層後下一次才追加餘震。8 秒內續層，餘震另有 8 秒冷卻。');
+     if(p.wrath)note(breakdown,'憤怒化身 · 受擊觸發的 6 秒增傷已併入直擊，冷卻期間不累積。其他目標濺射待確認。');
      if(p.packet>=0)uncertain.push('紅包機率');
      if(p.duneyrr>=0||p.wootan>=0)uncertain.push('岩甲重擊');
      for(const r of s.item?.setup?.set?.rows||[]){
@@ -520,8 +544,9 @@ const HansStrategy=(()=>{
      el(box,'strong','目前配裝 · 最大 HP 與全域傷害');
      el(box,'a','看改⁵猛瑪的讚頌左右線 HP 曲線 →','hs-branch-link').href='./myths.html#myths/mammoth';
      const share=HansBattle.hpTradeoff(p,x)?.share;
+     if(p.mutant>=0||p.colossus>=0)note(box,'HP 收益含變異之軀、巨像踐踏及對應餘震。機甲反震依護甲計算。');
      note(box,'目前最大 HP 加成 '+signed(p.hp)+'% · 踐踏占總傷 '+num(100*(share||0),2)+'%。');
-     if(!share){note(box,'這段時間內沒有踐踏傷害，提高 HP 暫時沒有輸出收益。');return}
+     if(!share){note(box,'這段時間內沒有猛瑪踐踏，無法比較這項收益。');return}
      box.append(plotControls);
      const legend=el(box,'div',null,'hs-legend');
      function series(kind,title){
@@ -753,7 +778,7 @@ const HansStrategy=(()=>{
      if(p.staff)staffReport(p,x);
      if(p.stomp>=0)balanceReport(s,p,x);
      if(p.pharaoh>=0)note(outcome,(p.pharaohHero?'英雄・':'')+'法老王 · '+rules.tiers[p.pharaoh]+' · 詛咒引爆 '+num(ev.explosions)+' 次。單一目標 5 層引爆，僅計王本身受到的傷害。');
-     if(p.gemini>=0)note(outcome,(p.geminiHero?'英雄・':'')+'雙子星 · '+rules.tiers[p.gemini]+' · 啟動 '+num(ev.shadows)+' 次，複製 '+num(ev.copies)+' 下。閃避加成 '+num(p.flee)+'%，只計命中觸發，不假設成功閃避或套裝超頻。');
+     if(p.gemini>=0)note(outcome,(p.geminiHero?'英雄・':'')+'雙子星 · '+rules.tiers[p.gemini]+' · 啟動 '+num(ev.shadows)+' 次，複製 '+num(ev.copies)+' 下。閃避加成 '+num(p.flee)+'%，其中閃避啟動 '+num(ev.dodgeShadows)+' 次。');
      if(x.trials>1)note(outcome,'固定亂數取樣 '+x.trials+' 場。單場總傷害第 10 至 90 百分位約 '+num(x.low)+' 至 '+num(x.high)+'。');
      const branches=window.HansTalents.alternatives(s.link.jobId,s.item.s);
      if(branches.length>1){
@@ -809,7 +834,7 @@ const HansStrategy=(()=>{
      if(s.item.setup.plan.extras.length)warnings.push('檢查孔位。'+(s.item.setup.plan.strict?'超過容量的卡片已排除。':'目前為自由試配，可能無法實際穿戴。'));
      if(p.poison)warnings.push('中毒另計，跳傷不計入卡片直擊次數。神格、額外毒源、目標特殊修正與首尾跳點待確認。');
      else if(x.sources.bleed)warnings.push('有流血天賦的命中才附加流血。每層維持 3 秒，最多 40 層，每 0.5 秒結算，不重複觸發卡片。首尾跳點待確認。');
-     else if(![p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini,p.wootan,p.packet,p.duneyrr].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
+     else if(!p.wrath&&![p.mutant,p.colossus,p.recoil,p.proto,p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini,p.wootan,p.packet,p.duneyrr].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
      if(p.duplicates.length)warnings.push(p.duplicates.join('、')+'同種效果只保留一份，常駐加成按實際張數計入。');
      if(s.match?.conditional||s.match?.pending)warnings.push('鍛造適用性待確認，沿用上方直擊設定。');
      if(s.item.stat.jobBoost?.pending)warnings.push(p.skill==='judex'?'審判之光的三倍連動待確認，實戰 DPS 只採用常駐增幅與可核對的卡片效果。':'職業強化另有條件或限制，未計入的連動傷害待確認。');
@@ -1002,6 +1027,7 @@ const HansStrategy=(()=>{
      syncStaff(s);
      if(s){
        const a=additions(s),cards=HansBattle.deck(s.item.setup?.plan.applied||[],rules,modeOf(s));
+       procControls(cards);
        api.panel.show(s,{hp:cards.hp+a.hp+a.gearHP,dot:cards.dot+a.dot,flee:cards.flee+a.flee,armor:cards.armor+a.armor+a.gearArmor});
      }
      intro.textContent=s?s.item.c.name+' · '+s.item.s.name+' · '+s.target+' · 採用目前天賦與配裝。':'請先選擇技能。';

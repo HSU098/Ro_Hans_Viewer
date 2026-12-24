@@ -205,3 +205,73 @@ test('死之烙印按最高卡等計算，僅已點燃且未到期的後續直�
     assert.ok(Math.abs(Battle.lineup(profiles,rules,Model,1).sources.direct-boosted)<1e-6);
   }
 });
+
+const giants=[4462,4352,4679,4242].map(id=>pick(id,0));
+const factory=[4354,4352,4242,4672,4392].map(id=>pick(id,0));
+test('巨獸之血第十一震才觸發，以該次震擊計算，三件不追加，滿層仍受八秒冷卻',()=>{
+  const sim=(count,items=giants,extra={})=>run(items,{count,interval:100,normal:100,hp:0,...extra});
+  assert.equal(sim(32).events.aftershock,0);
+  assert.equal(sim(40,giants.slice(0,3)).events.aftershock,0);
+  const first=sim(40);
+  assert.equal(first.events.stomps,5);assert.equal(first.events.mutant,4);assert.equal(first.events.colossus,4);
+  assert.equal(first.sources.aftershock,75);
+  assert.equal(first.shockBy.mutant,75);
+  const profile={...Battle.deck(giants,rules),hp:0};
+  const baseline=sim(40,giants,{normal:10000}),higher=sim(40,giants,{normal:10000,hp:100});
+  assert.ok(Math.abs(Battle.hpTradeoff(profile,baseline,100).dps-higher.dps)<.15);
+  assert.ok(Math.abs(Battle.hpToMatch(profile,baseline,higher.dps)-100)<.2);
+  assert.equal(sim(119).events.aftershock,1);
+  assert.equal(sim(120).events.aftershock,2);
+  assert.equal(sim(40,giants,{mode:'worldBoss'}).sources.aftershock,19);
+  assert.equal(sim(40,giants,{hp:100}).sources.aftershock,150);
+  assert.equal(sim(40,giants,{interval:1000,seconds:60}).events.aftershock,0);
+  assert.equal(sim(40,[...giants,pick(4101,0)]).sources.colossus,4*216);
+  const aliases=[pick(4462),pick(4679),pick(4651),pick(4643),pick(4352)];
+  assert.equal(Battle.deck(aliases,rules).beast,4);
+  assert.equal(sim(40,aliases).events.mutant,4);
+});
+test('雙子星閃避共用冷卻，保留命中次數，閃避屬性不憑空產生事件',()=>{
+  const gem=[pick(4354,0)];
+  assert.equal(run(gem,{count:9,flee:100}).events.shadows,0);
+  const x=run(gem,{count:10,interval:1000,dodgeGap:4});
+  assert.equal(x.events.dodgeShadows,3);
+  assert.equal(x.events.shadows,4);
+  assert.equal(x.events.copies,4);
+  assert.equal(x.events.hits,10);
+  assert.equal(run(gem,{dodgeGap:5,count:1,delay:8000}).events.copies,0);
+});
+test('齊爾五件超頻從第 60 秒起十秒，不回溯既有冷卻，不縮短猛瑪觸發門檻',()=>{
+  const config={normal:100,count:5,interval:100,seconds:180,cycle:180};
+  const sim=(delay,extra={})=>run(factory,{...config,delay,...extra});
+  assert.equal(sim(0).events.shadows,0);
+  for(const ms of [60000,69500,120000])assert.equal(sim(ms).events.shadows,1);
+  assert.equal(sim(70000).events.shadows,0);
+  assert.equal(sim(60000,{mode:'worldBoss'}).events.shadows,0);
+  assert.equal(sim(60000,{dodgeGap:59}).events.copies,5);
+  assert.equal(sim(60000,{dodgeGap:59}).events.shadows,3);
+  assert.equal(run([...factory,pick(4462,0)],{...config,clockStart:60}).events.stomps,0);
+  assert.equal(run([...factory.slice(0,4),pick(4641),pick(4403)],{...config,clockStart:60}).events.shadows,0);
+  assert.equal(run(factory,{...config,clockStart:60,count:10,interval:500}).events.shadows,2);
+});
+test('受擊反震與原型殘影獨立結算，六技能傷害分帳合計正確',()=>{
+  const cards=[...factory,...giants],p={...direct,...Battle.deck(cards,rules),cycle:1,cd:1,normal:100,armor:10,hp:0,hurtGap:1,dodgeGap:5};
+  const r=Battle.lineup([p,{...p,skill:'second'}],rules,Model,1);
+  assert.equal(r.events.recoil,5);
+  assert.equal(r.sources.recoil,5*360);
+  assert.equal(r.events.blast,11);
+  assert.ok(r.sources.proto>0&&r.sources.aftershock>0);
+  assert.ok(r.rows.some(row=>row.id==='received'&&row.key==='recoil'));
+  assert.deepEqual(r.triggers.map(t=>t.recoil),[0,0,2,5]);
+  assert.equal(r.totals.at(-1),r.damage);
+  assert.equal(r.triggers.at(-1).dodgeShadows,r.events.dodgeShadows);
+});
+
+test('憤怒化身按受擊門檻、卡等及超頻判定，固定法杖實傷不再增幅',()=>{
+  const sim=(i,delay,clockStart=0)=>run([...factory,pick(4690,i)],{delay,clockStart,hurtGap:1,normal:1000,
+    staff:{first:delay,interval:60000,crit:0,damage:100,repeat:0,fixed:true}});
+  assert.equal(sim(5,14999).sources.direct,1000);
+  assert.equal(sim(5,15000).sources.direct,1243.7);
+  assert.equal(sim(5,21000).sources.direct,1000);
+  assert.equal(sim(7,7000,60).sources.direct,1400);
+  assert.equal(sim(7,7000,60).sources.staff,100);
+});
