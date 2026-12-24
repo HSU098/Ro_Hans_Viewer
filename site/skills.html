@@ -13,7 +13,7 @@
 <title>職業技能、天賦樹配點與輸出試算｜RO 倖存者・HANS</title>
 <link rel="stylesheet" href="./loadout.css?v=de5bfbf908a0">
 <link rel="stylesheet" href="./attributes.css?v=027e7f7a04af">
-<link rel="stylesheet" href="./talents.css?v=085aa6ebdbd4">
+<link rel="stylesheet" href="./talents.css?v=334bfe89dace">
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
@@ -36,20 +36,20 @@
 <script defer src="./set-bonus.js?v=b43cdd431559"></script>
 <script defer src="./outfit.js?v=e07d17cfdd3c"></script>
 <script defer src="./raid.js?v=2cb41a3ffbbe"></script>
-<script defer src="./projection.js?v=912aba42c041"></script>
-<script defer src="./skill-model.js?v=89a2e277a5cf"></script>
+<script defer src="./projection.js?v=ba6ef2e71758"></script>
+<script defer src="./skill-model.js?v=06285bcdfce0"></script>
 <script defer src="./combat.js?v=9584e7b2c950"></script>
-<script defer src="./strategy.js?v=98936c8a1da8"></script>
+<script defer src="./strategy.js?v=e9ff93bb147e"></script>
 <script defer src="./lab.js?v=f5abe1aa57ab"></script>
 <script defer src="./calculator.js?v=929c31ccd80c"></script>
 <script defer src="./talent-rules.js?v=2e82f511ba98"></script>
-<script defer src="./quick-talents.js?v=fe13fc3d79eb"></script>
+<script defer src="./quick-talents.js?v=1f401293f971"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
-<script defer src="./talents.js?v=ed509d191d57"></script>
+<script defer src="./talents.js?v=6762ff317f5c"></script>
 <script defer src="./job-changes.js?v=39068ad672bf"></script>
 <script defer src="./skills.js?v=c08da4ee125d"></script>
 <meta name="hans-assets-equipment" content="./atlas.css?v=fbe5b1faffdd ./equipment.css?v=85a7059d1801 ./gs.js?v=5b107c5ea65a ./forge.js?v=efcfb578a772 ./equipment-model.js?v=3a26b904f084 ./equipment.js?v=85ea15807f70">
-<meta name="hans-release" content="a3964a51f7a3af9a">
+<meta name="hans-release" content="699cec56fa61dde2">
 </head>
 <body class="skills-page">
 <header><div class="wrap" id="site-menu">
@@ -129,12 +129,12 @@
     <div id="tal-groups"></div>
    </details>
    </div>
-   <div id="tal-panels"></div>
+   <div class="tal-workspace"><div id="tal-panels"></div><div class="tal-taps" id="tal-taps"></div></div>
   </div>
   <details class="tal-help"><summary>點數、支線與試算範圍</summary>
-   <div class="tal-key"><span class="tal-dash">未強化</span><span class="tal-solid">已強化</span><span>點圖示選技能，再按 ＋ 或 − 配點</span></div>
+   <div class="tal-key"><span class="tal-dash">未強化</span><span class="tal-solid">已強化</span><span>先選操作，再點技能圖示</span></div>
    <p>本頁固定一轉 50 點、二轉 50 點、三轉 70 點，各轉獨立配點。上方顯示已用點數與上限，可選一個轉職或查看「全轉總覽」。影狼、叛亂者由一轉直達三轉，合計 120 點。超級初學者可從輸出試算進入獨立配點。</p>
-   <p>點選圖示可查看技能名稱與效果，右下角顯示已投入點數與上限。選定後在上方加點、退點或點滿。手機可按「詳細」查看完整說明與試算。</p>
+   <p>點選圖示可查看技能名稱與效果，右下角顯示已投入點數與上限。預設為「查看」。在樹下方選「＋1」、「點滿」或「退 1」，再連續點選技能圖示即可配點。按「復原」可撤銷本轉上一步。前置不足時可按「補前置」預覽，確認後才套用。手機可按「詳細」查看完整說明與試算。</p>
    <p>「技能強化合計」只列目前選取的分支。技能解鎖、專屬強化及通用被動分開顯示。附帶條件的效果另列，實際輸出請看試算。</p>
    <p>連線依遊戲前置條件及同支線繪製。上游節點已加點時，其下方連線變成實線。實際前置以技能說明為準。左側數字為同棵樹前排所需點數，同組路線只能擇一。二轉、三轉各自專精一棵樹。</p>
    <p>重置只清空該轉，可用復原取回。複製連結可保存這條職業線各轉的分支與配點。試算合併所選職業與前置職業的加成，主動技能須先學習。裝備條件、特殊觸發與實戰數值待確認。<a href="./talents.json" download>下載天賦 JSON</a></p>

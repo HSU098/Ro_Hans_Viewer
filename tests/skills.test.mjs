@@ -562,9 +562,26 @@ test('脈衝選滿後再升級只出傷害與急速，不浪費升級點數',()=
  }
 });
 
+test('六格試算排除未學與失效技能，零點基礎技能只允許手動選取',()=>{
+ const choices=[
+   {s:get('heal'),t:{learned:true,specific:0}},
+   {s:get('adoramus'),t:{learned:false,specific:3}},
+   {s:get('holy_light'),t:{learned:true,specific:1}}
+ ];
+ const ids=['heal','adoramus','','holy_light','unknown'];
+ for(const active of [true,false]){
+   assert.deepEqual(model.expeditionRoster(choices,ids,active,true).ids,['','','','holy_light','']);
+   assert.deepEqual(model.expeditionRoster(choices,ids,active).ids,['heal','','','holy_light','']);
+ }
+ choices[2].t.learned=false;
+ assert.ok(!model.expeditionRoster(choices,ids,true,true).ids.some(Boolean));
+ choices[0].t.openingTalent='泉源';
+ assert.deepEqual(model.expeditionRoster(choices,ids,true,true).ids,['heal']);
+});
+
 test('神聖審判固定天使之光，六等無強化，七等只抽一次，逐級保留舊牌',()=>{
  const ids=['heal','holy_light','adoramus','ruwach','aqua_benedicta','signum_crucis'];
- const choices=ids.map(id=>({s:get(id),t:{openingTalent:id==='signum_crucis'?'神聖審判':undefined}}));
+ const choices=ids.map(id=>({s:get(id),t:{learned:true,openingTalent:id==='signum_crucis'?'神聖審判':undefined}}));
  const roster=model.expeditionRoster(choices,ids,true);
  assert.deepEqual(roster.ids,['signum_crucis',...ids.slice(0,5)]);
  assert.deepEqual(roster.fixed,['signum_crucis']);

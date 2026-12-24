@@ -445,18 +445,19 @@ const HansQuickTalents=(()=>{
    };
    stage.onchange=stages;tree.onchange=options;
    for(const input of [pin,target,only,team])input.onchange=preview;
-   by('tal-quick').onclick=()=>{
+   function open(modeOverride){
      base=read();stamp=fingerprint(base);
      const line=planner.family(base.job);
      $('title').textContent='快速配點 · '+line.at(-1).name;
      fill(stage,line.map(j=>[j.id,j.name]),base.active);
      target.dataset.scope='';
-     mode=base.node?.path||base.node?.learn?'path':'node';
+     mode=modeOverride||(base.node?.path||base.node?.learn?'path':'node');
      team.checked=false;
      dialog.showModal();dialog.querySelector('.qt-body').scrollTop=0;
      stages();
    };
-   return {checkUndo,close,resume,snapshot:()=>({saved:Object.fromEntries(saved),undo})};
+   by('tal-quick').onclick=()=>open();
+   return {openNode:()=>open('node'),checkUndo,close,resume,snapshot:()=>({saved:Object.fromEntries(saved),undo})};
  }
  return {create,mount};
 })();

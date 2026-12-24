@@ -371,8 +371,12 @@ const HansModel=(()=>{
  }
  // One opening skill, then one level per additional slot before upgrades.
  // A second talent-granted starting skill does not consume a level.
- function expeditionRoster(choices,ids,active){
-   const fixed=active?choices.filter(c=>c.t.openingTalent).map(c=>c.s.id):[];
+ function expeditionRoster(choices,ids,active,automatic=false){
+   // Base skills can be selected manually even without dedicated talent points.
+   const learned=choices.filter(c=>c.t.learned===true);
+   const fixed=active?learned.filter(c=>c.t.openingTalent).map(c=>c.s.id):[];
+   const allowed=new Set(learned.filter(c=>!automatic||c.t.specific>0).map(c=>c.s.id));
+   ids=ids.map(id=>allowed.has(id)?id:'');
    if(!fixed.length)return {fixed,ids};
    const rest=ids.filter(id=>id&&!fixed.includes(id));
    return {fixed,ids:[...fixed,...rest].slice(0,6)};

@@ -837,3 +837,18 @@ test('圖鑑與試算共用現職段數和觸發說明，條件補傷不加段',
  assert.equal(pathCounts('jupitel_thunder').basic.stage,1);
  assert.equal(pathCounts('warg_strike').basic.stage,2);
 });
+
+test('直接點圖示可查看、加點、點滿、退點與復原，未達前排門檻不改配點',()=>{
+ const {by,node,stage}=talentPage();
+ stage(2).children[0].onclick();
+ const [label,view,add,max,minus,undo]=by('taps').lastChild.children;
+ const click=()=>node(2,'主教洞察').select.onclick();
+ const rank=()=>node(2,'主教洞察').rank.textContent;
+ click();assert.equal(rank(),'0/5');
+ add.onclick();click();click();assert.equal(rank(),'2/5');
+ max.onclick();node(2,'讚美詩').select.onclick();assert.equal(by('count').textContent,'2 點');
+ click();assert.equal(rank(),'5/5');
+ minus.onclick();click();assert.equal(rank(),'4/5');
+ undo.onclick();assert.equal(rank(),'5/5');
+ view.onclick();click();assert.equal(rank(),'5/5');
+});

@@ -209,12 +209,13 @@ const HansProjection=(()=>{
      const other=blades.find(id=>id!==skill.id);
      const pair=current==='guillotine_cross'&&blades.includes(skill.id)&&rotation.value==='auto'&&
        blades.every(id=>choices.some(c=>c.s.id===id&&c.t.learned));
-     const {ids,fixed}=HansModel.expeditionRoster(choices,getRoster(current)??[skill.id,pair?other:''],active);
+     const saved=getRoster(current);
+     const {ids,fixed}=HansModel.expeditionRoster(choices,saved??[skill.id,pair?other:''],active,!saved&&dungeons);
      const chosen=ids.filter(Boolean).map(id=>choices.find(c=>c.s.id===id));
      const eligible=chosen.filter(c=>c?.t.learned&&!c.t.blocked&&HansModel.direct(c.s)).map(c=>c.s);
      dealJob=current;
      draftIds=eligible.map(s=>s.id);
-     draftSlots={selected:chosen.filter(c=>c?.t.learned||c?.t.openingTalent).length,opening:fixed.length};
+     draftSlots={selected:chosen.length,opening:fixed.length};
      const result=HansModel.dealExpedition(eligible,current,{...plan,...draftSlots},true);
      if(active){
        runLevel.min=result.start;
@@ -597,20 +598,20 @@ const HansProjection=(()=>{
      shots.parentElement.hidden=!s.rankStep;
    }
    function preferredSkill(jobId,options,requested){
-     const valid=id=>options.some(x=>x.s.id===id);
+     const valid=id=>options.some(x=>x.s.id===id&&x.t.learned);
      if(requested&&valid(requested.skillId))return requested.skillId;
      const existing=byJob.get(jobId);
      const preferred=dungeons&&!manualPick.has(jobId)?options.filter(x=>x.t.learned&&x.t.specific&&x.enabled)
        .sort((a,b)=>b.t.specific-a.t.specific)[0]?.s.id:null;
      return preferred|| (valid(existing)?existing:
-       (options.find(x=>x.t.learned&&x.t.specific&&x.enabled)||options.find(x=>x.t.learned&&x.enabled)||options[0])?.s.id);
+       (options.find(x=>x.t.learned&&x.t.specific&&x.enabled)||options.find(x=>x.t.learned&&x.enabled)||options.find(x=>x.t.learned))?.s.id);
    }
    function autoSlots(jobId,profile){
      const options=api.skills.filter(s=>api.canLink(jobId,s.id)).map(s=>({s,t:profile(s),enabled:HansModel.direct(s)}));
-     const id=preferredSkill(jobId,options);
+     const id=preferredSkill(jobId,options.filter(o=>o.t.specific>0||o.t.openingTalent));
      if(!id)return [];
      if(jobId==='guillotine_cross'&&blades.includes(id)&&rotation.value==='auto'&&
-       blades.every(k=>options.some(o=>o.s.id===k&&o.t.learned)))return [id,blades.find(k=>k!==id)];
+       blades.every(k=>options.some(o=>o.s.id===k&&o.t.learned&&o.t.specific>0)))return [id,blades.find(k=>k!==id)];
      return [id];
    }
    function refresh(job,options){

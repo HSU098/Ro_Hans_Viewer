@@ -522,7 +522,43 @@ function mountPlanner(){
    selected=n||nodes.find(x=>amount(plan,x))||nodes.find(x=>!x.row)||nodes[0];
  }
  const boardObserver=typeof ResizeObserver==='function'?new ResizeObserver(drawAll):null;
+ // Keep the editing mode local to this view. Never restore a destructive tap mode.
+ const tools=el('taps');
+ const readout=make('div'),focusName=make('strong'),feedback=make('span'),unlockButton=make('button','補前置');
+ readout.setAttribute('role','status');
+ readout.append(focusName,feedback,unlockButton);
+ unlockButton.onclick=()=>quick?.openNode();
+ const modes=make('div'),undoTap=make('button','復原');
+ modes.setAttribute('role','group');modes.setAttribute('aria-label','點擊天賦圖示時的操作');
+ let tapMode='view';
+ const actions=new Map();
+ function setMode(value){
+   tapMode=value;
+   for(const [mode,btn] of actions)btn.setAttribute('aria-pressed',String(mode===value));
+ }
+ modes.append(make('span','點圖示'));
+ for(const [mode,label] of Object.entries({view:'查看',add:'＋1',max:'點滿',minus:'退 1'})){
+   const btn=make('button',label);
+   btn.onclick=()=>setMode(mode);
+   actions.set(mode,btn);modes.append(btn);
+ }
+ undoTap.onclick=()=>panels.get(active).back.onclick();
+ modes.append(undoTap);tools.append(readout,modes);
+ listen('deactivate',()=>setMode('view'));
+ function tap(id,n){
+   selectStage(id,n);
+   const plan=current(),v=amount(plan,n),left=plan.budget-rules.total(plan.points);
+   const delta=tapMode==='minus'?(v?-1:0):tapMode==='max'?n.max-v:tapMode==='add'&&v<n.max?1:0;
+   if(delta){
+     const result=change(plan,n,delta);
+     if(result.plan){assign(result.plan);return}
+   }
+   render();sync();
+   if(tapMode==='minus'&&!v&&!problem(plan,n))feedback.textContent='尚未配點';
+   if(delta>left&&!problem(plan,n))feedback.textContent='還差 '+(delta-left)+' 點才能點滿';
+ }
  function loadLine(){
+   setMode('view');
    el('job').value=job;
    const line=family(job);
    el('path').textContent=line.map(j=>j.name).join(' → ');
@@ -698,6 +734,10 @@ function mountPlanner(){
    el('max').setAttribute('aria-label',n.name+' 點滿');
    el('max').disabled=!!stop||n.max-count>left;
    el('reason').textContent=remove?'無法退點 · '+remove:count===n.max?'已點滿':stop||'可再投入 '+Math.min(left,n.max-count)+' 點';
+   focusName.textContent=n.name+' '+count+'/'+n.max;
+   feedback.textContent=(tapMode==='minus'&&remove)||(count===n.max?'已滿 · 剩 '+left+' 點':stop||'剩 '+left+' 點');
+   unlockButton.hidden=!quick||!stop||count===n.max||!left||/專精|擇一|無法再點/.test(stop);
+   undoTap.disabled=!historyOf(active).length;
    window.HansSkills?.preview(get(calculator),n);
    info.parentElement.scrollTop=0;
    drawAll();
@@ -734,7 +774,7 @@ function mountPlanner(){
      node.setAttribute('role','group');node.setAttribute('aria-label',n.name+' 配點');
      const rank=make('b',null,'tal-rank');
      select.append(icon(art.nodes[n.id],24),rank);
-     select.onclick=()=>{selectStage(id,n);render();sync()};
+     select.onclick=()=>tap(id,n);
      node.append(select);
      buttons.set(n.id,{node,select,rank});board.append(node);
    }

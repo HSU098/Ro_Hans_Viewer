@@ -310,7 +310,7 @@ const HansStrategy=(()=>{
      multi.hidden=!s;
      if(!s)return;
      const choices=projection.choices(),saved=rosters.get(s.link.jobId);
-     const {ids,fixed}=HansModel.expeditionRoster(choices,saved||[s.link.skillId,s.partner?.skillId],s.picksActive);
+     const {ids,fixed}=HansModel.expeditionRoster(choices,saved||[s.link.skillId,s.partner?.skillId],s.picksActive,!saved);
      slots.forEach((slot,i)=>{
        const button=slot.previousElementSibling;
        button.disabled=!ids[i];
@@ -322,8 +322,8 @@ const HansStrategy=(()=>{
      if(signature===sig)return;
      signature=sig;
      const names=new Map(api.jobs.map(j=>[j.id,j.name]));
-     const entries=choices.map(({s:skill,t,enabled})=>{
-       const status=!t.learned?'（尚未學習）':['hindsight','auto_shadow_spell'].includes(skill.id)?'（追擊）':!enabled&&skill.unit!=='中毒'&&skill.id!=='signum_crucis'?'（輔助／待確認）':'';
+     const entries=choices.filter(c=>c.t.learned).map(({s:skill,enabled})=>{
+       const status=['hindsight','auto_shadow_spell'].includes(skill.id)?'（追擊）':!enabled&&skill.unit!=='中毒'&&skill.id!=='signum_crucis'?'（輔助／待確認）':'';
        return [skill.id,skill.name+status+' · '+names.get(skill.job)];
      });
      slots.forEach((slot,i)=>{
@@ -484,7 +484,7 @@ const HansStrategy=(()=>{
      if(!s)return;
      const ids=slots.map(n=>n.value).filter(Boolean),profiles=[],skipped=[],names=new Map();
      description.textContent=+clockStart.value&&!clockStart.parentElement.hidden?'超頻起算（假設）':'開場至指定秒數';
-     if(!ids.length){note(breakdown,'選擇 1～6 招，或按「自動選招」帶入目前技能。');return}
+     if(!ids.length){note(breakdown,'請先點選技能天賦，或手動選擇可用的基礎技能。');return}
      if(!valid(battle)||!s.targetReady){note(breakdown,'請檢查輸出目標與實戰設定。');return}
      for(const id of ids){
        const choice=projection.choices().find(x=>x.s.id===id);
