@@ -172,18 +172,17 @@ function mountEquipment(){
  const affinity=mountAffinity({by,data,esc,item,prior:prior?.affinity});
  const compare=mountStatCompare({by,data,esc,slots,prior:prior?.comparison,update});
  const power=mountGearPower({by,data,esc,slots,controls,compare,prior:prior?.power,refresh});
- let powerView=prior?.powerView==='power'?'power':'compare';
  function displayTool(active,id){
    if(active)openFacets(false);
    const showGuide=active==='affinity';
    simulator.show(active===true,id);
    affinity.show(showGuide);
    power.show(active==='power');
-   const strength=active==='power'||active==='compare';
-   if(strength)powerView=active;
    compare.show(active==='compare');
-   by('power-modes').hidden=!strength;
-   by('power-tab').setAttribute('aria-pressed',String(strength));
+   const simulation=simulator.active||compare.active||power.active;
+   by('power-modes').hidden=!simulation;
+   by('forge-tab').setAttribute('aria-pressed',String(simulation));
+   by('single-tab').setAttribute('aria-pressed',String(simulator.active));
    by('compare-tab').setAttribute('aria-pressed',String(compare.active));
    by('ranking-tab').setAttribute('aria-pressed',String(power.active));
    if(guideBox)guideBox.hidden=power.active;
@@ -194,16 +193,20 @@ function mountEquipment(){
    if(panel.open)panel.close();
    displayTool(active,id);
    update();
-   if(id)by('forge-tab').scrollIntoView({block:'start'});
+   if(id||active===true&&window.matchMedia?.('(max-width:760px)').matches)
+     by('forge-tab').scrollIntoView({block:'start',behavior:'instant'});
  }
- by('forge-tab').onclick=()=>switchTool(true);
+ by('forge-tab').onclick=by('single-tab').onclick=()=>switchTool(true);
  by('affinity-tab').onclick=()=>switchTool('affinity');
- by('compare-tab').onclick=()=>switchTool('compare');
- by('ranking-tab').onclick=()=>switchTool('power');
- by('power-tab').onclick=()=>{
-   page=1;switchTool(powerView);
-   if(window.matchMedia?.('(max-width:760px)').matches)by('power-tab').scrollIntoView({block:'start',behavior:'instant'});
+ by('compare-tab').onclick=()=>{
+   // Keep actual panel readings tied to the comparison that produced them.
+   if(simulator.active&&!equipmentCompare.actual.some(key=>compare.config[key]!=null)){
+     const seed=simulator.comparison(compare.config);
+     if(seed)compare.restore(seed);
+   }
+   switchTool('compare');
  };
+ by('ranking-tab').onclick=()=>{if(!power.active)page=1;switchTool('power')};
  by('gear-list-tab').onclick=()=>switchTool(false);
  const pageSize=24;
  let page=1,query='',lastList=null;
@@ -654,7 +657,7 @@ function mountEquipment(){
      };
    }
    by('return').href='#equipment'+query;
-   by('return').textContent=affinity.active?'返回屬性說明':compare.active?'返回素質比較':power.active?'返回強度排行':'返回清單';
+   by('return').textContent=affinity.active?'返回屬性說明':compare.active?'返回同部位比較':power.active?'返回強度排行':'返回清單';
    by('forge-import').onclick=()=>{
      const selection=raid?.selection();
      switchTool(true,x.id);
@@ -781,7 +784,7 @@ function mountEquipment(){
  listen('hashchange',visit);
  visit();
  window.HansApp?.persist?.('equipment',()=>({
-   grid,mode:mode?.key,tier:lastTier,raidQuality,power:power.config,powerView,comparison:compare.config,
+   grid,mode:mode?.key,tier:lastTier,raidQuality,power:power.config,comparison:compare.config,
    guide:guideBox?.open,help:help?.open,forge:simulator.snapshot(),affinity:affinity.snapshot()
  }));
 }
@@ -1134,7 +1137,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
  }
  function switchItem(x){
    if(x===current)return;
-   archive();
+   pickSide=true;archive();
    const saved=builds.get(x.id);
    builds.delete(x.id);
    let state;
@@ -1255,6 +1258,147 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
      otherLevel:node('other').value?Number(node('other-level').value):0,defense:node('defense').value,
      level:Number(node('level').value),converter:node('converter').value};
  }
+ // Observations belong to a particular item and setup, independent of the
+ // simulated multiplier. Nothing here modifies the shared game tables.
+ const observations=new Map();
+ let inverse,profileKey='',selectedSide='b',pickSide=true;
+ function setupInverse(){
+   if(Array.isArray(prior?.observations))for(const pair of prior.observations.slice(-120)){
+     if(!Array.isArray(pair)||typeof pair[0]!=='string'||pair[0].length>85||!Array.isArray(pair[1]))continue;
+     observations.set(pair[0],pair[1].slice(0,4).map(x=>typeof x==='string'?x.slice(0,16):''));
+   }
+   node('inverse').open=prior?.inverseOpen===true;
+   selectedSide=prior?.inverseSide==='a'?'a':'b';
+   node('inv-hell').onclick=()=>{
+     pickSide=false;
+     const f=input(selectedSide,'difficulty');
+     f.value='hell5';f.onchange();window.HansApp?.remember?.();
+   };
+   node('inv-bound').onclick=()=>{
+     pickSide=false;
+     const side=selectedSide,available=tierChoices().map(([n])=>n);
+     const tier=[+input(side,'tier').value,12,10,9].find(t=>available.includes(t)&&canUseLap(t));
+     if(!tier)return;
+     configure(side,{...read(side),tier,difficulty:'',hellMultiplier:undefined,lap:1});
+     constraints(side);calculate();window.HansApp?.remember?.();
+   };
+   node('inv-side').onchange=()=>{
+     selectedSide=node('inv-side').value==='a'?'a':'b';
+     pickSide=false;profileKey='';calculate();
+   };
+   for(let i=0;i<4;i++)node('inv-value'+i).oninput=()=>{
+     if(!inverse)return;
+     const values=inverse.fields.map((_,j)=>node('inv-value'+j).value);
+     observations.delete(profileKey);
+     if(values.some(v=>v.trim()))observations.set(profileKey,values);
+     if(observations.size>120)observations.delete(observations.keys().next().value);
+     showEstimate();window.HansApp?.remember?.();
+   };
+   for(let n=1;n<=6;n++)node('inv-lap'+n).onclick=()=>{
+     if(!inverse||inverse.hell)return;
+     input(selectedSide,'lap').value=String(n);
+     calculate();window.HansApp?.remember?.();
+   };
+   node('inv-clear').onclick=()=>{
+     observations.delete(profileKey);profileKey='';calculate();window.HansApp?.remember?.();
+   };
+   node('inv-apply').onclick=()=>{
+     if(!inverse?.hell||!inverse.suggestion)return;
+     const field=input(selectedSide,'hellMultiplier');
+     field.value=String(inverse.suggestion);field.onchange();window.HansApp?.remember?.();
+   };
+ }
+ function syncInverse(states,rule){
+   const profiles=states.map(state=>sim.panelProfile(current,state,rule));
+   if(pickSide){
+     const useA=selectedSide==='a';
+     if(profiles[useA?0:1].error&&!profiles[useA?1:0].error)selectedSide=useA?'b':'a';
+   }
+   node('inv-side').value=selectedSide;
+   const index=selectedSide==='a'?0:1,profile=profiles[index],state=states[index];
+   const {tier,star,quality,refine,lap}=state;
+   const label=tier===12?'T10・無際':'T'+tier;
+   const mode=({normal:'無際篇章',chapter:'第一至五章'})[rule.mode]||equipmentModes[rule.mode];
+   node('inv-config').textContent=[label,state.difficulty==='hell5'?'地獄 V':lap?'第 '+lap+' 階':'',
+     qualities[quality][1],'精煉 +'+refine,'升星 +'+star,mode].filter(Boolean).join(' · ');
+   const intro=node('inv-intro');
+   node('inv-work').hidden=!!profile.error;
+   node('inv-hell').hidden=!raidTiers().length||state.difficulty==='hell5'||!!current.hellSet;
+   node('inv-bound').hidden=!!lap||!tierChoices().some(([n])=>canUseLap(n));
+   node('inv-start').hidden=!profile.error||node('inv-hell').hidden&&node('inv-bound').hidden;
+   if(profile.error){
+     intro.textContent=profile.error+(!profiles[1-index].error?' 也可以切換到另一欄。':'')+
+       (!current.hellSet&&!current.starter&&!lap&&node('inv-bound').hidden?' 如要假設無際來源，可勾選「自由試算」。':'');
+     inverse=null;profileKey='';return;
+   }
+   const prefix=[current.id,profile.hell?'h5':'bd',tier,quality,refine,star,rule.mode].join('/')+'/';
+   const key=prefix+lap;
+   inverse={...profile,prefix,lap};
+   node('inv-grades').hidden=profile.hell;
+   intro.innerHTML='<span class="rate-fact">已核對 · '+(profile.hell?'副本按 T'+profile.grade+' 計算，單條詞綴 ×2.3 已排除。':
+     '無際加成看取得階級。')+'</span>'+
+     (!profile.hell&&profile.enhanced?'<br>假設強化版 T10 已套用 ×1.08，反推時先排除這項加成。':'')+
+     (!profile.hell&&profile.limited?'<br>本模式參考值只取一半額外加成，反推顯示該模式下的有效倍率。':'')+
+     (!profile.hell&&node('free').checked?'<br>自由試算不代表這件裝備有無際掉落。':'');
+   if(profileKey!==key){
+     profileKey=key;
+     const saved=observations.get(key)||[];
+     for(let i=0;i<4;i++){
+       const f=profile.fields[i];
+       node('inv-label'+i).hidden=!f;
+       if(!f)continue;
+       node('inv-name'+i).textContent=f.label+(f.unit?'（'+f.unit+'）':'');
+       const field=node('inv-value'+i);
+       field.value=saved[i]||'';
+       field.placeholder='基礎 '+text(Math.round(f.base*10**f.precision)/10**f.precision);
+     }
+   }
+   showEstimate();
+ }
+ function showEstimate(){
+   const {fields,prefix,hell,lap,references}=inverse;
+   function result(n){
+     const values=observations.get(prefix+n)||[];
+     return sim.inferRate(fields,Object.fromEntries(fields.map((f,i)=>[f.key,values[i]])),references[n-1]);
+   }
+   const report=result(lap);
+   const rounded=n=>Number(n.toFixed(6));
+   const estimate=r=>'約 ×'+rounded(r.suggestion)+'（+'+Number(((r.suggestion-1)*100).toFixed(3))+'%）';
+   let message='';
+   if(report.status==='empty')message='輸入後自動反推。欄內提示是未套用'+(hell?'地獄 V 整件':'無際階級')+'倍率的基礎值。';
+   if(report.status==='invalid')message=esc(report.field.label)+' 請輸入正數，'+(report.field.precision?'最多 '+report.field.precision+' 位小數。':'限整數。');
+   if(report.status==='outside')message=esc(report.field.label)+' 超出 ×1～×3 可推算範圍。請核對階級、品質、精煉與升星。';
+   if(report.status==='conflict')message='各項數值無法對應同一倍率。請核對裝備設定，並確認只填入單件攻防或 ★ 數值。';
+   inverse.suggestion=report.suggestion;
+   const apply=node('inv-apply');
+   apply.hidden=!hell||report.status!=='ok';
+   if(!apply.hidden)apply.textContent='套用推估 ×'+rounded(report.suggestion)+' 至'+(selectedSide==='a'?'目前':'目標');
+   if(report.status==='ok'){
+     const {low,high,used}=report;
+     const span=(a,b)=>'約 ×'+rounded(a)+' ～ ×'+rounded(b);
+     const summary=used.map(f=>esc(f.label)+' '+text(f.value)+esc(f.unit)).join('、');
+     message='<span class="rate-manual">面板輸入 · '+summary+'</span><br>'+
+       '<strong class="rate-estimate">推估'+(hell?'整件':'第 '+lap+' 階')+' '+estimate(report)+'</strong><br>'+
+       '符合取整的範圍 '+span(low,high)+'。'+(hell?'':report.referenceMatch?'包含公開參考值。':'與公開參考值不符，請核對條件。')+
+       '<br>試算優先取最接近區間中點的可用兩位小數。'+
+       (high-low>.01?'目前有多種可能，補填其他欄可縮小範圍。':'');
+   }
+   if(!hell){
+     let lower=0,conflict=false;
+     for(let n=1;n<=6;n++){
+       const r=result(n);
+       node('inv-lap'+n).setAttribute('aria-pressed',String(n===lap));
+       node('inv-ref'+n).textContent='×'+text(references[n-1]);
+       node('inv-seen'+n).textContent=r.status==='ok'?estimate(r)+(r.referenceMatch?'':' · 有差異'):r.status==='empty'?'未輸入':'請核對';
+       if(r.status==='ok'){
+         if(r.high<=lower)conflict=true;
+         lower=Math.max(lower,r.low);
+       }
+     }
+     if(conflict)message+='<br>各階結果與逐階提升規則不符，請檢查是否混用不同來源或強化條件。';
+   }
+   node('inv-result').innerHTML=message;
+ }
  function calculate(){
    const rule=settings();
    const compareHit=isWeapon()&&['chapter','normal'].includes(rule.mode);
@@ -1264,6 +1408,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    node('other-label').textContent=rule.forgeSlot==='offhand'?'主手鍛造屬性':'副手鍛造屬性';
    node('other-level').disabled=!rule.otherForge;
    const states=[read('a'),read('b')];
+   syncInverse(states,rule);
    const {before,after,rows,gain,catchUp}=sim.compare(current,...states,rule);
    const h5=states.some(v=>v.difficulty==='hell5');
    const invalid=states.some((v,i)=>v.difficulty==='hell5'&&v.hellMultiplier==null&&input(i?'b':'a','hellMultiplier').value!=='');
@@ -1276,8 +1421,12 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
      detail('隨機詞綴',d=>d?.affix?'<span class="rate-fact">×'+text(d.affix)+'</span>':'—'):'';
    const cell=(i,v,r)=>'<td'+(tone(i)&&r.key!=='sockets'?' class="rate-'+tone(i)+'"':'')+'>'+display(v,r.unit)+'</td>';
    const change=rows.map(r=>'<tr><th scope="row">'+esc(r.label)+'</th>'+cell(0,r.before,r)+cell(1,r.after,r)+
-     '<td>'+signed(r.delta,r.unit)+'</td></tr>').join('');
-   let result=change&&!current.starter?'<table><thead><tr><th>單件能力</th><th>目前</th><th>目標</th><th>差值</th></tr></thead><tbody>'+context+change+'</tbody></table>':'';
+     '<td'+(r.delta?' class="'+(r.delta>0?'forge-gain':'forge-loss')+'"':'')+'>'+signed(r.delta,r.unit)+'</td></tr>').join('');
+   const measured=rows.filter(r=>r.key!=='sockets'&&Number.isFinite(r.delta));
+   const up=measured.some(r=>r.delta>0),down=measured.some(r=>r.delta<0);
+   const verdict=up&&down?'各有優勢':up?'目標較高':down?'目前較高':'數值相同';
+   const summary=measured.length?'<div class="forge-verdict"><span>單件能力推估</span><strong>'+verdict+'</strong></div>':'';
+   let result=change&&!current.starter?summary+'<table><thead><tr><th>單件能力</th><th>目前</th><th>目標</th><th>差值</th></tr></thead><tbody>'+context+change+'</tbody></table>':'';
    if(h5){
      for(const [i,side] of ['a','b'].entries()){
        const quick=input(side,'quick');
@@ -1551,11 +1700,12 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
      const [id,state]=row;
      if(id!==initial.id&&item.has(id)&&Array.isArray(state)&&Array.isArray(state[0])&&Array.isArray(state[1]))builds.set(id,state);
    }
+   setupInverse();
    choose(initial,restored?prior:null);
    filter(initial.id);
    node('q').oninput=node('slot').onchange=()=>filter(current.id);
    node('item').onchange=showSelection;
-   node('reset').onclick=()=>choose(current);
+   node('reset').onclick=()=>{pickSide=true;choose(current)};
    node('free').onchange=()=>{
      for(const side of ['a','b']){
        selectTier(side,input(side,'tier').value);
@@ -1590,7 +1740,6 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
  function show(active,id){
    if(active&&!sim)setup();
    panel.hidden=!active;
-   node('tab').setAttribute('aria-pressed',String(active));
    if(active&&id){
      node('slot').value='';node('q').value='';filter(id);
    }
@@ -1598,14 +1747,27 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
  }
  function snapshot(){
    return sim?{id:current.id,q:node('q').value,slot:node('slot').value,free:node('free').checked,
+     inverseOpen:node('inverse').open,inverseSide:selectedSide,observations:[...observations],
      before:read('a'),after:read('b'),settings:settings(),prices,custom:node('source').value==='custom',trial,
      ...(limit?{limit:+limit.value}:{}),costs:node('costs').open,builds:[...builds]}:prior;
  }
  function applyTarget(selection){
+   selectedSide='b';pickSide=true;
    configure('b',{...read('b'),lap:0,...selection});
    constraints('b');calculate();costForm();
  }
- return {show,snapshot,applyTarget,get active(){return !panel.hidden}};
+ function comparison(config){
+   if(!current||!node('item').value||current.starter)return;
+   const options=equipmentCompare.attributes.filter(stat=>equipmentCompare.hasStat(current,stat));
+   if(!options.length)return;
+   const a=read('a'),b=read('b'),raid=b.difficulty?b:a.difficulty?a:null;
+   const bound=b.lap?b:a.lap?a:null;
+   const hell=[b,a].find(s=>s.difficulty==='hell5');
+   return {part:current.slot,stat:options.includes(config.stat)?config.stat:options[0],
+     tier:raid?.tier??config.tier,refine:b.refine,stars:b.star,
+     bdTier:bound?.tier??config.bdTier,bdLap:bound?.lap??0,rate:hell?.hellMultiplier};
+ }
+ return {show,snapshot,applyTarget,comparison,get active(){return !panel.hidden}};
 }
 if(typeof window!=='undefined'&&window.HansApp)window.HansApp.register('equipment',mountEquipment);
 else mountEquipment();

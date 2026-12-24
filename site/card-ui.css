@@ -371,3 +371,8 @@ dialog .cd-members a,.cd-self{border:1px solid var(--set-line);border-radius:7px
  .cd-tier dd{font-size:14px}
  .cd-set-name a,.cd-members a{display:inline-flex;align-items:center;min-height:34px}
 }
+.cd-factors{display:grid;gap:4px;font-size:13px;line-height:1.55}
+.cd-factors>div{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:7px 10px;border-radius:7px;background:var(--bg);overflow-wrap:anywhere}
+.cd-factors b{color:var(--mint);white-space:nowrap}
+.cd-factors .cd-multiply b{color:var(--gold)}
+.cd-factors .cd-proc b{color:var(--violet)}

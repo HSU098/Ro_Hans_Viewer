@@ -178,6 +178,65 @@ const CardUI=(()=>{
      picker+[...rows].map(([name,buttons])=>'<div role="group" aria-label="'+name+'"'+
        (name==='副本強化'?' class="cd-raid-row"':'')+'>'+buttons.join('')+'</div>').join('')+'</div>';
  }
+ // V0.35.0. Classify the effect separately from the printed, grade-specific stats.
+ const direct={
+   4123:'連續移動達標後，只放大下一次主命中。移速可縮短準備時間。',
+   4137:'擊殺菁英或頭目後才生效，擊殺當下不回算。',4263:'看自己目前缺血比例，每缺完整 10% 才加一階。',
+   4276:'只放大命中前已在燃燒的目標。首次點燃的那一下不加。',4318:'只放大冰凍中的目標。這次若先成功冰凍，當擊也算。',
+   4357:'斬殺非頭目後，依有效嗜血層數放大後續命中。',4365:'依尚未消失的魔力層數增傷，過載後歸零。',
+   4367:'只計超過 1 公尺的距離，魔弓改變上限。',4376:'撿供品後依層數放大，讓特只加倍供品的加成。',
+   4407:'英靈之槍發動後才有一段增傷時間。',4456:'自己剩餘 HP 必須高於 80%。',
+   4485:'只放大對永夜標記目標的命中，夢魘套裝改用強化值。',4490:'成功閃避且冷卻結束才開始，九尾改用強化值。',
+   4590:'疊滿後才放大後續命中，和馬來亞夜話共用一次增傷。',4601:'頭目或不死系被命中後疊層，下一擊才吃到新層數。',
+   4678:'距上次受擊和上次伏擊都滿 2.5 秒才放大下一次主命中，多段不整招翻倍。',
+   4684:'變身時增傷，結束後有短暫代價。',4690:'受擊累計達標後短暫增傷，冷卻中不累積。',
+   4700:'依最大 HP 加成每滿 10% 算一階。同卡按張數相加後乘一次。',
+   4705:'看最近 5 秒實際損血占最大 HP 的比例，包含血祭。不同於目前缺血量。',
+   4985:'比較敵人命中前剩餘 HP。低於 15% 才生效，頭目與非頭目分開。',
+   4989:'看自己的 HP，低於 30% 才生效。',4992:'只計這一擊之前的霜咬層數，狼嚎觸發後歸零。',
+   4993:'從開場每滿 60 秒增加一階。',4994:'擊倒菁英或頭目後，大爆竹帶來短暫增傷。',
+   4995:'只有增傷包或下一擊強化包會放大命中。回血包不加。'
+ };
+ const linked={4122:4989,4136:4357,4438:4985,4974:4357,4975:4365,4979:4989};
+ const extra={
+   4462:'每 8 次主命中，用移動平均單次傷害及最大 HP 加成另算踐踏。',
+   4148:'詛咒滿層時，以引爆那一擊的傷害另算爆炸。',4354:'殘影複製命中傷害，另受閃避與上限影響。',
+   4592:'每 6 次主命中連咬 4 下。南海三王只可能在最後再追加一口。',4591:'每 10 秒向前方扇形攻擊，以平均單次傷害計算。',
+   4582:'每 8 次主命中額外造成範圍傷害。',4305:'怒爆另計一筆範圍傷害，不放大原本那一擊。',4430:'暴擊點燃，依該次傷害計算後續燃燒。',
+   4487:'範圍暴擊觸發火柱並點燃，焰王改變指定係數。',4123:'震盪只打周圍其他敵人。',4678:'伏擊的濺射另算。',
+   4318:'擊殺冰凍目標後碎裂。',4365:'過載爆炸另計。',4367:'獵鷹另計。',4407:'英靈之槍另計。',4485:'擴散與回打另計。',
+   4490:'狐火彈跳另計。',4684:'普攻濺射另計。',4690:'普攻濺射另計。',4992:'狼嚎波及其他敵人。',
+   4993:'冰暴另計。',4994:'爆竹另計。',27328:'濺射只打其他敵人。'
+ };
+ const copies={4074:4462,4124:4148,4641:4354,4978:4148,4975:4365};
+ const otherHits=new Set([4019,4023,4072,4089,4106,4113,4121,4128,4134,4144,4146,4147,4168,4236,4238,4242,4243,4230,4299,4330,4342,4352,4359,4372,4374,4386,4392,4399,4419,4457,4458,4472,4488,4508,4509,4510,4516,4526,4529,4534,4582,4591,4592,4607,4638,4640,4643,4644,4651,4669,4672,4673,4675,4676,4677,4679,4681,4682,4683,4685,4686,4687,4689,4691,4695,4698,4702,4704,4707,4968,4970,4971,4972,4976,4977,4980,4990,4991,4996,4997,27025,27125,27209,27224,27225,27298,27304,27306,27310,27329,27360,300009,300019,300145,300148,300195,300244,300249,300272]);
+ const panelLine=/^(傷害|對頭目與菁英傷害|對頭目與不死系傷害|中毒、燃燒與流血傷害|暴擊傷害) /u;
+ function damageTypes(c){
+   const id=c.id,types=[];
+   if(direct[id]||linked[id])types.push('獨立倍率');
+   if(id===27328||id===300199)types.push('倍率待確認');
+   if((c.stats||[]).some(t=>panelLine.test(t))||[4441,94441].includes(id))types.push('面板增傷');
+   if(extra[id]||copies[id]||otherHits.has(id))types.push('追加傷害');
+   return types;
+ }
+ function damageDetail(c,attributes,effect){
+   const id=c.id,base=linked[id],labels=damageTypes({...c,stats:attributes});
+   const panel=attributes.filter(t=>panelLine.test(t));
+   const low=[4441,94441].includes(id);
+   const parts=[];
+   const line=(title,body,kind)=>parts.push('<div class="'+kind+'"><b>'+title+'</b><span>'+escape(body)+'</span></div>');
+   if(panel.length||low)line('面板增傷',(panel.length?panel.join('、')+'。同欄相加。':'')+(low?'HP 低於 40% 或狂暴時，墮落大神官與漢斯先生的禮物只取較高值。':''),'cd-pool');
+   const rate=effect&&({
+     4276:/燃燒中的敵人傷害\s*\+([\d.]+)%/,4601:/每層受到的傷害\s*\+([\d.]+)%/,
+     4678:/下一擊傷害\s*×([\d.]+)/,4318:/冰凍中的敵人傷害\s*×([\d.]+)/
+   })[id]?.exec(effect);
+   const value=rate?(id===4601?'每層 +'+rate[1]+'%，5 層最高 ×'+Number((1+Number(rate[1])/20).toFixed(5)):'×'+(id===4276?Number((1+Number(rate[1])/100).toFixed(5)):rate[1]))+' · ':'';
+   if(direct[id]||base)line('獨立倍率',value+(direct[id]||direct[base])+(base?' 與 #'+base+' 共用，'+(id>=4974?'取較強效果。':'指定加成併入計算。'):''),'cd-multiply');
+   if(labels.includes('倍率待確認'))line('獨立倍率',id===27328?'英靈交替期間增傷，啟用待確認。':'只對網內目標增傷，啟用待確認。','cd-multiply');
+   if(labels.includes('追加傷害'))line('追加傷害',(extra[copies[id]||id]||'由卡片另外造成傷害，不直接放大主擊。')+(c.mechanismPending?' 啟用待確認。':''),'cd-proc');
+   if(id===4708)line('限定增傷','僅放大指定召喚物、砲台等傷害。','cd-proc');
+   return parts.length?'<div class="cd-factors" aria-label="傷害計算方式">'+parts.join('')+'</div>':'';
+ }
  function profile(c,gs,v,art,meta,raidName){
    const attributes=splitStats(v.stats).filter(Boolean);
    const treasure=attributes.some(s=>s.startsWith('尋寶率 '));
@@ -197,7 +256,7 @@ const CardUI=(()=>{
      '<section>'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
      (attributes.length?stats({stats:attributes}):'')+
      (tier?statChanges(v.stats,previous?.stats||gs.level(c).stats,baseline):'')+attributeHelp(attributes)+'</section>'+
-     ability(c.id,v.effect,c.mechanismPending,limit)+mythLink(c.id)+'</section>';
+     damageDetail(c,attributes,v.effect)+ability(c.id,v.effect,c.mechanismPending,limit)+mythLink(c.id)+'</section>';
  }
  // Keep the original image (including a credentialless iframe), the focused
  // button and the list behind the dialog mounted throughout a grade change.
@@ -378,6 +437,7 @@ const CardUI=(()=>{
      },base,chapters,refresh),
      rarity:createCardGS.checks(by('rarity'),'卡冊',
        ['一般','MVP','小王','隱藏王','補償卡'].filter(r=>base.some(c=>c.rarity===r)),refresh),
+     ...(by('card-damage')?{damage:createCardGS.checks(by('card-damage'),'傷害',['獨立倍率','面板增傷','追加傷害','倍率待確認'],refresh)}:{}),
      q:by('q'),sort:by('sort')
    };
    const sorts={'gs-desc':'GS 高到低','gs-asc':'GS 低到高',chapter:'依章節',id:'依編號',name:'依卡名',slot:'依部位'};
@@ -423,7 +483,8 @@ const CardUI=(()=>{
    let folded=false;
    function updateChips(){
      const selected=[];
-     for(const key of ['rarity','chapter','region','categories','slot','tag']){
+     for(const key of ['rarity','chapter','region','categories','slot','tag','damage']){
+       if(!controls[key])continue;
        for(const value of controls[key].value.split(',').filter(Boolean)){
          const label=escape(key==='chapter'?labels.get(value)||value:value);
          selected.push('<button type="button" data-filter="'+key+'" value="'+escape(value)+'" aria-label="移除'+label+'">'+label+' <span aria-hidden="true">×</span></button>');
@@ -608,6 +669,6 @@ const CardUI=(()=>{
    if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
    sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
  }
- return {readable,explanation,defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,cardSupplement,mythLink,detailState,restoreDetail};
+ return {damageTypes,readable,explanation,defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,cardSupplement,mythLink,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;

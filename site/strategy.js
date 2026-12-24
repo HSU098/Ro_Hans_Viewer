@@ -138,7 +138,7 @@ const HansStrategy=(()=>{
      const rail=el(row,'div',null,'hs-rail');
      el(rail,'div',null,tone).style.width=(maximum>0?Math.min(100,Math.max(0,100*n/maximum)):0)+'%';
    }
-   function valid(p){return [...p.querySelectorAll('input[type=number]')].every(n=>n.disabled||n.closest('.hs-compare')||n.value!==''&&n.validity.valid)}
+   function valid(p){return [...p.querySelectorAll('input[type=number]'),...(p===battle?procLine.querySelectorAll('input[type=number]'):[])].every(n=>n.disabled||n.closest('.hs-compare')||n.value!==''&&n.validity.valid)}
    const battle=panel('combat','單招與連動實戰模擬 · 卡片觸發與傷害占比');
    if(api.dungeonsOnly)battle.open=true;
    const live=document.querySelector('#calculator .hp-live-output');
@@ -211,7 +211,10 @@ const HansStrategy=(()=>{
    const modeOf=s=>s.mode||api.battle(s.boss).id;
    function additions(s){
      const gearFlee=(s.item.setup?.parts.entries||[]).reduce((sum,e)=>sum+(e.reason?0:HansDefense.stats(e.item,e,catalog.gear.frontier,modeOf(s)).stats.flee||0),0);
-     return {assumeCards:+assumeCards.value===1,absoluteHp:+absoluteHp.value,incomingHit:+incomingHit.value,killGap:+killGap.value,dodgeGap:+dodgeGap.value,hurtGap:+hurtGap.value,clockStart:+clockStart.value,dot:+dot.value,hp:+hp.value,flee:+flee.value+gearFlee,
+     return {berserk:+berserk.value===1,startHp:startHp.parentElement.hidden?100:+startHp.value,enemyHp:+enemyHp.value,hitDistance:+hitDistance.value,
+       targetUndead:+undead.value===1,elapsedMinutes:+elapsed.value,movement:movement.value,moveBonus:+moveBonus.value,
+       pickOfferings:+pickup.value===1,nearKills:+nearKills.value===1,eliteGap:+eliteGap.value,executeGap:+executeGap.value,
+       assumeCards:+assumeCards.value===1,absoluteHp:+absoluteHp.value,incomingHit:incomingHit.parentElement.hidden?0:+incomingHit.value,killGap:+killGap.value,dodgeGap:+dodgeGap.value,hurtGap:+hurtGap.value,clockStart:+clockStart.value,dot:+dot.value,hp:+hp.value,flee:+flee.value+gearFlee,
        gearHP:HansBattle.equipmentHP(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),
        gearArmor:HansBattle.equipmentArmor(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),armor:+armor.value};
    }
@@ -219,7 +222,7 @@ const HansStrategy=(()=>{
      return HansBattle.inputs(s,rules,modeOf(s),{...additions(s),mark:s.item.t.mark||0,staff:staffState(s).staff,
        burnCrit:burnCrit.value==='1',seconds:+duration.value,interval:+between.value,delay:+delay.value,...HansBattle.timing(s.item.s.id)});
    }
-   const procLabels={...Object.fromEntries(Object.entries(rules.conditional||{}).map(([id,c])=>['cm'+id,c.name+'（假設）'])),mutant:'變異之軀',colossus:'巨像踐踏',recoil:'機甲反震',aftershock:'巨獸餘震',proto:'原型殘影',blast:'殘影爆炸'};
+   const procLabels={deathRoll:'巨鱷・死亡翻滾',moon:'巴科納瓦・吞月',laugh:'獨眼怪王・狂笑震地',seaEcho:'南海三王・追加',explosion:'烏龜將軍・怒爆',...Object.fromEntries(Object.entries(rules.conditional||{}).map(([id,c])=>['cm'+id,c.name+'（假設）'])),mutant:'變異之軀',colossus:'巨像踐踏',recoil:'機甲反震',aftershock:'巨獸餘震',proto:'原型殘影',blast:'殘影爆炸'};
    const labels={...procLabels,bonus:'技能補傷',direct:'技能直擊',poison:'已結算中毒',bleed:'已結算流血',staff:'法杖普攻',burn:'已結算燃燒',pillar:'地獄火柱',stomp:'冰原踐踏',pharaoh:'法老詛咒',gemini:'雙子殘影',
      wootan:'古代伍坦 · 岩甲重擊',packet:'白素貞 · 紅包增傷'};
    const rosters=new Map();
@@ -248,6 +251,19 @@ const HansStrategy=(()=>{
    const dodgeGap=control(procLine,'dodgeGap','成功閃避間隔',intervals,0);
    const hurtGap=control(procLine,'hurtGap','實際受擊間隔',intervals,0);
    const clockStart=control(procLine,'clockStart','齊爾五件套',[[0,'從戰鬥開場'],[60,'從超頻開始（假設）']],0);
+   const startHp=control(procLine,'startHp','起始 HP %',100,100);
+   const berserk=control(procLine,'cardBerserk','狂暴狀態',[[0,'依 HP 判斷'],[1,'假設全程狂暴']],0);
+   const enemyHp=control(procLine,'enemyHp','敵人剩餘 HP %（固定）',100,100);
+   const hitDistance=control(procLine,'hitDistance','與目標距離（公尺）',100,1);
+   const movement=control(procLine,'movement','移動狀態',[['unknown','不假設'],['run','持續移動'],['still','原地站定']],'unknown');
+   const moveBonus=control(procLine,'moveBonus','移速加成 %',1000,0);
+   const elapsed=control(procLine,'elapsedMinutes','晝長已過分鐘',Array.from({length:11},(_,v)=>[v,v+' 分鐘']),0);
+   const eliteGap=control(procLine,'eliteGap','另擊殺菁英或頭目',intervals,0);
+   const executeGap=control(procLine,'executeGap','成功斬殺普通怪',intervals,0);
+   const pickup=control(procLine,'pickup','撿取供品',[[0,'未撿取'],[1,'假設立即撿取']],0);
+   const nearKills=control(procLine,'nearKills','夢魘傳播',[[0,'不假設'],[1,'擊殺時目標在範圍內']],0);
+   const undead=control(procLine,'undeadEnemy','非頭目目標',[[0,'一般'],[1,'不死系']],0);
+   startHp.min=.01;enemyHp.min=.01;
    const procNote=note(procBox,'');
    procLine.addEventListener('change',()=>{invalidate();app.remember()});
    function cardTimingNotes(box,p,e,seconds){
@@ -257,22 +273,44 @@ const HansStrategy=(()=>{
      }
      if(p.blood){
        note(box,'事實 · 血祭冷卻 ×'+num(p.blood.scale,4)+'，每次消耗目前 HP 的 '+num(p.blood.cost*100,1)+'%，至少留 1 HP。雙重追加不再扣血。');
-       note(box,'猜測 · 滿血起算，最大 HP '+num(p.absoluteHp||10000)+(p.absoluteHp?'':'（預設）')+'，無治療或其他受傷。'+seconds+' 秒血祭 '+num(e.bloodCosts,1)+' 次，剩餘 HP '+num(e.hpLeft,2)+'%。'+(p.effects035[4705]?'命中時血流峰值平均 +'+num(e.peakFlow,2)+'%。':''));
+       note(box,'推估 · 起始 HP '+num(p.startHp??100)+'%，最大 HP '+num(p.absoluteHp||10000)+(p.absoluteHp?'':'（預設）')+'，不計治療。'+seconds+' 秒血祭 '+num(e.bloodCosts,1)+' 次，剩餘 HP '+num(e.hpLeft,2)+'%。'+(p.effects035[4705]?'命中時血流峰值平均 +'+num(e.peakFlow,2)+'%。':''));
      }
    }
    function procControls(p){
      const list=Object.values(p.conditional||{}),enabled=+assumeCards.value===1&&list.length>0;
      const cards=enabled?p.conditional:{};
-     const dodge=p.gemini>=0||p.proto>=0||cards[4510]||cards[4516],hurt=p.recoil>=0||!!p.wrath||cards[27125]||cards[27224];
-     procBox.hidden=!(p.blood||list.length||dodge||hurt||p.overclock||p.sources035?.[4403]);
+     const r=p.hitCards?.rates||{},sets=p.hitCards?.sets||{};
+     const watchHp=!!(r[4263]||r[4441]||r[4456]||r[4989]||p.effects035?.[4705]);
+     const dodge=p.gemini>=0||p.proto>=0||cards[4510]||cards[4516]||r[4490],hurt=p.recoil>=0||!!p.wrath||cards[27125]||cards[27224]||r[4678]||watchHp;
+     const kills=r[4407]||r[4684]||sets.night||sets.mad>=7;
+     const eliteKills=kills||r[4137]||r[4994]||r[4376];
+     const visible=(input,on)=>{input.parentElement.hidden=!on;input.disabled=!on};
+     visible(berserk,r[4441]);visible(startHp,watchHp||p.blood);visible(enemyHp,r[4985]);
+     visible(hitDistance,r[4367]||r[4485]||r[4305]||r[4591]);visible(elapsed,r[4993]);
+     visible(movement,r[4123]||r[4687]);visible(moveBonus,r[4123]&&movement.value==='run');
+     visible(executeGap,r[4357]);visible(eliteGap,eliteKills);visible(pickup,r[4376]);visible(nearKills,sets.night);
+     visible(undead,r[4601]&&projection.current()?.boss===false);
+     procBox.hidden=!(p.hitCards||p.blood||list.length||dodge||hurt||p.overclock||p.sources035?.[4403]);
      assumeCards.parentElement.hidden=!list.some(c=>c.id!==27308);
-     killGap.parentElement.hidden=!(cards[4607]||cards[27025]||p.sources035?.[4403]);
-     absoluteHp.parentElement.hidden=!(p.blood||cards[27125]||cards[27224]);
-     incomingHit.parentElement.hidden=!cards[27224];
+     killGap.parentElement.hidden=!(kills||cards[4607]||cards[27025]||p.sources035?.[4403]);
+     visible(absoluteHp,watchHp||p.blood||cards[27125]||cards[27224]);
+     visible(incomingHit,watchHp||cards[27224]);
      dodgeGap.parentElement.hidden=!dodge;
      hurtGap.parentElement.hidden=!hurt;
      clockStart.parentElement.hidden=!p.overclock;
-     procNote.textContent=[list.length?'啟用待確認 · '+list.map(c=>c.name+(c.paired?'（套裝 ×1.3）':'')).join('、')+'。':'',
+     procNote.textContent=[
+       p.hitCards?'推估 · 單一存活目標，以下條件只影響實戰時間軸。':'',
+       watchHp?'起始 HP 不等於最大 HP 加成。填入實際最大 HP、受擊間隔及每次實扣血量才模擬受傷，不計治療，最低留 1 HP。':'',
+       r[4441]?'低血量增傷只取卡片最高值。狂暴只用來判定這項加成。':'',
+       r[4591]?'吞月假設目標在扇形內，距離超過 5 公尺不計。':'',
+       r[4592]?'巨鱷每 6 擊連咬 4 下，按各口落點計入時間窗。':'',
+       r[4582]?'狂笑震地只計震地傷害，攻速對冷卻的影響待確認。':'',
+       r[4985]?'收割以固定敵方血量比較，低於 15% 才觸發。':'',
+       r[4357]?'斬殺間隔指已符合血量門檻的成功事件，僅用來疊嗜血。':'',
+       r[4678]?'伏擊按主命中判斷，開場可觸發，之後距上次受傷與伏擊都須滿 2.5 秒。':'',
+       r[4485]?'永夜假設只標記距離內的這隻頭目或菁英。':'',
+       r[4365]?'魔力按主動施放疊層，雙重追加是否也疊層待確認。':'',
+       list.length?'啟用待確認 · '+list.map(c=>c.name+(c.paired?'（套裝 ×1.3）':'')).join('、')+'。':'',
        enabled?'假設單一目標在範圍內，只算主目標。次數按傷害結算，目標位置與伺服器實際結算待確認。':'',
        cards[4607]||cards[27025]?'未設定周圍小怪擊殺就不計。':'',
        cards[27125]||cards[27224]?'請填最大 HP 及受擊間隔，盾爆另需單次受傷值。零值不計。':'',
@@ -551,6 +589,11 @@ const HansStrategy=(()=>{
        const baseline=HansBattle.lineup(profiles.map(row=>({...row,assumeCards:false})),rules,HansModel);
        if(baseline)note(breakdown,'假設已啟用 · 相較關閉時的 DPS 差額　'+result.horizons.map((t,i)=>t+' 秒 '+(result.dps[i]>=baseline.dps[i]?'+':'')+num(result.dps[i]-baseline.dps[i],2)).join(' ／ ')+'。');
        if(p.manualAngel)note(breakdown,'英靈交替已手動指定增傷期，未再疊加定時增傷。');
+     }
+     if(p.hitCards){
+       const cards=Object.values(p.hitCards.names).join('、');
+       if(cards)note(breakdown,'事實 · HANS V0.35.0 已核對下列卡片的觸發條件。'+cards+'。');
+       note(breakdown,'推估 · 符合條件的增傷併入各招。已模擬的追加傷害分列，未核實的效果不計。'+(result.events.rateHits?'60 秒內平均有 '+num(result.events.rateHits,1)+' 次命中受到倍率影響。':'')+(p.manualRates?.length?'手動指定的套裝狀態優先，不再疊加同一效果。':''));
      }
      const current035=Object.values(p.effects035||{});
      if(current035.length){
@@ -895,7 +938,7 @@ const HansStrategy=(()=>{
      if(s.item.setup.plan.extras.length)warnings.push('檢查孔位。'+(s.item.setup.plan.strict?'超過容量的卡片已排除。':'目前為自由試配，可能無法實際穿戴。'));
      if(p.poison)warnings.push('中毒另計，跳傷不計入卡片直擊次數。神格、額外毒源、目標特殊修正與首尾跳點待確認。');
      else if(x.sources.bleed)warnings.push('有流血天賦的命中才附加流血。每層維持 3 秒，最多 40 層，每 0.5 秒結算，不重複觸發卡片。首尾跳點待確認。');
-     else if(!p.effects035&&!p.sources035&&!(p.assumeCards&&p.conditional)&&!p.wrath&&![p.mutant,p.colossus,p.recoil,p.proto,p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini,p.wootan,p.packet,p.duneyrr].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
+     else if(!p.hitCards&&!p.effects035&&!p.sources035&&!(p.assumeCards&&p.conditional)&&!p.wrath&&![p.mutant,p.colossus,p.recoil,p.proto,p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini,p.wootan,p.packet,p.duneyrr].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
      if(p.duplicates.length)warnings.push(p.duplicates.join('、')+'同種效果只保留一份，常駐加成按實際張數計入。');
      if(s.match?.conditional||s.match?.pending)warnings.push('鍛造適用性待確認，沿用上方直擊設定。');
      if(s.item.stat.jobBoost?.pending)warnings.push(p.skill==='judex'?'審判之光的三倍連動待確認，實戰 DPS 只採用常駐增幅與可核對的卡片效果。':'職業強化另有條件或限制，未計入的連動傷害待確認。');

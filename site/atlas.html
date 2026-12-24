@@ -16,7 +16,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./atlas.css?v=fbe5b1faffdd">
-<link rel="stylesheet" href="./card-ui.css?v=51f3f750776a">
+<link rel="stylesheet" href="./card-ui.css?v=4a0ab014dfdc">
 <link rel="stylesheet" href="./card-tools.css?v=247b17315449">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
@@ -29,11 +29,11 @@
 <script defer src="./app.js?v=04b48e87b409"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
 <script defer src="./gs.js?v=67442aba052e"></script>
-<script defer src="./card-ui.js?v=25565c47577a"></script>
-<script defer src="./atlas.js?v=494fade999c1"></script>
-<meta name="hans-assets-skills" content="./loadout.css?v=d5a06df4ec02 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=9f8a4bbd3074 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4028e68882d0 ./gear-bonus.js?v=24065cdc3082 ./forge-defense.js?v=0779248608cb ./sets.js?v=3fc1657be420 ./set-bonus.js?v=b43cdd431559 ./outfit.js?v=8392f25cbc83 ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./skill-model.js?v=06285bcdfce0 ./combat.js?v=6d96882255b3 ./strategy.js?v=ecfeee502bde ./lab.js?v=477338caba7e ./calculator.js?v=929c31ccd80c ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=2a6511452f08 ./job-changes.js?v=520038d828c9 ./skills.js?v=c08da4ee125d">
-<meta name="hans-assets-equipment" content="./equipment.css?v=2cd5d83cbba6 ./skill-model.js?v=06285bcdfce0 ./gear-bonus.js?v=24065cdc3082 ./forge-defense.js?v=0779248608cb ./forge.js?v=07d2681d9c6b ./equipment-model.js?v=bd157456dbc7 ./equipment.js?v=4685a37a9bd5">
-<meta name="hans-release" content="22268c5044d5fe84">
+<script defer src="./card-ui.js?v=d59f4965810c"></script>
+<script defer src="./atlas.js?v=f1cabcdb277c"></script>
+<meta name="hans-assets-skills" content="./loadout.css?v=d5a06df4ec02 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=9f8a4bbd3074 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4028e68882d0 ./gear-bonus.js?v=57737bb4e25b ./forge-defense.js?v=c49f37d3bdda ./sets.js?v=3fc1657be420 ./set-bonus.js?v=d1ecd3698fb4 ./outfit.js?v=fa07f3e64eb8 ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./skill-model.js?v=06285bcdfce0 ./combat.js?v=2b33fefd621c ./strategy.js?v=47b4aba64aa5 ./lab.js?v=477338caba7e ./calculator.js?v=929c31ccd80c ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=2a6511452f08 ./job-changes.js?v=520038d828c9 ./skills.js?v=c08da4ee125d">
+<meta name="hans-assets-equipment" content="./equipment.css?v=727bf98b548d ./skill-model.js?v=06285bcdfce0 ./gear-bonus.js?v=57737bb4e25b ./forge-defense.js?v=c49f37d3bdda ./forge.js?v=3bdd73aebaa8 ./equipment-model.js?v=bd157456dbc7 ./equipment.js?v=59ab9b20c935">
+<meta name="hans-release" content="8d728cfd13fb4fe2">
 </head>
 <body class="atlas-page">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -113,6 +113,7 @@
    <div id="card-regions" class="card-groups filter-row" role="group" aria-label="無際分區，可複選" hidden></div>
    <div id="card-groups" class="card-groups filter-row" role="group" aria-label="分類，可複選"></div>
    <div id="card-slots" class="card-groups filter-row" role="group" aria-label="部位，可複選"></div>
+   <div id="card-damage" class="card-groups filter-row" role="group" aria-label="傷害機制，可複選"></div>
    <div id="card-effects" class="card-groups filter-row" role="group" aria-label="效果，可複選"></div>
    <div class="card-extra">
     <button type="button" id="more-effects" aria-controls="card-effects" aria-expanded="false">展開全部效果</button>

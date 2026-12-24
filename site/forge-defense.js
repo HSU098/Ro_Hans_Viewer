@@ -22,6 +22,11 @@ const HansDefense=(()=>{
   const refineFactor=level=>1+steps.slice(0,level).reduce((a,b)=>a+b,0);
   const limited=new Set(['pvp','worldBoss','battlefield']);
   const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  function defenseBase(item,tier,grade,enhanced,raid){
+    const secret=item.id===2357||item.id===2410;
+    const defGrade=secret&&!enhanced&&!raid?Math.min(tier+1,tier<=3?3:tier<=8?8:10):grade;
+    return baseDef[item.slot]*defGrade;
+  }
   function stats(item,row={},frontier,mode='normal',raidFactor=1){
     const stats={},notes=[];
     const result={stats,notes};
@@ -42,8 +47,6 @@ const HansDefense=(()=>{
     const enhanced=tier===11||tier===12||row.chapter4;
     const raid=!!row.raid;
     const grade=enhanced?11:raid?tier+1:tier;
-    const secret=item.id===2357||item.id===2410;
-    const defGrade=secret&&!enhanced&&!raid?Math.min(tier+1,tier<=3?3:tier<=8?8:10):grade;
     const refinable=canRefineSlot(item.slot);
     if(refine&&!refinable)notes.push('此部位不可精煉，已忽略精煉值。');
     const enhance=refinable?refineFactor(refine):1;
@@ -59,7 +62,7 @@ const HansDefense=(()=>{
       }
     }
     scale*=enhance;
-    const def=Math.round(baseDef[item.slot]*defGrade*scale*10)/10;
+    const def=Math.round(defenseBase(item,tier,grade,enhanced,raid)*scale*10)/10;
     if(def)stats.def=def;
     const raw={...fixed[item.id]};
     // ★ lines are present at zero stars. Their base grows with grade. The
@@ -82,6 +85,6 @@ const HansDefense=(()=>{
     return result;
   }
   const fixedBonuses=id=>({...fixed[id]});
-  return {stats,fixedBonuses,canRefineSlot,refineFactor};
+  return {stats,fixedBonuses,canRefineSlot,refineFactor,defenseBase};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansDefense;

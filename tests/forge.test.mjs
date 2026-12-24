@@ -172,3 +172,57 @@ test('追平依逐項取整後的數值判定，雙向比較、超出範圍及�
   assert.equal(sim.compare(book,a,b,{mode:'worldBoss'}).catchUp[0].rate,1.98);
   assert.deepEqual(sim.compare(book,a,{...a,hellMultiplier:2}).catchUp.map(x=>x.rate),[2,1]);
 });
+
+test('反推從未取整的單件基準求共同範圍，不重複套用手填倍率及參考階級',()=>{
+  const book=item(2109),base={quality:4,refine:8,star:10};
+  const hell=sim.panelProfile(book,{...base,tier:8,difficulty:'hell5',hellMultiplier:2});
+  const bound=sim.panelProfile(book,{...base,tier:12,lap:6});
+  const values={def:'169.5',star0:'＋５７'};
+  const ref=sim.inferRate(hell.fields,values),one=sim.inferRate(hell.fields,{star0:57});
+  assert.ok(ref.low>2.6397&&ref.low<2.64&&ref.high>2.64&&ref.high<2.6406);
+  assert.ok(one.high-one.low>ref.high-ref.low);
+  assert.equal(ref.suggestion,2.64);
+  const b=sim.inferRate(bound.fields,values,2);
+  assert.equal(b.suggestion,2);
+  assert.equal(b.referenceMatch,true);
+  assert.equal(sim.inferRate(hell.fields,{def:169.5,star0:40}).status,'conflict');
+  assert.equal(sim.inferRate(hell.fields,{def:520}).status,'outside');
+  for(const v of ['-2','abc','0','1e2','12.4','1,2'])assert.equal(sim.inferRate(hell.fields,{star0:v}).status,'invalid');
+  assert.equal(sim.inferRate(hell.fields,{}).status,'empty');
+  assert.equal(sim.inferRate([{key:'pct',base:12.5,precision:1,unit:'%'}],{pct:'＋２５％'}).suggestion,2);
+  assert.equal(sim.inferRate(hell.fields,{def:'169.5%'}).status,'invalid');
+  assert.equal(sim.inferRate([{key:'x',base:1.5,precision:0}],{x:5}).suggestion,3);
+  assert.equal(sim.inferRate([{key:'x',base:1.5,precision:0}],{x:1}).status,'outside');
+  assert.ok(sim.panelProfile(item(2604),{tier:5,difficulty:'hell5'}).error);
+  assert.ok(sim.panelProfile(book,{tier:8,lap:1}).error);
+  assert.ok(sim.panelProfile(book,{tier:10,difficulty:'hell5',lap:1}).error);
+});
+test('無際 T9、T10 與強化版各六階依模式反推，地獄 V 各副本可用攻防與六圍交叉核對',()=>{
+  function verify(x,state,mode,rate){
+    const profile=sim.panelProfile(x,state,{mode});
+    const side=sim.evaluate(x,state,{mode});
+    const readings={};
+    for(const field of profile.fields||[]){
+      const key=field.key.startsWith('star')?field.label.slice(2).toLowerCase():field.key;
+      if(['atk','matk','def','str','agi','vit','int','dex','luk'].includes(key))readings[field.key]=side.stats[key];
+    }
+    if(!Object.keys(readings).length)return 0;
+    const out=sim.inferRate(profile.fields,readings,rate);
+    assert.equal(out.referenceMatch,true,x.id+' '+JSON.stringify(state));
+    return 1;
+  }
+  const opts={quality:4,refine:8,star:10};
+  let checks=0;
+  for(const x of data.items)for(const tier of data.raidTiers[x.id]||[]){
+    checks+=verify(x,{...opts,tier,difficulty:'hell5',hellMultiplier:1.715},'normal',1.715);
+  }
+  assert.ok(checks>300);
+  for(const mode of ['normal','worldBoss'])for(const tier of [9,10,12])for(let lap=1;lap<=6;lap++){
+    const state={...opts,tier,lap},r=data.frontier.gradeFactors[lap-1];
+    const rate=mode==='normal'?r:1+(r-1)/2;
+    for(const id of [2109,1624]){
+      assert.equal(sim.panelProfile(item(id),state,{mode}).references[lap-1],rate);
+      assert.equal(verify(item(id),state,mode,rate),1);
+    }
+  }
+});

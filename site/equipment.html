@@ -16,7 +16,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./atlas.css?v=fbe5b1faffdd">
-<link rel="stylesheet" href="./equipment.css?v=2cd5d83cbba6">
+<link rel="stylesheet" href="./equipment.css?v=727bf98b548d">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
 <link rel="stylesheet" href="./navigation.css?v=9016947f4312">
@@ -29,13 +29,13 @@
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
 <script defer src="./gs.js?v=67442aba052e"></script>
 <script defer src="./skill-model.js?v=06285bcdfce0"></script>
-<script defer src="./gear-bonus.js?v=24065cdc3082"></script>
-<script defer src="./forge-defense.js?v=0779248608cb"></script>
-<script defer src="./forge.js?v=07d2681d9c6b"></script>
+<script defer src="./gear-bonus.js?v=57737bb4e25b"></script>
+<script defer src="./forge-defense.js?v=c49f37d3bdda"></script>
+<script defer src="./forge.js?v=3bdd73aebaa8"></script>
 <script defer src="./equipment-model.js?v=bd157456dbc7"></script>
-<script defer src="./equipment.js?v=4685a37a9bd5"></script>
-<meta name="hans-assets-skills" content="./loadout.css?v=d5a06df4ec02 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=9f8a4bbd3074 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4028e68882d0 ./sets.js?v=3fc1657be420 ./set-bonus.js?v=b43cdd431559 ./outfit.js?v=8392f25cbc83 ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./combat.js?v=6d96882255b3 ./strategy.js?v=ecfeee502bde ./lab.js?v=477338caba7e ./calculator.js?v=929c31ccd80c ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=2a6511452f08 ./job-changes.js?v=520038d828c9 ./skills.js?v=c08da4ee125d">
-<meta name="hans-release" content="22268c5044d5fe84">
+<script defer src="./equipment.js?v=59ab9b20c935"></script>
+<meta name="hans-assets-skills" content="./loadout.css?v=d5a06df4ec02 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=9f8a4bbd3074 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4028e68882d0 ./sets.js?v=3fc1657be420 ./set-bonus.js?v=d1ecd3698fb4 ./outfit.js?v=fa07f3e64eb8 ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./combat.js?v=2b33fefd621c ./strategy.js?v=47b4aba64aa5 ./lab.js?v=477338caba7e ./calculator.js?v=929c31ccd80c ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=2a6511452f08 ./job-changes.js?v=520038d828c9 ./skills.js?v=c08da4ee125d">
+<meta name="hans-release" content="8d728cfd13fb4fe2">
 </head>
 <body class="atlas-page equipment-page">
 <a class="skip" href="#search">跳到搜尋</a>
@@ -60,8 +60,7 @@
   <nav id="tabs" aria-label="冒險圖鑑"><a href="./atlas.html#stages">關卡<small>109</small></a><a href="./atlas.html#monsters">怪物<small>500</small></a><a href="./atlas.html#cards">卡片<small>483</small></a><a href="./equipment.html" aria-current="page">裝備<small>918</small></a></nav>
   <div class="forge-tabs" role="group" aria-label="裝備工具">
    <button type="button" id="gear-list-tab" aria-pressed="true" aria-controls="gear-list">裝備清單</button>
-   <button type="button" id="power-tab" aria-pressed="false" aria-controls="power-modes stat-compare power-settings results">裝備強度</button>
-   <button type="button" id="forge-tab" aria-pressed="false" aria-controls="forge-simulator">鍛造模擬</button>
+   <button type="button" id="forge-tab" aria-pressed="false" aria-controls="power-modes forge-simulator stat-compare power-settings results">裝備模擬</button>
    <button type="button" id="affinity-tab" aria-pressed="false" aria-controls="affinity-guide">屬性說明</button>
   </div>
   <section id="affinity-guide" aria-label="裝備與武器屬性說明" hidden>
@@ -114,7 +113,12 @@
     <p><a href="./updates.html#news/0.31.3">V0.31.3</a>　屬性轉換器券限對應區域的關卡使用。</p>
    </div>
   </section>
-  <section id="forge-simulator" aria-label="鍛造模擬" hidden>
+  <div id="power-modes" role="group" aria-label="裝備模擬檢視" hidden>
+   <button type="button" id="single-tab" aria-controls="forge-simulator">單件強化</button>
+   <button type="button" id="compare-tab" aria-controls="stat-compare">同部位比較</button>
+   <button type="button" id="ranking-tab" aria-controls="power-settings results">GS 排名</button>
+  </div>
+  <section id="forge-simulator" aria-label="裝備強化與鍛造模擬" hidden>
    <div class="forge-panel">
     <div class="forge-picker">
      <label>部位<select id="forge-slot"></select></label>
@@ -143,6 +147,43 @@
       <span>升星</span><select aria-label="目前升星" id="forge-a-star"></select><select aria-label="目標升星" id="forge-b-star"></select>
       <span>無際階級</span><select aria-label="目前無際階級" id="forge-a-lap"></select><select aria-label="目標無際階級" id="forge-b-lap"></select>
      </div>
+     <details id="forge-inverse" class="forge-inverse">
+      <summary>面板反推倍率 <small>地獄 V ／ 無際 1～6 階</small></summary>
+      <div class="inv-source">
+       <label>讀取哪一欄<select id="forge-inv-side"><option value="a">目前</option><option value="b">目標</option></select></label>
+       <span id="forge-inv-config"></span>
+      </div>
+      <div id="forge-inv-intro"></div>
+      <div class="inv-actions" id="forge-inv-start" hidden>
+       <button type="button" id="forge-inv-hell">切換地獄 V</button>
+       <button type="button" id="forge-inv-bound">切換無際第 1 階</button>
+      </div>
+      <div id="forge-inv-work">
+       <p>照遊戲內單件裝備填一項以上。只填裝備攻防或 ★ 固有加成，不含卡片、刻印、隨機詞綴及角色總值。</p>
+       <div class="inv-inputs">
+        <label id="forge-inv-label0" hidden><span id="forge-inv-name0"></span><input type="text" inputmode="decimal" autocomplete="off" maxlength="16" id="forge-inv-value0"></label>
+        <label id="forge-inv-label1" hidden><span id="forge-inv-name1"></span><input type="text" inputmode="decimal" autocomplete="off" maxlength="16" id="forge-inv-value1"></label>
+        <label id="forge-inv-label2" hidden><span id="forge-inv-name2"></span><input type="text" inputmode="decimal" autocomplete="off" maxlength="16" id="forge-inv-value2"></label>
+        <label id="forge-inv-label3" hidden><span id="forge-inv-name3"></span><input type="text" inputmode="decimal" autocomplete="off" maxlength="16" id="forge-inv-value3"></label>
+       </div>
+       <div id="forge-inv-result" aria-live="polite"></div>
+       <div id="forge-inv-grades" hidden>
+        <p>點選階級填入同條件下的各階面板。沒有輸入的階級只列參考值。</p>
+        <div class="inv-table"><span>無際階級</span><span>公開參考</span><span>面板反推</span></div>
+        <button type="button" class="inv-table" id="forge-inv-lap1"><span>第 1 階</span><span id="forge-inv-ref1"></span><span id="forge-inv-seen1"></span></button>
+        <button type="button" class="inv-table" id="forge-inv-lap2"><span>第 2 階</span><span id="forge-inv-ref2"></span><span id="forge-inv-seen2"></span></button>
+        <button type="button" class="inv-table" id="forge-inv-lap3"><span>第 3 階</span><span id="forge-inv-ref3"></span><span id="forge-inv-seen3"></span></button>
+        <button type="button" class="inv-table" id="forge-inv-lap4"><span>第 4 階</span><span id="forge-inv-ref4"></span><span id="forge-inv-seen4"></span></button>
+        <button type="button" class="inv-table" id="forge-inv-lap5"><span>第 5 階</span><span id="forge-inv-ref5"></span><span id="forge-inv-seen5"></span></button>
+        <button type="button" class="inv-table" id="forge-inv-lap6"><span>第 6 階</span><span id="forge-inv-ref6"></span><span id="forge-inv-seen6"></span></button>
+       </div>
+       <div class="inv-actions">
+        <button type="button" id="forge-inv-apply" hidden>套用至整件倍率</button>
+        <button type="button" id="forge-inv-clear">清除本筆</button>
+       </div>
+       <small>反推僅適用該件裝備及模式。取整可能對應多個倍率，實際伺服器設定待確認。</small>
+      </div>
+     </details>
      <p id="forge-rule"></p>
      <div id="forge-weapon">
       <h3>武器屬性鍛造</h3>
@@ -157,7 +198,7 @@
      <button id="forge-copy" class="forge-wide" type="button">複製目前設定到目標</button>
     </div>
     <div class="forge-panel">
-     <h2>試算結果</h2>
+     <h2>裝備強度比較</h2>
      <div class="forge-options">
       <label>戰鬥模式<select id="forge-mode"></select></label>
       <label id="forge-hand-wrap">持武方式<select id="forge-hand"></select></label>
@@ -198,10 +239,6 @@
     <p>聖用水與風，暗用火與地，念用風與地。表中顆數是每一種石頭的需求。換屬性時，+2 以上會先詢問確認。</p>
    </details>
   </section>
-  <div id="power-modes" role="group" aria-label="裝備強度檢視" hidden>
-    <button type="button" id="compare-tab" aria-controls="stat-compare">素質比較</button>
-    <button type="button" id="ranking-tab" aria-controls="power-settings results">GS 排名</button>
-  </div>
   <section id="stat-compare" aria-label="一般、地獄與無際裝素質比較" hidden>
    <div class="compare-controls">
     <label>部位<select id="compare-part"></select></label>
@@ -322,7 +359,7 @@
    <p>實際掉落依裝備 ID 對照怪物、關卡階級、遠征擲骰池與套裝來源。怪物欄代表掉落候選。只有關卡明列的階級才會列出，不補齊中間缺少的 T 值。副本怪物出沒不代表進入擲骰池。</p>
    <p>「已知最高」比較篩選範圍內可核對的 ★ 固有加成，遠征含各難度已知的整件倍率。未計入精煉、升星、套裝、周目和隨機詞綴。地獄 V 整件倍率及特殊 T11 來源待確認，不推算上限。</p>
    <p>自由試算可替一般裝備指定 T 值、假設副本難度、武器品質、精煉與升星，不代表遊戲有此掉落。品質只影響武器攻擊。頭飾中下段及飾品不套用精煉。清單序號隨排序變動，裝備 ID 可跳號。</p>
-   <p>第五章與無際的特殊 T10 沿用鍛造模擬，假設強化詞綴生效，以有效階級 11、整件 ×1.08 估算。第四章強化數值待確認。地獄套裝只列 T10 基準，地獄 V 整件倍率待確認。</p>
+   <p>第五章與無際的特殊 T10 沿用裝備模擬，假設強化詞綴生效，以有效階級 11、整件 ×1.08 估算。第四章強化數值待確認。地獄套裝只列 T10 基準，地獄 V 整件倍率待確認。</p>
    <p>基礎能力為物理攻擊（ATK）、魔法攻擊（MATK）和防禦（DEF）。只列出遊戲明示的基礎值，未計入精煉及額外加成。未確認的數值或來源會標示「待確認」。</p>
    <p>章節依相關怪物的出現關卡和副本裝備池整理。來源數包含候選怪物及可取得該裝備的副本。怪物出現在關卡中，不代表該關一定掉落這件裝備。</p>
    <p>地獄套裝共 3 套、18 件，限 T10。可在地獄 V 首領取得或以 3 件兌換 1 件。詳情依模式列出 2、4、6 件累計加成與 4＋2 混搭比較。</p>
@@ -334,7 +371,7 @@
  </div>
 </main>
 <dialog id="panel" aria-labelledby="title">
- <div class="bar dialogbar"><a id="return" href="#equipment">返回清單</a><button type="button" id="forge-import">帶入鍛造模擬</button><button id="close" aria-label="關閉" autofocus>×</button>
+ <div class="bar dialogbar"><a id="return" href="#equipment">返回清單</a><button type="button" id="forge-import">帶入裝備模擬</button><button id="close" aria-label="關閉" autofocus>×</button>
   <div id="stage-switch" class="raid-switch" role="group" aria-label="切換副本裝備難度" hidden></div>
  </div>
  <div id="detail"></div>

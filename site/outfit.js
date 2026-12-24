@@ -32,8 +32,16 @@ const HansOutfit=(()=>{
       case 4458:return '岩甲重擊僅預覽，實際觸發待確認，未納入 DPS。';
       case 27298:return '限指定區域且無共用上限衝突時估算，其他情況待確認。';
       case 4995:return '實戰估算紅包增傷及強化命中，抽取機率待確認。';
-      case 4994:return '搭配賀歲紅包時縮短間隔，爆竹輸出待確認。';
-      default:return '特殊效果待確認，僅計可核對的數值及符合條件的套裝加成。';
+      case 4994:return '擊殺菁英或頭目後計入暫時增傷。搭配賀歲紅包可縮短間隔，爆竹輸出待確認。';
+      case 4592:return '每 6 次命中連咬 4 下，冷卻 1 秒。用觸發時的平均單次傷害估算。';
+      case 4591:return '每 10 秒吞月，假設目標在前方 5 公尺以內。';
+      case 4582:return '每 8 次命中觸發震地，攻速連動待確認。';
+      case 4305:return '模擬命中時的怒爆機率及冷卻，另計範圍傷害。';
+      case 4122:case 4136:case 4438:return '實戰共用來源卡的倍率，加成合併後只乘一次。';
+      case 4700:case 4705:return '實戰依最大 HP 加成或近 5 秒損血計算，每張加成合併後只乘一次。';
+      case 4441:case 94441:return 'HP 低於 40% 或狂暴時生效。墮落大神官和漢斯先生的禮物只取較高值。';
+      default:if(rules?.hitRates?.[id]&&id!==4708)return '實戰按卡等與觸發條件計算倍率。其他未納入的追加傷害見輸出試算。';
+        return '特殊效果待確認，僅計可核對的數值及符合條件的套裝加成。';
     }
   }
   const describe=stats=>Object.entries(stats||{}).filter(([k,n])=>labels[k]&&n).map(([k,n])=>
@@ -787,7 +795,7 @@ const HansOutfit=(()=>{
         button(links,'挑選成員卡',()=>cardUI.filterSet(r.id));
         link(links,'./sets.html#sets/'+r.id,'套裝詳情');
         if(r.note)el(card,'p','hl-note',r.note);
-        if(r.controls.length)el(card,'small',null,'符合下列條件時才勾選');
+        if(r.controls.length)el(card,'small',null,'勾選會假設該狀態全程生效，取代同一效果的自動判斷。');
         for(const c of r.controls)condition(card,c);
       }
       const gearRows=el(gearPreview,'div','ho-sets');

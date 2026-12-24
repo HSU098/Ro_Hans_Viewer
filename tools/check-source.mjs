@@ -94,6 +94,35 @@ export function checkConditionalCards(main,world){
   }
   return count;
 }
+// Anonymous static files only. Read selected, numeric columns without evaluating game code.
+export function checkHitRates(main,soul){
+  const rates=JSON.parse(readFileSync(new URL('./card-rates.json',import.meta.url),'utf8'));
+  const scores=main.match(/"g":(\{"4121":\[[^\]]+\][^}]+\})/);
+  const low=soul.match(/"low":(\[0.2,0.22,[^\]]+\])/);
+  check(scores&&low,'找不到卡片特效評分或低血量數值');
+  const byId=JSON.parse(scores[1]),prayer=JSON.parse(low[1]);
+  let count=0;
+  for(const [id,fields] of Object.entries(rates)){
+    const slots=['4456','4601','4985'].includes(id)?[0,6,17,18,19,20,21,12,13,14,15,16,16]:[0,1,2,3,4,5,7,8,9,10,11];
+    const key='"'+id+'":[{';
+    let rows;
+    if(id!=='4441'){
+      for(let pos=main.indexOf(key);pos>=0;pos=main.indexOf(key,pos+key.length)){
+        const raw=main.slice(pos+key.length-2,main.indexOf(']',pos)+1);
+        try{rows=JSON.parse(raw)}catch{continue}
+        if(rows.length===22)break;
+      }
+      check(rows?.length===22,'特效分級表不符 #'+id);
+    }
+    for(const [attr,local] of Object.entries(fields)){
+      const values=attr==='low'?prayer:attr==='score'?byId[id]:rows.map(row=>row[attr]);
+      check(local.length<=slots.length&&local.every((v,i)=>Number.isFinite(v)&&values?.[slots[i]]===v),'倍率欄位不符 #'+id+' '+attr);
+      count+=local.length;
+    }
+  }
+  check(soul.includes('cm_lowHpDamage||0,v=Math.max(p,0.16)'),'補償卡低血量取高規則待確認');
+  return count;
+}
 export function checkCoreCards(main,world){
   // Read only flat JSON tables. Never import or evaluate a remote script.
   const slots=[0,1,2,3,4,5,7,8,9,10,11];
@@ -541,6 +570,7 @@ function run(){
     hat?.name==='寶貝紅龍帽'&&hat.name===world.gear[19295]&&hat.appearance?.id===19104&&hat.appearance.name==='黃龍天翼',
     '巨大失落之龍的頭飾或外觀名稱、編號不符');
   console.log('24 張卡共 '+checkConditionalCards(main,world)+' 個卡等與 5 組連動相符。伺服器啟用待確認。');
+  console.log('命中相關卡片參數共 '+checkHitRates(main,soul)+' 筆相符。');
   checkCoreCards(main,world);
   checkFlamePair(main,world);
   console.log('焰王的跨級組合、兩張卡各自的效果來源與合成歷史公告相符。');

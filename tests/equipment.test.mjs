@@ -1157,9 +1157,40 @@ test('素質比較會排除不存在的副本來源，手填值不再乘精煉�
  assert.deepEqual(settings(data,{part:'bad',stat:'bad',tier:'11',stars:-1,refine:11,hell5:'NaN',hell4:'-1',normal10:'1.5'}),defaults);
 });
 
-test('裝備強度預設素質比較，實際值可還原，切換 GS 排名後仍可返回',()=>{
+test('裝備模擬整合強度、同部位比較與排名，切換保留目前與目標',()=>{
+ const {nodes:e,location}=launch('#equipment?simulate=1',{forge:{id:2109,free:true,
+   before:{tier:8,difficulty:'hell5',hellMultiplier:1.4,quality:4,refine:8,star:10},
+   after:{tier:12,lap:6,quality:4,refine:8,star:10}}});
+ assert.equal(e['power-tab'],undefined);
+ assert.equal(e['forge-tab']['aria-pressed'],'true');
+ assert.equal(e['single-tab']['aria-pressed'],'true');
+ assert.equal(e['power-modes'].hidden,false);
+ const before=e['forge-output'].innerHTML;
+ assert.match(before,/單件能力推估.*目標較高.*forge-gain/);
+ e['compare-tab'].onclick();
+ assert.equal(e['forge-tab']['aria-pressed'],'true');
+ assert.equal(e['single-tab']['aria-pressed'],'false');
+ assert.equal(e['forge-simulator'].hidden,true);
+ assert.equal(e['compare-part'].value,'盾牌');
+ assert.equal(e['compare-stat'].value,'INT');
+ assert.equal(e['compare-tier'].value,'8');
+ assert.equal(e['compare-refine'].value,'8');
+ assert.equal(e['compare-stars'].value,'10');
+ assert.equal(e['compare-bdTier'].value,'12');
+ assert.equal(e['compare-bdLap'].value,'6');
+ assert.equal(e['compare-rate'].value,'1.4');
+ e['ranking-tab'].onclick();e['single-tab'].onclick();
+ assert.match(location.hash,/simulate=1/);
+ assert.equal(e['forge-output'].innerHTML,before);
+ e['forge-copy'].onclick();
+ assert.match(e['forge-output'].innerHTML,/數值相同/);
+ e['gear-list-tab'].onclick();
+ assert.equal(e['power-modes'].hidden,true);
+ assert.equal(e['forge-tab']['aria-pressed'],'false');
+});
+test('同部位比較實際值可還原，切換 GS 排名後仍可返回',()=>{
  const {nodes:e,location,events}=launch('#equipment',{});
- e['power-tab'].onclick();
+ e['forge-tab'].onclick();e['compare-tab'].onclick();
  assert.equal(e['stat-compare'].hidden,false);
  assert.equal(e['power-settings'].hidden,true);
  assert.match(e['compare-winner'].textContent,/並列最高.*VIT \+23/);
@@ -1191,7 +1222,8 @@ test('裝備強度預設素質比較，實際值可還原，切換 GS 排名後�
 test('強度查詢、翻頁和詳情獨立切換，回到排行保留來源、副本難度與品質',()=>{
  const {nodes:e,events,location}=launch('#equipment?power=1&pool=hell&pr=raid_r8&pq=0',{});
  assert.equal(e['power-settings'].hidden,false);
- assert.equal(e['power-tab']['aria-pressed'],'true');
+ assert.equal(e['forge-tab']['aria-pressed'],'true');
+ assert.equal(e['ranking-tab']['aria-pressed'],'true');
  assert.match(e.count.textContent,/共 52 件/);
  e.next.onclick();
  assert.match(e.count.textContent,/25–48/);
@@ -1217,7 +1249,7 @@ test('強度查詢、翻頁和詳情獨立切換，回到排行保留來源、�
  assert.equal(restored['power-settings'].hidden,true);
  assert.match(restored.results.innerHTML,/尋礦之劍/);
  assert.doesNotMatch(restored.results.innerHTML,/power-tile/);
- restored['power-tab'].onclick();
+ restored['forge-tab'].onclick();restored['ranking-tab'].onclick();
  assert.equal(restored['power-settings'].hidden,false);
  assert.equal(restored['power-pr'].value,'raid_r8');
 });
@@ -1244,4 +1276,44 @@ test('地獄 V 基準、追平、倍率快選與還原使用同一套數字',()=
  const panel=launch('#equipment/2109?raid=raid_r8&difficulty=hell5&quality=4').nodes;
  panel['gear-h5-quick'].value='2';panel['gear-h5-quick'].onchange();
  assert.match(panel['gear-raid-preview'].innerHTML,/手填試算.*INT.*>22</);
+});
+
+test('鍛造反推可分欄、分階記錄，採用地獄 V 推估須主動點擊，切換條件不混用',()=>{
+ const state={quality:4,refine:8,star:10};
+ const {nodes:e,events}=launch('#equipment?simulate=1',{forge:{id:2109,free:true,
+   before:{...state,tier:8,difficulty:'hell5'},after:{...state,tier:12,lap:6}}});
+ const inv=()=>e['forge-inv-result'].innerHTML;
+ e['forge-inverse'].open=true;
+ edit(e,'inv-value0',169.5);edit(e,'inv-value1',57);
+ assert.match(inv(),/第 6 階.*×2.*包含公開/);
+ e['forge-inv-lap1'].onclick();
+ assert.equal(e['forge-inv-value0'].value,'');
+ assert.match(e['forge-inv-seen6'].textContent,/×2/);
+ edit(e,'inv-value1','32');
+ assert.match(inv(),/第 1 階/);
+ edit(e,'inv-side','a');
+ assert.equal(e['forge-inv-value1'].value,'');
+ edit(e,'inv-value0',169.5);edit(e,'inv-value1',40);
+ assert.match(inv(),/無法對應/);
+ assert.equal(e['forge-inv-apply'].hidden,true);
+ edit(e,'inv-value1',57);
+ assert.match(inv(),/推估整件.*×2.64/);
+ assert.equal(events.snapshot().forge.before.hellMultiplier,undefined);
+ e['forge-inv-apply'].onclick();
+ assert.equal(events.snapshot().forge.before.hellMultiplier,2.64);
+ edit(e,'a-star',9);
+ assert.equal(e['forge-inv-value0'].value,'');
+ edit(e,'a-star',10);
+ const b=launch('#equipment?simulate=1',events.snapshot()).nodes;
+ assert.match(b['forge-inv-result'].innerHTML,/×2.64/);
+ assert.equal(b['forge-inverse'].open,true);
+ b['forge-inv-clear'].onclick();
+ assert.equal(b['forge-inv-value1'].value,'');
+ edit(b,'inv-side','b');
+ assert.equal(b['forge-inv-value1'].value,'32');
+ b['forge-inv-lap6'].onclick();
+ assert.equal(b['forge-inv-value1'].value,'57');
+ edit(b,'mode','worldBoss');
+ assert.equal(b['forge-inv-value1'].value,'');
+ assert.equal(b['forge-inv-ref6'].textContent,'×1.5');
 });

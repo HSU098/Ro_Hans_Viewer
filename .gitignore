@@ -162,5 +162,7 @@
 !/tests/v034.test.mjs
 
 !/tools/cards035.mjs
+!/tools/card-rates.json
+!/tests/damage-rates.test.mjs
 !/tests/cards035.test.mjs
 !/docs/HANS_AUDIT_035.md

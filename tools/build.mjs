@@ -180,7 +180,13 @@ export function setCatalog(world){
   return {version:world.version,verified:world.verified,sets:world.sets,cards};
 }
 // Classify by the card album. Some MINI cards do not have a single boss as a source.
+// Normalized public mechanism coefficients by visible atlas grade (including raid aliases).
+const hitRates=JSON.parse(readFileSync(new URL('./card-rates.json',import.meta.url),'utf8'));
 export function combatData(world){
+  for(const [id,fields] of Object.entries(hitRates)){
+    const count=world.levels.tiers[world.levels.rows[id].levels].length;
+    if(Object.values(fields).some(v=>v.length!==count||!v.every(Number.isFinite)))throw Error('倍率卡等不符 '+id);
+  }
   const {4462:mammoth,4430:ifrit,4487:sealed}=world.levels.rows;
   const gs=createCardGS(world.gs.groups,world);
   const hp={},dot={},flee={},armor={},pending=[];
@@ -195,7 +201,7 @@ export function combatData(world){
   }
   // HANS V0.34.0. Public grade indices skip the internal raid slot at index 6.
   // Rates use boss / normal, followed by the paired columns when applicable.
-  return {card035:world.card035,source035:world.source035,conditional:{
+  return {hitRates,card035:world.card035,source035:world.source035,conditional:{
       4458:{"name":"岩甲猛擊","n":10,"mult":[3,3.169,3.3168,3.4438,3.5703,3.655,7.31,12.427,18.6405],"armK":0.01,"armMax":0.3},
       4472:{"name":"鈽鐳震擊","period":1,"n":10,"r":2.5,"mult":[5.8788,6.21,6.4998,6.7482,6.9966,7.1622,14.3244,24.3515,36.5272,47.4854,57.0111],"stun":0.8,"rates":[[0.5879,2.3515],[0.621,2.484],[0.65,2.5999],[0.6748,2.6993],[0.6997,2.7986],[0.7162,2.8649],[1.4324,5.7298],[2.4352,9.7406],[3.6527,14.6109],[4.7485,18.9942],[5.7011,22.8044]]},
       4508:{"name":"金甲蜂衛","every":8,"life":8,"maxN":2,"iv":1,"mult":[0.6,0.6338,0.6634,0.6888,0.7141,0.731,1.462,2.4854,3.7281]},
@@ -222,7 +228,7 @@ export function combatData(world){
       300272:{"name":"墮天審判","period":1,"n":12,"mult":[7.8384,8.28,8.6664,8.9976,9.3288,9.5496,19.0992,32.4686,48.703,63.3138,76.0148],"r":2,"splash":0.5,"rates":[[0.6532,1.633],[0.69,1.725],[0.7222,1.8055],[0.7498,1.8745],[0.7774,1.9435],[0.7958,1.9895],[1.5916,3.979],[2.7057,6.7643],[4.0586,10.1465],[5.2762,13.1904],[6.3346,15.8364]]}
     },tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],hp,dot,flee,armor,pending,
     sharedCap:world.cards.filter(c=>c.id!==27298&&c.sources.includes('特殊機制')).map(c=>c.id).concat(4392,4462),
-    procSets:Object.fromEntries(world.sets.filter(s=>['S2','S4','S7'].includes(s.id)).map(s=>[s.id,s.cards])),
+    procSets:Object.fromEntries(world.sets.filter(s=>['S1','S2','S3','S4','S6','S7','S8','S10','S11'].includes(s.id)).map(s=>[s.id,s.cards])),
     wrath:world.levels.rows[4690].effect[1],
     burningBonus:world.levels.rows[4276].effect[1],
     flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],

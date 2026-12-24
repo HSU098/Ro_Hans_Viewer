@@ -66,7 +66,7 @@ function createAtlas(data,history){
      const plain=body?ui.readable(x.id,body):'';
      const help=body?ui.explanation(x.id,body):'';
      effectText=norm(v.effect||'');
-     fields=[gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,plain,help,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
+     fields=[...ui.damageTypes(x),gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,plain,help,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
      if(x.region)fields.push('卡片回收員');
    }else{
      const routes=where.get(x.id);
@@ -86,12 +86,13 @@ function createAtlas(data,history){
    }
    return index[kind]??=roster[kind].map(x=>catalog(kind,x));
  }
- function find(kind,{chapter:ch='',region='',type='',slot='',q='',sort='',categories='',tag='',rarity='',proc='',positive=''}={}){
+ function find(kind,{chapter:ch='',region='',type='',slot='',q='',sort='',categories='',tag='',rarity='',proc='',positive='',damage=''}={}){
    const words=search.terms(q),phrase=kind==='cards'?norm(proc.trim()):'';
    const chapters=ch===''?null:new Set(String(ch).split(',').map(v=>v==='raid'?v:Number(v)));
    const [groups,slots,effects,ranks]=[categories,slot,tag,rarity].map(v=>kind==='cards'&&v?new Set(v.split(',')):null);
    const regions=region?new Set(region.split(',')):null;
-   const matches=searchIndex(kind).filter(row=>(!phrase||row.effectText.includes(phrase))&&
+   const damageFilters=kind==='cards'&&damage?new Set(damage.split(',')):null;
+   const matches=searchIndex(kind).filter(row=>(!damageFilters||ui.damageTypes(row.x).some(t=>damageFilters.has(t)))&&(!phrase||row.effectText.includes(phrase))&&
     (!regions||regions.has(row.x.region))&&(!groups||groups.has(gs.category(row.x)))&&(!ranks||ranks.has(row.x.rarity))&&
     (!chapters||row.chapters.some(n=>chapters.has(n)))&&(!type||row.classes.includes(type))&&
     (!slots||slots.has(row.x.slot))&&(!effects||(positive==='1'?row.gains:row.effects).some(t=>effects.has(t)))&&

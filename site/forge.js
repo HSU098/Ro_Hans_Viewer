@@ -67,6 +67,36 @@ const HansForge=(()=>{
     const success=random()<row.p;
     return {success,level:level+Number(success),stones:row.stones,kafra:row.kafra};
   }
+  // Ma rounds after all item factors. Each reading therefore supplies an
+  // interval, not an exact multiplier. Intersect before choosing any estimate.
+  function inferRate(fields,readings={},reference){
+    const used=[];
+    let low=1,high=3;
+    for(const field of fields){
+      const input=String(readings[field.key]??'').normalize('NFKC').trim();
+      if(!input)continue;
+      const raw=(field.unit==='%'?input.replace(/%$/,''):input).trim().replace(/^\+/,'');
+      const value=Number(raw),step=10**field.precision;
+      if(!/^\d+(?:\.\d*)?$/.test(raw)||!Number.isFinite(value)||value<=0||value>1e8||
+          Math.abs(value*step-Math.round(value*step))>1e-7)
+        return {status:'invalid',field};
+      const left=(value-.5/step)/field.base,right=(value+.5/step)/field.base;
+      if(left>3+1e-12||right<=1+1e-12)return {status:'outside',field};
+      used.push({...field,value,left,right});
+      low=Math.max(low,left);high=Math.min(high,right);
+    }
+    if(!used.length)return {status:'empty'};
+    const fits=n=>used.every(f=>n+1e-12>=f.left&&n+1e-12<f.right);
+    const inclusive=fits(3);
+    if(low>high+1e-12||high-low<1e-12&&!inclusive)return {status:'conflict',used};
+    if(low>3)low=3;
+    const first=Math.ceil((low-1e-12)*100),last=Math.min(300,Math.ceil((high-1e-12)*100)-1+Number(inclusive));
+    const center=(low+high)/2;
+    // Prefer a simple decimal only when it reconstructs every observed stat.
+    const suggestion=first<=last?Math.min(last,Math.max(first,Math.round(center*100)))/100:
+      [4,6,8,10,12,14].map(n=>Number(center.toFixed(n))).find(fits)??center;
+    return {status:'ok',low,high,inclusive,suggestion,used,referenceMatch:Number.isFinite(reference)?fits(reference):null};
+  }
   function create(data){
     const local=typeof module==='object'&&module.exports;
     const gearModel=local?require('./gear-bonus.js'):HansGear;
@@ -138,6 +168,33 @@ const HansForge=(()=>{
       notes.push(dual?'雙刀同屬時合計兩把的基礎增傷。':'同屬攻擊的基礎鍛造增傷 ×'+elements.forge.combat.singleRate+'。');
       return result;
     }
+    function panelProfile(item,state,{mode='normal'}={}){
+      const {tier,quality=0,star=0,refine=0,lap=0,difficulty}=state;
+      const hell=difficulty==='hell5',enhanced=tier===12;
+      if(item.starter||item.hellSet)return {error:'新手裝與專屬地獄套裝不適用一般擲骰公式。'};
+      if(hell?lap||!data.raidTiers[item.id]?.includes(tier):difficulty||![9,10,12].includes(tier)||!Number.isInteger(lap)||lap<1||lap>6)
+        return {error:'請選地獄 V，或選無際 T9、T10、T10・無際及第 1～6 階。'};
+      if(!levelOK(refine)||!levelOK(star)||!Number.isInteger(quality)||quality<0||quality>4)
+        return {error:'請核對品質、精煉與升星。'};
+      const grade=enhanced?11:tier+Number(hell);
+      const fixed=(enhanced?1.08:1)*1.05**star*defenseModel.refineFactor(gear.canRefine(item)?refine:0);
+      const fields=[];
+      function add(key,label,base,precision,unit=''){
+        if(Number.isFinite(base)&&base>0)fields.push({key,label,base:base*fixed,precision,unit});
+      }
+      if(item.slot==='武器'){
+        const weapon=gearModel.weaponBase(item,grade,quality,hell);
+        if(weapon)for(const [key,base] of Object.entries(weapon))add(key,key.toUpperCase(),base,0);
+      }else add('def','DEF',defenseModel.defenseBase(item,tier,grade,enhanced,hell),1);
+      (item.stars||[]).forEach(({name,value,unit},i)=>{
+        const digits=/^(STR|AGI|VIT|INT|DEX|LUK)$/.test(name)?0:unit==='%'?1:2;
+        add('star'+i,'★ '+name,value*grade,digits,unit);
+      });
+      if(!fields.length)return {error:'只有卡槽或未收錄可反推的主屬性，無法從這件裝備推算倍率。'};
+      const limited=gearModel.battle({mode}).limited;
+      const references=hell?[]:data.frontier.gradeFactors.map(n=>limited?1+(n-1)/2:n);
+      return {fields,hell,enhanced,limited,references,grade};
+    }
     function compare(item,before={},after={},settings={}){
       const a=evaluate(item,before,settings),b=evaluate(item,after,settings);
       const keys=new Set([...Object.keys(a.stats),...Object.keys(b.stats),'sockets']);
@@ -166,7 +223,7 @@ const HansForge=(()=>{
       }
       return {before:a,after:b,rows,gain,catchUp:[threshold(a,before,b),threshold(b,after,a)]};
     }
-    return {gear,canDual,names:elements.names,levels,recipes,supplies,evaluate,compare,cost,distribution,tryForge};
+    return {gear,canDual,names:elements.names,levels,recipes,supplies,evaluate,compare,panelProfile,inferRate,cost,distribution,tryForge};
   }
   return {create,cost,distribution,tryForge};
 })();

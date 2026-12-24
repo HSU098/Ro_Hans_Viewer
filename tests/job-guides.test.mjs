@@ -121,10 +121,17 @@ test('大主教七卡方案的副本快切與改⁵巨鱷試用按同一基底�
   close(v.p.castChance,.175);close(added.p.castChance,1);
   assert.equal(added.sample.events.hits,112);
   // Isolate the old, unbranded projection from the burning-target bonus.
-  const unbranded=row=>Battle.simulate({...row.p,burningBonus:0},data.combat,Model).dps;
+  const unbranded=row=>Battle.simulate({...row.p,hitCards:null,burningBonus:0},data.combat,Model).dps;
   close(unbranded(added)/unbranded(v),6.20270464372);
   close(v.p.burningBonus,.15);
-  close(added.sample.dps/v.sample.dps,6.20810671789);
+  // 闇答萊屍在主擊後刻印。巨鱷改變雙重率，疊滿 5 層的時間也會改變。
+  const withoutCurse=row=>Battle.simulate({...row.p,hitCards:null},data.combat,Model).dps;
+  close(withoutCurse(added)/withoutCurse(v),6.20810671789);
+  close(v.p.hitCards.rates[4601].per,.08);
+  assert.ok(v.sample.dps>withoutCurse(v)&&v.sample.dps<withoutCurse(v)*1.41);
+  assert.ok(added.sample.sources.deathRoll>0);
+  close((added.sample.damage-added.sample.sources.deathRoll)/v.sample.damage,6.24358574018);
+  close(added.sample.dps/v.sample.dps,6.53846449882);
 });
 test('職業推薦依相同目標排定同職路線，區分燃燒、法老、猛瑪、殘影與純直擊',()=>{
   for(const [id,rows] of Object.entries(all)){

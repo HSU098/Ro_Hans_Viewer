@@ -105,14 +105,20 @@ const HansGear=(()=>{
   }
   // Attack is rounded once, after the weapon, quality and item multipliers.
   // Applying raid difficulty to an already rounded ATK gives different results.
-  function weaponStats(item,grade,quality,factor,raid=false){
+  function weaponBase(item,grade,quality,raid=false){
     const type=weaponType(item),attack=weapons[type]?.[0];
     if(!attack)return null;
     const level=!raid&&secret.has(item.id)&&grade<=10?Math.min(grade+1,grade<=3?3:grade<=8?8:10):grade;
     const power=attack*(1.1**(level-1))*qualityFactors[quality];
     const magic=type==='法杖'||type==='書';
-    const stats={atk:Math.round((magic?power*.4:power)*factor)};
-    if(magic||item.base?.matk)stats.matk=Math.round(power*factor);
+    const stats={atk:magic?power*.4:power};
+    if(magic||item.base?.matk)stats.matk=power;
+    return stats;
+  }
+  function weaponStats(item,grade,quality,factor,raid=false){
+    const stats=weaponBase(item,grade,quality,raid);
+    if(!stats)return null;
+    for(const key of Object.keys(stats))stats[key]=Math.round(stats[key]*factor);
     return stats;
   }
   // Save choices, never totals. The same affix must be recomputed for each
@@ -424,6 +430,6 @@ const HansGear=(()=>{
     return {slots,options,compute,cleanRolls,isTwoHanded,canRefine,weaponType,versionName,difficultyLevel,sets:all.concat(hell)};
   }
   const fixedBonuses=id=>({...innate[id]});
-  return {create,battle,modes,sources,functions,limits,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded,difficultyLevel,rateChoices,catchUpRate};
+  return {create,battle,modes,sources,functions,limits,listedJobs,canEquip:allowed,weaponBase,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded,difficultyLevel,rateChoices,catchUpRate};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;
