@@ -43,7 +43,9 @@ const HansModel=(()=>{
    const low=Math.min(mob,big),c=boss||elite?big:mob;
    const target=boss||elite?(bd?.boss??row.boss??1):(bd?.mob??row.mob??1);
    const maximum=job.cap?.[mode]??Infinity;
-   const raw=Math.min(6,(row.coef??1)*target);
+   // The Boundless check tests only this spell being equipped in this job.
+   const ignition=jobId==='rune_knight'&&skillId==='ignition_break';
+   const raw=Math.min(6,(row.coef??1)*target*(ignition&&mode==='bd'&&row.dynamic===2?2:1));
    const world=mode==='wb'&&c>0?row.world??1:1;
    const factor=Math.max(1,Math.min(maximum,(1+(raw-1)*c)*world)/Math.max(1,advance));
    const cdCut=low>0?(row.cd||0)*(limited?low:1):0;
@@ -54,7 +56,7 @@ const HansModel=(()=>{
    const hits=row.hits?Math.round((row.hits[1]-row.hits[0])*step)*passes:0;
    const duration=!limited&&row.changes?.find(([key])=>key==='duration')?.[2];
    return {factor,hits,cdCut,cast:1,applied:true,mode,...(duration?{duration}:{}),
-     pending:!!(limited||row.dynamic||row.other||row.changes?.length||job.combinations&&limited)};
+     pending:!!(limited||row.dynamic&&!ignition||row.other||row.changes?.length||job.combinations&&limited)};
  }
  // Show timed conditions as a one-cast preview, independent of sustained DPS.
  function timedCast(job,id,mode,count){

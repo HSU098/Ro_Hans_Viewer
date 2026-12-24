@@ -180,3 +180,8 @@ dialog::backdrop{background:#060817d9}
  .jc-values{gap:3px 5px}
  .jc-values strong{font-size:15px}
 }
+
+.skill small.skill-hits,.jc-hit{color:var(--mint);font-size:13px;margin-top:3px}
+.jc-hit{margin-bottom:8px}
+.jc-line .jc-example{grid-column:1/-1;font-size:13px;line-height:1.6;color:var(--mint);margin:0}
+#jc-expand,#jc-collapse{padding:6px 10px;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit}

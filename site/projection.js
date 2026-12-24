@@ -589,6 +589,7 @@ const HansProjection=(()=>{
        if(current==='royal_guard'&&['shield_press','earth_drive','cannon_spear'].includes(skill.id))el(result,'p','加農矛與盾壓、大地衝擊有條件連動。只計所選技能，重置時機、段距與追加傷害待確認。','hc-note');
      }
      if(item.setup?.enabled){
+       if(item.stat?.gearSkillBonus)el(result,'p','裝備 · '+skill.name+' 傷害 +'+fmt(item.stat.gearSkillBonus)+'% 已計入，同技增傷欄只填其他來源。','ho-stat');
        const baseline=api.calculate(link,boss,{...context,without:true});
        const raw=singleCast(baseline,opts);
        const change=(from,to)=>from>0?(to>from?'+':'')+fmt(100*(to/from-1),2)+'%':'待確認';

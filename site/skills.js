@@ -87,11 +87,20 @@ for(let i=1;i<4;i++){
 for(const [k,v] of Object.entries(kinds))$('type').append(option(v,k));
 let page=0,active=null,context=null,computed=null;
 const size=18;
+const hitGuides=new Map();
+function guideFor(s){
+ if(!hitGuides.has(s.id))hitGuides.set(s.id,window.HansTalents.hitGuide(s));
+ return hitGuides.get(s.id);
+}
 function render(reset=true){
  if(reset)page=0;
  const job=$('job').value,j=jobs.get(job);
  $('lineage').disabled=!j?.parent;
- const list=find(data,{q:$('query').value,job,type:$('type').value,model:$('model').checked,casting:$('casting').checked,lineage:j?.parent&&$('lineage').checked,sort:$('sort').value});
+ const results=find(data,{q:$('query').value,job,type:$('type').value,model:$('model').checked,casting:$('casting').checked,lineage:j?.parent&&$('lineage').checked,sort:$('sort').value});
+ const list=$('hit-growth').checked?results.filter(s=>{
+   const {add,more}=guideFor(s);
+   return add||more;
+ }):results;
  const pages=Math.ceil(list.length/size);
  page=Math.min(page,Math.max(0,pages-1));
  $('scope').hidden=!j;
@@ -118,6 +127,8 @@ function render(reset=true){
   const main=e('span',null,'skill-caption'),copy=e('span');
   main.append(window.HansTalents.skillIcon(s.id),copy);
   copy.append(e('strong',s.name),e('small',jobs.get(s.job).name+(s.rankStep?' · 升階加發':s.model?' · 可試算':model.direct(s)?' · 情境試算':'')));
+  const guide=guideFor(s);
+  copy.append(e('small',guide.title+' · '+guide.talent,'skill-hits'));
   const kind=e('span');kind.append(e('span',kinds[s.type],'kind'),e('small',[s.stat,elementLabel(data,s)].filter(Boolean).join(' · ')));
   b.append(main,kind,cell(message(s),s.support?'效果見詳情':(s.unit||'基值')+(s.unit?'基值':''),'num'),cell(sec(s.cd),'基礎冷卻'),cell(sec(s.cast),'基礎詠唱'),e('span','›','gold'));
   b.onclick=()=>{location.hash='skill-'+s.id};
@@ -127,10 +138,10 @@ function render(reset=true){
  $('prev').disabled=!page;$('next').disabled=page+1>=pages;
 }
 $('query').oninput=()=>render();
-for(const k of ['job','type','sort','model','casting','lineage'])$(k).onchange=()=>render();
+for(const k of ['job','type','sort','model','casting','lineage','hit-growth'])$(k).onchange=()=>render();
 $('clear').onclick=()=>{
  for(const key of ['query','job','type'])$(key).value='';
- for(const key of ['model','casting','lineage'])$(key).checked=false;
+ for(const key of ['model','casting','lineage','hit-growth'])$(key).checked=false;
  $('sort').value='job';render();
 };
 function goPage(step){page+=step;render(false);$('report').scrollIntoView()}
@@ -147,7 +158,7 @@ let attributes=null;
 let otherAttack={atk:0,matk:0};
 let outfit,attrs,advancedStats;
 function mountLoadout(panel,catalog,gearPanel){
- outfit=HansOutfit.mount(panel,catalog,()=>{window.HansCalc.refresh();refreshSheet?.()},gearPanel);
+ outfit=HansOutfit.mount(panel,{...catalog,skills:data.skills,jobs:data.jobs,icons:JSON.parse($('skill-icons').textContent).skills},()=>{window.HansCalc.refresh();refreshSheet?.()},gearPanel);
  return outfit;
 }
 function activeStats(){
@@ -195,7 +206,7 @@ function makeStats(quick=false){
    const l=e('label',null,'stat-toggle'),c=e('input');
    c.type='checkbox';c.checked=values[id];widgets[id]=c;l.append(c,label);box.append(l);
  }
- note('本頁共用，填配點前的百分比，爆傷 160 代表 ×1.6。各招的同技增傷請在技能欄填寫。初始值為範例。');
+ note('本頁共用，填配點前的百分比，爆傷 160 代表 ×1.6。裝備技能詞綴自動套用，同技增傷欄只填其他來源。初始值為範例。');
  const weapon=quick?panel:group();
  number(weapon,'atk','面板 ATK');number(weapon,'matk','面板 MATK');
  const base=group();
@@ -310,7 +321,10 @@ function mountPanel(panel,base){
    title.textContent=item.c.name+' · 能力值';
    const setup=item.setup;
    summary.textContent='裝備 '+(setup?.parts.entries.filter(r=>!r.reason).length||0)+' 件 · 有效插卡 '+(setup?.plan.applied.reduce((sum,x)=>sum+x.copies,0)||0)+' 張 · '+s.target;
+   const boosts=(setup?.parts.entries||[]).filter(e=>e.skillRoll).map(e=>byID.get(e.skillRoll.key)?.name+' +'+num(e.skillRoll.value)+'%');
+   if(boosts.length)summary.textContent+=' · 裝備技能 '+boosts.join('、');
    const skips=[...(setup?.parts.entries||[]).filter(r=>r.reason).map(r=>(r.item?.name||r.slot)+'（'+r.reason+'）'),...(setup?.plan.extras||[])];
+   if(setup?.parts.entries.some(r=>!r.reason&&r.raid?.gear===null))summary.textContent+=' · 地獄 V 整件倍率待確認，暫用普通副本基準';
    excluded.hidden=!skips.length;
    excluded.textContent=skips.length?'裝備資格或孔位不符，未計入 '+skips.join('、')+'。請到裝備或插卡頁調整。':'';
    const shared=commonTalents(job);
@@ -343,7 +357,7 @@ function calculate(link,boss=false,context={}){
  const combat=window.HansCalc.battle(boss);
  const {delta,talent,preview,...encounter}=context;
  const setup=context.without?null:preview??outfit?.read(jobId,{...encounter,boss:combat.boss,mode:combat.id});
- const estimated=HansOutfit.apply({...activeStats(),...params,boss:combat.boss,pvp:combat.pvp,stage:c.stage},setup);
+ const estimated=HansOutfit.apply({...activeStats(),...params,boss:combat.boss,pvp:combat.pvp,stage:c.stage},setup,s.id);
  const bow=setup?.weapon?setup.weapon.type==='弓':values.bow;
  if(bow&&eligibleJobs(data.jobs,jobId,true).has('archer'))estimated.pierce+=20;
  const actual=actualByJob.get(jobId);
@@ -438,10 +452,14 @@ function openSkill(s,prior){
      const bits=[r.coef&&'直擊 ×'+num(r.coef),r.mob&&'小怪 ×'+num(r.mob),r.boss&&'頭目 ×'+num(r.boss),
        r.hits&&'段數參數 '+r.hits.join(' → '),r.cd&&'冷卻削減 '+num(100*r.cd)+'%',
        r.boundless?.mob&&'無際小怪 ×'+num(r.boundless.mob),r.boundless?.boss&&'無際頭目 ×'+num(r.boundless.boss),
-       r.world&&'世界王 ×'+num(r.world),r.dynamic&&(s.id==='judex'?'讚美詩觸發待確認，後續命中上限 ×':'條件上限 ×')+num(r.dynamic),
+       r.world&&'世界王 ×'+num(r.world),
        ...(r.changes||[]).map(([k,a,b])=>({radius:'半徑',prob:'機率',duration:'持續',num:'效果',count:'次數'}[k]||'參數')+' '+a+' → '+b)];
      const modes=r.modes.map(m=>({stage:'一般',hero:'英雄',solo:'個人',bd:'無際',raid:'遠征',wb:'世界王'})[m]).join('、');
-     card.append(e('p',jobs.get(job).name+' · '+(bits.filter(Boolean).join('、')||'連動或其他效果待確認')+'（'+modes+'）','mini'));
+     if(bits.some(Boolean)||!r.dynamic)card.append(e('p',jobs.get(job).name+' · '+(bits.filter(Boolean).join('、')||'連動或其他效果待確認')+'（'+modes+'）','mini'));
+     if(r.dynamic){
+       const l=HansJobChanges.project(data,jobs.get(job),s.id,s,r).find(x=>x.kind==='trigger');
+       if(l)card.append(e('p',jobs.get(job).name+' · '+l.label+'（'+l.scope.map(x=>HansJobChanges.modes[x]).join('、')+'）'+l.after+'。'+l.note,'mini'));
+     }
    }
    card.append(e('p','僅採現職。模式、上限與進階抵減另計，動態連動不視為常駐。','mini'));box.append(card);
  }
@@ -468,6 +486,18 @@ function openSkill(s,prior){
  }
  const link={skillId:s.id,jobId:c.id};
  const snapshot=calculate(link),tal=snapshot.t;
+ const hit=guideFor(s);
+ const hitBox=e('div',null,'callout talent-detail');
+ hitBox.append(e('strong','單一目標 · '+hit.title+' · '+hit.talent));
+ if(hit.base){
+   hitBox.append(e('small','基礎值不含現職增幅、天賦、雙重施放與卡片追加。移動或落空會降低命中數。'));
+   const boost=model.jobBoost(data,c.id,s.id,{mode:'stage'});
+   const n=s.id==='signum_crucis'?Math.floor(6*(1+(tal.fieldDuration||0))+1e-9):
+     model.simulate(s,{jobBoost:boost,fieldEstimate:true},tal)?.count;
+   if(n)hitBox.append(e('div',c.name+' · 一般關卡 · '+(tal.learned?'目前配點':'尚未學習，僅預覽')+' · 每輪全中 '+n+' 段'));
+ }
+ for(const line of hit.notes)hitBox.append(e('div',line));
+ box.append(hitBox);
  const talBox=e('div',null,'callout talent-detail');
  talBox.append(e('strong','技能天賦樹 · '+c.name),e('div',summaryOf(snapshot)));
  if(tal.applied.length)talBox.append(e('small','加成來源 · '+tal.applied.join('、')));
@@ -664,7 +694,7 @@ function snapshot(){
    actual:Object.fromEntries(actualByJob),advanced:advancedStats.open,help:document.querySelector('.tal-help').open,
    talentTop:panelOffsets.get(tal)??tal.scrollTop,
    library:{query:$('query').value.slice(0,100),page,job:$('job').value,type:$('type').value,sort:$('sort').value,
-     model:$('model').checked,casting:$('casting').checked,lineage:$('lineage').checked},
+     model:$('model').checked,casting:$('casting').checked,lineage:$('lineage').checked,'hit-growth':$('hit-growth').checked},
    sheet:$('sheet').open&&active?{id:active.id,params:{...lastParams}}:null};
 }
 function resume(data){
@@ -685,7 +715,7 @@ function resume(data){
    const select=$(id);
    if(Array.from(select.options).some(o=>o.value===library[id]))select.value=library[id];
  }
- for(const id of ['model','casting','lineage'])$(id).checked=library[id]===true;
+ for(const id of ['model','casting','lineage','hit-growth'])$(id).checked=library[id]===true;
  if(typeof library.query==='string')$('query').value=library.query.slice(0,100);
  if(Number.isSafeInteger(library.page)&&library.page>=0)page=library.page;
 }

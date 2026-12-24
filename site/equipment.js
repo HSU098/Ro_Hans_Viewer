@@ -260,7 +260,7 @@ function mountEquipment(){
    }else{
      if(best){
        label=(info.selected?'所選階級':x.stars?.length?'已知最高':'基礎階級')+' · T'+best.tier+(best.raid?' '+best.level.label:'');
-       lines=equipmentStars(x,best.tier,best.scale);
+       lines=equipmentStars(x,best.tier,best.scale,!!best.raid);
      }
      if(unknown)note='地獄 V 整件倍率待確認';
      if(!best&&raidTop)label='T'+raidTop.tier+' 地獄 V';
@@ -345,6 +345,7 @@ function mountEquipment(){
    if(!raids.length)return null;
    const levels=data.raidLevels;
    const current=!power.active&&!free?info:null;
+   let useRaid=params.has('raid')||params.has('difficulty')||!!current?.best?.raid;
    const matchedTier=current?.raidTop?.stage||raids.find(s=>s.tier===Number(power.active?power.config.pt:preview.value));
    let source=raids.find(s=>s.id===params.get('raid'))||matchedTier||raids[0];
    let level=levels.find(d=>d.id===params.get('difficulty'))||
@@ -368,7 +369,7 @@ function mountEquipment(){
        '整件較普通 +'+selected.increase+'%';
      const body=rows.map((r,i)=>{
        if(!r)return '<tr><th scope="row">'+esc(levels[i].label)+'</th><td colspan="2">待確認</td></tr>';
-       const score=r.level.gear==null?null:equipmentGS.value(equipmentGS.rate(x,source.tier,raidQuality,r.level.gear),rating);
+       const score=r.level.gear==null?null:equipmentGS.value(equipmentGS.rate(x,source.tier,raidQuality,r.level.gear,true),rating);
        const lines=r.increase===null?'待確認':r.stats.map(s=>'<div>'+esc(s.name)+' <b>'+s.value+esc(s.unit)+'</b> '+
          '<small>'+delta(s.change,s.unit)+'</small></div>').join('');
        const extra=r.affix?'×'+r.level.affix+'<small>暴擊率 +'+r.affix.percent+'%</small>':'無';
@@ -402,7 +403,7 @@ function mountEquipment(){
        '<details class="gear-raid-rules"><summary>查看抽取規則</summary>以上是 T'+(source.tier+1)+' 詞綴表換算的範例，尚未乘整件倍率。'+
        '只從此裝備可出的非技能詞綴抽一條，50% 主屬性、25% 攻擊類、25% 生存或移動類。掉落時固定，洗鍊、刻印都不會改變。</details></div>':
        '<div class="gear-raid-extra"><strong>難度詞綴 · 無</strong></div>';
-     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'</strong><b>'+(pending?'整件倍率待確認':'整件 ×'+gear)+'</b></div>'+
+     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'（按 '+(source.tier+1)+' 階）</strong><b>'+(pending?'整件倍率待確認':'整件 ×'+gear)+'</b></div>'+
        (level.id==='hell4'||level.id==='hell5'?'<p class="sub">V0.34.0 之前取得的地獄 IV、V 難度裝已提升至地獄 V。只有新版地獄 IV 新掉落保留 IV。</p>':'')+
        power.detail(x,source.tier,raidQuality,level)+
        (lines?'<dl class="gear-raid-stats">'+lines+'</dl><div class="sub">'+
@@ -419,6 +420,7 @@ function mountEquipment(){
      ' href="./atlas.html#stages/'+encodeURIComponent(s.id)+'?difficulty='+level.id+'">'+
      esc(s.name)+'<span>T'+s.tier+' · '+esc(level.label)+'</span></a>').join('');
    function refreshRaid(){
+     useRaid=true;
      const params=new URLSearchParams(query);
      params.set('raid',source.id);
      params.set('difficulty',level.id);
@@ -468,7 +470,8 @@ function mountEquipment(){
        raidQuality=Number(e.target.value);refreshRaid();
      };
    }
-   return {mount,pools,html:'<section class="gear-raid" aria-label="副本裝備預覽">'+fields+
+   return {mount,pools,selection:()=>useRaid?{tier:source.tier,difficulty:level.id,quality:raidQuality}:null,
+     useCustom:()=>{useRaid=false},html:'<section class="gear-raid" aria-label="副本裝備預覽">'+fields+
      '<div id="gear-raid-preview" aria-live="polite">'+raidPreview()+'</div></section>'};
  }
  const monsterLink=m=>'<a href="./atlas.html#monsters/'+encodeURIComponent(m.id)+'">'+esc(m.name+' · '+m.type)+'</a>';
@@ -585,7 +588,7 @@ function mountEquipment(){
    }
    by('detail').innerHTML=html;
    raid?.mount();
-   window.HansGuide?.item(by('detail'),'gear',x,()=>({
+   window.HansGuide?.item(by('detail'),'gear',x,()=>raid?.selection()||({
      tier:x.starter?1:Number(by('star-tier')?.value||version)||1,
      quality:!x.starter&&power.active?Number(power.config.pq)||0:0
    }));
@@ -600,6 +603,7 @@ function mountEquipment(){
      tier.value=String(version);
      by('star-values').textContent=equipmentStars(x,version).join('、');
      tier.onchange=()=>{
+       raid?.useCustom();
        lastTier={id:x.id,value:Number(tier.value),preview:Number(preview.value)};
        by('star-values').textContent=equipmentStars(x,lastTier.value).join('、');
        const box=by('power-detail');
@@ -922,8 +926,8 @@ function mountGearPower({by,data,esc,slots,controls,compare,prior,refresh}){
    return parts.join('')||'<small>僅計入 T 值與品質分數</small>';
  }
  function detail(x,tier,quality,level){
-   const base=gs.rate(x,tier,quality),scale=x.hellSet?null:level?level.gear:1;
-   const current=scale==null?null:scale===1?base:gs.rate(x,tier,quality,scale);
+   const base=gs.rate(x,tier,quality,1,!!level),scale=x.hellSet?null:level?level.gear:1;
+   const current=scale==null?null:scale===1?base:gs.rate(x,tier,quality,scale,!!level);
    if(!base)return '<p class="sub">單件 GS 待確認。'+(x.starter?'新手裝備不套用一般裝備公式。':'')+'</p>';
    const label=level?level.label:x.hellSet?'地獄套裝':'普通裝試算';
    const cells=gs.types.map(key=>{
@@ -933,7 +937,7 @@ function mountGearPower({by,data,esc,slots,controls,compare,prior,refresh}){
        (!current?'<small>'+(x.hellSet?'T10 基準 ':'普通 ')+before+'</small>':
          scale!==1?'<small>普通 '+before+' · '+(change?delta:'持平')+'</small>':'')+'</div>';
    }).join('');
-   const note=!current?'整件倍率待確認，以下屬性為倍率前基準。':level&&level.gear!==1?'以同 T、同品質普通裝為基準。':'';
+   const note=!current?'整件倍率待確認，以下屬性為倍率前基準。':level&&level.gear!==1?'以同 T、同品質普通副本裝為基準。':'';
    return '<section class="power-detail"><div class="power-title">單件 GS 推估 · '+esc(label)+' · T'+tier+' · '+equipmentQualities[quality]+'</div>'+
      '<div class="power-cells">'+cells+'</div>'+
      (!level?'<div class="power-attrs">'+lines(current||base)+'</div>':'')+

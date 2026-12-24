@@ -25,14 +25,14 @@ const HansStrategy=(()=>{
  // The old and new decks must be evaluated against the same skill and target.
  function changeRaid(rows,id,grade){
    const before=rows.filter(r=>!id||r.id===id);
-   if(!before.length||before.every(r=>r.grade===grade))return null;
-   return {before,after:before.map(r=>({...r,grade}))};
+   if(!before.length||before.every(r=>r.grade===grade&&!r.grades))return null;
+   return {before,after:before.map(({grades,...r})=>({...r,grade}))};
  }
  function priorDeck(outfit,change){
    if(!change?.after.every(row=>outfit.cards.picks.some(p=>
-     p.id===row.id&&p.grade===row.grade&&p.copies===row.copies)))return null;
-   const grades=new Map(change.before.map(p=>[p.id,p.grade]));
-   const picks=outfit.cards.picks.map(p=>({...p,grade:grades.get(p.id)??p.grade}));
+     p.id===row.id&&p.grade===row.grade&&!p.grades&&p.copies===row.copies)))return null;
+   const prior=new Map(change.before.map(p=>[p.id,p]));
+   const picks=outfit.cards.picks.map(p=>({...p,...prior.get(p.id)}));
    return {...outfit,cards:{...outfit.cards,picks}};
  }
  // Include secondary-stat candidates when an equipped trigger benefits. A
@@ -142,7 +142,7 @@ const HansStrategy=(()=>{
    extra.addEventListener('input',()=>{invalidate();app.remember()});
    const dot=control(extra,'dot','卡片外持續傷害 %',100000,0);
    const hp=control(extra,'hp','額外最大 HP 加成 %',100000,0);
-   const flee=control(extra,'flee','裝備詞綴閃避 %',100000,0);
+   const flee=control(extra,'flee','額外閃避 %（不含裝備與插卡）',100000,0);
    const armor=control(extra,'armor','額外護甲（不含已列入的加成）',100000,0);
    const burnCrit=control(config,'burnCrit','縱火魔',[[0,'未啟用'],[1,'啟用燃燒爆擊']]);
    const rodBox=el(battle,'div',null,'hs-rod');
@@ -198,7 +198,8 @@ const HansStrategy=(()=>{
    const outcome=el(battle,'div');outcome.setAttribute('aria-live','polite');
    const modeOf=s=>s.mode||api.battle(s.boss).id;
    function additions(s){
-     return {dot:+dot.value,hp:+hp.value,flee:+flee.value,
+     const gearFlee=(s.item.setup?.parts.entries||[]).reduce((sum,e)=>sum+(e.reason?0:HansDefense.stats(e.item,e,catalog.gear.frontier,modeOf(s)).stats.flee||0),0);
+     return {dot:+dot.value,hp:+hp.value,flee:+flee.value+gearFlee,
        gearHP:HansBattle.equipmentHP(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),
        gearArmor:HansBattle.equipmentArmor(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),armor:+armor.value};
    }
@@ -797,7 +798,7 @@ const HansStrategy=(()=>{
    gradeDps.setAttribute('role','status');
    const gradeHint=note(quick,'');
    const describe=rows=>{
-     const grades=new Set(rows.map(r=>r.grade));
+     const grades=new Set(rows.flatMap(r=>r.grades||[r.grade]));
      const grade=rows[0]?.grade;
      return grades.size===1?raidGrades.find(g=>g[0]===grade)?.[1]||grade:'混合卡等';
    };
@@ -821,7 +822,7 @@ const HansStrategy=(()=>{
    function highlightGrades(){
      const rows=raidRows.filter(r=>!+subject.value||r.id===+subject.value);
      for(const button of buttons)button.setAttribute('aria-pressed',
-       String(rows.length>0&&rows.every(r=>r.grade===button.dataset.grade)));
+       String(rows.length>0&&rows.every(r=>!r.grades&&r.grade===button.dataset.grade)));
      const limits=raidRows.some(r=>rules.pending.includes(r.id));
      gradeHint.textContent=rows.map(r=>byId.get(r.id).name+' ×'+r.copies+'（'+describe([r])+'）').join('、')+
        '。切換直接更新卡等，保留關卡難度。'+(limits?'另有副本卡特效未計入，實戰效益待確認。':'');
@@ -859,7 +860,6 @@ const HansStrategy=(()=>{
    const filters=line(smart);
    const goal=control(filters,'goal','目標',[['live','期間 DPS（含觸發）'],['burst','全中爆擊'],['hit','單段一般'],['crit','單段爆擊']]);
    const scope=control(filters,'owned','來源',[[0,'全部圖鑑'],[1,'只用已擁有']]);
-   const strict=control(filters,'strict','孔位',[['follow','沿用試算'],['yes','符合實際孔位']]);
    const wanted=control(smart,'replace','缺卡找替代',[['','不限卡名']]);
    function loadChoices(){
      if(wanted.options.length>1)return;
@@ -868,11 +868,7 @@ const HansStrategy=(()=>{
      wanted.append(list);
    }
    function slotLabels(s){
-     let plan=s?.item.setup?.plan;
-     if(plan&&strict.value==='yes'&&plan.maxSockets){
-       const state={...api.outfit.snapshot(),maxSockets:false};
-       plan=api.outfit.preview(s.link.jobId,{...s.context,boss:s.boss,mode:modeOf(s)},state).plan;
-     }
+     const plan=s?.item.setup?.plan;
      for(const option of cardPart.options){
        const key=option.value;
        if(!slotOptions.some(([k])=>key===k))continue;
@@ -882,7 +878,6 @@ const HansStrategy=(()=>{
      }
      if(cardPart.selectedOptions[0]?.disabled){cardPart.value='cards';wanted.value=''}
    }
-   strict.onchange=()=>slotLabels(projection.current());
    smart.ontoggle=()=>{if(smart.open){loadChoices();slotLabels(projection.current())}};
    wanted.onchange=()=>{const c=byId.get(+wanted.value);if(c)cardPart.value=c.slot==='任何部位'?'cards':c.slot};
    cardPart.onchange=()=>{wanted.value=''};
@@ -899,7 +894,6 @@ const HansStrategy=(()=>{
      if(!s?.long||!valid(battle)){note(ranking,'請先選定已學會的技能，並檢查實戰欄位。');return}
      const base=api.outfit.snapshot();
      base.cards.picks=base.cards.picks.filter(p=>p.copies);
-     if(strict.value==='yes'){base.strict=true;base.maxSockets=false}
      const live=goal.value==='live',target=byId.get(+wanted.value),cardsOnly=cardPart.value!=='all'||!!target;
      const deck=live?scenario(s):null;
      const part=slotOptions.some(([k])=>k===cardPart.value)?cardPart.value:'';
@@ -1058,7 +1052,7 @@ const HansStrategy=(()=>{
          (live?'依直擊與觸發卡分組初選，再用 '+duration.value+' 秒實戰情境複核 '+useful.length+' 組。':'沿用目前目標，爆發以一輪全段爆擊比較。')+
          ' 只列候選中的前段結果，未窮舉所有組合。';
        if(target)note(ranking,'找「'+target.name+'」的同部位替代卡。若已裝備，先換下一張再比。');
-       if(!winner){note(ranking,'查無可用配置。請確認已登記的收藏、實際孔位與職業。');return}
+       if(!winner){note(ranking,'查無可用配置。請確認已登記的收藏、持武方式與職業。');return}
        el(ranking,'strong',winner.value>prior.value?'優先比較 '+winner.title+' · '+pct(winner.value,prior.value):'這批候選沒有提升，建議保留原配裝。','hg-up');
        note(ranking,(cardsOnly?'每組加一張新卡或同部位換一張，維持原裝備、套裝條件與目前配點。':
          '換裝以未強化品比較，套裝採最低適用階級。地獄套裝以地獄 V 掉落的 T10 部件比較，同外觀的其他來源不計件。武器沿用目前鍛造條件。')+
@@ -1076,8 +1070,8 @@ const HansStrategy=(()=>{
            if(impact)el(text,'small','主要變化 · '+labels[impact.key]+' '+signed(impact.dps)+' DPS');
            if(r.card&&rules.pending.includes(r.card.id))el(text,'small','此卡另有未計入的特效，實際效益待確認。');
            const diff=el(text,'details');el(diff,'summary','查看配裝');
-           note(diff,r.o.gear.map(x=>itemNames.get(x.id)+' '+(x.tier===12?'T10・無際':x.tier===11?'T10・第五章':'T'+x.tier)).join('、')||'未穿裝備');
-           note(diff,r.o.cards.picks.map(x=>byId.get(x.id).name+' '+x.grade+' ×'+x.copies).join('、')||'未裝卡片');
+           note(diff,r.o.gear.map(x=>itemNames.get(x.id)+' '+gear.versionName(x)).join('、')||'未穿裝備');
+           note(diff,r.o.cards.picks.map(x=>byId.get(x.id).name+' '+HansCards.pickLabel(x)).join('、')||'未裝卡片');
            btn(row,'試用',()=>{
              const b=capture();b.calculator.outfit=r.o;
              apply(b,'已試用「'+r.title+'」，可在方案區復原。');

@@ -58,9 +58,9 @@ function buildEquipment(world,items=[],frontier,jobs,raidGuide){
 // Use the same version codes as the forge and skill calculators. 11 and 12
 // refer to enhanced T10, not the separate T11 lottery items.
 const equipmentVersions=Array.from({length:12},(_,i)=>[i+1,i<10?'T'+(i+1):i===10?'T10・第五章':'T10・無際']);
-function equipmentStars(item,version=1,scale=1){
+function equipmentStars(item,version=1,scale=1,raid=false){
  if(!Number.isInteger(version)||version<1||version>equipmentVersions.length)return [];
- const factor=(item.hellSet?10:version>10?11*1.08:version)*scale;
+ const factor=(item.hellSet?10:version>10?11*1.08:version+Number(raid))*scale;
  return (item.stars||[]).map(({name,value,unit=''})=>{
    const bonus=/^(STR|AGI|VIT|INT|DEX|LUK)$/.test(name)?Math.round(value*factor):Number((value*factor).toFixed(3));
    return name+' +'+bonus+unit;
@@ -89,8 +89,8 @@ function gearTrial(x,{version=10,level,quality=0,refine=0,stars=0}={}){
  const factor=1.05**stars*defense.refineFactor(enhance);
  const pending=!!x.hellSet||!!difficulty&&!Number.isFinite(difficulty.gear);
  const scale=factor*(difficulty?.gear??1);
- const attack=x.slot==='武器'&&!x.starter&&!pending?gear.weaponStats(x,tier>10?11:tier,quality,scale*(tier>10?1.08:1)):null;
- return {tier,enhance,pending,difficulty,attack,lines:pending?[]:equipmentStars(x,tier,scale)};
+ const attack=x.slot==='武器'&&!x.starter&&!pending?gear.weaponStats(x,tier>10?11:tier+Number(!!difficulty),quality,scale*(tier>10?1.08:1),!!difficulty):null;
+ return {tier,enhance,pending,difficulty,attack,lines:pending?[]:equipmentStars(x,tier,scale,!!difficulty)};
 }
 
 const equipmentQualities=['普通','優良','稀有','史詩','傳說'];
@@ -107,15 +107,15 @@ function raidEquipmentPreview(item,stage,level,quality=0){
  if(!Number.isInteger(quality)||!equipmentQualities[quality]||item.slot!=='武器')quality=0;
  const round=n=>Number(n.toFixed(3));
  function values(scale){
-   const base=item.slot==='武器'?gear.weaponStats(item,tier,quality,scale):
-     {def:defense.stats(item,{tier},undefined,'normal',scale).stats.def};
+   const base=item.slot==='武器'?gear.weaponStats(item,tier+1,quality,scale,true):
+     {def:defense.stats(item,{tier,raid:true},undefined,'normal',scale).stats.def};
    const stats=[];
    for(const [key,value] of Object.entries(base||{})){
      if(value)stats.push({name:key.toUpperCase(),value,unit:''});
    }
    // Keep utility bonuses too, including those outside the damage simulator.
    for(const {name,value,unit=''} of item.stars||[]){
-     const raw=value*tier*scale;
+     const raw=value*(tier+1)*scale;
      stats.push({name,value:/^(STR|AGI|VIT|INT|DEX|LUK)$/.test(name)?Math.round(raw):round(raw),unit});
    }
    return stats;
@@ -252,7 +252,7 @@ function createEquipmentIndex(data){
      const row={...path,tier,level,scale};
      routes.push(row);
      if(raid&&(!raidTop||tier>raidTop.tier))raidTop=row;
-     if(Number.isFinite(scale)&&(!best||tier*scale>best.tier*best.scale))best=row;
+     if(Number.isFinite(scale)&&(!best||(tier+Number(!!raid))*scale>(best.tier+Number(!!best.raid))*best.scale))best=row;
    }
    return {routes,tiers:[...tiers].sort((a,b)=>a-b),best,raidTop,unknown,selected:!!dropT};
  }
@@ -351,16 +351,17 @@ const equipmentExtras={
 };
 // Effective T1–T10 only. The catalogue's base fields describe the item, not
 // its battle values. Apply the verified whole-item scale before rounding.
-function equipmentPowerStats(item,tier,quality,scale=1){
+function equipmentPowerStats(item,tier,quality,scale=1,raid=false){
  if(!item||item.starter||!Number.isSafeInteger(item.id)||item.id<=0||
     !Number.isInteger(tier)||tier<1||tier>10||item.hellSet&&tier!==10||
     !Number.isInteger(quality)||quality<0||quality>4||!Number.isFinite(scale)||scale<=0)return null;
  const gear=typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear;
  const defense=typeof module==='object'&&module.exports?require('./forge-defense.js'):HansDefense;
- const weapon=item.slot==='武器'?gear.weaponStats(item,tier,quality,scale):{};
+ const grade=tier+Number(raid);
+ const weapon=item.slot==='武器'?gear.weaponStats(item,grade,quality,scale,raid):{};
  if(!weapon)return null;
  const {atk=0,matk=0}=weapon;
- const def=defense.stats(item,{tier},undefined,'normal',scale).stats.def||0;
+ const def=defense.stats(item,{tier,raid},undefined,'normal',scale).stats.def||0;
  // Read only fixed lines from each engine. Their full stats already include
  // a subset of ★ bonuses, which would otherwise be counted twice.
  const labels={general:'傷害',undead:'對頭目與不死系傷害',crit:'暴擊率',haste:'急速',castHaste:'詠唱急速',
@@ -371,7 +372,7 @@ function equipmentPowerStats(item,tier,quality,scale=1){
    const key=name+unit;
    lines.set(key,{name,unit,raw:Number(((lines.get(key)?.raw||0)+raw).toFixed(10))});
  }
- for(const {name,value,unit} of item.stars||[])if(Number.isFinite(value))add(name,value*tier,unit);
+ for(const {name,value,unit} of item.stars||[])if(Number.isFinite(value))add(name,value*grade,unit);
  for(const fixed of [gear.fixedBonuses(item.id),defense.fixedBonuses(item.id)]){
    for(const [key,value] of Object.entries(fixed))add(labels[key],value,['hp','armor','regen'].includes(key)?'':'%');
  }
@@ -400,11 +401,11 @@ const equipmentGS=(()=>{
    遠程:{...shared,DEX:3,額外投射物:50,'投射物速度%':40}
  };
  const defWeight=250*(21/(21+80)-20/(20+80));
- function rate(item,tier,quality,scale=1){
-   const stats=equipmentPowerStats(item,tier,quality,scale);
+ function rate(item,tier,quality,scale=1,raid=false){
+   const stats=equipmentPowerStats(item,tier,quality,scale,raid);
    if(!stats)return null;
    const gear=typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear;
-   const two=gear.isTwoHanded(item),grade=3*tier*(1+.25*quality);
+   const two=gear.isTwoHanded(item),grade=3*(tier+Number(raid))*(1+.25*quality);
    const score={};
    for(const [type,w] of Object.entries(weights)){
      let innate=0;
@@ -450,9 +451,9 @@ const equipmentGS=(()=>{
      if(onlyRaid||pool==='all')source=raids.find(s=>(!onlyRaid||!pr||pr===s.id)&&item.direct.includes(s.id));
      if(onlyRaid&&!source||pool==='plain'&&item.hellSet||pool==='sets'&&!item.hellSet)continue;
      const tier=item.hellSet?10:source?.tier??Number(pt),quality=Number(pq);
-     const base=rate(item,tier,quality);
+     const base=rate(item,tier,quality,1,!!source);
      const scale=item.hellSet?null:source?level.gear:1;
-     const result=scale===1?base:scale==null?null:rate(item,tier,quality,scale);
+     const result=scale===1?base:scale==null?null:rate(item,tier,quality,scale,!!source);
      const gs=value(result,type),ordinary=value(base,type);
      const gain=source&&gs!=null&&ordinary!=null?gs-ordinary:null;
      // Never order an unconfirmed Hell V roll by an ordinary score.
@@ -509,7 +510,7 @@ const equipmentCompare=(()=>{
    const starFactor=1.05**Number(stars),refineFactor=defense().refineFactor(Number(refine));
    const rows=[];
    function add(id,label,t,scale){
-     const raw=scale>0?t*starFactor*scale:null;
+     const raw=scale>0?(t+Number(id.startsWith('hell')))*starFactor*scale:null;
      const base=raw===null?null:Math.round(raw);
      const estimate=raw===null?null:Math.round(raw*refineFactor);
      const manual=config[id]!==undefined;

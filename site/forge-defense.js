@@ -1,7 +1,7 @@
 'use strict';
 
 // HANS V0.31.1. Per-item contributions only. Do not count the catalogue's
-// descriptive base.def, class stats, set bonuses, card effects or random affixes.
+// descriptive base.def, class stats, set bonuses, card effects or unselected random affixes.
 const HansDefense=(()=>{
   const baseDef={'盔甲':4,'盾牌':3,'頭飾（上）':2,'披肩':2,'鞋子':2,
     '頭飾（中）':0,'頭飾（下）':0,'飾品':0,'武器':0};
@@ -39,14 +39,15 @@ const HansDefense=(()=>{
     // The viewer's tier codes 11 and 12 denote the enhanced Chapter 5 and
     // Boundless T10 variants, with an active difficulty affix. Quality scales
     // weapon attack only. The secret-item grade increase affects base DEF only.
-    const enhanced=tier===11||tier===12;
-    const grade=enhanced?11:tier;
+    const enhanced=tier===11||tier===12||row.chapter4;
+    const raid=!!row.raid;
+    const grade=enhanced?11:raid?tier+1:tier;
     const secret=item.id===2357||item.id===2410;
-    const defGrade=secret&&!enhanced?Math.min(tier+1,tier<=3?3:tier<=8?8:10):grade;
+    const defGrade=secret&&!enhanced&&!raid?Math.min(tier+1,tier<=3?3:tier<=8?8:10):grade;
     const refinable=canRefineSlot(item.slot);
     if(refine&&!refinable)notes.push('此部位不可精煉，已忽略精煉值。');
     const enhance=refinable?refineFactor(refine):1;
-    let scale=1.05**star*(enhanced?1.08:raidFactor);
+    let scale=1.05**star*(enhanced?1.08:(row.raid?.gear??raidFactor));
     if(lap){
       const rate=frontier?.gradeFactors?.[lap-1];
       if(![9,10,12].includes(tier))notes.push('周目倍率限無際 T9、T10，未套用。');
@@ -73,6 +74,11 @@ const HansDefense=(()=>{
       raw[key]=(raw[key]||0)+grade*line.value;
     }
     for(const [key,value] of Object.entries(raw))if(value)stats[key]=Number((value*scale).toFixed(10));
+    // Typed affixes are final item values, not pre-enhancement rolls.
+    for(const key of ['armor','flee','move','hpFlat']){
+      const n=row.rollInfo?.utility[key],stat=key==='hpFlat'?'hp':key;
+      if(n)stats[stat]=(stats[stat]||0)+n;
+    }
     return result;
   }
   const fixedBonuses=id=>({...fixed[id]});

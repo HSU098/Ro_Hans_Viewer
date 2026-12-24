@@ -56,7 +56,7 @@ const HansLab=(()=>{
    const list=data.tiers[card.tier];
    if(grade&&!list.includes(grade))throw Error(card.name+'的等級待確認。');
    const old=o.cards.picks.find(p=>p.id===id);
-   if(old){old.copies=Math.max(1,old.copies);if(grade)old.grade=grade}
+   if(old){old.copies=Math.max(1,old.copies);if(grade){old.grade=grade;delete old.grades}}
    else o.cards.picks.push({id,grade:grade||list[0],copies:1});
  }
  // Derive a fresh preset from a published guide, keeping the user's panel and equipment.
@@ -89,6 +89,8 @@ const HansLab=(()=>{
    const {quality=0,refine=0,star=0}=values;
    const gearValues=item.hellSet?{tier:10,lap:0,hellSource:values.hellSource??'drop'}:
      {tier:values.tier??(item.region?12:1),lap:values.lap??0};
+   if(values.difficulty)gearValues.difficulty=values.difficulty;
+   if(values.chapter4)gearValues.chapter4=true;
    const rows=o.gear.filter(e=>e.slot!==slot).concat({id:item.id,slot,quality,refine,star,...gearValues});
    // Inactive pieces left over from another job need not block a valid change.
    const prior=gear.compute(o.gear,job).entries;
@@ -117,46 +119,34 @@ const HansLab=(()=>{
  function atlasCards(o,data,plan,{id,grade}){
    const byId=new Map(data.cards.map(c=>[c.id,c])),card=byId.get(id);
    if(!card||!data.tiers[card.tier]?.includes(grade))throw Error('這張卡片的等級待確認。');
+   const cards=typeof module==='object'&&module.exports?require('./loadout.js'):HansCards;
    const assigned=new Map(plan.applied.map(p=>[p.card.id,p.slot]));
-   const where=p=>assigned.get(p.id)||(byId.get(p.id)?.slot==='任何部位'?o.giftSlot:byId.get(p.id)?.slot);
-   const selected=o.cards.picks.filter(p=>p.copies>0);
-   const same=selected.find(p=>p.id===id);
+   const partOf=key=>assigned.get(key)||(byId.get(key)?.slot==='任何部位'?o.giftSlot:byId.get(key)?.slot);
    const flexible=card.slot==='任何部位';
    const available=slot=>(plan.capacity[slot]||0)>(plan.used[slot]||0);
    const slot=flexible?(assigned.get(id)||o.giftSlot||Object.keys(plan.capacity).find(available)):card.slot;
-   const old=selected.filter(p=>!slot||where(p)===slot);
-   if(slot&&!plan.capacity[slot])throw Error('此部位無可用孔位，請確認裝備或插卡頁的持武方式與孔數。');
+   const old=cards.holesFor(o.cards.picks,partOf).filter(c=>!slot||c.part===slot);
    const choices=[];
-   function option(label,remove,change=false){
-     const next=copy(o),picks=next.cards.picks;
-     const index=remove?picks.findIndex(p=>p.id===remove.id):-1;
-     if(index>=0){
-       picks[index].copies--;
-       if(!picks[index].copies)picks.splice(index,1);
-     }
-     const existing=picks.find(p=>p.id===id&&p.copies>0);
-     if(existing&&!change)existing.copies++;
-     else addCard(next,data,id,grade);
-     // Preserve socket priority even when some picks no longer fit after a gear change.
-     const added=picks.findIndex(p=>p.id===id);
-     if(index>=0&&added>index)picks.splice(index,0,...picks.splice(added,1));
-     if(flexible)next.giftSlot=slot||where(remove);
-     Object.assign(next.cards,{q:card.name,slot:card.slot,set:'',categories:[],open:true,top:0,cap:''});
-     choices.push({next,label,auto:!old.length&&!remove&&!change});
+   function option(part,number,prior){
+     const next=copy(o);
+     const picks=cards.changeHole(o.cards.picks,partOf,part,number,{id,grade});
+     if(flexible)next.giftSlot=part;
+     Object.assign(next.cards,{picks,q:'',slot:part,part,set:'',categories:[],open:true,top:0,cap:''});
+     const where=part+'第 '+number+' 孔';
+     const label=prior?'替換'+where+' · '+byId.get(prior.id).name+'（'+prior.grade+'）':'加入'+where+'（空孔）';
+     choices.push({next,label,auto:!old.length&&!prior});
    }
-   if(same&&same.grade!==grade){
-     option('將此卡 '+same.copies+' 張由 '+same.grade+' 改為 '+grade,null,true);
-     return choices;
+   const same=old.find(c=>c.id===id);
+   if(slot&&available(slot)&&!(same&&flexible)){
+     let number=1;
+     while(old.some(c=>c.number===number))number++;
+     if(number<=plan.capacity[slot])option(slot,number);
    }
-   if(same&&flexible)throw Error('已插入這張補償卡。');
-   if(same&&same.copies>=plan.capacity[slot])throw Error('已選用相同卡片及等級，沒有其他空孔。');
-   if(slot&&available(slot))option('加入'+slot+'空孔');
-   for(const pick of old){
-     if(pick.id===id||!assigned.has(pick.id)||!plan.capacity[where(pick)])continue;
-     const name=byId.get(pick.id)?.name;
-     option('替換'+where(pick)+' · '+name+'（'+pick.grade+' ×'+pick.copies+'）中的 1 張',pick);
+   for(const c of old){
+     if(c.number>plan.capacity[c.part]||c.id===id&&c.grade===grade||flexible&&same&&c.id!==id)continue;
+     option(c.part,c.number,c);
    }
-   if(!choices.length)throw Error(same?'已選用相同卡片及等級，沒有其他空孔。':'此部位無可用孔位，請確認裝備或插卡頁的持武方式與孔數。');
+   if(!choices.length)throw Error(same?'已選用相同卡片及等級，沒有其他空孔。':'此部位無可用孔位，請確認裝備或插卡頁的持武方式。');
    return choices;
  }
  function pack(obj){
@@ -261,7 +251,7 @@ const HansLab=(()=>{
        const points=Object.entries(talents.entries).map(([j,t])=>api.jobs.find(i=>i.id===j)?.name+' '+Object.values(t.points).reduce((n,v)=>n+v,0)+' 點');
        el(diffs,'p',p.label+' · '+points.join(' / '));
        el(diffs,'p',c.outfit.gear.map(e=>catalog.gear.items.find(i=>i.id===e.id)?.name+' 精煉+'+e.refine+' ★'+e.star).join('、')||'未穿裝備');
-       el(diffs,'p',c.outfit.cards.picks.map(e=>data.cards.find(i=>i.id===e.id)?.name+' '+e.grade+' ×'+e.copies).join('、')||'未裝卡片');
+       el(diffs,'p',c.outfit.cards.picks.map(e=>data.cards.find(i=>i.id===e.id)?.name+' '+HansCards.pickLabel(e)).join('、')||'未裝卡片');
      }
    }
    refreshList();
@@ -436,8 +426,7 @@ const HansLab=(()=>{
      const job=window.HansTalents.job(),jobName=api.jobs.find(j=>j.id===job)?.name;
      const prev=api.outfit.snapshot();
      const message=text=>{box.hidden=false;box.replaceChildren();el(box,'span',text)};
-     const tier=transfer.values?.tier;
-     const name=transfer.name+' · '+(equipment?(tier===12?'T10 無際':tier===11?'T10 第五章':'T'+tier):HansCards.grade(transfer.grade));
+     const name=transfer.name+' · '+(equipment?gear.versionName(transfer.values):HansCards.grade(transfer.grade));
      try{
        const options=equipment?atlasGear(prev,gear,job,catalog.gear.items,transfer):
          atlasCards(prev,data,api.outfit.read(job,{mode:api.battle().id}).plan,transfer);
@@ -456,7 +445,7 @@ const HansLab=(()=>{
        picker.replaceChildren();
        el(picker,'h2',equipment?'要替換目前的裝備嗎？':'選擇要替換的卡片').id='replace-heading';
        el(picker,'strong',jobName+' · '+name);
-       el(picker,'p',equipment?'新裝備會使用圖鑑階級，精煉與升星從 +0 開始。已選卡片會保留，孔數不足的卡片暫停生效。':'每次替換一張。同名同卡號共用一個等級，調整卡等會一起更新。','hg-note');
+       el(picker,'p',equipment?'新裝備會使用圖鑑階級，精煉與升星從 +0 開始。已選卡片會保留，孔數不足的卡片暫停生效。':'只變更選定的孔位，其他孔的卡片和等級維持不變。','hg-note');
        const rows=el(picker,'div',null,'hg-body');
        for(const option of options)btn(rows,option.label,()=>choose(option));
        const cancel=btn(picker,'取消，保留原設定',()=>picker.close());

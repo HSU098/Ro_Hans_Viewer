@@ -738,3 +738,27 @@ test('復原推薦後清除帶入前沒有的職業配點，保留使用者其�
  assert.equal(ctx.snapshot().entries.warlock,undefined);
  assert.deepEqual(Object.keys(ctx.snapshot().entries),Object.keys(start.entries));
 });
+
+test('技能圖鑑 246 招區分單體段數、追加目標、連放與情境命中',()=>{
+ const guide=id=>p.hitGuide(skills.find(s=>s.id===id),model);
+ const all=skills.map(s=>p.hitGuide(s,model));
+ assert.equal(all.length,246);
+ for(const row of all){
+   assert.ok(row.title&&row.talent);
+   assert.doesNotMatch(JSON.stringify(row),/NaN|undefined|Infinity/);
+ }
+ assert.equal(all.filter(x=>x.base).length,196);
+ assert.equal(guide('adoramus').base,4);
+ assert.ok(guide('adoramus').add&&guide('adoramus').again);
+ assert.match(guide('adoramus').notes.join(''),/4 → 6 段.*12 段/);
+ assert.match(guide('adoramus').talent,/加段、可再施放/);
+ assert.match(guide('phantasmic_arrow').notes.join(''),/共 4 次/);
+ assert.ok(guide('phantasmic_arrow').secondary&&!guide('phantasmic_arrow').add);
+ assert.equal(guide('sonic_blow').base,8);
+ assert.ok(guide('sonic_blow').targets&&!guide('sonic_blow').add);
+ assert.equal(guide('cross_ripper_slasher').base,1);
+ assert.equal(guide('rolling_cutter').targets,false);
+ assert.equal(guide('signum_crucis').base,6);
+ assert.equal(guide('lauda_ramus').base,undefined);
+ assert.match(guide('firebolt').notes.join(''),/升階/);
+});

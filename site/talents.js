@@ -127,6 +127,49 @@ function createPlanner(trees,jobs,version){
    'fire_walk/s1a1':.15,'summon_spheres/s1a3':.15,'soul_curse/s1a4':.15
  };
  const extraUnits=new Set(('sight/sight_count ruwach/ruwach_count blitz_beat/blitz_count claymore_trap/trap_count call_spirits/s1a1 call_homunculus/s1a3 summon_flora/s2a1 hells_plant/s1a1 silver_sniper/s1a1 warg_strike/s1a1 elemental_spirit/s1a1 summon_spheres/s1a1 shadow_warrior/s2a1 reproduce/s1a1').split(' '));
+ // Test one talent at a time. Opposite paths cannot be added together.
+ function hitGuide(s,model){
+   const id=s.id,notes=[],nodes=(trees[s.job]||[]).flatMap(b=>b.nodes).filter(n=>n.skill===id&&!n.learn);
+   const result=model.direct(s)?model.simulate(s,{fieldEstimate:true}):null;
+   const base=id==='signum_crucis'?6:result?.count;
+   const scenario=id==='signum_crucis'||id==='caltrops'||!!result?.pattern?.note;
+   let add=false,more=false,again=false,targets=false,secondary=false;
+   for(const n of nodes){
+     const k=id+'/'+n.id,step=n.bolts||n.hits;
+     if(step&&base){
+       add=true;
+       notes.push(n.name+'每點 +'+step+' 段，單看這個節點點滿時 '+base+' → '+(base+step*n.max)+' 段。');
+     }
+     if(n.echo){again=true;notes.push(n.name+'可再施放一次，第二輪另計。')}
+     if(base&&/流血|命中後留下持續傷害區域|每 0.5 秒追加|追加相當於盾擊|使敵人灼燒/.test(n.desc||'')){
+       secondary=true;
+       notes.push(n.name+'另計追加傷害。'+n.desc+'。不併入每輪直擊段數。');
+     }
+     if(!step&&/多選.{0,10}目標|目標數量參數/.test(n.desc||'')){
+       targets=true;notes.push(n.name+'影響可命中的目標數，不直接加到單一頭目。');
+     }
+     const duration=extraDuration[k]||(['crucis_dur','caltrop_dur'].includes(n.id)?0.15:0);
+     if(!base)continue;
+     const mod=extraUnits.has(k)?{extraUnits:n.max}:duration?{duration:n.max*duration}:
+       n.id==='rearm'?{rearm:true}:n.id==='deadly_dive'?{deadlyDive:true}:n.id==='big_charge'?{bigTrap:true}:null;
+     if(mod){
+       const count=id==='signum_crucis'?Math.floor(6*(1+mod.duration)+1e-9):model.simulate(s,{fieldEstimate:true},mod)?.count;
+       if(count&&count!==base){
+         more||=count>base;
+         notes.push(n.name+'單獨點滿，全程命中估計 '+base+' → '+count+' 段。');
+       }
+     }
+   }
+   if(id==='aqua_benedicta'){more=true;notes.push('天使之光的法陣延長天賦也會延長水窪，可能多跳。')}
+   const title=base?(scenario?'情境 ':'基礎 ')+base+' 段':s.support?'無直擊':s.unit==='中毒'?'中毒按時間跳傷':'觸發段數待確認';
+   const tags=[add&&'可加段',more&&'可增加命中',again&&'可再施放',targets&&'增加目標',secondary&&'另有追加傷害'].filter(Boolean);
+   const talent=tags.length?'天賦'+tags.join('、'):s.support?'輔助／控制':!base?'天賦加段待確認':'未見直接加段天賦';
+   if(s.rankStep)notes.push('以初始發數示範，升階另加發數。');
+   if(id==='signum_crucis')notes.push('目標留在法陣 6 秒，每滿 1 秒計 1 跳。');
+   if(result?.pattern?.note)notes.push(result.pattern.note);
+   if(id==='adoramus')notes.push('第二篇詩篇點滿後每輪 6 段，連放兩輪全中才是 12 段。');
+   return {title,talent,base,notes:[...new Set(notes)],add,again,targets,more,secondary};
+ }
  function effects(plans,job,s,hypothesis){
    const chosen=[],seen=new Set();
    let unlock=false;
@@ -307,7 +350,7 @@ function createPlanner(trees,jobs,version){
          return sign||additive?label+' '+sign+times(value):full;
        });
  }
- return {rules,empty,key,change,link,parse,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary};
+ return {rules,empty,key,change,link,parse,hitGuide,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary};
 }
 if(typeof module==='object'&&module.exports)module.exports=createPlanner;
 function mountPlanner(){
@@ -317,7 +360,7 @@ function mountPlanner(){
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
  const icons=JSON.parse(by('skill-icons').textContent);
- const {rules,empty,key,change,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary}=createPlanner(trees,jobs,version);
+ const {rules,empty,key,change,hitGuide,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary}=createPlanner(trees,jobs,version);
  const labels=new Map(skills.map(s=>[s.id,s.name]));
  const defaultCalcText=el('calc').textContent;
  // A path identifies a branch of the tree. Its passive may affect other skills.
@@ -781,7 +824,7 @@ function mountPlanner(){
    if(scales.includes(state.scale))zoom(scales.indexOf(state.scale));
  }
  window.HansApp?.persist?.('talents',snapshot,resume);
- return {activate,useJob,locate,restoreLink:restore,job:()=>calculator,line:()=>family(job).map(j=>j.id),link,profile,focus,skillIcon,
+ return {activate,useJob,locate,hitGuide:s=>hitGuide(s,HansModel),restoreLink:restore,job:()=>calculator,line:()=>family(job).map(j=>j.id),link,profile,focus,skillIcon,
    alternatives:(id,s)=>alternatives(plans,id,s)};
 })();
 }

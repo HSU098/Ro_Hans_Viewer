@@ -91,15 +91,15 @@ test('換分頁後重新掛載裝備、強化、插卡及套裝條件，重算�
   const a=mountOutfit();
   a.choose('選擇裝備名稱',1104);
   a.choose('武器 階級',9);a.choose('武器 品質',2);a.choose('武器 精煉',6);
-  a.choose('武器 升星',8);a.choose('武器 取得周目',4);a.choose('武器 總孔數',5);
-  a.choose('裝備部位','鞋子');a.choose('選擇裝備名稱',2491);a.choose('鞋子 總孔數',2);
+  a.choose('武器 升星',8);a.choose('武器 無際周目',4);
+  a.choose('裝備部位','鞋子');a.choose('選擇裝備名稱',2491);
   const tick=node=>{node.checked=true;node.onchange()};
   tick(a.find('勾選封印月夜貓卡片'));
   a.choose('封印月夜貓卡片等級',5);
   tick(a.find('勾選元靈武士卡片'));
   a.choose('元靈武士卡片張數',2);
   tick(a.all().find(x=>x.dataset?.condition==='pair-4490'));
-  tick(a.all().find(x=>x.className==='ho-check').children[0]);
+
   a.choose('篩選卡片套裝','pair-4490');
   a.choose('補償卡插入部位','武器');
   a.find('搜尋裝備').value='戰靴';
@@ -119,8 +119,8 @@ test('換分頁後重新掛載裝備、強化、插卡及套裝條件，重算�
   near(calc(result).normalFull,calc(a.calls.at(-1)).normalFull);
   assert.equal(b.find('裝備部位').value,'鞋子');
   b.choose('裝備部位','武器');
-  assert.equal(b.find('武器 總孔數').value,'5');
-  assert.equal(b.find('武器 取得周目').value,'4');
+  assert.equal(b.find('武器 總孔數'),undefined);
+  assert.equal(b.find('武器 無際周目').value,'4');
   assert.equal(b.find('元靈武士卡片張數').value,'2');
   assert.equal(b.all().find(x=>x.dataset?.condition==='pair-4490').checked,true);
 });
@@ -147,8 +147,97 @@ test('還原時移除失效的裝備、越界數值與無法觸發的開關，�
   assert.ok(editor.read('assassin').parts.entries.every(e=>!e.reason));
 });
 
+test('指定孔位插入相同卡片，卡等和加成各自獨立，移除一孔不會移動其他孔',()=>{
+  const a=mountOutfit('guillotine_cross');
+  a.editor.show(a.editor.read('guillotine_cross'));
+  for(const n of [1,3]){
+    a.find('武器第 '+n+' 孔 選擇卡片').onclick();
+    a.find('選用封印伊夫利特卡片').onclick();
+  }
+  a.choose('武器第 3 孔 等級','改⁵');
+  const saved=a.snapshot();
+  assert.deepEqual(saved.cards.picks,[{id:4487,grade:'原卡',copies:2,holes:[1,3],grades:['原卡','改⁵']}]);
+  const result=a.calls.at(-1);
+  assert.deepEqual(Array.from(result.plan.applied,x=>x.index),[0,5]);
+  assert.deepEqual(a.editor.preview('guillotine_cross',{},saved).stats,result.stats);
+  a.find('武器第 1 孔 移除封印伊夫利特卡片').onclick();
+  const b=mountOutfit('guillotine_cross');
+  b.editor.restore(a.snapshot());
+  assert.deepEqual(b.snapshot().cards.picks,[{id:4487,grade:'改⁵',copies:1,holes:[3]}]);
+  assert.equal(b.find('武器第 3 孔 等級').value,'改⁵');
+  b.find('武器第 3 孔 替換封印伊夫利特卡片').onclick();
+  b.find('選用小野豬卡片').onclick();
+  assert.deepEqual(b.snapshot().cards.picks,[{id:4017,grade:'原卡',copies:1,holes:[3]}]);
+});
+test('雙刀第 9 孔退回單手保留但不生效，切回雙刀自動恢復',()=>{
+  const a=mountOutfit('guillotine_cross');
+  a.editor.show(a.editor.read('guillotine_cross'));
+  a.choose('插卡持武方式','dual');
+  a.find('武器第 9 孔 選擇卡片').onclick();
+  a.find('選用封印伊夫利特卡片').onclick();
+  a.choose('插卡持武方式','single');
+  assert.equal(a.calls.at(-1).plan.applied.length,0);
+  assert.equal(a.snapshot().cards.picks[0].holes[0],9);
+  a.choose('插卡持武方式','dual');
+  assert.equal(a.calls.at(-1).plan.applied[0].copies,1);
+});
+test('舊存檔自動改滿孔，保留精煉、張數與持武。裝備與推薦試算都不沿用手動孔數',()=>{
+  const a=mountOutfit();
+  const old={maxSockets:false,strict:true,hand:'single',
+    gear:[{slot:'武器',id:1104,tier:10,quality:0,star:2,refine:3,holes:1}],
+    cards:{picks:[{id:4487,grade:'改⁵',copies:6}]}};
+  a.editor.restore(old);
+  const saved=a.snapshot();
+  assert.equal(saved.maxSockets,true);
+  assert.equal(saved.gear[0].refine,3);
+  assert.equal(saved.gear[0].holes,undefined);
+  assert.equal(a.find('武器 總孔數'),undefined);
+  assert.equal(a.calls.at(-1).plan.used.武器,6);
+  assert.equal(a.editor.preview('swordsman',{},old).plan.used.武器,6);
+});
+test('盾牌與武器可依副本來源選擇難度，整件倍率只乘一次，未知 V 保留普通基準',()=>{
+  const a=mountOutfit();
+  a.choose('裝備部位','盾牌');a.choose('選擇裝備名稱',2109);
+  a.choose('盾牌 階級','chapter4');
+  const entry=()=>a.calls.at(-1).parts.entries[0];
+  assert.equal(entry().chapter4,true);
+  assert.equal(entry().stats.int,12);
+  a.choose('盾牌 副本難度','hell4');
+  assert.equal(entry().chapter4,undefined);
+  assert.equal(entry().tier,10);
+  assert.deepEqual(Array.from(a.find('盾牌 階級').children,o=>o.value),['8','9','10']);
+  assert.equal(entry().stats.int,12);
+  assert.equal(entry().raid.gear,1.13);
+  assert.equal(a.find('盾牌 無際周目'),undefined);
+  a.choose('盾牌 副本難度','hell5');
+  assert.match(entry().notes.join(''),/地獄 V 整件倍率待確認/);
+  assert.equal(entry().stats.int,11);
+  a.choose('盾牌 階級',8);
+  const saved=a.snapshot(),b=mountOutfit();
+  b.editor.restore(saved);
+  assert.equal(b.find('盾牌 副本難度').value,'hell5');
+  assert.equal(b.find('盾牌 階級').value,'8');
+  b.choose('盾牌 副本難度','');b.choose('盾牌 階級',11);
+  assert.equal(b.snapshot().gear[0].difficulty,undefined);
+  const item=data.gear.items.find(i=>i.id===1143);
+  for(const d of data.gear.raidLevels){
+    const part=gear.compute([{id:item.id,tier:10,difficulty:d.id,quality:4}],'swordsman').entries[0];
+    assert.equal(part.reason,'');
+    assert.equal(part.stats.atk,Gear.weaponStats(item,11,4,d.gear??1,true).atk);
+  }
+  for(const edit of [{lap:6},{tier:11},{tier:1},{chapter4:true},{difficulty:'fake'}]){
+    assert.ok(gear.compute([{id:2109,tier:10,difficulty:'hell4',...edit}],'swordsman').entries[0].reason);
+  }
+});
 test('離線試算的 468 張卡、32 組卡片套裝與 918 件裝備和原圖鑑一致',()=>{
-  assert.deepEqual(data.gear,JSON.parse(read('equipment.json')));
+  const {raidTiers,raidLevels,...base}=data.gear;
+  assert.deepEqual(base,JSON.parse(read('equipment.json')));
+  const atlas=JSON.parse(read('equipment.html').match(/id="equipment-data">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(raidLevels,atlas.raidLevels.map(({id,label,gear,affix})=>({id,label,gear,affix})));
+  for(const item of atlas.items){
+    const raids=atlas.stages.filter(s=>s.mode==='遠征副本'&&s.perTen&&item.direct.includes(s.id));
+    assert.deepEqual(raidTiers[item.id]||[],[...new Set(raids.map(s=>s.tier))].sort((a,b)=>a-b));
+  }
   assert.equal(data.gear.items.length,918);
   assert.deepEqual(catalog,Cards.extract(world,{all:true}));
   assert.equal(catalog.cards.length,468);
@@ -423,7 +512,7 @@ test('地獄 V 套裝快選可混搭、回復、同步等級和來源。還原�
   assert.equal(current().stats.hpPct,6);
   a.choose('裝備部位','鞋子');
   assert.equal(a.find('鞋子 階級'),undefined);
-  assert.equal(a.find('鞋子 取得周目'),undefined);
+  assert.equal(a.find('鞋子 無際周目'),undefined);
   assert.equal(a.find('鞋子 地獄套裝來源').value,'drop');
   const panel=Outfit.apply({...Model.defaults,matk:1000},current());
   assert.equal(panel.extraAttributes.int,5);
@@ -455,4 +544,72 @@ test('地獄 V 套裝快選可混搭、回復、同步等級和來源。還原�
   Lab.equip(o,b.editor.gear,'arch_bishop',item);
   assert.equal(o.gear[0].tier,10);
   assert.equal(o.gear[0].hellSource,'drop');
+});
+
+test('四章法杖的同名六圍先合併顯示，面板逐條取整。換詞、降品質及還原會重算',()=>{
+  const src={...data,skills:skills.skills,jobs:skills.jobs};
+  const a=mountOutfit('arch_bishop',src);
+  const pick=(label,value)=>a.choose('武器 '+label,value);
+  const set=(label,value)=>{
+    const f=a.find('武器 '+label);f.value=String(value);f.oninput();
+  };
+  const now=()=>a.editor.read('arch_bishop');
+  const weapon=()=>now().parts.entries[0];
+  a.choose('選擇裝備名稱',1624);
+  pick('品質',4);pick('階級',10);pick('精煉',10);pick('升星',10);
+  pick('副屬性 1','int');pick('副屬性 2','vit');pick('遠征刻印','int');
+  assert.equal(a.find('武器 副屬性 1 合計').textContent,'+55');
+  assert.equal(weapon().stats.int,84);assert.equal(weapon().stats.vit,28);
+  assert.equal(weapon().stats.matk,243);assert.equal(weapon().stats.atk,97);
+  assert.ok(!a.find('武器 副屬性 2').children.some(x=>x.value==='int'));
+  pick('功能屬性 1','crit');set('功能屬性 1數值',134.1);
+  pick('功能屬性 2','flee');set('功能屬性 2數值',27.7);
+  pick('技能屬性','adoramus');set('技能增傷 %',30.5);
+  const p={...Model.defaults,bonus:4,attributes:{str:1,dex:1,int:1}};
+  const boost=Outfit.apply(p,now(),'adoramus'),other=Outfit.apply(p,now(),'judex');
+  assert.equal(boost.bonus,34.5);assert.equal(other.bonus,4);
+  const damage=stat=>{
+    const s=skills.skills.find(x=>x.id==='adoramus'),c=skills.jobs.find(j=>j.id==='arch_bishop');
+    const t={learned:true,hits:2},setup=now();
+    const item={s,c,t,stat,setup,baseJob:'acolyte',result:Model.project(s,stat,t)};
+    const x=Projection.predict(item,{boss:false,raid:false});
+    const params=Battle.inputs({item,x,long:x},data.combat,'normal',{seconds:30,...Battle.timing(s.id)});
+    return Battle.simulate(params,data.combat,Model).sources.direct;
+  };
+  // Hold all other stats constant, including critical chance, when removing the roll.
+  assert.ok(Math.abs(damage(boost)/damage(other)-1.345/1.04)<0.001);
+  assert.equal(Model.panelValues(boost).int,85);
+  assert.equal(Model.panelValues(Model.applyPanel(boost,{int:100})).int,100);
+  assert.equal(Defense.stats(weapon().item,weapon()).stats.flee,27.7);
+  assert.equal(now().stats.crit,134.1);
+  const save=a.snapshot();
+  pick('副屬性 1','str');
+  assert.equal(weapon().stats.str,28);assert.equal(weapon().stats.int,56);
+  pick('品質',0);assert.equal(weapon().stats.int,28);assert.equal(weapon().skillRoll,undefined);
+  const b=mountOutfit('arch_bishop',src);b.editor.restore(save);
+  assert.deepEqual(b.snapshot().gear,save.gear);
+  assert.equal(Outfit.apply(p,b.editor.read('arch_bishop'),'adoramus').bonus,34.5);
+  assert.equal(Outfit.apply(p,b.editor.preview('arch_bishop',{},save),'adoramus').bonus,34.5);
+  assert.equal(Outfit.apply(p,b.editor.read('swordsman'),'adoramus').bonus,4);
+});
+test('無際與第四章副屬性會跟隨版本和模式。手填最終詞綴與實際護甲不重複套用',()=>{
+ const g=Gear.create({...data.gear,skills:skills.skills});
+ const roll={secondary:['agi','dex'],effects:[{key:'armor',value:8},{key:'pierce',value:20}],skill:{key:'combo_finish',value:24}};
+ const rows=[{id:1640,quality:4,tier:10,lap:6,rolls:roll}];
+ const read=(mode='normal')=>g.compute(rows,'arch_bishop',{mode}).entries[0];
+ assert.equal(read().stats.agi,20);assert.equal(read().stats.dex,20);
+ assert.equal(read('worldBoss').stats.dex,15);assert.equal(read().stats.pierce,20);
+ assert.equal(read().stats.matk,175);
+ assert.equal(Defense.stats(read().item,read()).stats.armor,8);
+ const gearRow={id:1621,quality:4,tier:10,chapter4:true,star:10,refine:8,
+   rolls:{secondary:['vit','agi'],extra:[{source:'other',key:'int',base:11}]}};
+ rows[0]=gearRow;
+ assert.deepEqual([read().stats.atk,read().stats.matk,read().stats.vit,read().stats.agi,read().stats.int],[99,248,28,28,56]);
+ assert.equal(read().mainLines[1].value,28.3);
+ gearRow.rolls.extra[0]={source:'difficulty',key:'vit',base:10};
+ assert.equal(read().stats.vit,54);
+ delete gearRow.chapter4;assert.equal(read().stats.vit,24);
+ gearRow.rolls={secondary:['vit','vit'],effects:[{key:'general',value:999}],skill:{key:'bogus',value:500},
+   extra:[{source:'other',key:'vit',base:Infinity},{source:'other',key:'vit',base:999}]};
+ assert.equal(read().stats.vit,24);assert.equal(read().stats.general,undefined);assert.equal(read().skillRoll,undefined);
 });

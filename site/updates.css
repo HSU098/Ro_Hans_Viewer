@@ -55,3 +55,16 @@
   .updates-page #search .query{padding:0 10px;gap:6px}
   .updates-page #search input{font-size:16px}
 }
+
+.updates-page .entry .tile p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.updates-page .entry .tile small{color:var(--mint)}
+.updates-page :is(.log-official,.log-audit){padding:13px 15px;margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow-wrap:anywhere;line-height:1.7}
+.updates-page .log-audit{background:color-mix(in srgb,var(--mint) 7%,var(--panel))}
+.updates-page #detail :is(.log-official,.log-audit) h3{font-size:17px;margin:0 0 6px;color:var(--gold)}
+.updates-page #detail .log-audit h3{color:var(--mint)}
+.updates-page #detail :is(h4,h5){margin:12px 0 6px;font-size:15px}
+.updates-page #detail ul{padding-left:1.3em;margin:6px 0 10px}
+.updates-page #detail li+li{margin-top:6px}
+.updates-page #audit-list summary{padding-block:9px;cursor:pointer;color:var(--mint)}
+.updates-page #audit-list details{border-top:1px solid var(--line)}
+.updates-page #audit-list p{font-size:14px;color:var(--dim)}

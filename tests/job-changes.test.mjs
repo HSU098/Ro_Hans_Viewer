@@ -27,7 +27,7 @@ test('職業改動完整列出 321 筆，33 組魔法鍛造與同職同招合併
     for(const item of items){
       assert.ok(item.lines.length);
       for(const line of item.lines){
-        assert.ok(line.scope.length&&line.label&&line.after);
+        assert.ok(line.scope.length&&line.label&&line.after&&line.example);
         assert.doesNotMatch(JSON.stringify(line),/undefined|NaN|Infinity/);
         if(line.before)assert.ok(Number.isFinite(line.from)&&Number.isFinite(line.to)&&line.delta);
         else assert.match(line.note,/待確認/);
@@ -107,9 +107,16 @@ test('設定與實際段數分開，機率以百分點呈現，動態上限不�
   assert.deepEqual(hits('rebellion','round_trip','raid'),[]);
   assert.deepEqual(view('shadow_chaser','reproduce','stage','effect').map(x=>[x.label,x.delta]),
     [['暈眩機率','+80 個百分點'],['冰凍機率','+85 個百分點']]);
-  const caps=items({kind:'trigger'}).flatMap(i=>i.lines).filter(l=>l.label==='條件上限');
+  const caps=items({kind:'trigger'}).flatMap(i=>i.lines).filter(l=>l.ceiling);
   assert.equal(caps.length,171);
-  assert.ok(caps.every(l=>!l.before&&!l.delta&&l.note.includes('待確認')));
+  assert.ok(caps.every(l=>!l.before&&!l.delta&&l.note&&l.example&&l.label!=='條件上限'));
+  assert.equal(view('rune_knight','ignition_break','solo','trigger').length,0);
+  assert.equal(view('rune_knight','ignition_break','solo','direct')[0].to,1.186);
+  const bd=view('rune_knight','ignition_break','bd','direct');
+  assert.deepEqual(bd.map(l=>l.to),[2.5,2.372]);
+  assert.equal(model.jobBoost(data,'rune_knight','ignition_break',{mode:'bd',boss:true,active:false}).factor,1);
+  assert.ok(view('rune_knight','ignition_break','bd','trigger')[0].example.includes('2,372'));
+  assert.equal(view('wizard','jupitel_thunder','stage','trigger').length,0);
   assert.deepEqual(changes.elementExample(data).map(h=>[h.attack,h.multiplier]),[['fire',0],['water',3]]);
 });
 

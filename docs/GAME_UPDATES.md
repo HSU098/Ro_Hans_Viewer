@@ -1,5 +1,7 @@
 # HANS 遊戲版本紀錄
 
+[版本記錄](../site/updates.html)依版本分開列出 HANS 原文、圖鑑核對備註及可比對的資料。公告文字取自 [HANS 公告](https://ro.hans-webgametw.com/hans-news.json)與[遊戲](https://ro.hans-webgametw.com/)內的歷史公告，整理於 [公告文字檔](hans-announcements.json)。下方歷史摘要屬於圖鑑的整理。沒有獨立原文的版本標記「原文待確認」，圖鑑校正項目連回對應版本。
+
 ## V0.33.2 與 V0.34.0 核對記錄
 
 2026-12-24 唯讀核對 [HANS 公告](https://ro.hans-webgametw.com/hans-news.json) 與[官網](https://ro.hans-webgametw.com/)公開資料。置頂屬性說明與正式版本分開核對。37 個現職新增 321 筆調整，含 177 個既有技能及 16 個普攻與陷阱等來源。舊有 246 招仍保留。各模式的即時開關與結算待確認。

@@ -105,26 +105,101 @@ const HansGear=(()=>{
   }
   // Attack is rounded once, after the weapon, quality and item multipliers.
   // Applying raid difficulty to an already rounded ATK gives different results.
-  function weaponStats(item,grade,quality,factor){
+  function weaponStats(item,grade,quality,factor,raid=false){
     const type=weaponType(item),attack=weapons[type]?.[0];
     if(!attack)return null;
-    const level=secret.has(item.id)&&grade<=10?Math.min(grade+1,grade<=3?3:grade<=8?8:10):grade;
+    const level=!raid&&secret.has(item.id)&&grade<=10?Math.min(grade+1,grade<=3?3:grade<=8?8:10):grade;
     const power=attack*(1.1**(level-1))*qualityFactors[quality];
     const magic=type==='法杖'||type==='書';
     const stats={atk:Math.round((magic?power*.4:power)*factor)};
     if(magic||item.base?.matk)stats.matk=Math.round(power*factor);
     return stats;
   }
+  // Save choices, never totals. The same affix must be recomputed for each
+  // tier, enhancement and battle mode. A null extra value means automatic.
+  const sources={imprint:'遠征刻印',difficulty:'難度／章節強化',hero:'英雄詞綴',other:'其他／待確認'};
+  const functions={crit:'暴擊',haste:'急速',radius:'技能範圍',pierce:'穿透機率',hpFlat:'最大 HP',armor:'護甲',move:'移動速度',flee:'閃避'};
+  const limits=q=>({secondary:[0,1,1,2,2][q],functions:[0,0,1,2,2][q],skill:q===4});
+  const numeric=x=>typeof x==='number'&&x>=0&&x<=1000000?x:null;
+  function normalizeRolls(raw,skillIds){
+    const secondary=[],extra=[],effects=[];
+    for(let i=0;i<2;i++){
+      const k=raw?.secondary?.[i],r=raw?.effects?.[i];
+      secondary.push(flat.has(k)&&!secondary.includes(k)?k:'');
+      effects.push(typeof r?.key==='string'&&Object.hasOwn(functions,r.key)?{key:r.key,value:numeric(r.value)}:{key:'',value:null});
+    }
+    for(const x of Array.isArray(raw?.extra)?raw.extra.slice(0,4):[]){
+      if(typeof x?.source!=='string'||!Object.hasOwn(sources,x.source)||extra.some(r=>r.source===x.source))continue;
+      extra.push({source:x.source,key:flat.has(x.key)?x.key:'',base:numeric(x.base)});
+    }
+    const skill=raw?.skill;
+    return {secondary,extra,effects,skill:skillIds.has(skill?.key)?{key:skill.key,value:numeric(skill.value)}:{key:'',value:null}};
+  }
+  function applyRolls(entry,grade,factor,affix){
+    const {rolls:r,quality:q,stats}=entry,slots=limits(q);
+    const groups=new Map(),utility={},pending=[];
+    const defaults={imprint:q===4?grade:null,difficulty:affix?Math.max(1,Math.round(grade*affix)):null,
+      hero:entry.chapter4?null:undefined,other:null};
+    if(q!==4)delete defaults.imprint;
+    if(!affix)delete defaults.difficulty;
+    if(!entry.chapter4)delete defaults.hero;
+    function include(key,base,label){
+      if(!key)return;
+      if(!base){pending.push(label+'原值待確認');return}
+      if(!groups.has(key))groups.set(key,{key,raw:0,panel:0,lines:[]});
+      const g=groups.get(key),value=base*factor;
+      g.raw+=value;
+      g.panel+=Math.round(value);
+      g.lines.push({label,value});
+    }
+    for(const key of r.secondary.slice(0,slots.secondary))include(key,grade,'一般');
+    for(const {key,source,base} of r.extra){
+      if(!Object.hasOwn(defaults,source)){
+        if(key)pending.push(sources[source]+'不適用目前版本或品質');
+      }else include(key,base??defaults[source],sources[source]);
+    }
+    // The tooltip groups like rolls before rounding. The combat callback
+    // rounds each contribution separately. Starred bonuses have their own row.
+    for(const g of groups.values()){
+      g.display=Math.round(g.raw);
+      add(stats,g.key,g.panel);
+    }
+    for(const {key,value} of r.effects.slice(0,slots.functions)){
+      if(!key)continue;
+      if(value===null){pending.push(functions[key]+'未填值');continue}
+      add(['crit','pierce','haste'].includes(key)?stats:utility,key,value);
+    }
+    if(slots.skill&&r.skill.key){
+      if(r.skill.value===null)pending.push('技能增傷未填值');
+      else entry.skillRoll={...r.skill};
+    }
+    if(r.secondary.slice(slots.secondary).some(Boolean)||r.effects.slice(slots.functions).some(x=>x.key)||!slots.skill&&r.skill.key)
+      pending.push('超出品質的詞綴已保留');
+    entry.rollInfo={grade,factor,defaults,groups:[...groups.values()],utility,pending};
+  }
   function statsOf(entry,frontier,combat){
     const {item,tier,quality,refine,star,lap,stats,notes}=entry;
     if(item.starter)return;
     const type=weaponType(item);
-    const grade=tier>10?11:tier;
+    const enhanced=tier>10||entry.chapter4;
+    const grade=enhanced?11:entry.raid?tier+1:tier;
     const refineFactor=canRefine(item)?1+refineSteps.slice(0,refine).reduce((a,b)=>a+b,0):1;
     if(refine&&!canRefine(item))notes.push('此部位不可精煉，已忽略精煉值。');
-    // Codes 11/12 in the form denote the two enhanced T10 variants, both
-    // effective T11. Assume an active enhanced affix, not an ordinary T10.
-    let factor=1.05**star*(tier>10?1.08:1);
+    // Raid difficulty excludes chapter upgrades and Boundless acquisition laps.
+    // The affix multiplier only describes one random roll, never the whole piece.
+    const difficulty=entry.raid;
+    const whole=enhanced?1.08:difficulty?.gear??1;
+    let factor=1.05**star*whole;
+    const details=[];
+    if(difficulty)details.push('副本品級 · T'+tier+' 按 '+grade+' 階計算。');
+    if(difficulty?.gear===null)notes.push('地獄 V 整件倍率待確認，暫按普通副本基準試算。');
+    else if(difficulty||enhanced)details.push('整件 ×'+whole+'，已計入。');
+    const affix=enhanced?1.3:difficulty?.affix;
+    if(affix){
+      const roll=(Math.min(10,tier)+1)*affix;
+      details.push('難度詞綴 ×'+affix+'，隨機一條，例如主屬性 +'+Math.round(roll)+' 或暴擊率 +'+Number(roll.toFixed(1))+'%。範例為強化前數字，僅計入下方已選詞綴。');
+    }
+    if(details.length)entry.editionNote=details.join(' ');
     if(lap){
       const extra=frontier?.gradeFactors?.[lap-1];
       if([9,10,12].includes(tier)&&Number.isFinite(extra)){
@@ -135,7 +210,7 @@ const HansGear=(()=>{
     }
     factor*=refineFactor;
     if(type){
-      const attack=weaponStats(item,grade,quality,factor);
+      const attack=weaponStats(item,grade,quality,factor,!!difficulty);
       if(!attack){entry.reason='武器類型待確認';return;}
       merge(stats,attack);
       if(item.type==='拳刃'&&type==='短劍')notes.push('戰鬥登錄為短劍，依短劍計算。');
@@ -144,12 +219,12 @@ const HansGear=(()=>{
       if([1722,13160].includes(item.id))notes.push('額外投射物的命中段數待確認，未計入。');
     }
     for(const [key,value] of Object.entries(innate[item.id]||{}))add(stats,key,value*factor);
-    for(const line of item.stars||[]){
-      const key=starKeys[line.name];
-      if(!key)continue;
-      const value=line.value*grade*factor;
-      add(stats,key,flat.has(key)?Math.round(value):value);
-    }
+    entry.mainLines=(item.stars||[]).map(line=>{
+      const key=starKeys[line.name],value=line.value*grade*factor;
+      if(key)add(stats,key,flat.has(key)?Math.round(value):value);
+      return {...line,value:line.unit==='%'?Number(value.toFixed(1)):Math.round(value)};
+    });
+    applyRolls(entry,grade,factor,affix);
     if(item.id===2291||item.stars?.some(line=>line.name==='低血量傷害'))notes.push('低血量增傷未計入。');
   }
 
@@ -249,7 +324,14 @@ const HansGear=(()=>{
     const capped=Object.keys(raw).filter(k=>raw[k]>frontier.hellCap[k]);
     return {sets,stats,capped,limited};
   }
-  function create({items,frontier}){
+  function create({items,frontier,raidTiers={},raidLevels=[],skills=[]}){
+    const skillIds=new Set(skills.map(s=>s.id).filter(id=>id&&id!=='frost_diver'));
+    const cleanRolls=raw=>normalizeRolls(raw,skillIds);
+    function versionName(piece){
+      const raid=piece.raid||raidLevels.find(level=>level.id===piece.difficulty);
+      return piece.chapter4?'T10・第四章':piece.tier===12?'T10・無際':piece.tier===11?'T10・第五章':
+        'T'+piece.tier+(raid?'・'+raid.label:'');
+    }
     const byId=new Map(items.map(i=>[i.id,i])),all=makeSets(frontier),hell=hellSets(frontier);
     function options(slot,job,selected=[]){
       if(slot==='盾牌'&&selected.some(r=>{
@@ -268,12 +350,17 @@ const HansGear=(()=>{
         const tier=Number(row.tier??(item?.hellSet?10:1)),quality=Number(row.quality??0),star=Number(row.star??0),
           refine=Number(row.refine??0),lap=Number(row.lap??0);
         const entry={id,item,slot,tier,quality,refine,star,lap,stats:{},notes:[],reason:'',sockets:0};
+        entry.rolls=cleanRolls(row.rolls);
+        if(row.chapter4===true)entry.chapter4=true;
+        if(row.difficulty)entry.raid=raidLevels.find(level=>level.id===row.difficulty);
         if(item?.hellSet)entry.hellSource=row.hellSource??'drop';
         if(Number.isInteger(row.holes))entry.holes=row.holes;
         entries.push(entry);
         if(!item)entry.reason='裝備資料待確認';
         else if(!fits(item,slot,job))entry.reason='目前的職業或部位無法使用此裝備';
         else if(used.has(slot))entry.reason='此部位已有裝備';
+        else if(entry.chapter4&&(tier!==10||lap||row.difficulty||item.starter||item.hellSet))entry.reason='第四章強化限 T10，不能疊加副本難度或無際周目';
+        else if(row.difficulty&&(!entry.raid||!raidTiers[id]?.includes(tier)||lap||item.hellSet||item.starter))entry.reason='副本難度限對應擲骰階級，不能疊加無際周目';
         else if(item.hellSet&&(tier!==10||lap!==0||typeof entry.hellSource!=='string'||!Object.hasOwn(hellSources,entry.hellSource)))entry.reason='地獄套裝限 T10，不套用無際周目。請確認裝備來源。';
         else if(!within(tier,1,12)||!within(quality,0,4)||!within(refine,0,10)||!within(star,0,10)||!within(lap,0,6))entry.reason='裝備階級、品質或強化數值無效';
         else used.add(slot);
@@ -309,9 +396,9 @@ const HansGear=(()=>{
       const hands=validMain||off?{grip,blocked}:null;
       return {stats,sets,entries,notes,hands,element:validMain?elements[validMain.element]||'neutral':''};
     }
-    return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all.concat(hell)};
+    return {slots,options,compute,cleanRolls,isTwoHanded,canRefine,weaponType,versionName,sets:all.concat(hell)};
   }
   const fixedBonuses=id=>({...innate[id]});
-  return {create,battle,modes,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded};
+  return {create,battle,modes,sources,functions,limits,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;

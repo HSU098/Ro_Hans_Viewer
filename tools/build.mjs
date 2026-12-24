@@ -12,6 +12,43 @@ import {renderJobGuides,renderJobComparison,compareJobGuides} from './job-guides
 import {fillExamples,renderRaidGuide} from './myth-examples.mjs';
 import {stamp} from './editions.mjs';
 
+// Keep game announcements, viewer annotations and observations distinct.
+// A same-version recheck is not a new HANS announcement.
+function releaseDetails(news,history){
+  const readDoc=file=>JSON.parse(readFileSync(new URL('../docs/'+file,import.meta.url),'utf8'));
+  const official=readDoc('hans-announcements.json');
+  const {versions}=JSON.parse(readFileSync(site('editions.json'),'utf8'));
+  const details={};
+  for(const [id,x] of Object.entries(official)){
+    if(!news.some(row=>row.id===id&&row.type!=='同版修正')||!x.title||!['archive','news'].includes(x.source)||
+      !x.lines.length||x.lines.some(t=>typeof t!=='string'||/[<>]/.test(t)))throw Error('公告文字或版號錯誤 '+id);
+  }
+  for(const item of news){
+    const id=item.id,v=item.version.slice(1),revision=id.includes('-revision-');
+    const notes=[];
+    const cards=history.records.filter(r=>r.version===id);
+    const changes=[...new Set(cards.flatMap(r=>r.changes.map(c=>c.label+
+      (c.from!=null&&c.to!=null?'　'+c.from+(c.unit||'')+' → '+c.to+(c.unit||''):'')+
+      (c.note?' · '+c.note:''))))];
+    if(changes.length)notes.push({name:'卡片改版紀錄',changes});
+    if(item.type!=='預告'){
+      const logs=versions.filter(x=>x.version===v);
+      // V0.34.0 weapon art/dice fixes have a separate write-up. Later
+      // viewer skill description revisions cannot be attributed to HANS.
+      const log=id==='0.29.0-revision-1222'?logs[1]:revision?null:logs[0];
+      if(log?.changes.length){
+        const groups=new Map();
+        for(const x of log.changes){
+          if(!groups.has(x.scope))groups.set(x.scope,[]);
+          groups.get(x.scope).push(x.name+' · '+x.labels.join('、'));
+        }
+        for(const [name,changes] of groups)notes.push({name,changes});
+      }
+    }
+    details[id]={official:official[id]||null,notes};
+  }
+  return details;
+}
 const site = file => new URL('../site/'+file,import.meta.url);
 // Public world.json remains the canonical, human-readable schema. Preserve
 // null, missing fields, order, and all values in the smaller offline copy.
@@ -274,7 +311,15 @@ export function compile(){
     .replace(itemPaths,(_,open,end)=>open+lines(paths,6)+end);
   const treeSlot=/(<script type="application\/json" id="talent-data">)[\s\S]*?(<\/script>)/;
   if(!treeSlot.test(sheet))throw new Error('職業技能頁缺少天賦資料區塊');
-  const encounters=encounterData(world,gear);
+  // Share only verified expedition roll tiers, not monster and exchange drops.
+  const raidTier=new Map(gearData.stages.filter(s=>s.mode==='遠征副本'&&s.perTen).map(s=>[s.id,s.tier]));
+  const raidTiers={};
+  for(const item of gearData.items){
+    const tiers=unique(item.direct.map(id=>raidTier.get(id)).filter(Boolean)).sort((a,b)=>a-b);
+    if(tiers.length&&!item.starter&&!item.hellSet)raidTiers[item.id]=tiers;
+  }
+  const raidLevels=gearData.raidLevels.map(({id,label,gear,affix})=>({id,label,gear,affix}));
+  const encounters=encounterData(world,{...gear,raidTiers,raidLevels});
   const targets=/<script type="application\/json" id="encounter-data">[\s\S]*?<\/script>/;
   if(!targets.test(sheet))throw Error('缺少副本試算資料');
   const skills=sheet.replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
@@ -298,7 +343,7 @@ export function compile(){
   const updatesSlot=/(<script type="application\/json" id="updates-data">)[\s\S]*?(<\/script>)/;
   const timeline=readFileSync(site('updates.html'),'utf8').replaceAll('\r\n','\n');
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
-  const info={version:world.version,verified:world.verified,news};
+  const info={version:world.version,verified:world.verified,news,details:releaseDetails(news,history)};
   const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
   const jobs=new Map(database.jobs.map(j=>[j.id,j.name]));
   const guide={...encounters.combat,elements:database.elements,

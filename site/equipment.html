@@ -28,14 +28,14 @@
 <script defer src="./app.js?v=35431f585452"></script>
 <script defer src="./portraits.js?v=45d69301be12"></script>
 <script defer src="./gs.js?v=5b107c5ea65a"></script>
-<script defer src="./skill-model.js?v=51aae679cf9e"></script>
-<script defer src="./gear-bonus.js?v=cfcdc136b7a6"></script>
-<script defer src="./forge-defense.js?v=1f9706e9bb94"></script>
+<script defer src="./skill-model.js?v=72a9d27e5279"></script>
+<script defer src="./gear-bonus.js?v=d8b6c21f8fbc"></script>
+<script defer src="./forge-defense.js?v=0779248608cb"></script>
 <script defer src="./forge.js?v=efcfb578a772"></script>
-<script defer src="./equipment-model.js?v=cfd03c184bf3"></script>
-<script defer src="./equipment.js?v=b62fc2224adb"></script>
-<meta name="hans-assets-skills" content="./loadout.css?v=47b95fab9951 ./attributes.css?v=027e7f7a04af ./talents.css?v=3ed72a4c695a ./skills.css?v=39266d7d5a8a ./calculator.css?v=bf14c5ce5d61 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=2be4caff2af4 ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=4baf70868f13 ./raid.js?v=2cb41a3ffbbe ./projection.js?v=f7ac241aa4f4 ./combat.js?v=4543eedbf6a1 ./strategy.js?v=b32cac6b876c ./lab.js?v=c1c349b8089e ./calculator.js?v=a520afe6092b ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=9d4b99d032f3 ./job-changes.js?v=4d3f9bc9149d ./skills.js?v=5ebba5e3a01f">
-<meta name="hans-release" content="96ce5e71b2a8e10d">
+<script defer src="./equipment-model.js?v=3a26b904f084"></script>
+<script defer src="./equipment.js?v=85ea15807f70"></script>
+<meta name="hans-assets-skills" content="./loadout.css?v=eb87cdc03a8e ./attributes.css?v=027e7f7a04af ./talents.css?v=3ed72a4c695a ./skills.css?v=3d8c203ec463 ./calculator.css?v=bf14c5ce5d61 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=eb182adaa35f ./sets.js?v=54bf5c09233b ./set-bonus.js?v=4456b1f7a9a0 ./outfit.js?v=477e403ebb28 ./raid.js?v=2cb41a3ffbbe ./projection.js?v=c210f05f558c ./combat.js?v=4543eedbf6a1 ./strategy.js?v=c8568b3e2e53 ./lab.js?v=9481161a5d70 ./calculator.js?v=a520afe6092b ./talent-rules.js?v=2e82f511ba98 ./talents.js?v=0bf1782a1287 ./job-changes.js?v=4fb92a9c55f8 ./skills.js?v=5f5181cfd3db">
+<meta name="hans-release" content="5ec1680f3a7f8a30">
 </head>
 <body class="atlas-page equipment-page">
 <a class="skip" href="#search">跳到搜尋</a>
@@ -231,7 +231,7 @@
    <details class="compare-rules">
     <summary>素質強度怎麼看？</summary>
     <p>VIT +18、STR +18，兩項強度各為 18。只比你選的那一項，沒有這項素質的裝備可手填 0。</p>
-    <p>試算以每 T +1 的固有素質為例，所有裝備使用相同星數。精煉 +10 不會把 T8 變成 T10。一般 T10 是同部位同素質的比較基準，實際掉落以圖鑑為準。</p>
+    <p>每 T +1 的固有素質以相同星數比較。副本擲骰裝先按高一階計算，再套用難度增幅。精煉 +10 不會把 T8 變成 T10。一般 T10 是同部位同素質的比較基準，實際掉落以圖鑑為準。</p>
     <p>只看 +18 無法反推 T10 數值。例如一般 T8 精煉 +10、6 星與精煉 +9、7 星都顯示 +18。換成相同強化的一般 T10，前者是 +23，後者是 +22。</p>
     <p>只計固有素質、精煉、升星與已知整件倍率。未含隨機詞綴、卡片、套裝或無際周目。地獄 V 整件倍率待確認，詞綴倍率不能代入。</p>
    </details>
@@ -256,7 +256,7 @@
     <details><summary>GS 怎麼看？</summary>
      <p>固定同品質、零精煉、零升星，比較單件基礎 GS。按職業加權攻防與固有屬性，再加入 T 值和品質分數。雙手武器依基準規則 ×1.75。未選職業時「自動」取三類最高，選定職業後按該職類型排名。</p>
      <p>數字為試算值，不含卡片、隨機詞綴、鍛造、無際周目、持盾補強或套裝加成。比較近戰、魔法、遠程時先選職業與部位。GS 只反映單件戰力，技能傷害請看<a href="./skills.html#calculator">輸出試算</a>。</p>
-     <p>遠征只比較同件、同 T 的擲骰裝。普通裝的 T 值供同階試算，實際取得階級看掉落來源。地獄 V 與 T11 整件倍率待確認。地獄套裝另列 T10 基準，未把整套效果算進單件。</p>
+     <p>遠征只比較同件、同 T 的擲骰裝。副本品級按高一階換算基礎攻防、固有素質與品級分。普通裝的 T 值供同階試算，實際取得階級看掉落來源。地獄 V 與 T11 整件倍率待確認。地獄套裝另列 T10 基準，未把整套效果算進單件。</p>
     </details>
    </div>
   </section>

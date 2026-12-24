@@ -60,3 +60,19 @@ test('不合法的分類與版號不套用，網址參數及公告文字不插�
   const markup=app.entry({...news[0],name:'<script>',summary:'<img>'},{q:'"><script>'});
   assert.doesNotMatch(markup,/<script|<img|onerror=/i);
 });
+
+test('公告原文、歷史摘要與核對明細分開，預告及同版修正不借用別版原文',()=>{
+ const {details}=JSON.parse(updates.match(/id="updates-data">([\s\S]*?)<\/script>/)[1]);
+ assert.equal(Object.keys(details).length,news.length);
+ assert.equal(Object.values(details).filter(d=>d.official).length,114);
+ assert.equal(details['0.31.2'].official,null);
+ assert.equal(details['0.34.0-revision-1224'].official,null);
+ assert.ok(details['0.34.0'].notes.some(x=>x.name==='職業'&&x.changes.length===37));
+ assert.ok(details['0.29.0-revision-1222'].notes.some(x=>x.name==='裝備套裝'));
+ assert.notEqual(details['0.28.36-preview'].official.title,details['0.28.36'].official.title);
+ assert.doesNotMatch(JSON.stringify(details),/<script|undefined|\[object Object\]/i);
+ const indexed=createUpdates(news,details);
+ for(const [id,r] of Object.entries(details))if(r.official){
+   assert.ok(indexed.find({q:r.official.title.slice(0,16)}).some(x=>x.id===id),id);
+ }
+});
