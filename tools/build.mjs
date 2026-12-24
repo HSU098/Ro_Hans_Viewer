@@ -228,7 +228,7 @@ export function combatData(world){
       300272:{"name":"墮天審判","period":1,"n":12,"mult":[7.8384,8.28,8.6664,8.9976,9.3288,9.5496,19.0992,32.4686,48.703,63.3138,76.0148],"r":2,"splash":0.5,"rates":[[0.6532,1.633],[0.69,1.725],[0.7222,1.8055],[0.7498,1.8745],[0.7774,1.9435],[0.7958,1.9895],[1.5916,3.979],[2.7057,6.7643],[4.0586,10.1465],[5.2762,13.1904],[6.3346,15.8364]]}
     },tiers:world.levels.tiers[mammoth.levels],cardHP:mammoth.stats[2],hp,dot,flee,armor,pending,
     sharedCap:world.cards.filter(c=>c.id!==27298&&c.sources.includes('特殊機制')).map(c=>c.id).concat(4392,4462),
-    procSets:Object.fromEntries(world.sets.filter(s=>['S1','S2','S3','S4','S6','S7','S8','S10','S11'].includes(s.id)).map(s=>[s.id,s.cards])),
+    procSets:Object.fromEntries(world.sets.filter(s=>['S1','S2','S3','S4','S5','S6','S7','S8','S10','S11'].includes(s.id)).map(s=>[s.id,s.cards])),
     wrath:world.levels.rows[4690].effect[1],
     burningBonus:world.levels.rows[4276].effect[1],
     flame:ifrit.effect[1],pillar:sealed.effect[1],ignite:sealed.effect[2],

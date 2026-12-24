@@ -169,11 +169,12 @@ const HansBattle=(()=>{
  // Resolve competing hero records before merging weaker, additive variants.
  function hitDeck(applied,rules,mode,out,members,count){
    if(!rules.hitRates)return;
-   const grades={},names={},rates={},hero={4974:4357,4975:4365,4979:4989};
+   const grades={},names={},rates={},copiesById={},hero={4640:4392,4974:4357,4975:4365,4979:4989};
    for(const {card,index,copies=1} of applied){
      if(copies<=0)continue;
      const id=card.id;
-     if(id===4708)continue; // Summons only. Keep pending until their attacks are simulated.
+     const key=hero[id]||id;
+     copiesById[key]=(copiesById[key]||0)+copies;
      if(rules.hitRates[id]||[94441,4122,4136,4438,4700,4705].includes(id)){
        grades[id]=Math.max(grades[id]??0,index);names[id]=card.name;
      }
@@ -200,15 +201,15 @@ const HansBattle=(()=>{
    if(rates[4690])out.wrath=rates[4690].dmg;
    const roles={4352:4346,4675:4351,4676:4349};
    const lab=new Set((rules.procSets?.S1||[]).filter(id=>members.has(id)).map(id=>roles[id]||id)).size;
-   const sets={lab,sand:count('S3')>=5,demon:count('S6')>=4,mad:count('S8'),night:count('S10')>=4,sea:count('S11')};
-   if(sets.lab>=3||sets.sand||sets.demon||sets.night||sets.mad>=7||Object.keys(grades).length){
-     out.hitCards={rates,names,sets,paired:members.has(4088),bow:members.has(4365),lucky:members.has(4997)};
+   const sets={lab,factory:count('S2')>=3,ants:count('S5')>=7&&members.has(4146)?7:count('S5')>=4?4:0,sand:count('S3')>=5,demon:count('S6')>=4,mad:count('S8'),night:count('S10')>=4,sea:count('S11')};
+   if(sets.ants||sets.lab>=3||sets.sand||sets.demon||sets.night||sets.mad>=7||Object.keys(grades).length){
+     out.hitCards={rates,names,sets,copiesById,wolfPair:members.has(4082),antPair:members.has(4680),eggPair:members.has(4013),underworld:members.has(4399),paired:members.has(4088),bow:members.has(4365),lucky:members.has(4997)};
    }
    // Leave partial effects in the audit list, e.g. the additional splash on a different enemy.
-   const covered=new Set([4122,4136,4137,4263,4305,4438,4441,4456,4590,4591,4592,4601,4705,4985,94441]);
+   const covered=new Set([4123,4490,4678,4677,4681,4682,4690,4122,4136,4137,4263,4305,4438,4441,4456,4590,4591,4592,4601,4705,4985,94441]);
    out.pending=out.pending.filter(name=>!Object.keys(names).some(id=>covered.has(+id)&&names[id]===name));
  }
- function hitTimeline(p,n,castMarks,bloodScale,events){
+ function hitTimeline(p,n,castMarks,bloodScale,events,splash){
    const {rates:r,sets,paired,bow,lucky}=p.hitCards;
    const manual=new Set(p.manualRates||[]),k=limited(p.mode)?.5:1;
    const boss=p.targetBoss!==false,elite=boss||p.targetElite,dist=p.hitDistance??0;
@@ -222,7 +223,7 @@ const HansBattle=(()=>{
    let ambush=-Infinity,hurt=-Infinity,fox=0,dodgeReady=0,magic=0,magicEnd=0,ci=0;
    let iceEnd=0,nextLab=20000,breakEnd=0,labEnd=0,hawk=0,hawkReady=0,blastReady=0;
    const wait=2000/(1+Math.min(.5,Math.max(0,p.moveBonus||0)/100)*.8*k);
-   let tiger=wait;
+   let tiger=wait,pounce=false,ambushed=false,shots=0;
    function mana(t){
      if(t>=magicEnd)magic=0;
      magic=(magic+1)%8;magicEnd=t+6000;
@@ -256,8 +257,10 @@ const HansBattle=(()=>{
        nextLab+=20000;
      }
      let m=1;
-     if(r[4123]&&move&&t>=tiger){m*=r[4123].mult;tiger=t+3000}
-     if(r[4678]&&t-Math.max(ambush,hurt)>=2500){ambush=t;m*=r[4678].mult*bloodScale(paired)}
+     pounce=r[4123]&&move&&t>=tiger;
+     if(pounce){m*=r[4123].mult;tiger=t+3000}
+     ambushed=r[4678]&&t-Math.max(ambush,hurt)>=2500;
+     if(ambushed){ambush=t;m*=r[4678].mult*bloodScale(paired)}
      if(r[4318]){
        if(!boss&&ice()<.08)iceEnd=t+1500;
        if(t<iceEnd)m*=r[4318].mult;
@@ -307,6 +310,11 @@ const HansBattle=(()=>{
    let moon=r[4591]&&dist<=5?10000:Infinity;
    function deal(key,amount,t,add,id,again){
      add(key,Math.max(1,Math.round(amount)),t,id);events[key]++;
+     if(key!=='deathRoll'){
+       const radius={laugh:3,explosion:2.5,moon:5}[key];
+       splash(key,Math.max(1,Math.round(amount)),t,radius);
+       if(again)splash('seaEcho',Math.max(1,Math.round(amount*.6*k)),t,radius);
+     }
      if(again){add('seaEcho',Math.max(1,Math.round(amount*.6*k)),t,id);events.seaEcho++}
    }
    function advance(t,add,avg,prev){
@@ -320,7 +328,19 @@ const HansBattle=(()=>{
        moon+=10000;
      }
    }
-   function after(t,damage,add,avg,id){
+   function after(t,damage,add,avg,id,wrath){
+     if(ambushed)splash('ambush',damage*r[4678].splash,t,1.5);
+     if(pounce)splash('tiger',damage*r[4123].splash,t,2);
+     if(id==='atk_rod'){
+       if(wrath&&r[4690])splash('wrath',damage*r[4690].splash,t,1.5);
+       if(r[4684]&&(manual.has('bull')||t<bull&&!manual.has('bull-end')))splash('bull',damage*r[4684].splash,t,1.5);
+     }
+     if(r[4490]&&t<fox&&shots>0){
+       shots--;
+       const amount=damage*r[4490].pct;
+       add('fox',amount,t,id);events.fox++;
+       splash('fox',amount,t,4,(r[4263]?r[4490].setBounce:r[4490].bounce)-1);
+     }
      if(r[4582]&&++slam===8){
        slam=0;deal('laugh',avg*r[4582].mult*k,t,add,id,echo());
      }
@@ -342,7 +362,7 @@ const HansBattle=(()=>{
        }
      }
    }
-   return {before,after,advance,hurt(t){hurt=t},dodge(t){if(t>=dodgeReady){fox=t+4000;dodgeReady=t+6000}}};
+   return {before,after,advance,hurt(t){hurt=t},dodge(t){if(t>=dodgeReady){fox=t+4000;shots=3;dodgeReady=t+6000}}};
  }
  function deck(applied,rules,mode='normal'){
    const out={ifrit:-1,sealed:-1,stomp:-1,pharaoh:-1,gemini:-1,pharaohHero:false,geminiHero:false,
@@ -373,6 +393,7 @@ const HansBattle=(()=>{
      }
      if(id===4690)out.wrath=Math.max(out.wrath||0,(rules.wrath?.[index]||0)/100);
      if(id===4994)out.dragon=true;
+     if(id===4996)out.winter=true;
      if(rules.sharedCap?.includes(id))out.sharedCap=true;
      out.armor+=(rules.armor?.[id]?.[index]||0)*copies*factor;
      if(![4074,4124,4229,4699,4700,4706,4707,4089,4106,4121,4236,4403].includes(id)&&rules.pending.includes(id)&&!out.pending.includes(card.name))out.pending.push(card.name);
@@ -425,7 +446,8 @@ const HansBattle=(()=>{
    const cards=deck(item.setup?.plan.applied||[],rules,mode);
    const actual=item.stat?.actual||{};
    const roleCrit=Math.max(0,o.rate-(item.t.localCrit||0));
-   return {...cards,assumeCards:!!settings.assumeCards,targetBoss:s.boss??true,
+   return {...cards,markedKills:settings.markedKills,nearby:settings.nearby,spacing:settings.spacing,webOffset:settings.webOffset,turretHaste:settings.turretHaste,basicDps:settings.basicDps,
+     angelRate:item.setup?.set?.rows?.find(r=>r.id==='pair-27328')?.multiplier||1,assumeCards:!!settings.assumeCards,targetBoss:s.boss??true,
      targetElite:!!s.context?.elite,targetUndead:!!settings.targetUndead,
      manualRates:(item.setup?.set?.rows||[]).flatMap(r=>(r.controls||[]).filter(c=>c.checked).map(c=>c.group||c.key)),
      berserk:!!settings.berserk,startHp:settings.startHp??100,enemyHp:settings.enemyHp??100,hitDistance:settings.hitDistance??0,
@@ -799,7 +821,162 @@ const HansBattle=(()=>{
    return simulate({...first,seconds:60,group,blades},rules,model,trials);
  }
  // Optional single-target scenario. No server availability data is read.
- function conditionalBattle(p,add,events,trial,casts){
+ // V0.35.0. Only primary hits feed the rolling samples. Companions never
+ // call the skill hit loop. Distances, survival and kill timing are scenario inputs.
+ const companionKeys={4392:'turret',4677:'wolf',4689:'hound',4681:'soldier',4685:'mummy',4682:'egg',4146:'queen',4488:'orb',4399:'soulChain'};
+ function companions(p,n,add,events,splash,neighbors,bloodScale,boosted,pay){
+   const {rates:r,sets,copiesById:copies,wolfPair,antPair,eggPair,underworld}=p.hitCards;
+   const k=limited(p.mode)?.5:1,dist=p.hitDistance??0;
+   const legion=(copies[4708]||0)*k;
+   const power=1+legion*(r[4708]?.dmg||0),life=1+.5*legion;
+   const extra=+sets.factory,ants=sets.ants,pack=[],guns=[],queue=[];
+   const turret=r[4392],orb=r[4488],egg=r[4682];
+   const cap=turret?Math.min(k<1?6:15,turret.maxN*copies[4392]+extra):0;
+   const orbCap=orb?(underworld?orb.setMax:orb.max):0;
+   const chance=id=>generator(Math.imul(n+1,39709)+id);
+   const hatch=chance(4681),raise=chance(4685),fly=chance(4146);
+   const gap=x=>x>=.1?Math.round(1000*x):Infinity;
+   const small=gap(p.killGap),big=gap(p.eliteGap);
+   let kill=small,elite=big,queenAt=0,orbs=0,orbAt=orb?2000:Infinity,orbHit=Infinity;
+   let packAt=r[4677]||r[4689]?10000:Infinity,antAt=ants?15000:Infinity;
+   const eggs=[];
+   let charges=0,ready=Infinity,hatchAt=0,bombAt=Infinity,freeAt=0;
+   let average=0,recent=0,basic=0,frequency=0,time=0,lastBasic=-1;
+   let mad=0,rageUntil=-Infinity;
+   const reference=!p.staff&&p.basicDps>0?p.basicDps:0;
+   let gunAt=turret&&(reference||p.staff)&&dist<=6?50:Infinity,load=0,targets=0;
+   function decay(t){
+     const f=Math.exp((time-t)/3000);
+     recent*=f;basic*=f;frequency*=f;time=t;
+   }
+   function shot(key,amount,t,source='timed'){
+     if(!(amount>0))return;
+     const damage=amount*(key==='soulChain'?1:power);
+     add(key,damage,t,source);events[key]++;
+   }
+   function spawn(key,t,period,duration,limit){
+     if(pack.filter(a=>a.key===key).length>=limit)return false;
+     pack.push({key,at:t+period,period,end:t+duration*life});
+     return true;
+   }
+   function onKill(t){
+     if(sets.mad>=7&&t>=rageUntil+3000&&++mad===100){mad=0;rageUntil=t+8000}
+     if(r[4681]&&hatch()<r[4681].chance)spawn('soldier',t,1500,10000,4+extra);
+     if(r[4685]&&raise()<Math.min(.5,r[4685].chance*(k===1&&t<rageUntil?2:1))&&spawn('mummy',t,1000,10000,4+extra)){
+       pay(t,sets.mad>=5?0:sets.mad>=3?.01:.02);
+     }
+     const q=r[4146];
+     if(q&&t>=queenAt&&(p.spacing||0)<=4&&fly()<(ants===7&&k===1?Math.min(.6,2*q.chance):q.chance)){
+       queenAt=t+1500;
+       shot('queen',average*q.mult,t,'kill');
+       splash('queen',average*q.mult*power,t,4,q.bounce-1);
+     }
+     if(r[4399]&&p.markedKills){
+       if(orb)orbs=Math.min(orbCap,orbs+1);
+       if(orbHit===Infinity&&orb)orbHit=t+2000;
+       if((p.spacing||0)<=4){
+         shot('soulChain',average*r[4399].mult,t,'kill');
+         splash('soulChain',average*r[4399].mult,t,4,r[4399].bounce-1);
+       }
+     }
+   }
+   function shoot(t){
+     // Single primary basic target. 50 ms integration, one-second sliding target budget.
+     if(guns.length<cap&&t>=300*guns.length)guns.push({store:0,elapsed:0});
+     while(queue.length&&queue[0].time<=t-1000)load-=queue.shift().v;
+     const count=1+neighbors(2,4),rate=(reference||basic/3)*turret.kB*(1+Math.max(0,p.turretHaste||0)/100*turret.hK)*k;
+     const interval=1000/Math.max(.5,Math.min(4,reference?1:frequency/3,60/(guns.length*(targets||1))));
+     for(const gun of guns){
+       gun.store=Math.min(2*rate,gun.store+rate*.05);
+       gun.elapsed=Math.min(interval,gun.elapsed+50);
+       if(gun.elapsed<interval||!gun.store||load+count>60)continue;
+       const mob=gun.store*(1+.5*(count-1));
+       shot('turret',p.targetBoss===false?mob:gun.store,t);
+       splash('turret',mob*power,t,2,4);
+       gun.store=gun.elapsed=0;queue.push({time:t,v:count});load+=count;
+       targets=targets?targets*.9+count*.1:count;
+     }
+     gunAt+=50;
+   }
+   function attacked(t){
+     if(!egg)return;
+     if(++charges>=(boosted(t)?5:10)){
+       charges=0;ready=Math.max(t,hatchAt);
+     }
+   }
+   function advance(limit){
+     for(;;){
+       let t=Math.min(kill,elite,orbAt,orbHit,packAt,antAt,ready,bombAt,gunAt);
+       for(const a of pack)t=Math.min(t,a.at,a.end);
+       if(t>limit)break;
+       decay(t);
+       for(let j=pack.length-1;j>=0;j--){
+         const a=pack[j];
+         if(t>=a.end){
+           pack.splice(j,1);
+           if(a.key==='army'&&ants===7&&dist<=2){
+             shot('antBurst',average*1.5*k,t);splash('antBurst',average*1.5*k*power,t,2);
+           }
+         }else if(a.at===t){
+           a.at+=a.period;
+           if(dist>5)continue;
+           const amount=a.key==='wolf'?recent/3*1.5*r[4677].dK*(1+Math.min(20,p.roleCrit||0)*r[4677].xK)*bloodScale(wolfPair):
+             average*(a.key==='hound'?r[4689].mult:a.key==='army'?.5*k:a.key==='soldier'?r[4681].mult*bloodScale(antPair):r[4685].mult);
+           shot(a.key,amount,t);
+         }
+       }
+       if(t===kill){kill+=small;onKill(t)}
+       if(t===elite){elite+=big;onKill(t)}
+       if(t===packAt){
+         if(r[4677])spawn('wolf',t,1500,Infinity,3+extra);
+         if(r[4689])spawn('hound',t,1500,Infinity,3+extra);
+         packAt+=10000;
+       }
+       if(t===antAt){spawn('army',t,1000,ants===7?120000:60000,ants===7?8:4);antAt+=15000}
+       if(t===orbAt){
+         orbs=Math.min(orbCap,orbs+1);orbAt+=8000;
+         if(orbHit===Infinity)orbHit=t+2000;
+       }
+       if(t===orbHit){
+         if(dist<=3){
+           const count=1+neighbors(3,orbs-1),amt=average*orb.pct;
+           for(let i=0;i<orbs;i++){
+             if(i%count===0)shot('orb',amt,t);
+             else splash('orb',amt*power,t,3,1);
+           }
+         }
+         orbHit+=2000;
+       }
+       if(t===ready){
+         ready=Infinity;
+         if(dist<=6){
+           if(eggs.length<4)eggs.push(false);
+           if(eggs.length<4&&neighbors(6,1))eggs.push(true);
+           hatchAt=t+2000;
+           bombAt=Math.max(t,freeAt);
+         }
+       }
+       if(t===bombAt){
+         const amount=recent/3*egg.secs*(1+Math.max(0,p.hp)/100*egg.hpK)*k*bloodScale(eggPair);
+         const center=eggs.shift()&&!neighbors(1.5);
+         if(!center)shot('egg',amount,t,'received');
+         splash('egg',amount*power,t,center?6:1.5,center?1:2);
+         freeAt=t+1000;bombAt=eggs.length?freeAt:Infinity;
+       }
+       if(t===gunAt)shoot(t);
+     }
+   }
+   return {advance,attacked,hit(t,dmg,rod,speed){
+     decay(t);
+     average=average ? .97*average+.03*dmg : dmg;recent+=dmg;
+     if(rod){
+       basic+=dmg/speed;
+       if(lastBasic!==t)frequency+=1/speed;
+       lastBasic=t;
+     }
+   }};
+ }
+ function conditionalBattle(p,add,events,trial,casts,splash,neighbors){
    const cards=p.conditional,scale=limited(p.mode) ? .5 : 1;
    const cds={},rolls={},balance={},memory=new Map(),pets=[];
    const hp=Math.max(0,p.absoluteHp||0),incoming=Math.max(0,p.incomingHit||0);
@@ -821,16 +998,17 @@ const HansBattle=(()=>{
    }
    // The second group excludes its own direct buffs from the rolling average.
    function replenish(c,ms,initial){
-     const rate=c.rates[(c.paired?2:0)+(ms-lastBoss<=10000?0:1)];
+     const ix=c.paired?2:0;
+     const rate=c.id===27328?Math.max(0,c.rates[ix+1]-c.rates[ix]):c.rates[ix+(ms-lastBoss<=10000?0:1)];
      const output=history.reduce((v,h)=>v+h.total,0)/history.length||rawAvg*8;
      const frequency=history.reduce((v,h)=>v+h.hits,0)/history.length||8;
-     const h=initial?frequency:Math.min(1,frequency);
+     const h=initial?(frequency||8):Math.min(1,frequency||8);
      const cycle=Math.max(c.period,(c.n||0)/h,c.chance?1/(c.chance*(c.id===27360?h:1)):0);
-     const perSecond=rate*output*1.1*scale;
+     const perSecond=rate*(output||rawAvg*8)*1.1*scale;
      const value=initial?perSecond*cycle:Math.min(perSecond*cycle,balance[c.id]+perSecond);
      if(value>0||!initial)balance[c.id]=value;
    }
-   function proc(id,ms,source='timed',amount){
+   function proc(id,ms,source='timed',amount,others=false){
      const c=cards[id];
      if(!c)return;
      let value=(amount??((c.rates?rawAvg:avg)*c.mult))*c.factor*scale;
@@ -841,6 +1019,7 @@ const HansBattle=(()=>{
        balance[id]=(balance[id]||0)-value;
      }
      if(value>0){
+       if(others){splash('cm'+id,value,ms,c.r,1);return}
        events['cm'+id]++;
        add('cm'+id,value,ms,source);
      }
@@ -911,10 +1090,18 @@ const HansBattle=(()=>{
        if(readyAt(27224,ms))shield=Math.max(shield,hp*cards[27224].shield);
      },
      hit(ms,damage,source,fixedRod){
-       const raw=damage;
+       // Exclude this family's own buffs from its average and splash.
+       let raw=damage;
+       const angel=cards[27328];
+       const active=c=>c&&ms>=c.every*1000&&ms%(c.every*1000)<c.secs*1000;
        for(const id of [27328,300199]){
          const c=cards[id];
-         if(fixedRod||!c||(id===27328&&p.manualAngel)||ms<c.every*1000||ms%(c.every*1000)>=c.secs*1000)continue;
+         const manual=id===27328&&p.manualAngel;
+         if(!c||!manual&&!active(c)||id===300199&&p.webOffset>c.r)continue;
+         if(manual||fixedRod){
+           raw/=manual&&p.angelRate>1?p.angelRate:1+(c.dmg??c.amp)*c.factor*scale;
+           continue;
+         }
          const extra=damage*(c.dmg??c.amp)*c.factor*scale;
          add('cm'+id,extra,ms,source);events['cm'+id]++;damage+=extra;
        }
@@ -922,6 +1109,10 @@ const HansBattle=(()=>{
        rawAvg=count ? .97*rawAvg+.03*raw : raw;
        avg=count ? .97*avg+.03*damage : damage;
        sum+=damage;total+=raw;hits++;count++;
+       if(active(angel)||angel&&p.manualAngel){
+         const n=neighbors(angel.r);
+         if(n)proc(27328,ms,source,raw*angel.splash*n,true);
+       }
        if(cards[4638]&&source!=='atk_rod'){
          if(!memory.has(source))memory.set(source,{sum:0});
          const record=memory.get(source);record.time=ms;record.sum+=damage;
@@ -931,7 +1122,11 @@ const HansBattle=(()=>{
          stacks=Math.min(cards[27209].stacks,ms<expires?stacks+1:1);
          expires=ms+cards[27209].secs*1000;
        }
-       for(const id of [4472,4526,4698,300272])if(cards[id]&&count%cards[id].n===0)proc(id,ms,source);
+       for(const id of [4472,4526,4698,300272])if(cards[id]&&count%cards[id].n===0){
+         proc(id,ms,source);
+         const c=cards[id];
+         if(id===300272&&neighbors(c.r))proc(id,ms,source,rawAvg*c.mult*c.splash*neighbors(c.r),true);
+       }
        for(const id of [4529,27360])if(readyAt(id,ms))proc(id,ms,source);
        return damage;
      }
@@ -1004,8 +1199,8 @@ const HansBattle=(()=>{
    const intervalMs=value=>Number.isFinite(value)&&value>=.1?Math.round(value*1000):Infinity;
    const active=p.assumeCards?p.conditional:null;
    const rates=p.hitCards?.rates||{};
-   const dodgeMs=gemini||proto||rates[4490]||active?.[4510]||active?.[4516]?intervalMs(p.dodgeGap):Infinity;
-   const hurtMs=counter||p.wrath||rates[4678]||p.hitCards&&p.incomingHit>0||active?.[27125]||active?.[27224]?intervalMs(p.hurtGap):Infinity;
+   const dodgeMs=gemini||proto||rates[4682]||rates[4490]||active?.[4510]||active?.[4516]?intervalMs(p.dodgeGap):Infinity;
+   const hurtMs=counter||p.wrath||rates[4682]||rates[4678]||p.hitCards&&p.incomingHit>0||active?.[27125]||active?.[27224]?intervalMs(p.hurtGap):Infinity;
    const red=p.packet>=0,packetPeriod=p.dragon?15000:20000;
    if(!Number.isFinite(rock+wootan)||red&&!packetHit[p.packet])return null;
    const sources={direct:0,staff:0,burn:0,pillar:0,stomp:0,pharaoh:0,gemini:0,wootan:0,packet:0};
@@ -1031,13 +1226,20 @@ const HansBattle=(()=>{
    const procKeys=Object.keys(malaya).filter(id=>rates[id]).map(id=>malaya[id]);
    const sea=procKeys.length&&p.hitCards.sets.sea>=2;
    if(sea)procKeys.push('seaEcho');
+   const pets=Object.keys(companionKeys).filter(id=>rates[id]).map(id=>companionKeys[id]);
+   if(p.hitCards?.sets.ants)pets.push('army');
+   if(p.hitCards?.sets.ants===7)pets.push('antBurst');
+   procKeys.push(...pets);
+   if(rates[4490])procKeys.push('fox');
    for(const key of procKeys)events[key]=sources[key]=0;
    const optional=Object.values(active||{}).filter(c=>c.id!==27308);
    for(const c of optional)sources['cm'+c.id]=events['cm'+c.id]=0;
    const shockBy={};
    const bins=Array.from({length:12},()=>({...sources})),samples=[];
    let unpaid=0,unspent=0,lastFive=0,peaks=0,rockPreview=0;
-   const fixed=!sea&&!rates[4305]&&!(rates[4318]&&p.targetBoss===false)&&!(p.hitCards?.sets.lab>=3&&p.hitCards.sets.lab<6)&&!(p.pairs>=5&&rates[4678])&&!p.joker&&!barrage&&!optional.some(c=>c.chance)&&!red&&!(p.pairs>=5&&(mud||proto))&&[p.crit,p.castChance,staffCrit,staffRepeat].every(n=>n===0||n===1)&&
+   const randomPet=((p.killGap>=.1||p.eliteGap>=.1)&&(rates[4681]||rates[4685]||rates[4146]))||
+     p.pairs>=5&&(rates[4677]||rates[4682]);
+   const fixed=!randomPet&&!sea&&!rates[4305]&&!(rates[4318]&&p.targetBoss===false)&&!(p.hitCards?.sets.lab>=3&&p.hitCards.sets.lab<6)&&!(p.pairs>=5&&rates[4678])&&!p.joker&&!barrage&&!optional.some(c=>c.chance)&&!red&&!(p.pairs>=5&&(mud||proto))&&[p.crit,p.castChance,staffCrit,staffRepeat].every(n=>n===0||n===1)&&
      (!p.blades||p.blades.fixed&&p.blades.skills.every(s=>!s||s.crit===0||s.crit===1));
    const stable=group?.every(s=>!s.joker&&(s.castChance===0||s.castChance===1));
    // Bound the sampling cost when many delayed hits can reset successive timers.
@@ -1046,6 +1248,15 @@ const HansBattle=(()=>{
    if(p.blades&&!group)Object.assign(events,{cutDamage:0,slashDamage:0});
    if(fixed&&(!group||stable&&group.every(s=>s.crit===0||s.crit===1)))trials=1;
    const ledger=new Map();
+   // Other enemies have a separate ledger. Never recycle splashes as main hits.
+   const nearby=Math.min(30,Math.max(0,Math.floor(p.nearby||0))),other={};
+   const neighbors=(radius,cap=nearby)=>(p.spacing||0)<=radius?Math.min(nearby,cap):0;
+   function splash(key,amount,t,radius,cap){
+     const value=neighbors(radius,cap)*amount;
+     if(!(value>0)||t>=end)return;
+     const line=other[key]??=horizons.map(()=>0);
+     for(let i=0;i<horizons.length;i++)if(t<horizons[i]*1000)line[i]+=value;
+   }
    const triggers=group?horizons.map(()=>({direct:0,staff:0,stomp:0,wrath:0,mutant:0,colossus:0,recoil:0,aftershock:0,dodgeShadows:0,proto:0,blast:0,pharaoh:0,gemini:0,shadows:0,pillar:0,ignitions:0,wootan:0})):null;
    for(const row of triggers||[]){
      for(const c of optional)row['cm'+c.id]=0;
@@ -1148,7 +1359,12 @@ const HansBattle=(()=>{
      }
      function quake(key,amount,ms,id){
        events[key==='stomp'?'stomps':key]++;
-       if(amount>0)add(key,Math.max(1,Math.round(amount)),ms,id);
+       const radius=key==='stomp'&&p.winter?4.5:3;
+       if(amount>0){
+         const hit=Math.max(1,Math.round(amount));
+         add(key,hit,ms,id);
+         splash(key,hit,ms,radius);
+       }
        if(!(p.beast>=3))return;
        if(ms>=stackEnd)stacks=0;
        // S7 reads the old stack count. The extra hit never feeds back into bst.
@@ -1157,7 +1373,7 @@ const HansBattle=(()=>{
          if(amount>0){
            const extra=Math.max(1,Math.round(amount*(mode?.25:.5)));
            shockBy[key]=(shockBy[key]||0)+extra;
-           add('aftershock',extra,ms,id);
+           add('aftershock',extra,ms,id);splash('aftershock',extra,ms,radius+2);
          }
        }
        stacks=Math.min(10,stacks+1);stackEnd=ms+8000;
@@ -1169,20 +1385,27 @@ const HansBattle=(()=>{
      }
      // Fixed successful dodges and received hits are separate user assumptions.
      // Resolve expiration, dodge and received hit before a simultaneous player hit.
-     const boosts=p.hitCards?hitTimeline(p,n,castMarks,bloodScale,events):null;
-     const extra=optional.length?conditionalBattle(p,add,events,n,rotation?.wishCasts||wishCasts):null;
+     const boosts=p.hitCards?hitTimeline(p,n,castMarks,bloodScale,events,splash):null;
+     const petsActive=pets.length?companions(p,n,add,events,splash,neighbors,bloodScale,boosted,(t,pct)=>{
+       through(t);
+       const cost=Math.min(life-floor,life*pct);
+       life-=cost;
+       if(flow&&cost>0){lost+=cost;losses.push([t+flow.win*1000,cost])}
+     }):null;
+     const extra=optional.length?conditionalBattle(p,add,events,n,rotation?.wishCasts||wishCasts,splash,neighbors):null;
      function incomingThrough(limit){
        for(let ms;(ms=Math.min(nextDodge,nextHurt,protoEnd))<=limit;){
-         extra?.advance(ms);
+         extra?.advance(ms);petsActive?.advance(ms);
          if(ms===protoEnd){
            protoEnd=Infinity;
            if(average>0){
              events.blast++;
-             add('blast',Math.max(1,Math.round(average*prototypeBlast[p.proto]*protoK*bloodScale(p.protoPair))),ms,'evade');
+             const blast=Math.max(1,Math.round(average*prototypeBlast[p.proto]*protoK*bloodScale(p.protoPair)));
+             add('blast',blast,ms,'evade');splash('blast',blast,ms,2);
            }
          }
          if(ms===nextDodge){
-           nextDodge+=dodgeMs;boosts?.dodge(ms);extra?.dodge(ms);
+           nextDodge+=dodgeMs;boosts?.dodge(ms);extra?.dodge(ms);petsActive?.attacked(ms);
            if(gemini&&ms>=nextShadow)shadow(ms,null);
            if(proto&&ms>=protoReady){
              protoReady=ms+(boosted(ms)?2500:5000);
@@ -1190,7 +1413,7 @@ const HansBattle=(()=>{
            }
          }
          if(ms===nextHurt){
-           nextHurt+=hurtMs;boosts?.hurt(ms);extra?.hurt(ms);
+           nextHurt+=hurtMs;boosts?.hurt(ms);extra?.hurt(ms);petsActive?.attacked(ms);
            if(counter&&++counterN>=(boosted(ms)?5:10)){
              counterN=0;
              quake('recoil',average*counter,ms,'received');
@@ -1201,7 +1424,7 @@ const HansBattle=(()=>{
            }
          }
        }
-       extra?.advance(limit);
+       extra?.advance(limit);petsActive?.advance(limit);
      }
      let vortexAt=-Infinity,vortexPool=0;
      function releaseVortex(ms){
@@ -1290,6 +1513,8 @@ const HansBattle=(()=>{
          }
        }
        if(damage<=0)continue;
+       if(damage>base){add('packet',damage-base,ms);peak=Math.max(peak,damage)}
+       if(extra)damage=extra.hit(ms,damage,owner.skill,rod&&staff.fixed);
        if(group&&!rod){
          if(owner.mark){if(!mark)markStart=ms;mark=Math.max(mark,owner.mark);markUntil=ms+owner.markTime}
          if(owner.skill==='soul_curse')soulUntil=ms+owner.markTime;
@@ -1336,11 +1561,13 @@ const HansBattle=(()=>{
          if(group)bleedOwners.push(owner.skill);
          bleedRates.push(damage*bleed*(1+p.dot/100)/3);
        }
-       if(damage>base){add('packet',damage-base,ms);peak=Math.max(peak,damage)}
-       if(extra)damage=extra.hit(ms,damage,owner.skill,rod&&staff.fixed);
+       if(petsActive){
+         const speedUp=rod&&speed&&staff.interval<=speed.idle*1000?Math.max(0,ms-staff.first)/1000*speed.haste*speed.nCards:0;
+         petsActive.hit(ms,damage,rod,1+speedUp);
+       }
        if(boosts){
          lastMain=owner.skill;
-         boosts.after(ms,damage,add,hitsDone?.97*average+.03*damage:damage,lastMain);
+         boosts.after(ms,damage,add,hitsDone?.97*average+.03*damage:damage,lastMain,ms<rageUntil);
        }
        // Count only a real direct hit on the selected living enemy. Independent
        // card hits enter the tally, never the hit loop or its other counters.
@@ -1403,7 +1630,7 @@ const HansBattle=(()=>{
        const soul=defaultFire?defaultFire.soul*damage/p.critical:result.soul;
        const added=soul+(ready?result.fire:0);
        if(ready){
-         add('pillar',result.pillar,ms);events.pillars++;
+         add('pillar',result.pillar,ms);splash('pillar',result.pillar,ms,2);events.pillars++;
          nextPillar=ms+300;bank=0;
        }else if(p.sealed>=0&&area&&mode!==2){
          if(!bank)bankStart=ms;
@@ -1448,14 +1675,16 @@ const HansBattle=(()=>{
    }
    for(const group of [sources,events,shockBy,...bins])for(const k of Object.keys(group))group[k]/=trials;
    const damage=Object.values(sources).reduce((a,b)=>a+b,0);
+   for(const line of Object.values(other))for(let i=0;i<line.length;i++)line[i]/=trials;
+   const crowd={nearby,other,totals:horizons.map((_,i)=>Object.values(other).reduce((sum,row)=>sum+row[i],0))};
    if(group&&!p.solo035){
      const rows=Array.from(ledger.values(),r=>({...r,damage:r.damage.map(v=>v/trials),counts:r.counts.map(v=>v/trials),starts:r.starts.map(v=>v/trials)}));
      const totals=horizons.map((t,i)=>rows.reduce((sum,r)=>sum+r.damage[i],0));
      for(const counts of triggers)for(const k in counts)counts[k]/=trials;
-     return {rows,horizons:[...horizons],totals,dps:totals.map((v,i)=>v/horizons[i]),triggers,events,sources,damage,trials};
+     return {crowd,rows,horizons:[...horizons],totals,dps:totals.map((v,i)=>v/horizons[i]),triggers,events,sources,damage,trials};
    }
    samples.sort((a,b)=>a-b);
-   return {seconds,trials,sources,shockBy,events,bins,damage,dps:damage/seconds,rockPreview:rockPreview/trials,lastFiveDps:lastFive/trials/5,peakHit:peaks/trials,unpaid:unpaid/trials,unspent:unspent/trials,
+   return {crowd,seconds,trials,sources,shockBy,events,bins,damage,dps:damage/seconds,rockPreview:rockPreview/trials,lastFiveDps:lastFive/trials/5,peakHit:peaks/trials,unpaid:unpaid/trials,unspent:unspent/trials,
      low:samples[Math.floor(.1*trials)],high:samples[Math.ceil(.9*trials)-1]};
  }
  return {effects,deck,inputs,simulate,lineup,equipmentHP,equipmentArmor,timing,hpTradeoff,hpToMatch,bladePlan,bladeTimeline,bladeAverage,poisonTicks,poisonWindow};

@@ -211,7 +211,8 @@ const HansStrategy=(()=>{
    const modeOf=s=>s.mode||api.battle(s.boss).id;
    function additions(s){
      const gearFlee=(s.item.setup?.parts.entries||[]).reduce((sum,e)=>sum+(e.reason?0:HansDefense.stats(e.item,e,catalog.gear.frontier,modeOf(s)).stats.flee||0),0);
-     return {berserk:+berserk.value===1,startHp:startHp.parentElement.hidden?100:+startHp.value,enemyHp:+enemyHp.value,hitDistance:+hitDistance.value,
+     return {nearby:nearby.disabled?0:+nearby.value,spacing:+spacing.value,webOffset:+webOffset.value,markedKills:+marked.value===1,
+       turretHaste:+turretHaste.value,basicDps:+basicDps.value,berserk:+berserk.value===1,startHp:startHp.parentElement.hidden?100:+startHp.value,enemyHp:+enemyHp.value,hitDistance:+hitDistance.value,
        targetUndead:+undead.value===1,elapsedMinutes:+elapsed.value,movement:movement.value,moveBonus:+moveBonus.value,
        pickOfferings:+pickup.value===1,nearKills:+nearKills.value===1,eliteGap:+eliteGap.value,executeGap:+executeGap.value,
        assumeCards:+assumeCards.value===1,absoluteHp:+absoluteHp.value,incomingHit:incomingHit.parentElement.hidden?0:+incomingHit.value,killGap:+killGap.value,dodgeGap:+dodgeGap.value,hurtGap:+hurtGap.value,clockStart:+clockStart.value,dot:+dot.value,hp:+hp.value,flee:+flee.value+gearFlee,
@@ -222,7 +223,8 @@ const HansStrategy=(()=>{
      return HansBattle.inputs(s,rules,modeOf(s),{...additions(s),mark:s.item.t.mark||0,staff:staffState(s).staff,
        burnCrit:burnCrit.value==='1',seconds:+duration.value,interval:+between.value,delay:+delay.value,...HansBattle.timing(s.item.s.id)});
    }
-   const procLabels={deathRoll:'巨鱷・死亡翻滾',moon:'巴科納瓦・吞月',laugh:'獨眼怪王・狂笑震地',seaEcho:'南海三王・追加',explosion:'烏龜將軍・怒爆',...Object.fromEntries(Object.entries(rules.conditional||{}).map(([id,c])=>['cm'+id,c.name+'（假設）'])),mutant:'變異之軀',colossus:'巨像踐踏',recoil:'機甲反震',aftershock:'巨獸餘震',proto:'原型殘影',blast:'殘影爆炸'};
+   const procLabels={turret:'監視者砲台',wolf:'沙漠之狼',hound:'木乃伊犬',soldier:'兵蟻隊長',mummy:'狂暴木乃伊',egg:'巨卵巢自爆',
+     queen:'蟻后・蟻群',army:'蟻之帝國・兵蟻',antBurst:'兵蟻自爆',orb:'冥王亡魂',soulChain:'亡魂共鳴',fox:'狐火',deathRoll:'巨鱷・死亡翻滾',moon:'巴科納瓦・吞月',laugh:'獨眼怪王・狂笑震地',seaEcho:'南海三王・追加',explosion:'烏龜將軍・怒爆',...Object.fromEntries(Object.entries(rules.conditional||{}).map(([id,c])=>['cm'+id,c.name+'（假設）'])),mutant:'變異之軀',colossus:'巨像踐踏',recoil:'機甲反震',aftershock:'巨獸餘震',proto:'原型殘影',blast:'殘影爆炸'};
    const labels={...procLabels,bonus:'技能補傷',direct:'技能直擊',poison:'已結算中毒',bleed:'已結算流血',staff:'法杖普攻',burn:'已結算燃燒',pillar:'地獄火柱',stomp:'冰原踐踏',pharaoh:'法老詛咒',gemini:'雙子殘影',
      wootan:'古代伍坦 · 岩甲重擊',packet:'白素貞 · 紅包增傷'};
    const rosters=new Map();
@@ -245,6 +247,13 @@ const HansStrategy=(()=>{
    const procBox=el(multi,'div',null,'hs-proc-config'),procLine=line(procBox);
    const intervals=[[0,'不假設發生'],...[.1,.2,.25,.5,1,2,3,5,10].map(t=>[t,'每 '+t+' 秒一次'])];
    const assumeCards=control(procLine,'assumeCards','啟用待確認的卡片',[[0,'不計特殊效果'],[1,'假設已啟用']],0);
+   const nearby=control(procLine,'nearby','附近其他小怪（隻）',30,0);
+   nearby.step='1';
+   const spacing=control(procLine,'spacing','怪群間距（公尺）',100,1);
+   const webOffset=control(procLine,'webOffset','目標離網心（公尺）',100,0);
+   const turretHaste=control(procLine,'turretHaste','砲台用角色急速 %',100000,0);
+   const basicDps=control(procLine,'basicDps','無法杖時的普攻 DPS',1e30,0);
+   const marked=control(procLine,'markedKills','周圍擊殺時的印記',[[0,'不假設有印記'],[1,'假設皆有首代印記']],0);
    const killGap=control(procLine,'killGap','擊殺周圍小怪',intervals,0);
    const absoluteHp=control(procLine,'absoluteHp','實際最大 HP（非 %）',1e30,0);
    const incomingHit=control(procLine,'incomingHit','每次受到傷害',1e30,0);
@@ -281,16 +290,21 @@ const HansStrategy=(()=>{
      const cards=enabled?p.conditional:{};
      const r=p.hitCards?.rates||{},sets=p.hitCards?.sets||{};
      const watchHp=!!(r[4263]||r[4441]||r[4456]||r[4989]||p.effects035?.[4705]);
-     const dodge=p.gemini>=0||p.proto>=0||cards[4510]||cards[4516]||r[4490],hurt=p.recoil>=0||!!p.wrath||cards[27125]||cards[27224]||r[4678]||watchHp;
-     const kills=r[4407]||r[4684]||sets.night||sets.mad>=7;
+     const dodge=r[4682]||p.gemini>=0||p.proto>=0||cards[4510]||cards[4516]||r[4490],hurt=r[4682]||p.recoil>=0||!!p.wrath||cards[27125]||cards[27224]||r[4678]||watchHp;
+     const kills=r[4681]||r[4685]||r[4146]||r[4399]||r[4407]||r[4684]||sets.night||sets.mad>=7;
      const eliteKills=kills||r[4137]||r[4994]||r[4376];
      const visible=(input,on)=>{input.parentElement.hidden=!on;input.disabled=!on};
      visible(berserk,r[4441]);visible(startHp,watchHp||p.blood);visible(enemyHp,r[4985]);
-     visible(hitDistance,r[4367]||r[4485]||r[4305]||r[4591]);visible(elapsed,r[4993]);
+     const clustered=p.stomp>=0||p.quakeParams||p.colossus>=0||p.mutant>=0||p.recoil>=0||p.sealed>=0||p.proto>=0||cards[27328]||cards[300272]||sets.ants===7||[4678,4123,4490,4684,4690,4392,4146,4399,4488,4682,4582,4591,4305].some(id=>r[id]);
+     const summon=sets.ants||r[4677]||r[4681]||r[4685]||r[4689];
+     visible(nearby,clustered);visible(spacing,clustered&&(+nearby.value>0||r[4146]||r[4399]));
+     visible(marked,r[4399]);visible(webOffset,cards[300199]);visible(turretHaste,r[4392]);
+     visible(basicDps,r[4392]&&!staffState(projection.current()).staff);
+     visible(hitDistance,summon||r[4488]||r[4682]||r[4392]||r[4367]||r[4485]||r[4305]||r[4591]);visible(elapsed,r[4993]);
      visible(movement,r[4123]||r[4687]);visible(moveBonus,r[4123]&&movement.value==='run');
      visible(executeGap,r[4357]);visible(eliteGap,eliteKills);visible(pickup,r[4376]);visible(nearKills,sets.night);
      visible(undead,r[4601]&&projection.current()?.boss===false);
-     procBox.hidden=!(p.hitCards||p.blood||list.length||dodge||hurt||p.overclock||p.sources035?.[4403]);
+     procBox.hidden=!(clustered||p.hitCards||p.blood||list.length||dodge||hurt||p.overclock||p.sources035?.[4403]);
      assumeCards.parentElement.hidden=!list.some(c=>c.id!==27308);
      killGap.parentElement.hidden=!(kills||cards[4607]||cards[27025]||p.sources035?.[4403]);
      visible(absoluteHp,watchHp||p.blood||cards[27125]||cards[27224]);
@@ -299,7 +313,17 @@ const HansStrategy=(()=>{
      hurtGap.parentElement.hidden=!hurt;
      clockStart.parentElement.hidden=!p.overclock;
      procNote.textContent=[
-       p.hitCards?'推估 · 單一存活目標，以下條件只影響實戰時間軸。':'',
+       p.hitCards||clustered?'推估 · 主目標持續存活，條件只影響實戰時間軸。':'',
+       clustered?'群怪另列，假設主目標最近、小怪間距固定且均可承傷。周圍擊殺需另設間隔。':'',
+       p.stomp>=0||p.quakeParams?'猛瑪踐踏半徑 '+(p.winter?'4.5':'3')+' 公尺。'+(p.beast>=4?'餘震另加 2 公尺。':''):'',
+       r[4392]?'砲台依普攻估算，角色急速請填全域值。'+(basicDps.disabled?'採法杖命中，扣除光速加快部分。':'請填普攻 DPS，留 0 就不計砲台。參考值只用於砲台，假設每秒一發。')+'距離以角色位置估算，伺服器調整值待確認。':'',
+       r[4708]?'異●狂暴小惡魔只加成指定召喚物、砲台及蟻群，不放大技能直擊。':'',
+       summon?'召喚物以 5 公尺內最近的主目標估算。兵蟻隊長和狂暴木乃伊需先設定擊殺。':'',
+       r[4682]?'巨卵巢合計閃避與受擊，單王每輪只鎖定一隻。':'',
+       r[4488]?'亡魂會輪流攻擊 3 公尺內敵人，增加小怪可能降低主目標占比。':'',
+       r[4399]?'只試算已設定的帶印記擊殺，連鎖死亡待確認。':'',
+       cards[300199]?'蛛網每 12 秒持續 4 秒。距網心 3 公尺內的頭目也吃增傷，頭目不減速。':'',
+       cards[27328]?'英靈交替每 15 秒持續 6 秒，濺射只打 2 公尺內的其他敵人。':'',
        watchHp?'起始 HP 不等於最大 HP 加成。填入實際最大 HP、受擊間隔及每次實扣血量才模擬受傷，不計治療，最低留 1 HP。':'',
        r[4441]?'低血量增傷只取卡片最高值。狂暴只用來判定這項加成。':'',
        r[4591]?'吞月假設目標在扇形內，距離超過 5 公尺不計。':'',
@@ -311,7 +335,7 @@ const HansStrategy=(()=>{
        r[4485]?'永夜假設只標記距離內的這隻頭目或菁英。':'',
        r[4365]?'魔力按主動施放疊層，雙重追加是否也疊層待確認。':'',
        list.length?'啟用待確認 · '+list.map(c=>c.name+(c.paired?'（套裝 ×1.3）':'')).join('、')+'。':'',
-       enabled?'假設單一目標在範圍內，只算主目標。次數按傷害結算，目標位置與伺服器實際結算待確認。':'',
+       enabled?'假設定時觸發時有目標。次數按傷害結算，目標位置與伺服器實際結算待確認。':'',
        cards[4607]||cards[27025]?'未設定周圍小怪擊殺就不計。':'',
        cards[27125]||cards[27224]?'請填最大 HP 及受擊間隔，盾爆另需單次受傷值。零值不計。':'',
        cards[4638]?'願望迴響只估一般可雙重的主動招式，反擊、特殊輪轉及可重放資格待確認。':'',
@@ -429,6 +453,21 @@ const HansStrategy=(()=>{
      }
      const old=breakdown.querySelector('table');
      if(old)old.replaceWith(table);else breakdown.prepend(table);
+     if(r.crowd?.nearby){
+       const names={...effectLabels,ambush:'伏擊',tiger:'震盪',wrath:'憤怒普攻',bull:'牛頭人普攻'};
+       const summary=(title,values,total=false)=>{
+         const tr=el(body,'tr',null,total?'lineup-total':'lineup-card');
+         el(tr,'th',title).scope='row';
+         values.forEach((d,i)=>{
+           if(!visible[i])return;
+           const v=cumulative?d:d/r.horizons[i];
+           el(tr,'td',v>=1e8?num(v/1e8,2)+'億':v>=1e4?num(v/1e4,2)+'萬':num(v,1)).title=num(v,2);
+         });
+       };
+       summary('另計 · 周圍 '+r.crowd.nearby+' 隻',r.crowd.totals,true);
+       for(const [key,line] of Object.entries(r.crowd.other))summary(names[key]||procLabels[key],line);
+       summary('主目標 ＋ 周圍追加',r.totals.map((v,i)=>v+r.crowd.totals[i]),true);
+     }
      const metrics=[['direct','技能命中']];
      if(p.staff)metrics.push(['staff','法杖命中']);
      if(p.stomp>=0||p.quakeParams)metrics.push(['stomp','冰原踐踏']);
@@ -577,6 +616,7 @@ const HansStrategy=(()=>{
      if(skipped.length)note(breakdown,'未計入 · '+skipped.join('、'));
      if(!result)return;
      const p=profiles[0];
+     if(result.crowd?.nearby)note(breakdown,'推估 · 上表占比只算主目標。周圍只列已核對的卡片追加傷害，不含技能打群、過量傷害修正或擊殺回饋。');
      if(s.context?.stageId==='raid_r5')note(breakdown,'森靈皇后 · 依目前顏色固定估算。60 秒跨越換色，實際輸出待確認。');
      if(result.events.resetsUsed)note(breakdown,'加農矛 · 60 秒內有效重置盾壓 '+num(result.events.resetsUsed)+' 次。自然冷卻同時完成不重複施放。');
      if(result.sources.bonus){
@@ -612,7 +652,7 @@ const HansStrategy=(()=>{
      const uncertain=p.pending.filter(name=>!Object.values(p.conditional||{}).some(c=>c.cardName===name));
      if(p.gemini>=0)note(breakdown,'雙子星 · 命中與閃避共用冷卻，閃避啟動不清空命中次數。閃避屬性影響複製比例，實際閃避時機待確認。');
      if(p.beast>=4)note(breakdown,'巨獸之血 · 4 種震擊共用 10 層，滿層後下一次才追加餘震。8 秒內續層，餘震另有 8 秒冷卻。');
-     if(p.wrath)note(breakdown,'憤怒化身 · 受擊觸發的 6 秒增傷已併入直擊，冷卻期間不累積。其他目標濺射待確認。');
+     if(p.wrath)note(breakdown,'憤怒化身 · 受擊觸發的 6 秒增傷已併入直擊，冷卻期間不累積。普攻命中時的濺射另列。');
      if(p.packet>=0)uncertain.push('紅包機率');
      if(p.wootan>=0)uncertain.push('岩甲重擊');
      for(const r of s.item?.setup?.set?.rows||[]){
