@@ -132,11 +132,11 @@ test('只補存同一版來源的職業明細，不以當版設定回填任何�
   assert.deepEqual(latest.jobUpdates,data.jobUpdates);
   assert.deepEqual(latest.forgeSpells,data.elements.forge.spells);
   const earlier=db.versions.slice(0,-1);
-  assert.ok(earlier.filter(v=>v.version!==latest.version).every(v=>!v.jobUpdates&&!v.forgeSpells));
-  const original=earlier.find(v=>v.version===latest.version);
+  assert.ok(earlier.filter(v=>v.version!=='0.34.0').every(v=>!v.jobUpdates&&!v.forgeSpells));
+  const original=earlier.find(v=>v.version==='0.34.0');
   assert.deepEqual(original.jobUpdates,latest.jobUpdates);
   assert.deepEqual(original.forgeSpells,latest.forgeSpells);
-  const ripper=db.versions.filter(v=>v.version===latest.version).flatMap(v=>v.changes).find(row=>row.id==='cross_ripper_slasher'&&row.labels.includes('試算更新'));
+  const ripper=db.versions.filter(v=>v.version==='0.34.0').flatMap(v=>v.changes).find(row=>row.id==='cross_ripper_slasher'&&row.labels.includes('試算更新'));
   assert.ok(ripper.labels.includes('試算更新')&&!ripper.labels.includes('機制變更'));
   const previous=structuredClone(db);
   delete latest.jobUpdates;delete latest.forgeSpells;

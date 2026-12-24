@@ -1,4 +1,5 @@
 // Public, read-only checks. Never execute or save game scripts, HTML or announcements.
+import {apply035,extract035} from './cards035.mjs';
 import {combatData} from './build.mjs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -8,12 +9,12 @@ import {fileURLToPath} from 'node:url';
 import {crc32} from 'node:zlib';
 import {publicJobSettings} from './job-updates.mjs';
 import {isDeepStrictEqual as same} from 'node:util';
-const version='0.34.0';
+const version='0.35.0';
 const host='https://ro.hans-webgametw.com/';
 export const expected=[
-  ['build/main-BNOcv2PN.hza8263724.js','b6a2111dc8ddba725c15774e96fbcad2a15c9b2a0abf670c90b947710c2292e8'],
-  ['build/soul_linker-DllBVIRO.hz792c7ac4.js','eac854b247c4e64fcd2451407d19fd17f20019a6d8658c81b0c3d617c01d553a'],
-  ['assets/manifest.json?v=1b3ae686','6ca2931e6c51f68e7cb896d0640805ee953d266b3d71c80797ad9598f4159b41']
+  ['build/main-BNOcv2PN.hz41170d2f.js','66982769ca35bb7943e45d3e1b06b6d83a8486b7a348d29577982a62136ccf89'],
+  ['build/soul_linker-DllBVIRO.hz5a0a2c91.js','d01f9aaa5e9c49eb019fb25f38dd7b9312f3f04994d86d4a29848bc3067adef0'],
+  ['assets/manifest.json?v=1b3ae686','b8f4d8d9fd27a745c4a73c52d936c07f6760332eef4904b80a911a59f41d0114']
 ];
 // The manifest metadata and the actual image files can be released independently.
 const restored=[4220,4246,4305,4311,4331,4582,4583,4584,4585,4586,4587,4588,4589,4590,4591,4592];
@@ -37,6 +38,7 @@ export function readPublic(path){
   return proc.stdout.subarray(0,-3);
 }
 const notices=[
+  ['V0.35.0','2026-12-24',9,'2efbafb9f60ef70f'],
   ['V0.34.0','2026-12-24',25,'364b693c075e651a'],
   ['V0.34.0','2026-12-24',30,'16b2446f0e28fbab'],
   ['V0.33.2','2026-12-23',13,'c79714072be79fd1']
@@ -194,8 +196,8 @@ export function checkPublicImage(path,size){
 }
 export function checkManifest(manifest,soul,registered,regionalIds,localCards){
   const images=manifest?.cards;
-  check(registered.size===467&&Object.keys(images??{}).length===registered.size,
-    '素材清單須收錄 467 張原卡，補償卡另計');
+  check(registered.size===482&&Object.keys(images??{}).length===registered.size,
+    '素材清單須收錄 482 張原卡，補償卡另計');
   for(const id of registered){
     check(images[id]?.name&&images[id].image==='cards/'+id+'.png','素材卡名或原卡圖路徑不符，卡號 '+id);
   }
@@ -219,8 +221,8 @@ function checkData(main,soul,manifest,world,catalog){
   const registry=JSON.parse(table[1]);
   const entries=Array.from(soul.matchAll(/\bMe\((\d+),"(\w+)","(\w+)"/g));
   const registered=new Set(entries.map(x=>Number(x[1])));
-  check(Object.keys(registry).length===467&&entries.length===467&&registered.size===467,
-    '主程式與共用資料須各有 467 個不同的卡號');
+  check(Object.keys(registry).length===482&&entries.length===482&&registered.size===482,
+    '主程式與共用資料須各有 482 個不同的卡號');
   for(const [,id,mob,slot] of entries){
     check(registry[id]?.[0]===slot&&registry[id]?.[4]===mob,'兩份登錄的怪物或部位不符，卡號 '+id);
   }
@@ -248,14 +250,14 @@ function checkData(main,soul,manifest,world,catalog){
   check(!newIds.has(300251)&&registry[300251]?.[4]==='wb_lost_dragon'&&
     registry[300019]?.[4]==='lost_dragon','世界王與隱藏王卡片登錄不符');
   const added=checkManifest(manifest,soul,registered,newIds,localCards);
-  console.log('467 張原卡的素材路徑、75 個新增卡號的繁中名稱與世界圖鑑原卡圖尺寸相符。');
+  console.log('482 張原卡的素材路徑、75 個新增卡號的繁中名稱與世界圖鑑原卡圖尺寸相符。');
   const stageIds=new Set(Array.from(soul.matchAll(/\b(bd1_\w+):\{map:/g),x=>x[1]));
   const stages=regions.flatMap(r=>r.stages);
   check(stageIds.size===13&&stages.length===13&&new Set(stages.map(x=>x.id)).size===13&&
     stages.every(x=>stageIds.has(x.id)),'無際篇章的 13 關與關卡表不符');
   const monsterIds=new Set(Array.from(soul.matchAll(/\bbe\(\{id:"(\w+)",name:/g),x=>x[1]));
   check(monsterIds.size===474,'共用資料的怪物登錄數與 474 筆不符');
-  console.log('公開登錄共 467 張卡，含無際篇章 74 張及世界王 1 張，補償卡另計。無際篇章共 5 區 13 關。');
+  console.log('公開登錄共 482 張卡，含無際篇章 74 張及世界王 1 張，補償卡另計。無際篇章共 5 區 13 關。');
 
   check(world.version===version&&catalog.version===version,'世界圖鑑或王卡圖鑑的版本不符');
   registered.add(94441);
@@ -412,10 +414,8 @@ function run(){
   checkRelease(news,{baseline});
   const newsRows=(news.news||news).filter(n=>n.ver==='V'+version);
   const official=JSON.parse(readFileSync(new URL('../docs/hans-announcements.json',import.meta.url),'utf8'))[version];
-  check(newsRows.length===2&&newsRows[0].title===official.title&&same(official.lines,[
-    ...newsRows[0].highlights,'### '+newsRows[1].title,...newsRows[1].highlights
-  ]),'同版公告或職業平衡分頁異動');
-  console.log('V0.33.2 與 V0.34.0 三則正式公告的版號、日期和 68 項內容相符。');
+  check(newsRows.length===1&&newsRows[0].title===official.title&&same(official.lines,newsRows[0].highlights),'同版公告或職業平衡分頁異動');
+  console.log('V0.33.2 至 V0.35.0 四則正式公告的版號、日期和 77 項內容相符。');
   if(!baseline){
     const homepage=readPublic('').toString('utf8');
     for(const [path] of expected.slice(0,2)){
@@ -432,6 +432,14 @@ function run(){
   check(main.includes('四件機制不觸發、無際裝備周目加成減半（套裝能力值不減半）'),
     '無際裝備的四件套機制或周目加成說明有變動');
   console.log('無際裝備的四件機制、周目額外加成與套裝能力值說明相符。');
+  const rebuilt=structuredClone(world);
+  apply035(rebuilt,extract035(main,soul));
+  for(const [id,rows] of Object.entries(world.source035)){
+    const raw=JSON.parse(main.match(new RegExp('"'+id+'":(\\[\\{[^\\]]+\\}\\])'))[1]);
+    check(rows.every((v,i)=>same(v,raw[i<6?i:i+1])),'繼承原卡係數需重核 #'+id);
+  }
+  check(same(world.card035,rebuilt.card035)&&same(world.levels,rebuilt.levels)&&same(world.gs,rebuilt.gs)&&same(world.cards,rebuilt.cards),'V0.35.0 卡等、效果、名稱或疊加欄位不同');
+  console.log('15 張異●、15 張舊卡共 270 階特效與現行公開表相符。');
   checkForgeGuide(main);
   check(main.includes('只乘傷害加成，不乘戰力加成')&&main.includes('雙刀兩手鍛造同一個屬性時兩手相加')&&
     main.includes('第一～五章轉換器不生效、照樣加成'),'持武倍率或轉換器條件已變動');

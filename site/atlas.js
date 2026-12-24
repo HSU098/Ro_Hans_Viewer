@@ -28,7 +28,7 @@ function createAtlas(data,history){
    for(const id of occupants)where.get(id)?.push(s);
    const ids=new Set((s.cards||[]).map(n=>s.mode==='遠征副本'?n-6000000:n));
    if(originals(s)||s.chapter===6)for(const id of occupants)for(const c of mapped.get(id)){
-     if(!npcOnly(c)&&!c.sources.includes('英雄')&&c.chapters.includes(s.chapter))ids.add(c.id);
+     if((!c.monster?.startsWith("ab_")||s.mode==="一般")&&!npcOnly(c)&&!c.sources.includes('英雄')&&c.chapters.includes(s.chapter))ids.add(c.id);
    }
    for(const id of ids)sources.get(id)?.push(s);
    return [s.id,[...ids].map(n=>card.get(n))];

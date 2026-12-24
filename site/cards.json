@@ -1,5 +1,5 @@
 {
-  "version": "0.34.0",
+  "version": "0.35.0",
   "verified": "2026-12-24",
   "source": "https://ro.hans-webgametw.com/",
   "groups": [
@@ -1020,6 +1020,166 @@
       ]
     },
     {
+      "id": 4693,
+      "name": "異●波利卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "盔甲",
+      "gs": [
+        19,
+        19,
+        19
+      ],
+      "combos": [],
+      "skill": "果凍緩衝",
+      "effect": "受傷 50%（每張 +10%）4 秒內扣，池 80%",
+      "stats": [
+        "閃避 +3%",
+        "暴擊率 +2%"
+      ],
+      "boss": "波利",
+      "stage": "普隆德拉原野",
+      "stageId": "prontera",
+      "stageIds": [
+        "prontera"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "暴擊"
+      ],
+      "monsterId": "poring",
+      "sprite": {
+        "id": "poring",
+        "size": [
+          2025,
+          318
+        ],
+        "rect": [
+          1793,
+          129,
+          37,
+          36
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4694,
+      "name": "異●瘋兔卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "武器",
+      "gs": [
+        19,
+        19,
+        19
+      ],
+      "combos": [],
+      "skill": "光速",
+      "effect": "持續普攻每秒攻速 +4%×張數，1 秒沒普攻就歸零",
+      "stats": [
+        "暴擊率 +3%",
+        "閃避 +2%"
+      ],
+      "boss": "瘋兔",
+      "stage": "普隆德拉原野",
+      "stageId": "prontera",
+      "stageIds": [
+        "prontera"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "暴擊"
+      ],
+      "monsterId": "lunatic",
+      "sprite": {
+        "id": "lunatic",
+        "size": [
+          2019,
+          62
+        ],
+        "rect": [
+          1296,
+          0,
+          29,
+          26
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4697,
+      "name": "異●紅蝙蝠卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章",
+        "第二章"
+      ],
+      "slot": "飾品",
+      "gs": [
+        19,
+        19,
+        19
+      ],
+      "combos": [],
+      "skill": "血之滿溢",
+      "effect": "溢出的治療變護盾，最多 40% 最大 HP",
+      "stats": [
+        "傷害 +5%"
+      ],
+      "boss": "紅蝙蝠",
+      "stage": "普隆德拉地下水道、吉芬地下迷宮",
+      "stageId": "sewer",
+      "stageIds": [
+        "sewer",
+        "c2_gef"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "drainliar",
+      "sprite": {
+        "id": "drainliar",
+        "size": [
+          2027,
+          67
+        ],
+        "rect": [
+          393,
+          0,
+          46,
+          32
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
       "id": 4047,
       "name": "幽靈波利卡片",
       "rarity": "小王",
@@ -1120,6 +1280,62 @@
           0,
           58,
           65
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4703,
+      "name": "異●白幽靈卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章",
+        "第二章"
+      ],
+      "slot": "披風",
+      "gs": [
+        17,
+        17,
+        17
+      ],
+      "combos": [],
+      "skill": "幽體化",
+      "effect": "閃避後 2 秒不吃接觸傷害（冷卻 6 秒）",
+      "stats": [
+        "閃避 +8%",
+        "減傷 −4%"
+      ],
+      "boss": "白幽靈",
+      "stage": "失事輪、吉芬地下迷宮、尼芙菲姆原野",
+      "stageId": "sunken",
+      "stageIds": [
+        "sunken",
+        "c2_gef",
+        "c2_nif"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "技能"
+      ],
+      "monsterId": "whisper",
+      "sprite": {
+        "id": "whisper",
+        "size": [
+          2046,
+          252
+        ],
+        "rect": [
+          756,
+          171,
+          33,
+          40
         ]
       },
       "image": [
@@ -1594,6 +1810,114 @@
           0,
           33,
           90
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4695,
+      "name": "異●邪骸戰士卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "披風",
+      "gs": [
+        20,
+        20,
+        20
+      ],
+      "combos": [],
+      "skill": "骸骨鏡像",
+      "effect": "免死、復活或 HP＜30%：每張 1 個鏡像打 50%",
+      "stats": [
+        "傷害 +4%",
+        "命中暈眩機率 +2%"
+      ],
+      "boss": "邪骸戰士",
+      "stage": "斐揚洞穴、夢羅克金字塔",
+      "stageId": "payon_cave",
+      "stageIds": [
+        "payon_cave",
+        "pyramid"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "控制",
+        "傷害"
+      ],
+      "monsterId": "skeleton",
+      "sprite": {
+        "id": "skeleton",
+        "size": [
+          2035,
+          289
+        ],
+        "rect": [
+          1174,
+          89,
+          70,
+          82
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4696,
+      "name": "異●腐屍卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第一章",
+      "chapters": [
+        "第一章"
+      ],
+      "slot": "鞋",
+      "gs": [
+        19,
+        19,
+        19
+      ],
+      "combos": [],
+      "skill": "屍僵",
+      "effect": "HP＜50%：鎖血 3 秒，結束回 30%（冷卻 40 秒）",
+      "stats": [
+        "每秒回復 HP +1"
+      ],
+      "boss": "腐屍",
+      "stage": "斐揚洞穴、夢羅克金字塔",
+      "stageId": "payon_cave",
+      "stageIds": [
+        "payon_cave",
+        "pyramid"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "回復",
+        "技能"
+      ],
+      "monsterId": "zombie",
+      "sprite": {
+        "id": "zombie",
+        "size": [
+          2039,
+          443
+        ],
+        "rect": [
+          224,
+          297,
+          43,
+          78
         ]
       },
       "image": [
@@ -2906,6 +3230,59 @@
       ]
     },
     {
+      "id": 4701,
+      "name": "異●夢魘卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "鞋",
+      "gs": [
+        23,
+        23,
+        23
+      ],
+      "combos": [],
+      "skill": "夢境回溯",
+      "effect": "每 30 秒記住 HP，跌破 30% 回到該值（冷卻 60 秒）",
+      "stats": [
+        "護甲 +2",
+        "閃避 +3%"
+      ],
+      "boss": "夢魘",
+      "stage": "吉芬地下迷宮",
+      "stageId": "c2_gef",
+      "stageIds": [
+        "c2_gef"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "技能"
+      ],
+      "monsterId": "nightmare",
+      "sprite": {
+        "id": "nightmare",
+        "size": [
+          2043,
+          1313
+        ],
+        "rect": [
+          749,
+          892,
+          103,
+          126
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
       "id": 4207,
       "name": "弒神者卡片",
       "rarity": "小王",
@@ -2970,11 +3347,11 @@
       "gs": [
         20,
         20,
-        34
+        37
       ],
       "combos": [],
-      "skill": "原卡屬性",
-      "effect": "詠唱速度 +12、急速 +5",
+      "skill": "超頻",
+      "effect": "每擊殺冷卻 -0.01 秒，菁英 -0.35 秒",
       "stats": [
         "詠唱速度 +12",
         "急速 +5"
@@ -2986,7 +3363,7 @@
         "c2_clock"
       ],
       "dropRate": "待確認",
-      "note": "",
+      "note": "V0.35.0 · 齊爾-D-01卡片的部分效果（公告標示每張 25%）。依卡等累加指定數值，不代替套裝成員。",
       "tags": [
         "技能"
       ],
@@ -3107,6 +3484,61 @@
           0,
           41,
           104
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4699,
+      "name": "異●裘卡卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "頭飾",
+      "gs": [
+        16,
+        16,
+        16
+      ],
+      "combos": [],
+      "skill": "鬼牌",
+      "effect": "暴擊時 12%×張數 機率讓該技能冷卻歸零",
+      "stats": [
+        "Zeny +12%",
+        "移動速度 +2%"
+      ],
+      "boss": "裘卡",
+      "stage": "時計塔地下",
+      "stageId": "c2_clock",
+      "stageIds": [
+        "c2_clock"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "暴擊",
+        "技能",
+        "移動",
+        "資源"
+      ],
+      "monsterId": "joker",
+      "sprite": {
+        "id": "joker",
+        "size": [
+          2045,
+          821
+        ],
+        "rect": [
+          390,
+          182,
+          120,
+          175
         ]
       },
       "image": [
@@ -3478,6 +3910,112 @@
           605,
           132,
           132
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4700,
+      "name": "異●幽靈劍士卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "盔甲",
+      "gs": [
+        30,
+        30,
+        30
+      ],
+      "combos": [],
+      "skill": "鐵血",
+      "effect": "最大 HP 加成每 +10%，傷害 +3%×張數",
+      "stats": [
+        "減傷 +6%",
+        "閃避 +1%"
+      ],
+      "boss": "幽靈劍士",
+      "stage": "克雷斯特漢姆修道院",
+      "stageId": "c2_glast",
+      "stageIds": [
+        "c2_glast"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "raydric",
+      "sprite": {
+        "id": "raydric",
+        "size": [
+          2035,
+          467
+        ],
+        "rect": [
+          846,
+          122,
+          37,
+          104
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4702,
+      "name": "異●闇神官卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第二章",
+      "chapters": [
+        "第二章"
+      ],
+      "slot": "飾品",
+      "gs": [
+        27,
+        27,
+        27
+      ],
+      "combos": [],
+      "skill": "反轉祈禱",
+      "effect": "受到的治療 ×10×張數 轉成傷害，補師再 +20 倍",
+      "stats": [
+        "減傷 +4%",
+        "每秒回復 HP +0.6"
+      ],
+      "boss": "闇神官",
+      "stage": "克雷斯特漢姆修道院",
+      "stageId": "c2_glast",
+      "stageIds": [
+        "c2_glast"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "回復"
+      ],
+      "monsterId": "evil_druid",
+      "sprite": {
+        "id": "evil_druid",
+        "size": [
+          2000,
+          745
+        ],
+        "rect": [
+          1883,
+          208,
+          98,
+          147
         ]
       },
       "image": [
@@ -4303,6 +4841,113 @@
       ]
     },
     {
+      "id": 4704,
+      "name": "異●米雅畢卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "盾",
+      "gs": [
+        23,
+        23,
+        29
+      ],
+      "combos": [],
+      "skill": "替身人偶",
+      "effect": "每 20 秒每張放 1 個人偶引怪，爆炸 4 倍",
+      "stats": [
+        "急速 +5",
+        "INT +3"
+      ],
+      "boss": "米雅畢",
+      "stage": "天津・百鬼夜行祭",
+      "stageId": "c3_amatsu",
+      "stageIds": [
+        "c3_amatsu"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "技能",
+        "六圍"
+      ],
+      "monsterId": "miyabi_doll",
+      "sprite": {
+        "id": "miyabi_doll",
+        "size": [
+          2010,
+          506
+        ],
+        "rect": [
+          819,
+          312,
+          76,
+          96
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4707,
+      "name": "異●武士火槍兵卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "gs": [
+        22,
+        33,
+        22
+      ],
+      "combos": [],
+      "skill": "疾風連擊",
+      "effect": "普攻 20%×張數 連打（保底），不算「每 N 擊」",
+      "stats": [
+        "穿透機率 +12%",
+        "暴擊傷害 +12%"
+      ],
+      "boss": "武士火槍兵",
+      "stage": "天津・百鬼夜行祭",
+      "stageId": "c3_amatsu",
+      "stageIds": [
+        "c3_amatsu"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "暴擊",
+        "傷害",
+        "穿透"
+      ],
+      "monsterId": "firelock_soldier",
+      "sprite": {
+        "id": "firelock_soldier",
+        "size": [
+          2048,
+          558
+        ],
+        "rect": [
+          1730,
+          132,
+          60,
+          89
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
       "id": 4171,
       "name": "暗黑祭司卡片",
       "rarity": "小王",
@@ -4399,6 +5044,113 @@
           889,
           135,
           147
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4706,
+      "name": "異●惡魔女僕卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "頭飾",
+      "gs": [
+        27,
+        27,
+        27
+      ],
+      "combos": [],
+      "skill": "血祭",
+      "effect": "技能冷卻 ×0.7（每多 1 張再 ×0.9），施放扣 2% HP",
+      "stats": [
+        "每秒回復 HP +0.8",
+        "傷害 +3.5%"
+      ],
+      "boss": "惡魔女僕",
+      "stage": "吉芬尼亞・魔界假面舞會",
+      "stageId": "c3_gefenia",
+      "stageIds": [
+        "c3_gefenia"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "回復",
+        "傷害",
+        "技能"
+      ],
+      "monsterId": "succubus",
+      "sprite": {
+        "id": "succubus",
+        "size": [
+          2045,
+          835
+        ],
+        "rect": [
+          1855,
+          370,
+          66,
+          99
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4708,
+      "name": "異●狂暴小惡魔卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "盾",
+      "gs": [
+        11,
+        11,
+        11
+      ],
+      "combos": [],
+      "skill": "群魔母體",
+      "effect": "召喚物、砲台傷害 +40%、存活 +50%（×張數）",
+      "stats": [
+        "經驗值 +6%",
+        "減傷 −2%"
+      ],
+      "boss": "狂暴小惡魔",
+      "stage": "吉芬尼亞・魔界假面舞會",
+      "stageId": "c3_gefenia",
+      "stageIds": [
+        "c3_gefenia"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "生存",
+        "傷害"
+      ],
+      "monsterId": "mini_demon",
+      "sprite": {
+        "id": "mini_demon",
+        "size": [
+          2026,
+          445
+        ],
+        "rect": [
+          972,
+          337,
+          40,
+          59
         ]
       },
       "image": [
@@ -4558,6 +5310,58 @@
           207,
           134,
           104
+        ]
+      },
+      "image": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": 4705,
+      "name": "異●卡浩卡片",
+      "rarity": "小王",
+      "category": "小王卡",
+      "chapter": "第三章",
+      "chapters": [
+        "第三章"
+      ],
+      "slot": "武器",
+      "gs": [
+        26,
+        26,
+        26
+      ],
+      "combos": [],
+      "skill": "血流",
+      "effect": "近 5 秒每損失 1% HP，傷害 +1.2%×張數",
+      "stats": [
+        "傷害 +5%",
+        "中毒、燃燒與流血傷害 +6%"
+      ],
+      "boss": "卡浩",
+      "stage": "托爾火山・跨年煙火祭",
+      "stageId": "c3_thor",
+      "stageIds": [
+        "c3_thor"
+      ],
+      "dropRate": "待確認",
+      "note": "異●卡片 · 一般關卡掉落。可重複插入，機制按最高卡等與張數計算。",
+      "tags": [
+        "傷害"
+      ],
+      "monsterId": "kaho",
+      "sprite": {
+        "id": "kaho",
+        "size": [
+          2046,
+          798
+        ],
+        "rect": [
+          1009,
+          483,
+          51,
+          93
         ]
       },
       "image": [
@@ -12911,7 +13715,7 @@
     },
     {
       "id": 300009,
-      "name": "光譜等離子體卡片",
+      "name": "光譜電漿卡片",
       "rarity": "小王",
       "region": "幽冥幻境",
       "category": "特殊機制卡",

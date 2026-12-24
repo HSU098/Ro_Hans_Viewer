@@ -114,7 +114,7 @@ test('白名單只含同版卡圖、待機圖集、技能與天賦圖示、裝�
   const w=worker();
   assert.equal(icons.version,world.version);
   assert.equal(equipment.version,world.version);
-  assert.equal(paths.length,931);
+  assert.equal(paths.length,946);
   assert.ok(paths.includes('sprites/skogul.png'));
   assert.equal(iconPaths.length,1459);
   for(const x of equipment.items){

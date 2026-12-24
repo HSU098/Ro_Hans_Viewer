@@ -160,3 +160,7 @@
 
 !/tools/job-updates.mjs
 !/tests/v034.test.mjs
+
+!/tools/cards035.mjs
+!/tests/cards035.test.mjs
+!/docs/HANS_AUDIT_035.md

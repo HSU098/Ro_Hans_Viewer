@@ -30,8 +30,8 @@ test('公開資料結構與 ID',()=>{
  assert.match(data.version,/^\d+\.\d+\.\d+$/);
  assert.match(data.verified,/^\d{4}-\d{2}-\d{2}$/);
  assert.deepEqual(Object.keys(data).sort(),['cards','groups','source','verified','version']);
- assert.equal(cards.length,239);
- assert.deepEqual(['MVP','隱藏王','小王'].map(rarity=>find({rarity}).length),[74,15,150]);
+ assert.equal(cards.length,254);
+ assert.deepEqual(['MVP','隱藏王','小王'].map(rarity=>find({rarity}).length),[74,15,165]);
  assert.deepEqual(cards.filter(c=>!c.sprite).map(c=>c.id).sort(),[4667,4668]);
  assert.deepEqual(cards.filter(c=>!c.stageId).map(c=>c.id).sort(),[300251,4463,4998]);
  assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
@@ -96,7 +96,7 @@ test('王卡圖鑑橫幅下方直接顯示搜尋，頁尾保留說明並移除�
 });
 test('王卡來源採用遊戲標記，分類列內取聯集，與章節、部位、效果取交集',()=>{
  const categories=['一般 BOSS 卡','英雄卡','副本卡','小王卡','特殊機制卡','世界王卡','隱藏王卡','節慶卡'];
- assert.deepEqual(categories.map(category=>find({categories:category}).length),[45,41,15,102,10,4,12,10]);
+ assert.deepEqual(categories.map(category=>find({categories:category}).length),[45,41,15,117,10,4,12,10]);
  assert.equal(find({categories:'英雄卡,副本卡'}).length,56);
  const options={chapter:'第一章,第二章',slot:'盔甲,武器',categories:'一般 BOSS 卡,小王卡',tag:'閃避,傷害'};
  const selected=cards.filter(c=>c.chapters.some(x=>['第一章','第二章'].includes(x))&&
@@ -349,7 +349,7 @@ test('無際王卡可複選區域、重設與切回其他章節',()=>{
 });
 test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和分頁後一律顯示原卡圖',()=>{
  const {elements,frames,location,stored,check,selected}=launchCatalog('?job=弓箭手');
- assert.equal(elements.total.textContent,239);
+ assert.equal(elements.total.textContent,254);
  assert.equal(selected('gs-job'),'遠程');
  assert.equal(selected('sort'),'gs-desc');
  const visibleIDs=()=>[...elements.results.innerHTML.matchAll(/data-card="(\d+)"/g)].map(m=>Number(m[1]));
@@ -365,7 +365,7 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.equal(location.searchParams.get('categories'),'英雄卡,副本卡');
  assert.equal(location.searchParams.get('page'),null);
  elements['card-groups'].clear.onclick();
- assert.equal(elements.total.textContent,239);
+ assert.equal(elements.total.textContent,254);
  assert.equal(location.searchParams.get('categories'),null);
  for(const [id,v] of Object.entries({chapter:'第二章',rarity:'MVP',slot:'盔甲'}))check(id,v);
  elements.q.value='水晶龍';elements.q.input();
@@ -379,7 +379,7 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.equal(selected('sort'),'gs-desc');
  assert.equal(location.searchParams.has('sort'),false);
  assert.deepEqual(visibleIDs(),topRanged);
- assert.equal(elements.total.textContent,239);
+ assert.equal(elements.total.textContent,254);
  for(const id of ['chapter','card-regions','card-groups','rarity','slot','tag'])assert.ok(elements[id].boxes.every(b=>!b.checked));
  elements.panel.showModal=()=>{elements.panel.open=true};
  assert.equal(elements['catalog-help'].hidden,false);
@@ -434,8 +434,8 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
    const text=read(f);
    const history=['atlas.html','boss.html'].includes(f)?text.match(/id="card-history">([\s\S]*?)<\/script>/)?.[1]:'';
    const historyBytes=Buffer.byteLength(history||'');
-   if(['atlas.html','boss.html'].includes(f))assert.ok(historyBytes>0&&historyBytes<80000);
-   assert.ok(stat.size-historyBytes<(f==='skills.html'?1100000:['atlas.html','world.json'].includes(f)?665000:512000),f);
+   if(['atlas.html','boss.html'].includes(f))assert.ok(historyBytes>0&&historyBytes<130000);
+   assert.ok(stat.size-historyBytes<(f==='skills.html'?1150000:f==='editions.json'?530000:['atlas.html','world.json'].includes(f)?720000:512000),f);
    const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({').replace('return await fetch(request)','return await forwardStaticPage(request)'):
      f==='guide.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'})","readStaticPackage()"):
      f==='app.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',\n     priority:background?'low':'auto',cache:refresh?'reload':'default'})","readPublicView()"):text;

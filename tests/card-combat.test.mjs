@@ -87,9 +87,9 @@ test('最大插槽模式依職業與有效武器決定，頭飾三件、飾品�
   assert.deepEqual(['武器','盾','盔甲'].map(k=>starter.capacity[k]),[0,0,0]);
 });
 
-test('V0.34.0 全部 39 張盾牌卡須有有效盾孔，空副手、雙刀、雙手及錯插均不生效',()=>{
+test('V0.34.0 全部 41 張盾牌卡須有有效盾孔，空副手、雙刀、雙手及錯插均不生效',()=>{
   const shields=catalog.cards.filter(x=>x.slot==='盾');
-  assert.equal(shields.length,39);
+  assert.equal(shields.length,41);
   const items=[{id:1104,quality:2}],worn=gear.compute(items,'royal_guard');
   for(const c of shields){
     const picks=[pick(c.id,0)];

@@ -230,7 +230,7 @@ test('盾牌與武器可依副本來源選擇難度，整件倍率只乘一次�
     assert.ok(gear.compute([{id:2109,tier:10,difficulty:'hell4',...edit}],'swordsman').entries[0].reason);
   }
 });
-test('離線試算的 468 張卡、32 組卡片套裝與 918 件裝備和原圖鑑一致',()=>{
+test('離線試算的 483 張卡、32 組卡片套裝與 918 件裝備和原圖鑑一致',()=>{
   const {raidTiers,raidLevels,...base}=data.gear;
   assert.deepEqual(base,JSON.parse(read('equipment.json')));
   const atlas=JSON.parse(read('equipment.html').match(/id="equipment-data">([\s\S]*?)<\/script>/)[1]);
@@ -241,12 +241,12 @@ test('離線試算的 468 張卡、32 組卡片套裝與 918 件裝備和原圖�
   }
   assert.equal(data.gear.items.length,918);
   assert.deepEqual(catalog,Cards.extract(world,{all:true}));
-  assert.equal(catalog.cards.length,468);
+  assert.equal(catalog.cards.length,483);
   assert.equal(catalog.sets.length,32);
-  assert.equal(catalog.cards.reduce((n,c)=>n+catalog.tiers[c.tier].length,0),4428);
+  assert.equal(catalog.cards.reduce((n,c)=>n+catalog.tiers[c.tier].length,0),4563);
   assert.ok(catalog.sets.every(s=>s.cards.every(id=>pick(id).card)));
-  assert.equal(new Set(catalog.cards.map(c=>c.id)).size,468);
-  assert.equal(catalog.cards.filter(c=>c.general||c.elite||c.undead).length,210);
+  assert.equal(new Set(catalog.cards.map(c=>c.id)).size,483);
+  assert.equal(catalog.cards.filter(c=>c.general||c.elite||c.undead).length,214);
   assert.deepEqual(Cards.bonuses(pick(4403).card,0),{general:19.5,haste:32.5,castHaste:26});
   assert.equal(Cards.bonuses(pick(4441).card,0).haste,-4);
   for(const c of catalog.cards)for(const i of catalog.tiers[c.tier].keys()){

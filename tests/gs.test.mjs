@@ -10,12 +10,12 @@ const {groups,rows}=world.gs;
 const atlas=createAtlas({...world,news:[]});
 const card=id=>world.cards.find(c=>c.id===id);
 
-test('單卡分數對齊 40 職業、468 張卡及 4,428 種等級組合',()=>{
+test('單卡分數對齊 40 職業、483 張卡及 4,563 種等級組合',()=>{
   assert.deepEqual(groups.map(g=>g.name),['近戰','遠程','魔法']);
   assert.deepEqual(groups.flatMap(g=>g.jobs).sort(),JSON.parse(read('skills.json')).jobs.map(j=>j.name).sort());
   assert.deepEqual(Object.keys(rows).map(Number).sort(),world.cards.map(c=>c.id).sort());
-  assert.equal(Object.values(rows).flat().length,4428);
-  assert.equal(Object.values(rows).filter(r=>new Set(r[0]).size>1).length,71);
+  assert.equal(Object.values(rows).flat().length,4563);
+  assert.equal(Object.values(rows).filter(r=>new Set(r[0]).size>1).length,73);
   for(const c of world.cards){
     const levels=rows[c.id];
     assert.equal(levels.length,atlas.level(c).labels.length);
@@ -129,7 +129,7 @@ const graded=gs=>bossData.cards.map(c=>bossAtGrade(c,gs));
 const ids=list=>list.map(c=>c.id);
 const hasLaps=c=>c.id!==94441&&c.id!==300251&&(!c.raidStage||c.id===4143);
 
-test('一至六周目切換 452 張卡，副本專屬、世界王新卡與補償卡保留原值',()=>{
+test('一至六周目切換 467 張卡，副本專屬、世界王新卡與補償卡保留原值',()=>{
   const app=createAtlas(world),gs=bossGS();
   assert.deepEqual(Object.keys(bossLevels.gs.rows).map(Number),ids(bossData.cards).sort((a,b)=>a-b));
   for(const c of bossData.cards){
@@ -154,7 +154,7 @@ test('一至六周目切換 452 張卡，副本專屬、世界王新卡與補償
       assert.equal(b.stats.join('、'),preview.stats);
       assert.equal(b.effect,preview.effect.replace(/^【[^】]+】/u,'')||preview.stats);
     }
-    assert.deepEqual([changed,bossChanged],i?[452,224]:[0,0]);
+    assert.deepEqual([changed,bossChanged],i?[467,239]:[0,0]);
   }
 });
 
@@ -247,7 +247,7 @@ test('水晶龍與獸人英雄的列表、詳情和搜尋同步切換等級、�
   assert.ok(!app.find('cards',{q:'水晶龍 +28%'}).includes(card(4419)));
 });
 
-test('改⁵+1～+5 以下逐張取最高可用普通卡等，468 張的屬性、特效及 GS 排序同步',()=>{
+test('改⁵+1～+5 以下逐張取最高可用普通卡等，483 張的屬性、特效及 GS 排序同步',()=>{
   const app=createAtlas(world),boss=bossGS();
   for(let cap=1;cap<=5;cap++){
     app.gs.setLap('plus'+cap);
@@ -274,8 +274,8 @@ test('改⁵+1～+5 以下逐張取最高可用普通卡等，468 張的屬性�
         assert.deepEqual(b.gs,preview.scores,b.name);
       }
     }
-    assert.equal(scores.size,468);
-    if(cap===5)assert.deepEqual(counts,{'改⁵+3':370,'改⁵+5':82,原卡:15,補償卡:1});
+    assert.equal(scores.size,483);
+    if(cap===5)assert.deepEqual(counts,{'改⁵+3':385,'改⁵+5':82,原卡:15,補償卡:1});
     for(const [job,col] of [['',null],['近戰',0],['魔法',2],['遠程',1]]){
       app.gs.choose(job);
       const score=id=>col===null?Math.max(...scores.get(id)):scores.get(id)[col];

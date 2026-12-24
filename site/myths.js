@@ -2,7 +2,7 @@
 
 function mythTopic(hash){
   const name=hash.split('/')[1];
-  return ['arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','skill','judex','ambush','firebolt','mammoth','gemini','overflow','kiel','forge','gear','build','world'].includes(name)&&hash==='#myths/'+name?name:'burn';
+  return ['arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','skill','judex','ambush','firebolt','mammoth','gemini','overflow','kiel','aberrant','forge','gear','build','world'].includes(name)&&hash==='#myths/'+name?name:'burn';
 }
 // Replay the same simulated hits. HP scales the stomp, never its trigger
 // count, the skill hits or the staff. Only a pinned right side can be crossed.
@@ -182,6 +182,7 @@ function mountMyths(){
     sorcerer:{path:'icons/so_diamonddust.png',size:[24,24],icon:true},
     guillotine_cross:{path:'icons/gc_crossimpact.png',size:[24,24],icon:true},
     burn:{path:'cards/4430.png',size:[300,400],card:true},
+    aberrant:{path:'cards/4699.png',size:[300,400],card:true},
     kiel:{path:'cards/4403.png',size:[300,400],card:true},
     overflow:{path:'icons/wz_jupitel.png',size:[24,24],icon:true},
     skill:{path:'icons/ab_adoramus.png',size:[24,24],icon:true},

@@ -254,9 +254,9 @@ const HansStrategy=(()=>{
      const list=Object.values(p.conditional||{}),enabled=+assumeCards.value===1&&list.length>0;
      const cards=enabled?p.conditional:{};
      const dodge=p.gemini>=0||p.proto>=0||cards[4510]||cards[4516],hurt=p.recoil>=0||!!p.wrath||cards[27125]||cards[27224];
-     procBox.hidden=!(list.length||dodge||hurt||p.overclock);
+     procBox.hidden=!(list.length||dodge||hurt||p.overclock||p.sources035?.[4403]);
      assumeCards.parentElement.hidden=!list.some(c=>c.id!==27308);
-     killGap.parentElement.hidden=!(cards[4607]||cards[27025]);
+     killGap.parentElement.hidden=!(cards[4607]||cards[27025]||p.sources035?.[4403]);
      absoluteHp.parentElement.hidden=!(cards[27125]||cards[27224]);
      incomingHit.parentElement.hidden=!cards[27224];
      dodgeGap.parentElement.hidden=!dodge;
@@ -336,7 +336,7 @@ const HansStrategy=(()=>{
      });
      counter.textContent='單場技能組合 · '+slots.filter(n=>n.value).length+' / 6'+(saved?'':' · 自動');
    }
-   const effectLabels={...procLabels,stomp:'猛瑪',pharaoh:'法老王',gemini:'雙子星',burn:'伊夫燃燒',ignite:'封印伊夫燃燒',pillar:'封印伊夫火柱',wootan:'古代伍坦',packet:'白素貞'};
+   const effectLabels={...procLabels,thrust:'鑽地突刺',combo:'疾風連擊',sun:'太陽審判',mirror:'幻影分身',stomp:'猛瑪',pharaoh:'法老王',gemini:'雙子星',burn:'伊夫燃燒',ignite:'封印伊夫燃燒',pillar:'封印伊夫火柱',wootan:'古代伍坦',packet:'白素貞'};
    function paintRows(){
      avgBtn.setAttribute('aria-pressed',String(!cumulative));dmgBtn.setAttribute('aria-pressed',String(cumulative));
      resetOrder.disabled=!order;
@@ -383,9 +383,10 @@ const HansStrategy=(()=>{
      if(old)old.replaceWith(table);else breakdown.prepend(table);
      const metrics=[['direct','技能命中']];
      if(p.staff)metrics.push(['staff','法杖命中']);
-     if(p.stomp>=0)metrics.push(['stomp','猛瑪踐踏']);
+     if(p.stomp>=0||p.quakeParams)metrics.push(['stomp','冰原踐踏']);
+     for(const key of ['thrust','sun','mirror','combo'])if(r.sources[key])metrics.push([key,effectLabels[key]]);
      if(p.wrath)metrics.push(['wrath','憤怒化身']);
-     if(p.pharaoh>=0)metrics.push(['pharaoh','法老引爆']);
+     if(p.pharaoh>=0||p.extraCurse)metrics.push(['pharaoh','法老引爆']);
      if(p.gemini>=0)metrics.push(['shadows','雙子啟動'],['dodgeShadows','其中閃避啟動'],['gemini','雙子複製']);
      for(const [key,label] of Object.entries(procLabels))if(Object.hasOwn(r.sources,key))metrics.push([key,key.startsWith('cm')?label+'結算':label]);
      if(p.ifrit>=0)metrics.push(['ignitions','伊夫點燃']);
@@ -503,14 +504,14 @@ const HansStrategy=(()=>{
        if(result.rows.some(r=>r.id==='timed'))names.set('timed','定時');
        if(result.rows.some(r=>r.id==='kill'))names.set('kill','擊殺');
        if(result.rows.some(r=>r.id==='evade'))names.set('evade','閃避');
-       if(result.rows.some(r=>r.id==='received'))names.set('received','受擊');
+       if(result.rows.some(r=>r.id==='received'))names.set('received','受擊');if(result.sources.sun)names.set('solar','定時觸發');
        for(const [id,name] of names){
          const own=result.rows.filter(r=>r.id===id);
          if(id==='atk_rod'&&!own.length)continue;
          const direct=own.find(r=>r.key==='direct'||r.key==='staff');
          const zero=result.horizons.map(()=>0);
          if(direct||!own.length)rows.push({title:name,damage:direct?.damage||zero,counts:direct?.counts,unit:'命中',kind:'skill',...(direct?.key==='direct'?{id,count:profiles.find(s=>s.skill===id).count}:{})});
-         if(profiles[0].stomp>=0&&direct&&!own.some(r=>r.key==='stomp')){
+         if((profiles[0].stomp>=0||profiles[0].quakeParams)&&direct&&!own.some(r=>r.key==='stomp')){
            rows.push({title:name+' Φ 猛瑪',damage:zero,counts:zero,unit:'觸發',kind:'card'});
          }
          for(const row of own){
@@ -540,6 +541,17 @@ const HansStrategy=(()=>{
        if(baseline)note(breakdown,'假設已啟用 · 相較關閉時的 DPS 差額　'+result.horizons.map((t,i)=>t+' 秒 '+(result.dps[i]>=baseline.dps[i]?'+':'')+num(result.dps[i]-baseline.dps[i],2)).join(' ／ ')+'。');
        if(p.manualAngel)note(breakdown,'英靈交替已手動指定增傷期，未再疊加定時增傷。');
      }
+     const current035=Object.values(p.effects035||{});
+     if(current035.length){
+       note(breakdown,'事實 · V0.35.0　'+current035.map(x=>x.name+' ×'+x.nCards+'（'+rules.tiers[x.grade]+'）').join('、')+'。同卡特效按最高卡等與張數計，套裝只認實際成員。');
+       if(p.quakeParams)note(breakdown,'冰原踐踏 · 共用每 8 擊一次。合併倍率 ×'+num(p.quakeParams[0],4)+'，最大 HP 加成係數 '+num(p.quakeParams[1],4)+'。');
+       if(p.extraCurse)note(breakdown,'米杜沙 · 每 5 層共用一次引爆，追加倍率 '+num(p.extraCurse,4)+'。');
+       if(p.effects035[4700])note(breakdown,'鐵血 · 每滿 10% 最大 HP 加成計一階。依能力值估計 '+Math.floor(Math.max(0,p.hp)/10+1e-9)+' 階，已併入直擊。');
+       if(p.blood)note(breakdown,'血祭 · 冷卻部分 ×'+num(p.blood.scale,4)+'，每次消耗目前 HP '+num(p.blood.cost*100,1)+'%。猜測 · 滿血開場，不回血，血流只計此消耗。實際生存待確認。');
+       if(p.joker)note(breakdown,'鬼牌 · 合格技能暴擊時 '+num(p.joker*100,1)+'% 重置本招。猜測 · 依各段判定，每輪最多重置一次，最早下一幀重施，普攻與卡片追加不觸發。伺服器施放限制待確認。');
+       if(p.effects035[4694]||p.effects035[4707])note(breakdown,'普攻效果只估法杖，假設持續命中、無受擊衰減。疾風連擊不再累積踐踏。');
+     }
+     if(p.sources035?.[4403])note(breakdown,'超頻 · 依設定的小怪擊殺間隔估計冷卻退還。未填或單王無擊殺時不退還。');
      const uncertain=p.pending.filter(name=>!Object.values(p.conditional||{}).some(c=>c.cardName===name));
      if(p.gemini>=0)note(breakdown,'雙子星 · 命中與閃避共用冷卻，閃避啟動不清空命中次數。閃避屬性影響複製比例，實際閃避時機待確認。');
      if(p.beast>=4)note(breakdown,'巨獸之血 · 4 種震擊共用 10 層，滿層後下一次才追加餘震。8 秒內續層，餘震另有 8 秒冷卻。');
@@ -868,7 +880,7 @@ const HansStrategy=(()=>{
      if(s.item.setup.plan.extras.length)warnings.push('檢查孔位。'+(s.item.setup.plan.strict?'超過容量的卡片已排除。':'目前為自由試配，可能無法實際穿戴。'));
      if(p.poison)warnings.push('中毒另計，跳傷不計入卡片直擊次數。神格、額外毒源、目標特殊修正與首尾跳點待確認。');
      else if(x.sources.bleed)warnings.push('有流血天賦的命中才附加流血。每層維持 3 秒，最多 40 層，每 0.5 秒結算，不重複觸發卡片。首尾跳點待確認。');
-     else if(!(p.assumeCards&&p.conditional)&&!p.wrath&&![p.mutant,p.colossus,p.recoil,p.proto,p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini,p.wootan,p.packet,p.duneyrr].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
+     else if(!p.effects035&&!p.sources035&&!(p.assumeCards&&p.conditional)&&!p.wrath&&![p.mutant,p.colossus,p.recoil,p.proto,p.ifrit,p.sealed,p.stomp,p.pharaoh,p.gemini,p.wootan,p.packet,p.duneyrr].some(n=>n>=0))warnings.push('未插可模擬觸發的卡片，目前顯示直擊傷害。');
      if(p.duplicates.length)warnings.push(p.duplicates.join('、')+'同種效果只保留一份，常駐加成按實際張數計入。');
      if(s.match?.conditional||s.match?.pending)warnings.push('鍛造適用性待確認，沿用上方直擊設定。');
      if(s.item.stat.jobBoost?.pending)warnings.push(p.skill==='judex'?'審判之光的三倍連動待確認，實戰 DPS 只採用常駐增幅與可核對的卡片效果。':'職業強化另有條件或限制，未計入的連動傷害待確認。');

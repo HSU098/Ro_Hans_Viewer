@@ -18,8 +18,8 @@ const db=json('skills'),w=json('world'),catalog=embed('skills','encounter-data')
 const {guide:examples,myths,offline}=compile();
 const compare=createMyths(examples,model);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
-test('十八個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
-  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,18);
+test('十九個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
+  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,19);
   const value=key=>Number(myths.split('data-example="'+key+'">')[1].split('</b>')[0].replaceAll(',',''));
   for(const [adMark,key] of ['noMark','cross','marked'].entries()){
     assert.equal(value(key),Number(compare.adoramus({adMark}).cross.toFixed(2)));

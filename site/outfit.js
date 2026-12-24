@@ -730,8 +730,8 @@ const HansOutfit=(()=>{
           el(row,'span',null,slot+' · '+data.cards.tiers[card.tier][index]+' · '+copies+' 張'+(factor!==1?' · ×1.3':'')+'　每張 '+(describe(bonus)||'無常駐輸出加成'));
         }
       }
-      if(plan.applied.some(x=>[4403,4973].includes(x.card.id))){
-        el(panel,'p','hl-note','齊爾【超頻】只退還非普攻、非環繞職業技能的剩餘冷卻。卡片獨立冷卻不變。已計入急速，擊殺頻率不固定，未計入擊殺退還秒數。');
+      if(plan.applied.some(x=>[4403,4973,4229].includes(x.card.id))){
+        el(panel,'p','hl-note','齊爾【超頻】只退還非普攻、非環繞職業技能的剩餘冷卻。卡片獨立冷卻不變。面板不預扣秒數。一般齊爾與鐘塔守護者可在實戰模擬設定小怪擊殺間隔，英雄版退還待確認。');
         el(panel,'a','myth-ref','比較齊爾擊殺退還與套裝超頻 →').href='./myths.html#myths/kiel';
       }
       const rows=el(panel,'div','ho-sets');

@@ -13,22 +13,22 @@ test('版本記錄獨立成頁，保留全部公告及同版號的不同類型',
   const data=JSON.parse(updates.match(/id="updates-data">([\s\S]*?)<\/script>/)[1]);
   assert.deepEqual(data.news,news);
   assert.equal(data.version,JSON.parse(read('world.json')).version);
-  assert.equal(news.length,123);
-  assert.equal(news.filter(x=>x.type!=='同版修正').length,121);
+  assert.equal(news.length,124);
+  assert.equal(news.filter(x=>x.type!=='同版修正').length,122);
   assert.equal(new Set(news.map(x=>x.id)).size,news.length);
-  assert.equal(new Set(news.map(x=>x.version)).size,120);
+  assert.equal(new Set(news.map(x=>x.version)).size,121);
   assert.equal(news[0].version,'V'+data.version);
   assert.equal(news.at(-1).version,'V0.5.0');
   assert.deepEqual(app.find({q:'０.２８.３６'}).map(x=>x.type),['預告','更新']);
   assert.deepEqual(app.find({q:'第六章 四轉',type:'預告',series:'V0.28'}).map(x=>x.id),['0.28.36-preview']);
   assert.deepEqual(app.find({q:'第六章',type:'預告',series:'V0.27'}),[]);
 });
-test('V0.30 至 V0.34 最新十二則公告分開保留並連回試算',()=>{
-  assert.deepEqual(news.slice(0,12).map(x=>x.id),['0.34.0','0.34.0-revision-1224','0.33.2','0.33.1','0.33.0','0.32.0','0.31.3','0.31.2','0.31.1','0.31.0','0.30.1','0.30.0']);
-  for(const [i,term] of ['鍛造後倍率上限 ×1.75','組隊擲骰','魔法另比較技能屬性','盾牌卡','試煉洞窟','伺服器','轉換器券','鍛造表','背包','74 張','戰力','伊夫利特'].entries())assert.ok(news[i].summary.includes(term));
+test('V0.30 至 V0.34 歷史十二則公告分開保留並連回試算',()=>{
+  assert.deepEqual(news.slice(1,13).map(x=>x.id),['0.34.0','0.34.0-revision-1224','0.33.2','0.33.1','0.33.0','0.32.0','0.31.3','0.31.2','0.31.1','0.31.0','0.30.1','0.30.0']);
+  for(const [i,term] of ['鍛造後倍率上限 ×1.75','組隊擲骰','魔法另比較技能屬性','盾牌卡','試煉洞窟','伺服器','轉換器券','鍛造表','背包','74 張','戰力','伊夫利特'].entries())assert.ok(news[i+1].summary.includes(term));
   assert.deepEqual(app.find({series:'V0.34'}).map(x=>x.type),['更新','同版修正']);
-  assert.deepEqual(app.find({type:'同版修正',q:'風靈之劍 組隊擲骰'}),[news[1]]);
-  assert.equal(app.parse('#news/0.34.0-revision-1224').item,news[1]);
+  assert.deepEqual(app.find({type:'同版修正',q:'風靈之劍 組隊擲骰'}),[news[2]]);
+  assert.equal(app.parse('#news/0.34.0-revision-1224').item,news[2]);
   assert.ok(updates.includes('./myths.html#myths/burn')&&updates.includes('./skills.html#calculator'));
 });
 test('V0.29.0 同版修正可搜尋、篩選和分享，原公告連結不變',()=>{
@@ -64,7 +64,7 @@ test('不合法的分類與版號不套用，網址參數及公告文字不插�
 test('公告原文、歷史摘要與核對明細分開，預告及同版修正不借用別版原文',()=>{
  const {details}=JSON.parse(updates.match(/id="updates-data">([\s\S]*?)<\/script>/)[1]);
  assert.equal(Object.keys(details).length,news.length);
- assert.equal(Object.values(details).filter(d=>d.official).length,114);
+ assert.equal(Object.values(details).filter(d=>d.official).length,115);
  assert.equal(details['0.31.2'].official,null);
  assert.equal(details['0.34.0-revision-1224'].official,null);
  assert.ok(details['0.34.0'].notes.some(x=>x.name==='職業'&&x.changes.length===37));

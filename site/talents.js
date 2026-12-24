@@ -3,7 +3,7 @@
 function createPlanner(trees,jobs,version){
  const rules=(typeof module==='object'&&module.exports?require('./talent-rules.js'):createTalentRules)(trees,jobs);
  // Only import releases with verified identical node order and prerequisites.
- const verified=['0.28.42','0.29.0','0.31.1','0.31.2','0.31.3','0.32.0','0.33.0','0.33.1','0.33.2','0.34.0'];
+ const verified=['0.28.42','0.29.0','0.31.1','0.31.2','0.31.3','0.32.0','0.33.0','0.33.1','0.33.2','0.34.0','0.35.0'];
  const compatible=v=>v===version||verified.indexOf(version)>=4&&verified.includes(v)&&verified.indexOf(v)<verified.indexOf(version);
  const legacyExtended=new Set(['ninja','gunslinger','super_novice']);
  const empty=job=>({job,branch:0,budget:rules.cap(job),points:{}});

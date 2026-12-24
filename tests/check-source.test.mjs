@@ -8,15 +8,15 @@ import {checkCardArt,checkManifest,checkRelease,checkCoreCards,checkElements} fr
 // Only use local catalog data and synthetic public records. CI never contacts HANS.
 const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
 test('指定版本可獨立核對，正常更新檢查仍須通報新版、缺筆與內容異動',()=>{
-  const news=['V0.34.0','V0.33.2'].map((ver,i)=>({ver,title:'標題'+i,date:'2026-12-2'+(4-i),highlights:['測試'+i]}));
+  const news=['V0.35.0','V0.33.2'].map((ver,i)=>({ver,title:'標題'+i,date:'2026-12-2'+(4-i),highlights:['測試'+i]}));
   const rules=news.map(x=>[x.ver,x.date,1,createHash('sha256').update(JSON.stringify([x.title,x.highlights])).digest('hex').slice(0,16)]);
   const verify=(data,baseline=false)=>checkRelease(data,{rules,baseline});
   verify({news});
-  const newer=[{ver:'V0.34.1'},...news];
-  assert.throws(()=>verify(newer),/最新為 V0.34.1/);
+  const newer=[{ver:'V0.35.1'},...news];
+  assert.throws(()=>verify(newer),/最新為 V0.35.1/);
   const teaser={ver:'即將更新'},notice={ver:'公告'};
   verify([teaser,notice,...news]);
-  assert.throws(()=>verify([teaser,notice,...newer]),/最新為 V0.34.1/);
+  assert.throws(()=>verify([teaser,notice,...newer]),/最新為 V0.35.1/);
   assert.throws(()=>verify([teaser]),/正式版待確認/);
   assert.throws(()=>verify([news[0]]),/預期 V0.33.2/);
   verify(newer,true);
@@ -72,7 +72,7 @@ test('檢查工具拒絕缺漏或錯用的卡圖路徑',()=>{
   cards[4220].image='cards/4246.png';
   assert.throws(verify,/原卡圖路徑不符，卡號 4220/);
   delete cards[4220];
-  assert.throws(verify,/467 張原卡/);
+  assert.throws(verify,/482 張原卡/);
 });
 function chunk(name,bytes){
   const block=Buffer.alloc(12+bytes.length);
@@ -105,7 +105,7 @@ test('原卡圖需有 PNG 檔頭、正確尺寸、完整資料與結尾',()=>{
 test('監看器區分離線及同版更新，七日輪查涵蓋全部圖片，拒絕未登錄路徑',async()=>{
  const {batch,artwork,comparePublic,compareImages}=await import('../tools/monitor.mjs');
  const paths=Array.from({length:7},(_,i)=>batch(i)).flat();
- assert.equal(paths.length,4126);
+ assert.equal(paths.length,4141);
  assert.deepEqual(paths.sort(),Object.keys(artwork).sort());
  const report=comparePublic(path=>{
    if(path==='hans-news.json')return Buffer.from('[{"ver":"V0.34.0","highlights":[]} ]');

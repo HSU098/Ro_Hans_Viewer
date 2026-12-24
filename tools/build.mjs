@@ -195,7 +195,7 @@ export function combatData(world){
   }
   // HANS V0.34.0. Public grade indices skip the internal raid slot at index 6.
   // Rates use boss / normal, followed by the paired columns when applicable.
-  return {conditional:{
+  return {card035:world.card035,source035:world.source035,conditional:{
       4458:{"name":"岩甲猛擊","n":10,"mult":[3,3.169,3.3168,3.4438,3.5703,3.655,7.31,12.427,18.6405],"armK":0.01,"armMax":0.3},
       4472:{"name":"鈽鐳震擊","period":1,"n":10,"r":2.5,"mult":[5.8788,6.21,6.4998,6.7482,6.9966,7.1622,14.3244,24.3515,36.5272,47.4854,57.0111],"stun":0.8,"rates":[[0.5879,2.3515],[0.621,2.484],[0.65,2.5999],[0.6748,2.6993],[0.6997,2.7986],[0.7162,2.8649],[1.4324,5.7298],[2.4352,9.7406],[3.6527,14.6109],[4.7485,18.9942],[5.7011,22.8044]]},
       4508:{"name":"金甲蜂衛","every":8,"life":8,"maxN":2,"iv":1,"mult":[0.6,0.6338,0.6634,0.6888,0.7141,0.731,1.462,2.4854,3.7281]},
@@ -394,7 +394,7 @@ export function compile(){
   const encounters=encounterData(world,{...gear,raidTiers,raidLevels});
   const targets=/<script type="application\/json" id="encounter-data">[\s\S]*?<\/script>/;
   if(!targets.test(sheet))throw Error('缺少副本試算資料');
-  const balance=jobNews(database,JSON.parse(readFileSync(new URL('../docs/hans-announcements.json',import.meta.url),'utf8'))[database.version].lines);
+  const balance=jobNews(database,JSON.parse(readFileSync(new URL('../docs/hans-announcements.json',import.meta.url),'utf8'))['0.34.0'].lines);
   const newsSlot=/<script type="application\/json" id="balance-data">[\s\S]*?<\/script>/;
   let skills=sheet.replace(newsSlot,()=>'<script type="application/json" id="balance-data">'+JSON.stringify(balance).replaceAll('<','\\u003c')+'</script>').replace(targets,()=>'<script type="application/json" id="encounter-data">'+JSON.stringify(encounters).replaceAll('<','\\u003c')+'</script>').replace(slot,(_,open,end)=>open+JSON.stringify(database).replaceAll('<','\\u003c')+end)
     .replace(treeSlot,(_,open,end)=>open+JSON.stringify(talents).replaceAll('<','\\u003c')+end)

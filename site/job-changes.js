@@ -399,7 +399,7 @@ const HansJobChanges=(()=>{
    }
    function restore(state={}){
      get('help').open=state.help===true;
-     showEdition(state.version??(state.archive?'0.33.2':data.version));
+     showEdition(state.version??(state.archive?'0.33.2':'0.34.0'));
      const last=state.inspection;
      inspection=jobs.has(last?.job)&&data.skills.some(x=>x.id===last.skill)?{job:last.job,skill:last.skill}:null;
      opened=new Set(Array.isArray(state.opened)?state.opened.filter(id=>jobs.has(id)):[]);
@@ -407,7 +407,7 @@ const HansJobChanges=(()=>{
    }
    // Context links open matching entries without removing any other jobs.
    function locate(target){
-     showEdition(data.version);
+     showEdition('0.34.0');
      jump=target;dirty=true;
    }
    function row(l){

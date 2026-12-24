@@ -17,10 +17,10 @@ test('未核對等級的新卡不套用補償卡的單一等級，也不把觸�
   assert.deepEqual(trial.cards[0].general,[8.8]);
 });
 
-test('只納入常駐傷害、對頭目與菁英、對頭目與不死系的 210 張卡',()=>{
-  assert.equal(data.cards.length,210);
-  assert.equal(new Set(data.cards.map(c=>c.id)).size,210);
-  assert.deepEqual(['general','elite','undead'].map(k=>data.cards.filter(c=>c[k]).length),[200,29,8]);
+test('只納入常駐傷害、對頭目與菁英、對頭目與不死系的 214 張卡',()=>{
+  assert.equal(data.cards.length,214);
+  assert.equal(new Set(data.cards.map(c=>c.id)).size,214);
+  assert.deepEqual(['general','elite','undead'].map(k=>data.cards.filter(c=>c[k]).length),[204,29,8]);
   assert.equal(card(4001),undefined);
   assert.equal(card(4197).name,'波利之王卡片');
   assert.equal(card(4197).slot,'飾品');
@@ -63,7 +63,7 @@ test('逐級對照圖鑑原始數值，2,036 筆包含副本與強化等級',()=
       checked++;
     }
   }
-  assert.equal(checked,2036);
+  assert.equal(checked,2072);
   const raid=card(4601);
   const labels=data.tiers[raid.tier].map(grade);
   assert.deepEqual(labels.slice(-6),['惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V']);
@@ -74,7 +74,7 @@ test('逐級對照圖鑑原始數值，2,036 筆包含副本與強化等級',()=
 
 test('增傷卡依取得來源分成十類，同一張卡只出現一次',()=>{
   assert.deepEqual(data.categories,['一般 BOSS 卡','英雄卡','副本卡','小王卡','特殊機制卡','世界王卡','隱藏王卡','節慶卡','一般卡','補償卡']);
-  assert.deepEqual(data.categories.map(name=>data.cards.filter(c=>c.category===name).length),[36,22,7,51,6,2,10,9,66,1]);
+  assert.deepEqual(data.categories.map(name=>data.cards.filter(c=>c.category===name).length),[36,22,7,55,6,2,10,9,66,1]);
   assert.equal(card(300148).category,'特殊機制卡');
   assert.equal(card(4197).category,'一般 BOSS 卡');
   assert.equal(card(4642).category,'英雄卡');
@@ -163,7 +163,7 @@ test('勾選即套用，調整等級、取消與按已選卡移除會重算，�
 
 test('分類複選、搜尋與清除篩選不影響已選卡與副本難度',()=>{
   const {find,calls,choose,check,search,shown}=controls();
-  assert.equal(shown(),210);
+  assert.equal(shown(),214);
   check('副本卡');
   assert.equal(shown(),7);
   const level=find('闇答萊屍卡片等級');
@@ -182,7 +182,7 @@ test('分類複選、搜尋與清除篩選不影響已選卡與副本難度',()=
   search('４１９７');
   assert.equal(shown(),1);
   find('清除篩選').events.click();
-  assert.equal(shown(),210);
+  assert.equal(shown(),214);
   assert.equal(level.value,'12');
   assert.equal(find('勾選闇答萊屍卡片').checked,true);
   assert.deepEqual(calls,[{general:8,elite:0,undead:12},{general:134.4,elite:0,undead:201.6}]);
@@ -346,7 +346,7 @@ test('還原清單不會載入全部卡片，處於隱藏分頁時等可見才�
 
 test('試算孔位沿用圖鑑原卡尺寸和圖號，補償卡共用圖但保留自己的卡號',()=>{
  const {cards}=extract(world,{all:true});
- assert.equal(cards.length,468);
+ assert.equal(cards.length,483);
  for(const c of cards){
    const art=world.cards.find(x=>x.id===(c.id===94441?4441:c.id));
    assert.deepEqual(c.art,[art.id,...art.image]);

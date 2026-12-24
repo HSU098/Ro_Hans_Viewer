@@ -38,7 +38,7 @@ test('審判之光只在假設連動預覽中放大後兩發，不改變即時�
 });
 
 test('兩版公告和置頂說明分開，保留原技能表並按現職掛載 321 筆增幅',()=>{
-  assert.equal(db.version,'0.34.0');
+  assert.equal(db.version,'0.35.0');
   assert.equal(world.version,db.version);
   assert.equal(db.jobs.length,40);
   assert.equal(db.skills.length,246);

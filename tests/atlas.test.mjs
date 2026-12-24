@@ -100,7 +100,7 @@ test('遠征副本章節只列 15 張副本卡，卡片清單以中文顯示來�
  assert.doesNotMatch(html,/orc_hero/);
 });
 const dropBlock=(id,app=a)=>app.detail('cards',card(id)).match(/<section class="drop-areas">([\s\S]*?)<\/section>/)[1];
-test('468 張卡片的掉落區域逐一核對章節、地點、對應怪物和 603 個關卡連結',()=>{
+test('483 張卡片的掉落區域逐一核對章節、地點、對應怪物和 623 個關卡連結',()=>{
  const offline=JSON.parse(read('boss.html').match(/id="boss-levels">([\s\S]*?)<\/script>/)[1]).drops;
  let count=0;
  for(const c of cards){
@@ -122,7 +122,7 @@ test('468 張卡片的掉落區域逐一核對章節、地點、對應怪物和 
    }
    if(['MVP','小王','隱藏王'].includes(c.rarity))assert.deepEqual(offline[c.id],drops,c.name);
  }
- assert.equal(count,603);
+ assert.equal(count,623);
 });
 test('同一怪物的一般與英雄卡分開，英雄精英依各關卡條件取得',()=>{
  assert.match(dropBlock(4354),/第四章.*朱諾遺跡.*雙子星-S58.*#stages\/c4_juperos.*過載核心 · 一般/);
@@ -157,7 +157,7 @@ test('宿主、闖入、召喚及沒有關卡的特殊來源保留各自取得�
  assert.match(dropBlock(300251),/巨大失落之龍.*週四、週日.*待確認/);
  assert.match(dropBlock(94441),/信件補償/);
 });
-test('世界圖鑑的 468 張卡片僅顯示已確認的卡圖',()=>{
+test('世界圖鑑的 483 張卡片僅顯示已確認的卡圖',()=>{
  for(const c of cards)for(const content of [a.tile('cards',c,true),a.detail('cards',c)]){
    const images=[...content.matchAll(/data-image="([^"]+)"/g)].map(m=>m[1]);
    if(!c.image&&c.id!==94441){assert.deepEqual(images,[]);assert.match(content,/原卡圖待確認/);continue}
@@ -237,7 +237,7 @@ test('怪物和卡片各一張清單，舊網址不會套用隱藏的王卡或 B
  const expected=JSON.parse(read('cards.json')).cards;
  const royal=a.find('cards',{rarity:'MVP,小王,隱藏王'});
  assert.deepEqual(byId(royal),byId(expected));
- assert.equal(royal.length,239);
+ assert.equal(royal.length,254);
  assert.deepEqual(byId(a.find('monsters',{scope:'boss'})),monsterIds);
  assert.deepEqual(byId(a.find('cards',{scope:'boss'})),byId(cards));
  assert.doesNotMatch(html,/atlas-scope|scope-boss|scope-all|scope=boss/);
@@ -252,7 +252,7 @@ test('怪物和卡片各一張清單，舊網址不會套用隱藏的王卡或 B
  location.replace('#cards?scope=boss');
  assert.equal(location.hash,'#cards');
  assert.equal(e.list['aria-pressed'],'true');
- assert.equal(e.total.textContent,468);
+ assert.equal(e.total.textContent,483);
  assert.deepEqual(e.rarity.boxes.filter(x=>!x.disabled).map(x=>x.value),['一般','MVP','小王','隱藏王','補償卡']);
  location.replace('#cards?scope=boss&rarity=一般');
  assert.equal(e.total.textContent,228);
@@ -359,7 +359,7 @@ test('舊怪物詳情、卡片收藏和暫存分頁保留篩選與檢視，只�
  assert.equal(events.snapshot().tabs.monsters.top,424);
  location.replace(links[2].hash);
  assert.equal(e.starred['aria-pressed'],'true');
- assert.equal(e.total.textContent,468);
+ assert.equal(e.total.textContent,483);
  assert.equal(e.saved.textContent,2);
  assert.equal(e.lap.value,'6');
  assert.equal(e.sort.value,'gs-asc');
@@ -385,7 +385,7 @@ test('卡面 33 個屬性逐級匹配，傷害、暴擊率和特效原文不混�
    }
    for(const t of expected)labels.add(t);
  }
- assert.equal(levels,4428);
+ assert.equal(levels,4563);
  assert.equal(labels.size,33);
  const {elements:e}=launchAtlas('#cards');
  assert.deepEqual(new Set(e['card-effects'].boxes.map(v=>v.value)),labels);
@@ -1164,9 +1164,9 @@ test('五章、英雄與副本的成員、雙王、闖入、召喚、時間和�
  assert.ok(a.find('monsters',{type:'一般'}).every(m=>m.type==='一般'));
 });
 test('卡池依模式分開，限制節慶抽獎、英雄及副本，保留特殊補償卡',()=>{
- assert.equal(cards.length,468);
- assert.deepEqual(['一般','小王','MVP','隱藏王','補償卡'].map(t=>cards.filter(c=>c.rarity===t).length),[228,150,74,15,1]);
- assert.equal(cards.filter(c=>c.monsterId).length,465);
+ assert.equal(cards.length,483);
+ assert.deepEqual(['一般','小王','MVP','隱藏王','補償卡'].map(t=>cards.filter(c=>c.rarity===t).length),[228,165,74,15,1]);
+ assert.equal(cards.filter(c=>c.monsterId).length,480);
  assert.equal(cards.filter(c=>c.raidStage).length,15);
  assert.equal(a.find('cards',{type:'英雄'}).length,41);
  assert.deepEqual(ids(a.find('cards',{q:'深淵 水晶',chapter:2,slot:'盔甲'})),[4419]);
@@ -1208,7 +1208,7 @@ test('原卡、改造、難度效果數列和套裝成員完整',()=>{
      count++;
    }
  }
- assert.equal(count,4427);
+ assert.equal(count,4562);
  assert.match(a.level(card(4143),a.level(card(4143)).labels.indexOf('地獄Ⅴ')).stats,/護甲 \+50\.4/);
  assert.equal(sets.length,32);
  for(const s of sets)for(const id of s.cards)assert.ok(card(id).sets.includes(s.name),id+' '+s.name);
@@ -1230,7 +1230,7 @@ test('裝備、蛋、成就、卡片的對應與反查',()=>{
  assert.ok(a.find('monsters',{q:gear[9001]}).some(x=>x.id==='poring'));
 });
 test('PNG 座標均有效。圖像僅指向同站素材，無未隔離的跨站載入',()=>{
- assert.equal(cards.filter(c=>c.image).length,467);
+ assert.equal(cards.filter(c=>c.image).length,482);
  assert.equal(Object.keys(sprites).length,464);
  for(const x of [...monsters,...cards.filter(c=>c.image)]){
    const info=a.media(x,!!x.image);
@@ -1309,7 +1309,7 @@ test('卡片詳情列三類 GS 與三個小標題，依門檻直接顯示套裝�
  assert.match(text(4472),/57\.01 倍/);
 });
 
-test('468 張卡的每一個卡等都保留原數字、顯示完整說明並正確切換特效',()=>{
+test('483 張卡的每一個卡等都保留原數字、顯示完整說明並正確切換特效',()=>{
  const app=createAtlas(world);
  let total=0;
  for(const c of cards){
@@ -1331,7 +1331,7 @@ test('468 張卡的每一個卡等都保留原數字、顯示完整說明並正�
      total++;
    }
  }
- assert.equal(total,4428);
+ assert.equal(total,4563);
 });
 test('卡片說明區分攻擊來源、觸發門檻與兩種岩甲重擊',()=>{
  const app=createAtlas(world);

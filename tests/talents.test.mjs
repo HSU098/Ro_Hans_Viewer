@@ -682,7 +682,7 @@ test('技能試算離線資料涵蓋全部關卡與首領，所有可估技能�
  assert.deepEqual(source.stages.map(s=>s.id),world.stages.map(s=>s.id));
  assert.deepEqual(new Set(source.bosses.map(b=>b.id)),new Set(world.stages.flatMap(s=>s.bosses)));
  assert.equal(source.stages.filter(s=>s.mode!=='無際篇章').length,96);
- assert.equal(source.cards.cards.length,468);
+ assert.equal(source.cards.cards.length,483);
  assert.deepEqual(source.cards.sets,world.sets);
  assert.equal(source.gear.items.length,918);
  assert.equal(source.gear.items.filter(x=>x.hellSet).length,18);

@@ -64,7 +64,7 @@ test('大主教審判之光分開呈現頭目直擊、未確認連動與三種�
   assert.match(section,/伺服器是否啟用仍待確認.*只在無際篇章觸發.*每 20 秒隨機/s);
 });
 
-test('迷思專區對應當版遊戲資料，十八個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
+test('迷思專區對應當版遊戲資料，十九個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
@@ -434,9 +434,9 @@ test('改⁵雙子星單王比較以相同直擊傷害計入，燃燒、踐踏�
   assert.match(section,/空孔.*不複製.*伊夫.*猛瑪.*法老.*第 16 跳.*閃避加成/s);
   for(const id of [4354,4148])assert.match(ui.mythLink(id),/myths\.html#myths\/gemini/);
 });
-test('猛瑪分支圖只放在猛瑪主題，十八個主題的範例、結果與推薦維持純閱讀',()=>{
+test('猛瑪分支圖只放在猛瑪主題，十九個主題的範例、結果與推薦維持純閱讀',()=>{
   const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
-  assert.equal(sections.length,18);
+  assert.equal(sections.length,19);
   assert.equal(myths.match(/id="myth-branch-chart"/g)?.length,1);
   for(const [body,topic] of sections){
     assert.equal(body.includes('id="myth-branch-chart"'),topic==='mammoth');
@@ -559,7 +559,7 @@ test('關聯卡片、技能與套裝可交叉查詢，無關的卡片不顯示�
 import plannerForMyths from '../site/talents.js';
 test('十字斬首者的伏擊區分群怪、單王及同名卡片，兩套三轉各 70 點合法',()=>{
  const page=myths.split('data-myth="ambush"')[1].split('</section>')[0];
- assert.match(page,/V0\.34\.0 · 條件式推估/);
+ assert.match(page,/V0\.35\.0 · 條件式推估/);
  assert.ok(read('myths.js').includes('icons/'+icons.skills.cross_ripper_slasher+'.png'));
  assert.ok(read('skills.js').includes('./myths.html#myths/ambush'));
  assert.match(page,/局內只選一次.*天賦樹只點 1 點/s);
