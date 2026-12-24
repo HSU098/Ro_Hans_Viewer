@@ -183,7 +183,7 @@ V0.29.0 增加 54 件裝備。可比對無際武器的原始屬性、鍛造、�
 
 [五職技能評價](site/myths.html#myths/arch_bishop)提供大主教、皇家禁衛隊、咒術士、元素使與十字斬首者各兩套方案，可直接帶入配點、主攻技與七張核心卡。比較範圍見[候選與範例條件](docs/JOB_GUIDES.md)。玩家使用率待確認。伊夫篇另列單火、雙火的基礎倍率與剩餘燃燒，解釋低階封火可能降低點燃的條件。
 
-[迷思專區](site/myths.html)以三個分類整理十七個主題。[特殊效果](site/myths.html#myths/burn)介紹伊夫燃燒、猛瑪、[改⁵雙子星殘影](site/myths.html#myths/gemini)與齊爾。「職業」中的[魔法師](site/myths.html#myths/firebolt)介紹火箭術，大主教則可查閱[讚頌左右分支](site/myths.html#myths/skill)及[審判之光三倍和卡片追加傷害](site/myths.html#myths/judex)。[共通機制](site/myths.html#myths/overflow)收錄溢出、鍛造、配裝、六維與模式差異。各題提供範例、結果與推薦，保留主題書籤與閱讀位置。
+[迷思專區](site/myths.html)以三個分類整理十八個主題。可從職業頁查看[十字撕裂斬與伏擊](site/myths.html#myths/ambush)的群怪、單王選牌與配點。[特殊效果](site/myths.html#myths/burn)介紹伊夫燃燒、猛瑪、[改⁵雙子星殘影](site/myths.html#myths/gemini)與齊爾。「職業」中的[魔法師](site/myths.html#myths/firebolt)介紹火箭術，大主教則可查閱[讚頌左右分支](site/myths.html#myths/skill)及[審判之光三倍和卡片追加傷害](site/myths.html#myths/judex)。[共通機制](site/myths.html#myths/overflow)收錄溢出、鍛造、配裝、六維與模式差異。各題提供範例、結果與推薦，保留主題書籤與閱讀位置。
 
 [大主教讚頌](site/myths.html#myths/skill)列出左右線各 12 點的配法，比較搭配改⁵猛瑪的觸發次數與 180 秒單王輸出。[猛瑪踐踏](site/myths.html#myths/mammoth)用光耀之堂說明低傷害技能和命中順序如何影響每踩傷害與總傷。需要依個人配點與裝備估算單段及全中傷害時，可使用[職業技能](site/skills.html#calculator)。
 

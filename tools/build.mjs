@@ -363,7 +363,8 @@ export function compile(){
       '<div><small>職業 · 技能評價與七孔配裝</small><h2 id="'+id+'-title">'+jobNames[id]+'的兩套輸出方案</h2></div></div>\n';
     const intro=html.replace('<div class="job-guide-intro">','<aside class="myth-verdict"><small class="myth-proof">結論與推薦</small>')
       .replace('</div><div class="myth-grid">','</aside><div class="myth-grid">');
-    return header+'   '+intro+'\n   <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在配裝方案中復原。第五章方案選莫洛克化身・真，遠征方案選地獄 IV 森靈皇后。</p>\n  </section>';
+    const related=id==='guillotine_cross'?'<div class="myth-links"><a href="./myths.html#myths/ambush">群怪與單王怎麼選？十字撕裂斬、彈射刀刃與伏擊 →</a></div>':'';
+    return header+'   '+related+intro+'\n   <p class="job-method">帶入試算會替換這條職業線的配點與插卡，沿用自己的面板和裝備。可在配裝方案中復原。第五章方案選莫洛克化身・真，遠征方案選地獄 IV 森靈皇后。</p>\n  </section>';
   }).join('\n  ');
   const myths=fillExamples(readFileSync(site('myths.html'),'utf8').replaceAll('\r\n','\n')
     .replace(/<!-- raid-guide -->[\s\S]*?<!-- \/raid-guide -->/,()=>renderRaidGuide(sourceIndex))

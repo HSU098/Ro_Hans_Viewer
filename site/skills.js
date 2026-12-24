@@ -420,8 +420,101 @@ let refreshSheet=null,lastParams={};
 window.HansSkills={preview,bonuses};
 const canLink=(jobId,skillId)=>jobs.has(jobId)&&byID.has(skillId)&&canUse(byID.get(skillId),jobId,eligibleJobs(data.jobs,jobId,true));
 window.HansCalc.connect({dungeonsOnly:true,jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout,mountPanel});
+// Keep comparisons independent of the user's saved points and combat setup.
+let hitOptions;
+function branchPreview(s,c,prior){
+ const root=e('section',null,'hit-preview'),saved=prior?.id===s.id?prior.hits:null;
+ const opts=hitOptions={amount:Number.isInteger(saved?.amount)&&saved.amount>=0&&saved.amount<=11?saved.amount:10,
+   double:saved?.double===true,rank:Number.isSafeInteger(saved?.rank)&&saved.rank>0?saved.rank:1};
+ const read=()=>window.HansTalents.hitPaths(s,data,c.id,opts);
+ const initial=read();
+ if(!initial.rows.length){
+   root.append(e('strong',initial.note),e('p',s.note||guideFor(s).talent));
+   return root;
+ }
+ const {base,cap,unit,rankStep,canRepeat}=initial;
+ const head=e('div',null,'hit-heading');
+ head.append(e('strong',initial.scenario?'單體命中估計':'單一目標 · 每輪段數'),e('span',c.name,'mini'));
+ const controls=e('div',null,'hit-controls'),table=e('table',null,'hit-table');
+ table.setAttribute('aria-label','基本、支線點滿與遠征選牌段數');
+ table.setAttribute('aria-live','polite');
+ function control(label,input){
+   const field=e('label');field.append(input,e('span',label));controls.append(field);
+ }
+ if(cap){
+   const select=e('select');select.setAttribute('aria-label','遠征數量牌加成');
+   for(let i=0;i<=cap;i++)select.append(option('+'+i+(i===cap?' 選滿':''),String(i)));
+   if(cap===10)select.append(option('+11 假設','11'));
+   select.value=String(initial.qty);
+   select.onchange=()=>{opts.amount=Number(select.value);draw()};
+   control('數量牌',select);
+ }else if(rankStep){
+   const input=e('input');input.type='number';input.min='1';input.step='1';input.value=String(opts.rank);
+   input.setAttribute('aria-label','遠征有效階級');
+   input.oninput=()=>{opts.rank=input.validity.valid&&input.value?input.valueAsNumber:1;draw()};
+   control('有效階級',input);
+ }
+ if(canRepeat){
+   const check=e('input');check.type='checkbox';check.checked=opts.double;
+   check.onchange=()=>{opts.double=check.checked;draw()};
+   control('雙重 100%',check);
+ }
+ const caveat=e('small',null,'hit-uncertain');
+ function draw(){
+   const {qty,rows,basic}=read();
+   table.replaceChildren();
+   const titles=table.createTHead().insertRow();
+   const label=qty>cap?'遠征假設':cap&&qty===cap?(initial.scenario?'遠征估計':'遠征選滿'):cap?'遠征 +'+qty:rankStep?'遠征升階':'遠征';
+   for(const text of ['配點','未選牌',label]){
+     const cell=e('th',text);cell.scope='col';titles.append(cell);
+   }
+   const body=table.createTBody();
+   for(const row of [basic,...rows.filter(r=>r.side||r.names.length)]){
+     const line=body.insertRow(),name=e('th');
+     name.scope='row';
+     name.append(e('b',row.side||row.label));
+     if(row.side)name.append(e('span',row.label));
+     if(row.names.length)name.append(e('small',row.names.join('、')));
+     line.append(name);
+     for(const raid of [false,true]){
+       const item=line.insertCell(),count=raid?row.raid:row.normal;
+       item.append(e('strong',count+' 段'));
+       if(row.rounds===2)item.append(e('small','2 輪 '+(raid?row.raidTotal:row.total)+' 下'));
+       if(raid&&cap&&!row.conditional&&row.panel)item.append(e('small','+'+row.panel+' '+unit));
+     }
+   }
+   caveat.hidden=qty<=cap;
+   caveat.textContent=qty>cap?'傳說雙數量超過 +10 的實戰結果待確認。':'';
+ }
+ root.append(head,table);
+ if(controls.childElementCount)root.append(controls);
+ root.append(caveat);
+ if(rankStep||initial.scenario)root.append(e('small',rankStep?initial.note:'依全程命中估計，實戰上限待確認。','hit-context'));
+ if(initial.bonus&&s.id!=='flash_kick')root.append(e('small','含現職遠征加成 +'+initial.bonus+' 段。','hit-context'));
+ const help=e('details',null,'hit-help');
+ help.append(e('summary','段數、連放與選牌上限'));
+ if(initial.note&&!rankStep)help.append(e('p',initial.note));
+ for(const r of initial.rows){
+   if(r.side)help.append(e('p',r.side+'「'+r.label+'」點滿 '+r.points+' 點。'+
+     (r.conditional?'這條線合併為一擊，數量不再加段。':r.echo?'天賦保證連放兩輪。':r.raidMax>r.raidTotal?'雙重 100% 時，遠征全中 '+r.raidMax+' 下。':'')));
+ }
+ help.append(
+   e('p','每輪打中同一隻王幾下就是幾段。預設只算天賦保證的連放。其他加成與未觸發的追擊另計。'),
+   e('p','只比較這招的天賦與局內強化牌。各支線分開點滿，不會變更存檔。裝備插卡追擊、其他技能共享、額外投射物及暫時增益另計。'));
+ if(cap===10)help.append(e('p','一般數量牌加到 +10。傳說牌的兩條效果分開抽取，若在 +9 時同時抽中數量，理論可達 +11。遠征是否保留超額待確認。'));
+ if(cap&&unit!=='個單位')help.append(e('p','遊戲的「+數量」已含天賦，不含技能原有的數量。'+(s.id==='rolling_cutter'?'例如 +12 次脈衝加上原有 1 圈，每輪共 13 圈。':'')));
+ if(initial.scenario)help.append(e('p','以原始持續時間和支線天賦估算，只調整數量牌。額外延長時間、召喚上限及實際接觸次數待確認。'));
+ for(const note of guideFor(s).notes)help.append(e('p',note));
+ root.append(help);draw();
+ return root;
+}
 function openSkill(s,prior){
- const box=$('details');box.replaceChildren();active=s;computed=null;
+ const root=$('details'),box=e('details',null,'skill-more');
+ root.replaceChildren();active=s;computed=null;
+ box.append(e('summary','配點明細、倍率與強化牌試算'));
+ const actions=$('slot-a').parentElement;
+ actions.hidden=true;
+ box.ontoggle=()=>{if(root.contains(box))actions.hidden=!box.open};
  const selected=current==='job-changes'?jobChanges.context(s.id):current==='library'?$('job').value:'';
  const j=jobs.get(s.job),chosen=jobs.get(selected||window.HansTalents.job());
  context=chosen&&canUse(s,chosen.id,eligibleJobs(data.jobs,chosen.id,true))?chosen:j;
@@ -431,7 +524,13 @@ function openSkill(s,prior){
  window.HansGuide?.recent('skill',s);
  title.prepend(window.HansTalents.skillIcon(s.id,40));
  const attack=elementLabel(data,s);
- box.append(title,e('div',[s.id,s.stat,attack?'相剋開啟時 · '+attack:'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
+ root.append(title,branchPreview(s,c,prior));
+ if(s.id==='cross_ripper_slasher'||s.id==='rolling_cutter'){
+   const ref=e('a','遠征群怪與單王怎麼點？彈射刀刃與伏擊 →','myth-ref');
+   ref.href='./myths.html#myths/ambush';
+   root.append(ref,e('br'));
+ }
+ box.append(e('div',[s.id,s.stat,attack?'相剋開啟時 · '+attack:'',s.area?'範圍標籤':''].filter(Boolean).join('　·　'),'mini'));
  if(s.id==='judex'){
    box.append(e('p',HansJobChanges.judex.use),
      e('p',HansJobChanges.judex.limit,'mini'),HansJobChanges.mechanic(e));
@@ -486,37 +585,26 @@ function openSkill(s,prior){
  }
  const link={skillId:s.id,jobId:c.id};
  const snapshot=calculate(link),tal=snapshot.t;
- const hit=guideFor(s);
- const hitBox=e('div',null,'callout talent-detail');
- hitBox.append(e('strong','單一目標 · '+hit.title+' · '+hit.talent));
- if(hit.base){
-   hitBox.append(e('small','基礎值不含現職增幅、天賦、雙重施放與卡片追加。移動或落空會降低命中數。'));
-   const boost=model.jobBoost(data,c.id,s.id,{mode:'stage'});
-   const n=s.id==='signum_crucis'?Math.floor(6*(1+(tal.fieldDuration||0))+1e-9):
-     model.simulate(s,{jobBoost:boost,fieldEstimate:true},tal)?.count;
-   if(n)hitBox.append(e('div',c.name+' · 一般關卡 · '+(tal.learned?'目前配點':'尚未學習，僅預覽')+' · 每輪全中 '+n+' 段'));
- }
- for(const line of hit.notes)hitBox.append(e('div',line));
- box.append(hitBox);
  const talBox=e('div',null,'callout talent-detail');
  talBox.append(e('strong','技能天賦樹 · '+c.name),e('div',summaryOf(snapshot)));
  if(tal.applied.length)talBox.append(e('small','加成來源 · '+tal.applied.join('、')));
  if(tal.omitted.length)talBox.append(e('small','未換算或條件待確認 · '+tal.omitted.join('、')));
- if(!tal.learned||!tal.specific){
-   const goto=e('a','前往配點 →');
+ {
+   const goto=e('a','查看天賦樹 →','myth-ref');
    goto.href='#talents';goto.onclick=event=>{event.preventDefault();leave();window.HansTalents.focus(c.id,s.id)};
-   talBox.append(goto);
+   root.append(goto);
  }
  box.append(talBox);
  if(model.direct(s)||model.buffTime[s.id]||s.unit==='中毒'){
-   const forecast=e('button','試算「'+s.name+'」'+(model.direct(s)?'單段傷害':'效果'),'btn primary');
+   const forecast=e('button',model.direct(s)?'試算單段傷害':'試算技能效果','btn primary');
    forecast.onclick=()=>{
      leave();window.HansTalents.useJob(c.id);
      window.HansCalc.requestStrike(c.id,s.id,lastParams);
      if(location.hash==='#calculator')showSection('calculator');else location.hash='#calculator';
    };
-   box.append(forecast);
+   root.append(forecast);
  }
+ root.append(box);
  if(s.note&&!['judex','lauda_ramus'].includes(s.id))box.append(e('p','基礎說明 · '+s.note));
  const duration=data.jobUpdates?.[c.id]?.entries[s.id]?.changes?.find(([type])=>type==='duration');
  if(duration)box.append(e('p',c.name+' · 適用模式下持續時間參數為 '+duration[2]+' 秒（基礎 '+duration[1]+' 秒）。轉職後依現職重新判定，實際跳數待確認。','callout'));
@@ -526,7 +614,7 @@ function openSkill(s,prior){
   box.append(e('div',formula+'尚未套用攻擊力、職業、目標與其他修正，最終扣血待確認。','callout'));
  }
  const factors=c.factors[s.id]||[1,1,1];
- const info=e('details');info.className='factor';info.open=true;info.append(e('summary',c.name+'的職業與技能倍率'));
+ const info=e('details');info.className='factor';info.open=false;info.append(e('summary',c.name+'的職業與技能倍率'));
  info.append(e('p','一般模式　職業 ×'+num(c.normal)+'，此招 ×'+num(factors[0])+'。遠征副本　職業 ×'+num(c.raid)+'，此招 ×'+num(factors[1])+'。'));
  if(factors[2]!==1)info.append(e('p','對頭目與菁英的此招額外倍率 ×'+num(factors[2])+'。'));
  const line=eligibleJobs(data.jobs,c.id,true);
@@ -695,7 +783,7 @@ function snapshot(){
    talentTop:panelOffsets.get(tal)??tal.scrollTop,
    library:{query:$('query').value.slice(0,100),page,job:$('job').value,type:$('type').value,sort:$('sort').value,
      model:$('model').checked,casting:$('casting').checked,lineage:$('lineage').checked,'hit-growth':$('hit-growth').checked},
-   sheet:$('sheet').open&&active?{id:active.id,params:{...lastParams}}:null};
+   sheet:$('sheet').open&&active?{id:active.id,params:{...lastParams},hits:{...hitOptions}}:null};
 }
 function resume(data){
  restoreActual(data.actual);

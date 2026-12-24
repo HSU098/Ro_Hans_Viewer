@@ -64,14 +64,14 @@ test('大主教審判之光分開呈現頭目直擊、未確認連動與三種�
   assert.match(section,/伺服器是否啟用仍待確認.*只在無際篇章觸發.*每 20 秒隨機/s);
 });
 
-test('迷思專區對應當版遊戲資料，十七個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
+test('迷思專區對應當版遊戲資料，十八個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
   assert.equal(icons.skills.firebolt,'mg_firebolt');
   assert.equal(icons.skills.jupitel_thunder,'wz_jupitel');
   for(const id of [4430,4487,4462,4403,4354])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
-  for(const name of ['burn','skill','judex','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world']){
+  for(const name of ['burn','skill','judex','ambush','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world']){
     assert.equal(topic('#myths/'+name),name);
     assert.ok(myths.includes('data-myth="'+name+'"'));
     assert.ok(myths.includes('href="./myths.html#myths/'+name+'"'));
@@ -434,9 +434,9 @@ test('改⁵雙子星單王比較以相同直擊傷害計入，燃燒、踐踏�
   assert.match(section,/空孔.*不複製.*伊夫.*猛瑪.*法老.*第 16 跳.*閃避加成/s);
   for(const id of [4354,4148])assert.match(ui.mythLink(id),/myths\.html#myths\/gemini/);
 });
-test('猛瑪分支圖只放在猛瑪主題，十七個主題的範例、結果與推薦維持純閱讀',()=>{
+test('猛瑪分支圖只放在猛瑪主題，十八個主題的範例、結果與推薦維持純閱讀',()=>{
   const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
-  assert.equal(sections.length,17);
+  assert.equal(sections.length,18);
   assert.equal(myths.match(/id="myth-branch-chart"/g)?.length,1);
   for(const [body,topic] of sections){
     assert.equal(body.includes('id="myth-branch-chart"'),topic==='mammoth');
@@ -554,4 +554,35 @@ test('關聯卡片、技能與套裝可交叉查詢，無關的卡片不顯示�
   assert.ok(myths.includes('./skills.html#skill-adoramus'));
   for(const id of ['S2','pair-4487'])assert.ok(myths.includes('./sets.html#sets/'+id));
   assert.match(myths,/伊夫卡面寫 3 秒.*10 秒.*待確認/);
+});
+
+import plannerForMyths from '../site/talents.js';
+test('十字斬首者的伏擊區分群怪、單王及同名卡片，兩套三轉各 70 點合法',()=>{
+ const page=myths.split('data-myth="ambush"')[1].split('</section>')[0];
+ assert.match(page,/V0\.34\.0 · 條件式推估/);
+ assert.ok(read('myths.js').includes('icons/'+icons.skills.cross_ripper_slasher+'.png'));
+ assert.ok(read('skills.js').includes('./myths.html#myths/ambush'));
+ assert.match(page,/局內只選一次.*天賦樹只點 1 點/s);
+ assert.match(page,/2 公尺.*共 4 下.*0\.12 秒.*100%.*30%.*不會再觸發伏擊/s);
+ assert.match(page,/伏擊可追加的命中.*0 下.*5 層.*60%.*大撕裂.*110%/s);
+ assert.match(page,/394 倍.*超過剩餘 HP.*待確認.*#cards\/4678/s);
+ const tree=JSON.parse(read('talents.json')),db=JSON.parse(read('skills.json'));
+ const p=plannerForMyths(tree,db.jobs,db.version);
+ const thief=Object.fromEntries(tree.thief[2].nodes.filter(n=>n.row<5||n.id==='ambush').map(n=>[p.key(2,n),n.max]));
+ assert.equal(p.rules.validate('thief',thief),'');
+ assert.match(p.rules.validate('thief',{...thief,'2:instinct':0}),/本能|前置/);
+ for(const path of ['a','b']){
+   const plan=p.empty('guillotine_cross');
+   for(const n of tree.guillotine_cross[0].nodes){
+     if(!n.path||n.path==='rolling_cutter.a'||n.path==='cross_ripper_slasher.'+path)
+       plan.points[p.key(0,n)]=n.id==='p6'?4:n.max;
+   }
+   assert.equal(p.rules.total(plan.points),70);
+   assert.equal(p.rules.validate(plan.job,plan.points),'');
+   assert.equal(plan.points['0:s2'+path+'f'],1);
+   const roll=db.skills.find(s=>s.id==='rolling_cutter');
+   const t=p.effects(new Map([[plan.job,plan]]),plan.job,roll);
+   assert.equal(t.echo,1);assert.equal(t.hits,2);
+   assert.equal(p.hitPaths(roll,model,db).rows[0].raidTotal,26);
+ }
 });

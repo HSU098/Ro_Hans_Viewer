@@ -265,6 +265,76 @@ function createPlanner(trees,jobs,version){
    }
    return rows;
  }
+ // HANS V0.34.0. A quantity roll can add a pulse, a projectile, a
+ // target or a separate unit. Never add all four to a single target.
+ const group=ids=>new Set(ids.split(' '));
+ const pulses=group('sword_dance fan_of_knives desperado cart_tornado rolling_cutter great_echo fire_dance earth_drive ignition_break wind_cutter skynet_blow dissonance axe_tornado full_moon_kick');
+ const impacts=group('thunderstorm arrow_rain flaming_petals ground_drift zeny_rain meteor_storm fire_pillar storm_gust lord_of_vermilion heavens_drive adoramus swirling_petal severe_rainstorm arrow_storm genesis_ray varetyr_spear psychic_wave diamond_dust star_emperor_advent comet jack_frost magnus_exorcismus ore_discovery');
+ const missiles=group('shield_bash arcane_shot fire_arrow arrow_repel throw_stone shuriken kunai huuma triple_action rapid_shower spear_boomerang shield_boomerang jupitel_thunder beast_strafing phantasmic_arrow kunai_splash vulcan_arm aimed_bolt round_trip cannon_spear triangle_shot knuckle_arrow arrow_vulcan finger_offensive venom_knife axe_boomerang acid_terror');
+ const returning=group('huuma spear_boomerang shield_boomerang axe_boomerang round_trip');
+ const units=group('sight ruwach call_spirits summon_spheres blitz_beat claymore_trap hells_plant shadow_warrior silver_sniper warg_strike reproduce elemental_spirit fire_walk call_homunculus summon_flora');
+ const locks=group('judex sonic_blow cross_impact cross_ripper_slasher dark_claw holy_cross pierce acid_demonstration hundred_spear eswhoo cross_slash chain_combo metallic_sound tetra_vortex arms_cannon shield_press');
+ function hitPaths(s,model,data,job=s.job,{amount=10,double=false,rank=1}={}){
+   const id=s.id,guide=hitGuide(s,model),base=guide.base;
+   if(!base)return {rows:[],note:guide.title};
+   const unit=pulses.has(id)?'次脈衝':impacts.has(id)?'次衝擊':id==='arrow_shower'?'輪齊射':missiles.has(id)?'發':units.has(id)?'個單位':'';
+   const novice=job==='super_novice'&&s.job!==job;
+   const cap=!unit||novice?0:id==='arrow_repel'?3:10;
+   // The possible final legendary +1 is a separate scenario, not the default.
+   const qty=Math.min(cap===10?11:cap,Math.max(0,Math.trunc(Number(amount)||0)));
+   const boost=model.jobBoost(data,job,id,{mode:'raid',boss:true});
+   const paths=alternatives(new Map(),s.job,s);
+   const nodes=trees[s.job].flatMap(b=>b.nodes).filter(n=>(n.skill===id&&!n.learn)||(id==='aqua_benedicta'&&n.id==='crucis_dur'));
+   const canRepeat=model.chance(s).canRepeat&&!['counter_kick','auto_counter'].includes(id);
+   const effectiveRank=Number.isSafeInteger(rank)&&rank>0&&rank<Number.MAX_SAFE_INTEGER-100?rank:1;
+   const important=n=>n.hits||n.bolts||n.echo||extraUnits.has(id+'/'+n.id)||extraDuration[id+'/'+n.id]||
+     ['crucis_dur','caltrop_dur','rearm','big_charge','deadly_dive'].includes(n.id);
+   if(!paths.length){
+     const t={};
+     for(const n of nodes.filter(important)){
+       for(const key of ['hits','bolts','echo'])if(n[key])t[key]=(t[key]||0)+n[key]*n.max;
+       if(extraUnits.has(id+'/'+n.id))t.extraUnits=n.max;
+       if(n.id==='crucis_dur'||n.id==='caltrop_dur')t.duration=.15*n.max;
+     }
+     paths.push({label:'天賦點滿',t});
+   }
+   const passes=returning.has(id)?2:1;
+   function compare({path,label,points,t},basic=false){
+     const chosen=basic?[]:nodes.filter(n=>n.path===path);
+     const keys=chosen.filter(important);
+     const names=keys.map(n=>n.name+' '+n.max+' 點');
+     if(!keys.length&&path&&chosen.length){
+       const target=chosen.find(n=>/多選.{0,10}目標|目標數量參數/.test(n.desc||'')||(locks.has(id)&&n.desc?.includes('數量參數')));
+       const key=target||chosen.at(-1);
+       names.push(key.name+' '+key.max+' 點'+(target?'，加目標':'，不加段'));
+     }
+     const rounds=(double||t.echo)&&canRepeat?2:1;
+     const per=(raid,extra)=>{
+       const params={fieldEstimate:true};
+       if(raid)params.jobBoost=boost;
+       if(raid&&s.rankStep&&!novice)params.shots=base-1+effectiveRank;
+       if(id==='signum_crucis')return Math.floor(6*(1+(t.duration||0))+1e-9);
+       const adjusted=units.has(id)?{...t,extraUnits:(t.extraUnits||0)+extra}:t;
+       const count=model.simulate(s,params,adjusted)?.count;
+       return count&&count+(units.has(id)?0:extra*passes);
+     };
+     const normal=per(false,0),raid=per(true,qty);
+     const innate=units.has(id)?t.extraUnits||0:(t.hits||0)/passes;
+     return {side:path?(path.endsWith('.a')?'左線':'右線'):'',label,points,names,
+       normal,raid,rounds,total:normal*rounds,raidTotal:raid*rounds,innate,
+       panel:innate+qty,raidMax:raid*(canRepeat?2:1),echo:!!t.echo,conditional:!!(t.bigTrap||t.deadlyDive)};
+   }
+   const basic=compare({label:'基本',t:{}},true),rows=paths.map(path=>compare(path));
+   const note=novice?'超級初學者的共用技能僅抽傷害強化。':
+     s.rankStep?'每升一階每個目標多 1 發。請填含共享強化的有效階級，遠征最高階待確認。':
+     id==='rolling_cutter'?'每圈打中同一隻王算 1 下。迴旋計數最多 5 層，雙重不會追加第三輪。':
+     locks.has(id)||guide.targets&&!cap?'增加目標不會多打同一隻王。':
+     passes===2?'每發去、回都中才算 2 下。':
+     id==='adoramus'?'每次衝擊都要落在王身上。雙重最多 2 輪，右線的傷害加成另計。':
+     !cap?'此處只列單一目標命中，沒有套用額外的數量加成。':'';
+   return {rows,basic,base,unit,cap,qty,note,rankStep:s.rankStep&&!novice,bonus:boost.hits||0,
+     scenario:guide.title.startsWith('情境')||units.has(id),canRepeat};
+ }
  // Summarize only the displayed branch. A route can include passives that
  // affect other skills, so don't treat a path alone as a skill modifier.
  function branchSummary(plan){
@@ -350,7 +420,7 @@ function createPlanner(trees,jobs,version){
          return sign||additive?label+' '+sign+times(value):full;
        });
  }
- return {rules,empty,key,change,link,parse,hitGuide,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary};
+ return {rules,empty,key,change,link,parse,hitGuide,hitPaths,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary};
 }
 if(typeof module==='object'&&module.exports)module.exports=createPlanner;
 function mountPlanner(){
@@ -360,7 +430,7 @@ function mountPlanner(){
  const {jobs,skills,version}=JSON.parse(by('skill-data').textContent);
  const trees=JSON.parse(by('talent-data').textContent);
  const icons=JSON.parse(by('skill-icons').textContent);
- const {rules,empty,key,change,hitGuide,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary}=createPlanner(trees,jobs,version);
+ const {rules,empty,key,change,hitGuide,hitPaths,effects,alternatives,finals,family,endpoint,share,restore,readPlans,connections,branchSummary}=createPlanner(trees,jobs,version);
  const labels=new Map(skills.map(s=>[s.id,s.name]));
  const defaultCalcText=el('calc').textContent;
  // A path identifies a branch of the tree. Its passive may affect other skills.
@@ -824,7 +894,7 @@ function mountPlanner(){
    if(scales.includes(state.scale))zoom(scales.indexOf(state.scale));
  }
  window.HansApp?.persist?.('talents',snapshot,resume);
- return {activate,useJob,locate,hitGuide:s=>hitGuide(s,HansModel),restoreLink:restore,job:()=>calculator,line:()=>family(job).map(j=>j.id),link,profile,focus,skillIcon,
+ return {activate,useJob,locate,hitPaths:(s,data,job,options)=>hitPaths(s,HansModel,data,job,options),hitGuide:s=>hitGuide(s,HansModel),restoreLink:restore,job:()=>calculator,line:()=>family(job).map(j=>j.id),link,profile,focus,skillIcon,
    alternatives:(id,s)=>alternatives(plans,id,s)};
 })();
 }

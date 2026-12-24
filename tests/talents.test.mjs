@@ -762,3 +762,57 @@ test('技能圖鑑 246 招區分單體段數、追加目標、連放與情境命
  assert.equal(guide('lauda_ramus').base,undefined);
  assert.match(guide('firebolt').notes.join(''),/升階/);
 });
+
+const skillData=JSON.parse(read('skills.json'));
+function pathCounts(id,options,job){
+ const s=skills.find(x=>x.id===id);
+ return p.hitPaths(s,model,skillData,job||s.job,options);
+}
+test('迴旋斬面板 +12 已含二重迴旋，雙重旋風不重複計算',()=>{
+ const h=pathCounts('rolling_cutter'),[left,right]=h.rows;
+ assert.deepEqual([h.basic.normal,h.basic.raid],[1,11]);
+ assert.deepEqual([left.side,left.innate,left.panel,left.normal,left.raid,left.raidTotal],['左線',2,12,3,13,26]);
+ assert.equal(h.unit,'次脈衝');
+ assert.match(left.names.join(''),/二重迴旋 2 點.*雙重旋風 1 點/);
+ assert.deepEqual([right.normal,right.raid,right.raidTotal],[1,11,11]);
+ assert.deepEqual(pathCounts('rolling_cutter',{double:true}).rows.map(r=>r.raidTotal),[26,22]);
+ assert.deepEqual(pathCounts('rolling_cutter',{amount:0}).rows.map(r=>r.raidTotal),[6,1]);
+});
+test('讚頌各支線獨立計算，選牌、天賦、連放分開',()=>{
+ const h=pathCounts('adoramus');
+ assert.equal(h.unit,'次衝擊');
+ assert.deepEqual([h.basic,...h.rows].map(r=>[r.normal,r.raid,r.raidTotal]),[[4,14,14],[6,16,32],[4,14,14]]);
+ assert.deepEqual(pathCounts('adoramus',{double:true}).rows.map(r=>r.raidTotal),[32,28]);
+ assert.deepEqual(pathCounts('adoramus',{amount:6}).rows.map(r=>r.raid),[12,10]);
+ const extra=pathCounts('adoramus',{amount:11});
+ assert.ok(extra.qty>extra.cap);
+ assert.equal(extra.rows[0].raid,17);
+});
+test('增加目標、往返、升階、特殊上限與遠征現職段數分開',()=>{
+ for(const [id,count] of [['sonic_blow',8],['cross_ripper_slasher',1],['judex',3]]){
+   const h=pathCounts(id);
+   assert.equal(h.cap,0);
+   assert.deepEqual(h.rows.map(r=>r.raid),[count,count]);
+ }
+ assert.equal(pathCounts('arrow_repel',{amount:10}).cap,3);
+ assert.equal(pathCounts('arrow_shower').basic.raid,13);
+ assert.equal(pathCounts('arrow_shower',{},'ranger').basic.raid,12);
+ assert.equal(pathCounts('firebolt',{rank:10}).rows[0].raid,12);
+ assert.equal(pathCounts('round_trip').rows[0].raid,60);
+ assert.equal(pathCounts('sword_dance',{},'super_novice').cap,0);
+ assert.equal(pathCounts('claymore_trap').rows[1].raid,1);
+});
+test('246 招使用可核對的單輪與支線，不預設每招皆能加十段',()=>{
+ const all=skills.map(s=>pathCounts(s.id));
+ assert.equal(all.filter(x=>x.rows.length===2).length,142);
+ assert.equal(all.filter(x=>x.basic).length,196);
+ for(const h of all.filter(x=>x.basic)){
+   assert.equal(h.base,h.basic.normal);
+   for(const row of [h.basic,...h.rows]){
+     assert.ok(Number.isSafeInteger(row.raid)&&row.raid>0);
+     assert.ok(Number.isSafeInteger(row.normal)&&row.normal>0);
+     assert.equal(row.raidTotal,row.raid*row.rounds);
+     assert.ok(row.rounds===1||row.rounds===2);
+   }
+ }
+});

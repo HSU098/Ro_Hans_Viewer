@@ -185,3 +185,40 @@ dialog::backdrop{background:#060817d9}
 .jc-hit{margin-bottom:8px}
 .jc-line .jc-example{grid-column:1/-1;font-size:13px;line-height:1.6;color:var(--mint);margin:0}
 #jc-expand,#jc-collapse{padding:6px 10px;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit}
+
+/* One cast versus one raid boss */
+.hit-preview{margin:8px 0 12px;line-height:1.45}
+.hit-heading,.hit-controls,.hit-controls label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hit-heading,.hit-controls{justify-content:space-between}
+.hit-preview small,.hit-controls{color:var(--sub);font-size:13px}
+.hit-table{width:100%;table-layout:fixed;border-spacing:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:8px 0}
+.hit-table th,.hit-table td{padding:9px 6px;text-align:center;vertical-align:middle}
+.hit-table th:first-child{width:42%;text-align:left;padding-left:10px}
+.hit-table thead th{padding-block:6px;background:var(--bg);font-size:13px;color:var(--sub)}
+.hit-table tbody :is(th,td){border-top:1px solid var(--line)}
+.hit-table tbody th{font-size:14px;font-weight:500}
+.hit-table th b{color:var(--gold);margin-right:5px}
+.hit-table tbody tr:first-child b{color:inherit}
+.hit-table strong{font-size:19px;white-space:nowrap}
+.hit-table tr>:last-child{background:color-mix(in srgb,var(--mint) 10%,var(--panel));color:var(--mint)}
+.hit-table small{display:block;font-weight:400;font-size:12px;margin-top:2px}
+.hit-controls{margin:4px 0;column-gap:10px}
+.hit-controls label{min-height:38px;cursor:pointer}
+.hit-controls label span{order:-1}
+.hit-controls input[type=checkbox]{order:-2;width:17px;height:17px;margin:0;accent-color:var(--mint)}
+.hit-controls select,.hit-controls input[type=number]{width:auto;min-height:38px;height:auto;font-size:16px;padding:3px 6px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:8px}
+.hit-controls input[type=number]{width:78px}
+.hit-context{display:block}
+.hit-preview .hit-uncertain{color:var(--gold)}
+.hit-help summary,.skill-more>summary{font-size:14px;padding:8px 0;color:var(--gold);font-weight:600}
+.skill-more{margin:10px 0;border-top:1px solid var(--line)}
+#details>.myth-ref{display:inline-block;margin:0 10px 7px 0}
+#details>.btn{margin-bottom:7px}
+@media(max-width:480px){
+ .hit-table :is(th,td){padding:7px 3px}
+ .hit-table th:first-child{padding-left:6px}
+ .hit-table th span{display:block}
+ .hit-controls,.hit-controls label{gap:4px}
+ .hit-table strong{font-size:17px}
+ .hit-table small{line-height:1.4}
+}
