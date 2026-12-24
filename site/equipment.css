@@ -29,6 +29,9 @@ html[data-theme="light"] #search :is(#gear-filter-toggle[aria-expanded=true],#ge
 .equipment-page #panel:has(#stage-switch:not([hidden])){scroll-padding-top:108px}
 .gear-raid{border:1px solid var(--line);background:var(--field,#10182c);border-radius:12px;padding:11px 13px;margin:12px 0 5px;font-size:14px}
 .gear-raid-fields,.gear-raid-title,.gear-raid-drop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
+.gear-h5{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:9px 0}
+.gear-h5 small{color:var(--dim);line-height:1.6}
+.gear-h5 input{width:98px;background:var(--field);color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px}
 .gear-raid-fields label{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:13px}
 .gear-raid-fields select{min-width:0;padding-inline:6px;min-height:36px;font-weight:600;color:inherit}
 .gear-raid-fields strong,.gear-raid-title strong,.gear-raid-drop a{color:var(--gold)}
@@ -288,6 +291,7 @@ html[data-theme="light"] .forge-down{color:#a02a3a}
 .gear-summary{flex-wrap:wrap;gap:3px 9px}
 .gear-summary #count{margin-right:auto}
 #gear-display:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1.3fr) repeat(2,minmax(0,1fr));align-items:end;gap:8px 12px;padding:10px 12px;border:1px solid var(--line);background:var(--panel);border-radius:12px}
+#gear-display:not([hidden]):has(#gear-test-lap:not([hidden])){grid-template-columns:auto repeat(4,minmax(0,1fr))}
 #gear-display label{min-width:0;color:var(--dim);font-size:12px;font-weight:600}
 #gear-display select{display:block;width:100%;min-width:0;min-height:38px;margin-top:3px;font-size:14px;padding-inline:8px}
 #gear-display .gear-switch{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--field)}
@@ -336,7 +340,7 @@ html[data-theme="light"] #gear-display button[aria-pressed=true]{background:#204
 }
 @media(max-height:490px){.app-ready .equipment-page #search{position:static}.gear-facets{max-height:none}}
 @media(max-width:540px){
- #gear-display:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;padding:8px}
+ #gear-display:not([hidden]),#gear-display:not([hidden]):has(#gear-test-lap:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;padding:8px}
  #gear-display .gear-switch,#gear-enhance:not([hidden]){grid-column:1/-1}
  #gear-display label:has(#gear-stat){grid-column:1/-1}
  #gear-display select{min-height:42px;font-size:16px;padding-inline:4px}
@@ -370,7 +374,7 @@ html[data-theme="light"] #gear-display button[aria-pressed=true]{background:#204
 #power-modes [aria-pressed=true]{box-shadow:inset 0 -3px var(--gold);color:var(--gold)}
 #stat-compare{font-variant-numeric:tabular-nums;font-size:14px}
 #stat-compare [hidden]{display:none!important}
-.compare-controls,.compare-inputs{display:grid;gap:8px;grid-template-columns:1.4fr repeat(4,minmax(0,1fr))}
+.compare-controls,.compare-inputs{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr)) 1.24fr 1.5fr}
 .compare-controls label,.compare-inputs label{min-width:0;font-size:13px;color:var(--dim)}
 .compare-controls select,.compare-inputs input{display:block;width:100%;min-width:0;min-height:38px;padding:5px 8px;margin-top:3px;font-size:15px;color:var(--ink,#f4f6ff)}
 .compare-verdict{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;padding:10px 14px;margin:12px 0 8px;background:color-mix(in srgb,var(--mint) 9%,var(--panel));border-left:3px solid var(--mint);border-radius:4px 12px 12px 4px}
@@ -391,7 +395,8 @@ html[data-theme="light"] #gear-display button[aria-pressed=true]{background:#204
 #compare-values{padding:10px 14px;border-top:1px solid var(--line)}
 #compare-values .compare-heading{padding:8px 0 0}
 #compare-input-hint{margin:0 0 6px}
-.compare-inputs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.compare-inputs{grid-template-columns:repeat(auto-fit,minmax(min(116px,46%),1fr))}
+@media(max-width:960px){.compare-controls{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .compare-inputs input{font-size:16px;background:var(--field,#10182c);border:1px solid var(--line);border-radius:8px}
 .compare-inputs input::placeholder{color:var(--dim);opacity:1}
 #compare-note{padding:9px 14px;margin:0;border-top:1px solid var(--line)}
@@ -404,12 +409,12 @@ html[data-theme="light"] #gear-display button[aria-pressed=true]{background:#204
  #power-modes button{flex:1}
  .compare-controls{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 6px}
  .compare-controls label{grid-column:span 2}
- .compare-controls label:nth-child(-n+2){grid-column:span 3}
+ .compare-controls label:is(:nth-child(-n+2),:nth-last-child(-n+2)){grid-column:span 3}
  .compare-controls select,.compare-inputs input{font-size:16px;padding-inline:6px}
  .compare-verdict{display:grid;padding:8px 10px;font-size:13px}
  #compare-winner{font-size:16px}
  .compare-heading,#compare-note,#compare-values{padding-inline:9px}
- .compare-data th:first-child{padding-left:9px}
+ .compare-data th:first-child{padding-left:9px;white-space:normal;overflow-wrap:anywhere}
  .compare-data :is(th,td){padding:8px 3px;font-size:13px;white-space:nowrap}
  .compare-data thead th{font-size:12px}
  .compare-data td b{font-size:15px}

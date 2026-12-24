@@ -1,5 +1,23 @@
 # HANS V0.35.0 核對與五職比較
 
+## 同版補查 · 地獄 V 與無際裝備
+
+依據為 [HANS 公告](https://ro.hans-webgametw.com/hans-news.json) V0.34.0、V0.35.0，以及本次[遊戲首頁](https://ro.hans-webgametw.com/)所載入的 [main-BNOcv2PN.hz84d90ac6.js](https://ro.hans-webgametw.com/build/main-BNOcv2PN.hz84d90ac6.js)（SHA-256 `fd7ad48f8b9fac17cbfc78078bdbe6f263f53301cab1366f886a84f4051fcd35`）。公開檔案與先前同版快照不同，這次只複核裝備相關欄位，未變更全站版本基準。沒有讀取登入後的設定與個人資料。
+
+**事實**
+
+- `RO_DG9`、`RO_H5M9` 對應新掉落的地獄 IV，整件 ×1.13，單條詞綴 ×2.3。V0.34.0 公告另說明先前取得的地獄 IV 和 V 難度裝已追溯調整。
+- 一般地獄 V 使用 `dg=5`，`RO_DXOK` 檢查一條有效的非技能難度詞綴。整件倍率由 `RO_DGM` 呼叫 `RO_H5M5` 取得。當伺服器提供有效的 `h5pack.dgm5`，會用它取代靜態 ×1.13。未提供設定時的回退值、可接受範圍 1～3 及對戰修正都不能證明當前一般戰鬥的實際值。轉蛋 T11 與特殊 T11・地獄 V 分別使用 `dgm7`、`dgm8`，不能互套。
+- `Go` 取固有屬性時按擲骰裝 T + 1 取表。以 T10 每階 +1 的六維為例，強化前基值 +11。圖書館 `dg.x` 給一般地獄 V 的單條難度詞綴 ×2.3，若恰好抽到六維，示例原值為 +25。這是另一條隨機加成，不能把固定 +11 改寫成 +25，也不能把所有數值乘 2.3。
+- `RO_BLM`、`mOf` 依無際來源、T9 或 T10、取得階級及設定開關判定。圖鑑中的「T10・無際」是強化版 T10。無際階級和遠征副本難度不能疊加。
+
+**試算與待確認**
+
+地獄 V 的實際整件倍率、對戰修正及無際伺服器設定待確認。無際的六階推估採 `lapM` 公開參考表，依序 ×1.15、×1.32、×1.49、×1.66、×1.83、×2。試算以選定模式下的最終「難度加成」手填值乘一次，切換模式後應重新核對。未手填時，圖鑑與鍛造保留空缺，技能輸出僅提供普通副本基準估計。測試夾具的 ×1.6 只用於檢查計算與傳遞，並非 HANS 固定倍率。
+
+可執行 `node --test tests/equipment.test.mjs tests/outfit.test.mjs tests/forge.test.mjs` 檢查不同介面的結果。
+
+
 2026-12-24。本機版。以 [官方公告](https://ro.hans-webgametw.com/hans-news.json)、[公開遊戲程式](https://ro.hans-webgametw.com/build/main-BNOcv2PN.hz4f362e50.js) 和 [圖鑑及技能資料](https://ro.hans-webgametw.com/build/soul_linker-DllBVIRO.hz5a0a2c91.js) 為依據。只讀公開檔案，沒有實際進場操作。下列「事實」限於公告及公開客戶端可見的規則。
 
 ## 六階段

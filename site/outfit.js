@@ -192,6 +192,7 @@ const HansOutfit=(()=>{
       if(row.rolls&&typeof row.rolls==='object')piece.rolls=gear.cleanRolls(row.rolls);
       if(row.chapter4===true)piece.chapter4=true;
       if(row.difficulty)piece.difficulty=row.difficulty;
+      if(row.difficulty==='hell5'&&Number.isFinite(row.hellMultiplier)&&row.hellMultiplier>=1&&row.hellMultiplier<=3)piece.hellMultiplier=row.hellMultiplier;
       if(row.hellSource!=null)piece.hellSource=row.hellSource;
       let [entry]=gear.compute([piece],'').entries;
       if(entry.reason&&slot==='盾牌'&&entry.item?.slot==='武器'){
@@ -403,7 +404,7 @@ const HansOutfit=(()=>{
       tier.value=e.chapter4?'chapter4':String(e.tier);
       tier.onchange=()=>{
         if(tier.value==='chapter4'){e.tier=10;e.chapter4=true;e.lap=0}
-        else{delete e.chapter4;e.tier=Number(tier.value)}
+        else{delete e.chapter4;e.tier=Number(tier.value);if(![9,10,12].includes(e.tier))e.lap=0}
         redraw(tier.getAttribute('aria-label'));
       };
       if(!tiers.length)return;
@@ -412,6 +413,7 @@ const HansOutfit=(()=>{
       for(const level of data.gear.raidLevels)opt(difficulty,level.id,level.label);
       difficulty.value=e.difficulty||'';
       difficulty.onchange=()=>{
+        delete e.hellMultiplier;
         if(difficulty.value){
           e.difficulty=difficulty.value;
           if(!tiers.includes(e.tier))e.tier=tiers.at(-1);
@@ -419,6 +421,18 @@ const HansOutfit=(()=>{
         }else delete e.difficulty;
         redraw(difficulty.getAttribute('aria-label'));
       };
+      if(e.difficulty==='hell5'){
+        const field=el(el(grid,'label',null,'整件倍率 ×（手填）'),'input');
+        field.type='number';field.inputMode='decimal';field.step='any';field.min='1';field.max='3';
+        field.placeholder='1～3，待確認';field.value=e.hellMultiplier??'';
+        field.setAttribute('aria-label',e.slot+' 地獄 V 整件倍率');
+        field.title='填目前戰鬥模式的難度加成，不含詞綴倍率';
+        field.onchange=()=>{
+          const v=Number(field.value);
+          if(v>=1&&v<=3)e.hellMultiplier=v;else delete e.hellMultiplier;
+          redraw(field.getAttribute('aria-label'));
+        };
+      }
     }
     function picture(holder,path,item,size){
       if(path&&typeof HansPortraits==='object'){
@@ -595,7 +609,7 @@ const HansOutfit=(()=>{
         const plus=Array.from({length:11},(_,i)=>'+'+i);
         if(gear.canRefine(entry.item))property(grid,e,'refine','精煉',plus);
         property(grid,e,'star','升星',plus);
-        if(!entry.item.hellSet&&!e.difficulty&&!e.chapter4&&[9,10,12].includes(e.tier))property(grid,e,'lap','無際周目',['不計','一周目','二周目','三周目','四周目','五周目','六周目']);
+        if(!entry.item.hellSet&&!e.difficulty&&!e.chapter4&&[9,10,12].includes(e.tier))property(grid,e,'lap','無際階級',['不計',...data.gear.frontier.gradeFactors.map((_,i)=>'第 '+(i+1)+' 階')]);
       }
       const tiers=data.gear.raidTiers?.[e.id];
       el(base,'small',null,'自動滿孔 · '+maxHoles(entry,gear)+' 孔'+(tiers?'　副本擲骰 '+tiers.map(t=>'T'+t).join('、'):''));

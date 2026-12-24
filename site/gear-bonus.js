@@ -180,6 +180,12 @@ const HansGear=(()=>{
       pending.push('超出品質的詞綴已保留');
     entry.rollInfo={grade,factor,defaults,automatic,groups:[...groups.values()],utility,pending};
   }
+  // h5pack.dgm5 is server-configured. An observed effective value applies
+  // only to this piece and scenario, never to the shared raid definition.
+  function difficultyLevel(level,rate){
+    return level?.id==='hell5'&&level.gear==null&&Number.isFinite(rate)&&rate>=1&&rate<=3?
+      {...level,gear:rate,manual:true}:level;
+  }
   function statsOf(entry,frontier,combat){
     const {item,tier,quality,refine,star,lap,stats,notes}=entry;
     if(item.starter)return;
@@ -195,7 +201,8 @@ const HansGear=(()=>{
     let factor=1.05**star*whole;
     const details=[];
     if(difficulty)details.push('副本品級 · T'+tier+' 按 '+grade+' 階計算。');
-    if(difficulty?.gear===null)notes.push('地獄 V 整件倍率待確認，暫按普通副本基準試算。');
+    if(difficulty?.gear===null)notes.push('地獄 V 整件倍率待確認，暫按普通副本基準試算。×2.3 僅用於一條難度詞綴。');
+    else if(difficulty?.manual)notes.push('地獄 V 整件 ×'+whole+' 為手填試算。切換戰鬥模式後請確認面板倍率。');
     else if(difficulty||enhanced)details.push('整件 ×'+whole+'，已計入。');
     const affix=enhanced?1.3:difficulty?.affix;
     if(affix){
@@ -355,7 +362,7 @@ const HansGear=(()=>{
         const entry={id,item,slot,tier,quality,refine,star,lap,stats:{},notes:[],reason:'',sockets:0};
         entry.rolls=cleanRolls(row.rolls);
         if(row.chapter4===true)entry.chapter4=true;
-        if(row.difficulty)entry.raid=raidLevels.find(level=>level.id===row.difficulty);
+        if(row.difficulty)entry.raid=difficultyLevel(raidLevels.find(level=>level.id===row.difficulty),row.hellMultiplier);
         if(item?.hellSet)entry.hellSource=row.hellSource??'drop';
         if(Number.isInteger(row.holes))entry.holes=row.holes;
         entries.push(entry);
@@ -397,11 +404,14 @@ const HansGear=(()=>{
       const blocked=validMain?.starter?'初始武器不能鍛造':off&&!validMain?'缺少主手武器':
         grip==='dual'&&off?.starter?'副手為初始武器，雙刀增傷待確認':'';
       const hands=validMain||off?{grip,blocked}:null;
-      return {stats,sets,entries,notes,hands,element:validMain?elements[validMain.element]||'neutral':''};
+      const pieces=entries.filter(e=>!e.reason&&e.raid?.id==='hell5');
+      const raidNote=[pieces.some(e=>e.raid.gear===null)?'地獄 V 整件倍率待確認，未填者按普通副本基準估算。':'',
+        pieces.some(e=>e.raid.manual)?'使用手填地獄 V 整件倍率，結果為試算。':''].filter(Boolean).join(' ');
+      return {stats,sets,entries,notes,hands,...(raidNote?{raidNote}:{}),element:validMain?elements[validMain.element]||'neutral':''};
     }
-    return {slots,options,compute,cleanRolls,isTwoHanded,canRefine,weaponType,versionName,sets:all.concat(hell)};
+    return {slots,options,compute,cleanRolls,isTwoHanded,canRefine,weaponType,versionName,difficultyLevel,sets:all.concat(hell)};
   }
   const fixedBonuses=id=>({...innate[id]});
-  return {create,battle,modes,sources,functions,limits,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded};
+  return {create,battle,modes,sources,functions,limits,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded,difficultyLevel};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;

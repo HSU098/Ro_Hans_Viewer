@@ -16,7 +16,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./atlas.css?v=fbe5b1faffdd">
-<link rel="stylesheet" href="./equipment.css?v=85a7059d1801">
+<link rel="stylesheet" href="./equipment.css?v=459da5299fb8">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
 <link rel="stylesheet" href="./navigation.css?v=9016947f4312">
@@ -24,18 +24,18 @@
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=5ccfc7291eef"></script>
 <script defer src="./guide.js?v=3f0dfc2b1674"></script>
-<script defer src="./progress.js?v=d24b073070d1"></script>
+<script defer src="./progress.js?v=1d7b6ca9e500"></script>
 <script defer src="./app.js?v=04b48e87b409"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
 <script defer src="./gs.js?v=67442aba052e"></script>
 <script defer src="./skill-model.js?v=06285bcdfce0"></script>
-<script defer src="./gear-bonus.js?v=cbf826835382"></script>
+<script defer src="./gear-bonus.js?v=d180205220d0"></script>
 <script defer src="./forge-defense.js?v=0779248608cb"></script>
-<script defer src="./forge.js?v=6c8518c6f7ae"></script>
-<script defer src="./equipment-model.js?v=4e2796b1ae1b"></script>
-<script defer src="./equipment.js?v=1dc8d3ee5131"></script>
-<meta name="hans-assets-skills" content="./loadout.css?v=de5bfbf908a0 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=9f8a4bbd3074 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4028e68882d0 ./sets.js?v=3fc1657be420 ./set-bonus.js?v=b43cdd431559 ./outfit.js?v=3bd3662bca97 ./raid.js?v=2cb41a3ffbbe ./projection.js?v=ba6ef2e71758 ./combat.js?v=6d96882255b3 ./strategy.js?v=0ab0ebf64398 ./lab.js?v=f5abe1aa57ab ./calculator.js?v=929c31ccd80c ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=2a6511452f08 ./job-changes.js?v=520038d828c9 ./skills.js?v=c08da4ee125d">
-<meta name="hans-release" content="1918a6851e6817b0">
+<script defer src="./forge.js?v=55ddac42d108"></script>
+<script defer src="./equipment-model.js?v=959393b8db6b"></script>
+<script defer src="./equipment.js?v=8fbb794f6873"></script>
+<meta name="hans-assets-skills" content="./loadout.css?v=0bdf34e530f0 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=9f8a4bbd3074 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=4028e68882d0 ./sets.js?v=3fc1657be420 ./set-bonus.js?v=b43cdd431559 ./outfit.js?v=bb6062faf94d ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./combat.js?v=6d96882255b3 ./strategy.js?v=ecfeee502bde ./lab.js?v=477338caba7e ./calculator.js?v=929c31ccd80c ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=2a6511452f08 ./job-changes.js?v=520038d828c9 ./skills.js?v=c08da4ee125d">
+<meta name="hans-release" content="fb6941177ae52f00">
 </head>
 <body class="atlas-page equipment-page">
 <a class="skip" href="#search">跳到搜尋</a>
@@ -129,16 +129,18 @@
      <div class="forge-heading"><h2>強化設定</h2><button id="forge-reset" type="button">重設強化</button></div>
      <div class="forge-scope">
       <span id="forge-provenance" role="status"></span>
+      <button type="button" id="forge-bound">目標改為無際裝</button>
       <label id="forge-free-wrap"><input type="checkbox" id="forge-free"> 自由試算</label>
      </div>
      <div class="forge-pair">
       <span></span><strong>目前</strong><strong>目標</strong>
       <span>階級</span><select aria-label="目前階級" id="forge-a-tier"></select><select aria-label="目標階級" id="forge-b-tier"></select>
       <span id="forge-raid-label">副本難度</span><select aria-label="目前副本難度" id="forge-a-difficulty"></select><select aria-label="目標副本難度" id="forge-b-difficulty"></select>
+      <span id="forge-h5-label" hidden>整件 ×</span><input id="forge-a-hellMultiplier" aria-label="目前地獄 V 整件倍率" type="number" min="1" max="3" step="any" inputmode="decimal" placeholder="待確認" hidden><input id="forge-b-hellMultiplier" aria-label="目標地獄 V 整件倍率" type="number" min="1" max="3" step="any" inputmode="decimal" placeholder="待確認" hidden>
       <span>品質</span><select aria-label="目前品質" id="forge-a-quality"></select><select aria-label="目標品質" id="forge-b-quality"></select>
       <span>精煉</span><select aria-label="目前精煉" id="forge-a-refine"></select><select aria-label="目標精煉" id="forge-b-refine"></select>
       <span>升星</span><select aria-label="目前升星" id="forge-a-star"></select><select aria-label="目標升星" id="forge-b-star"></select>
-      <span>取得周目</span><select aria-label="目前取得周目" id="forge-a-lap"></select><select aria-label="目標取得周目" id="forge-b-lap"></select>
+      <span>無際階級</span><select aria-label="目前無際階級" id="forge-a-lap"></select><select aria-label="目標無際階級" id="forge-b-lap"></select>
      </div>
      <p id="forge-rule"></p>
      <div id="forge-weapon">
@@ -199,13 +201,15 @@
     <button type="button" id="compare-tab" aria-controls="stat-compare">素質比較</button>
     <button type="button" id="ranking-tab" aria-controls="power-settings results">GS 排名</button>
   </div>
-  <section id="stat-compare" aria-label="一般與地獄裝素質比較" hidden>
+  <section id="stat-compare" aria-label="一般、地獄與無際裝素質比較" hidden>
    <div class="compare-controls">
     <label>部位<select id="compare-part"></select></label>
     <label>比較素質<select id="compare-stat"></select></label>
     <label>地獄裝階級<select id="compare-tier"></select></label>
     <label>精煉<select id="compare-refine"></select></label>
     <label>升星<select id="compare-stars"></select></label>
+    <label>無際版本<select id="compare-bdTier"></select></label>
+    <label>無際階級<select id="compare-bdLap"></select></label>
    </div>
    <div class="compare-verdict" role="status">
     <strong id="compare-winner"></strong>
@@ -223,6 +227,7 @@
       <label>一般 T10<input type="text" inputmode="numeric" maxlength="4" id="compare-normal10" autocomplete="off"></label>
       <label>地獄 IV<input type="text" inputmode="numeric" maxlength="4" id="compare-hell4" autocomplete="off"></label>
       <label>地獄 V<input type="text" inputmode="numeric" maxlength="4" id="compare-hell5" autocomplete="off"></label>
+      <label id="compare-bound-wrap" hidden>無際裝<input type="text" inputmode="numeric" maxlength="4" id="compare-bound" autocomplete="off"></label>
      </div>
      <div class="compare-heading"><span>留白用試算值，切換條件會清除手填值。</span><button type="button" id="compare-clear">清除手填</button></div>
     </div>
@@ -234,7 +239,7 @@
     <p>VIT +18、STR +18，兩項強度各為 18。只比你選的那一項，沒有這項素質的裝備可手填 0。</p>
     <p>每 T +1 的固有素質以相同星數比較。副本擲骰裝先按高一階計算，再套用難度增幅。精煉 +10 不會把 T8 變成 T10。一般 T10 是同部位同素質的比較基準，實際掉落以圖鑑為準。</p>
     <p>只看 +18 無法反推 T10 數值。例如一般 T8 精煉 +10、6 星與精煉 +9、7 星都顯示 +18。換成相同強化的一般 T10，前者是 +23，後者是 +22。</p>
-    <p>只計固有素質、精煉、升星與已知整件倍率。未含隨機詞綴、卡片、套裝或無際周目。地獄 V 整件倍率待確認，詞綴倍率不能代入。</p>
+    <p>只計固有素質、精煉、升星與已知整件倍率。無際可選 T9、T10 或 T10・無際，再選第 1～6 階。無際階級只加在無際來源，採一般戰鬥的參考倍率。未含隨機詞綴、卡片與套裝。地獄 V 整件倍率待確認，詞綴倍率不能代入。</p>
    </details>
   </section>
   <div id="gear-list">
@@ -293,7 +298,8 @@
    <label id="gear-drop-tier">可取得階級<select id="gear-tier" aria-controls="results"></select></label>
    <label id="gear-drop-diff">副本難度<select id="gear-diff" aria-controls="results"></select></label>
    <label id="gear-version" hidden>裝備版本<select id="gear-preview" aria-controls="results" aria-describedby="gear-preview-note"></select></label>
-   <label id="gear-test-diff" hidden>假設難度<select id="gear-sim-level"></select></label>
+   <label id="gear-test-lap" hidden>無際階級<select id="gear-trial-lap"></select></label>
+      <label id="gear-test-diff" hidden>假設難度<select id="gear-sim-level"></select></label>
    <div id="gear-enhance" hidden>
     <label>武器品質<select id="gear-rarity"></select></label>
     <label>精煉<select id="gear-refine"></select></label>

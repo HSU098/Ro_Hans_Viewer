@@ -92,7 +92,7 @@ test('換分頁後重新掛載裝備、強化、插卡及套裝條件，重算�
   const a=mountOutfit();
   a.choose('選擇裝備名稱',1104);
   a.choose('武器 階級',9);a.choose('武器 品質',2);a.choose('武器 精煉',6);
-  a.choose('武器 升星',8);a.choose('武器 無際周目',4);
+  a.choose('武器 升星',8);a.choose('武器 無際階級',4);
   a.choose('裝備部位','鞋子');a.choose('選擇裝備名稱',2491);
   const tick=node=>{node.checked=true;node.onchange()};
   tick(a.find('勾選封印月夜貓卡片'));
@@ -121,7 +121,7 @@ test('換分頁後重新掛載裝備、強化、插卡及套裝條件，重算�
   assert.equal(b.find('裝備部位').value,'鞋子');
   b.choose('裝備部位','武器');
   assert.equal(b.find('武器 總孔數'),undefined);
-  assert.equal(b.find('武器 無際周目').value,'4');
+  assert.equal(b.find('武器 無際階級').value,'4');
   assert.equal(b.find('元靈武士卡片張數').value,'2');
   assert.equal(b.all().find(x=>x.dataset?.condition==='pair-4490').checked,true);
 });
@@ -209,7 +209,7 @@ test('盾牌與武器可依副本來源選擇難度，整件倍率只乘一次�
   assert.deepEqual(Array.from(a.find('盾牌 階級').children,o=>o.value),['8','9','10']);
   assert.equal(entry().stats.int,12);
   assert.equal(entry().raid.gear,1.13);
-  assert.equal(a.find('盾牌 無際周目'),undefined);
+  assert.equal(a.find('盾牌 無際階級'),undefined);
   a.choose('盾牌 副本難度','hell5');
   assert.match(entry().notes.join(''),/地獄 V 整件倍率待確認/);
   assert.equal(entry().stats.int,11);
@@ -229,6 +229,27 @@ test('盾牌與武器可依副本來源選擇難度，整件倍率只乘一次�
   for(const edit of [{lap:6},{tier:11},{tier:1},{chapter4:true},{difficulty:'fake'}]){
     assert.ok(gear.compute([{id:2109,tier:10,difficulty:'hell4',...edit}],'swordsman').entries[0].reason);
   }
+});
+test('手填地獄 V 整件值只用一次，難度詞綴另選，技能輸出跟隨配裝且可還原',()=>{
+  const a=mountOutfit();
+  a.choose('裝備部位','盾牌');a.choose('選擇裝備名稱',2109);
+  a.choose('盾牌 副本難度','hell5');
+  const field=a.find('盾牌 地獄 V 整件倍率');
+  field.value='1.6';field.onchange();
+  assert.equal(a.calls.at(-1).parts.stats.int,18);
+  const b=mountOutfit();b.editor.restore(a.snapshot());
+  assert.equal(Number(b.find('盾牌 地獄 V 整件倍率').value),1.6);
+  b.choose('盾牌 副本難度','hell4');
+  assert.equal(b.snapshot().gear[0].hellMultiplier,undefined);
+  const row={id:1143,tier:10,quality:4,difficulty:'hell5'};
+  const manual={...row,hellMultiplier:1.6};
+  assert.ok(calc(setup([manual],[])).normalHit>calc(setup([row],[])).normalHit);
+  assert.match(gear.compute([row]).raidNote,/待確認/);
+  assert.match(gear.compute([manual]).raidNote,/手填/);
+  const extra={...manual,id:2109,rolls:{extra:[{source:'difficulty',key:'int'}]}};
+  assert.equal(gear.compute([extra]).stats.int,18+40);
+  for(const v of [0,0.5,3.1,Infinity,'2',null])assert.equal(gear.compute([{...row,hellMultiplier:v}]).entries[0].raid.gear,null);
+  assert.equal(gear.compute([{...manual,difficulty:'hell4'}]).entries[0].raid.gear,1.13);
 });
 test('離線試算的 483 張卡、32 組卡片套裝與 918 件裝備和原圖鑑一致',()=>{
   const {raidTiers,raidLevels,...base}=data.gear;
@@ -513,7 +534,7 @@ test('地獄 V 套裝快選可混搭、回復、同步等級和來源。還原�
   assert.equal(current().stats.hpPct,6);
   a.choose('裝備部位','鞋子');
   assert.equal(a.find('鞋子 階級'),undefined);
-  assert.equal(a.find('鞋子 無際周目'),undefined);
+  assert.equal(a.find('鞋子 無際階級'),undefined);
   assert.equal(a.find('鞋子 地獄套裝來源').value,'drop');
   const panel=Outfit.apply({...Model.defaults,matk:1000},current());
   assert.equal(panel.extraAttributes.int,5);
@@ -633,7 +654,7 @@ test('功能屬性自動帶入、切換強化、保留手填與回復自動',()=
  assert.equal(read().stats.crit,134.1);assert.equal(+value(2).value,16.3);
  a.find('武器 功能屬性 1回復自動').onclick();
  assert.equal(+value(1).value,16.3);
- pick('升星',0);pick('無際周目',6);
+ pick('升星',0);pick('無際階級',6);
  for(const [key,n] of Object.entries({crit:20,pierce:20,radius:20,move:20,haste:20,flee:20,armor:8,hpFlat:100})){
    pick('功能屬性 1',key);assert.equal(+value(1).value,n,key);
  }

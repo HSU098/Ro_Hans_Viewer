@@ -107,7 +107,7 @@ function launch(hash,prior){
    nodes[match[1]]={value:'',focus(){},scrollIntoView(){},querySelectorAll:()=>[],setAttribute(k,v){this[k]=v}};
  }
  for(const id of ['prev','next','clear','star-tier','star-values','guide-mode','gear-grades','gear-set-mode','gear-perks'])nodes[id]={};
- for(const id of ['gear-raid-source','gear-raid-quality','gear-raid-preview','gear-raid-pools'])nodes[id]={};
+ for(const id of ['gear-raid-source','gear-raid-quality','gear-raid-preview','gear-raid-pools','gear-h5-rate'])nodes[id]={};
  for(const id of ['chapter','slot','source','region','element']){
    const row=nodes[id];
    row.querySelector=()=>({setAttribute(){}});
@@ -661,6 +661,47 @@ test('副本裝備詳情帶入鍛造目標包含難度與品質，保留目前�
  assert.equal(after.tier,10);
  assert.equal(after.quality,3);
  assert.equal(after.lap,0);
+});
+
+test('裝備詳情的地獄 V 手填倍率送到鍛造並還原，目標可直接切無際',()=>{
+ const {nodes:e,events}=launch('#equipment/2109?raid=raid_r8&difficulty=hell5&quality=4',{});
+ e['gear-h5-rate'].value='1.6';e['gear-h5-rate'].onchange();
+ assert.match(e['gear-raid-preview'].innerHTML,/手填試算.*整件 ×1.6.*INT.*18.*難度詞綴.*×2.3/);
+ e['forge-import'].onclick();
+ assert.equal(events.snapshot().forge.after.hellMultiplier,1.6);
+ const restored=launch('#equipment?simulate=1',events.snapshot()).nodes;
+ assert.match(restored['forge-output'].innerHTML,/手填 ×1.6.*INT.*18/);
+ restored['forge-bound'].onclick();
+ assert.equal(restored['forge-b-tier'].value,'12');
+ assert.equal(restored['forge-b-difficulty'].value,'');
+ assert.equal(restored['forge-b-hellMultiplier'].value,'');
+ assert.equal(restored['forge-b-lap'].value,'1');
+ edit(restored,'b-refine',0);edit(restored,'b-star',0);edit(restored,'b-lap',6);
+ assert.match(restored['forge-output'].innerHTML,/假設值.*INT.*24/);
+});
+
+test('無際三個版本各六階對照職業裝備，表格可填實值，與副本互斥',()=>{
+ const gear=HansGear.create(data);
+ const {nodes:e,location}=launch('#equipment?power=1&part=盾牌&stat=INT&bdTier=12&bdLap=6',{});
+ assert.match(e['compare-rows'].innerHTML,/T10・無際 第6階.*參考/);
+ assert.match(e['compare-note'].textContent,/查無相符無際裝/);
+ e['compare-bound'].value='78';e['compare-bound'].oninput();
+ assert.match(e['compare-winner'].textContent,/無際.*78/);
+ assert.match(location.hash,/bound=78/);
+ for(const bdTier of [9,10,12])for(let bdLap=1;bdLap<=6;bdLap++){
+   const before={id:2109,tier:bdTier,refine:8,star:10,lap:bdLap};
+   const cfg={bdTier,bdLap,refine:8,stars:10,part:'盾牌',stat:'INT'};
+   const row=model.equipmentCompare.compare(data,cfg).rows.at(-1);
+   const expected=gear.compute([before]).stats.int;
+   assert.equal(row.estimate,expected);
+   const view=model.gearTrial(data.items.find(x=>x.id===2109),{version:bdTier,lap:bdLap,stars:10,refine:8,frontier:data.frontier});
+   assert.ok(view.lines.includes('INT +'+expected));
+ }
+ const free=launch('#equipment?q=%232109&preview=9&trialL=6').nodes;
+ assert.match(free.results.innerHTML,/無際第 6 階.*INT \+18/);
+ free['gear-sim-level'].value='hell4';free['gear-sim-level'].onchange();
+ assert.equal(free['gear-trial-lap'].value,'0');
+ assert.equal(free['gear-trial-lap'].disabled,true);
 });
 
 test('謊言紀錄本 #2109 的副本 T10 不帶無際階級或周目，舊存檔保留精煉與升星',()=>{

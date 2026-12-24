@@ -488,6 +488,7 @@ const HansProjection=(()=>{
      const plan=item.setup?.plan;
      if(plan?.extras.length)notes.push(plan.strict?'已排除缺孔卡片':'缺孔卡片仍計入');
      if(item.setup?.parts.entries.some(e=>e.reason))notes.push('部分裝備不適用');
+     if(item.setup?.parts.raidNote)notes.push(item.setup.parts.raidNote);
      if(!x.affinity||!x.lane)notes.push('目標免疫');
      if(scenario?.match?.forgeBonus)notes.push('鍛造 +'+fmt(scenario.match.forgeBonus,4)+'%');
      if(scenario?.match?.conditional||scenario?.match?.pending)notes.push('鍛造適用性待確認');

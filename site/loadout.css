@@ -170,7 +170,7 @@
 #calculator .ho-positions button[aria-pressed=true] small:first-child{color:var(--hc-aqua)}
 #calculator .ho-positions b{font-size:14px}
 #calculator .ho-positions small.ho-warning{color:var(--hc-gold)}
-#calculator .ho-worn .ho-fields select{min-width:0;width:100%}
+#calculator .ho-worn .ho-fields :is(select,input){min-width:0;width:100%}
 #calculator .ho-worn .ho-fields label{display:grid;gap:3px;min-width:0}
 #calculator .ho-worn .ho-fields{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
 @container(max-width:740px){
@@ -180,7 +180,7 @@
   #calculator .ho-positions{grid-template-columns:repeat(2,minmax(0,1fr))}
   #calculator .ho-positions button{padding:6px;min-height:54px}
   #calculator .ho-worn .ho-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #calculator .ho-worn .ho-fields select{font-size:16px;min-height:40px}
+  #calculator .ho-worn .ho-fields :is(select,input){font-size:16px;min-height:40px}
 }
 #calculator .ho-rack{border:1px solid var(--hc-line);border-radius:12px;background:var(--hc-panel);padding:10px 12px}
 #calculator .ho-rack .ho-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}

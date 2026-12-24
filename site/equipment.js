@@ -45,6 +45,8 @@ function mountEquipment(){
  menu('dropT','tier',[['','全部階級'],...sequence.slice(1).map(i=>[i,'T'+i]),['unknown','待確認']]);
  menu('dropD','diff',[['','全部來源'],...levels]);
  menu('trialD','sim-level',[['','無難度加成'],...levels.slice(1)]);
+ const boundOptions=data.frontier.gradeFactors.map((rate,i)=>[i+1,'第 '+(i+1)+' 階 · ×'+rate]);
+ menu('trialL','trial-lap',[[0,'不計'],...boundOptions]);
  menu('trialQ','rarity',equipmentQualities.map((label,i)=>[i,label]));
  menu('trialR','refine',sequence.map(i=>[i,'+'+i]));
  menu('trialS','stars',sequence.map(i=>[i,i+' 星']));
@@ -57,6 +59,8 @@ function mountEquipment(){
    by('gear-version').hidden=by('gear-test-diff').hidden=by('gear-enhance').hidden=power.active||!free;
    by('gear-drop-tier').hidden=by('gear-drop-diff').hidden=free;
    settings.trialD.disabled=Number(preview.value)>10;
+   by('gear-test-lap').hidden=power.active||!free;
+   settings.trialL.disabled=![9,10,12].includes(+preview.value)||!!settings.trialD.value;
  }
  function dropInfoFor(x){
    return drops(x,{source:controls.source.value,chapter:controls.chapter.value,region:controls.region.value,
@@ -250,12 +254,14 @@ function mountEquipment(){
      note='地獄 V 整件倍率待確認';
    }else if(free){
      const v=gearTrial(x,{version:+preview.value,quality:+settings.trialQ.value,
-       refine:+settings.trialR.value,stars:+settings.trialS.value,level:data.raidLevels.find(d=>d.id===settings.trialD.value)});
+       refine:+settings.trialR.value,stars:+settings.trialS.value,frontier:data.frontier,lap:+settings.trialL.value,level:data.raidLevels.find(d=>d.id===settings.trialD.value)});
      label=equipmentVersions[v.tier-1][1]+' 試算'+(v.difficulty?' · '+v.difficulty.label:'');
+     if(v.bound)label+=' · 無際第 '+settings.trialL.value+' 階（推估 ×'+v.bound+'）';
      lines=v.lines;
      if(v.pending)note='地獄 V 整件倍率待確認';
      else if(v.attack)note='試算 '+Object.entries(v.attack).map(([k,n])=>k.toUpperCase()+' '+n).join(' · ');
      if(+settings.trialR.value&&!v.enhance)note+=(note?' · ':'')+'不可精煉';
+     if(v.bound&&v.tier!==12&&!src.boundless.has(v.tier))note+=(note?' · ':'')+'無際來源待確認';
      if(v.tier===12&&!src.registered)note+=(note?' · ':'')+(src.special?'強化版待確認':'假設值，未查到無際掉落');
    }else{
      if(best){
@@ -343,7 +349,7 @@ function mountEquipment(){
    bar.onclick=null;
    bar.innerHTML='';
    if(!raids.length)return null;
-   const levels=data.raidLevels;
+   const levels=data.raidLevels.slice();
    const current=!power.active&&!free?info:null;
    let useRaid=params.has('raid')||params.has('difficulty')||!!current?.best?.raid;
    const matchedTier=current?.raidTop?.stage||raids.find(s=>s.tier===Number(power.active?power.config.pt:preview.value));
@@ -373,7 +379,7 @@ function mountEquipment(){
        const lines=r.increase===null?'待確認':r.stats.map(s=>'<div>'+esc(s.name)+' <b>'+s.value+esc(s.unit)+'</b> '+
          '<small>'+delta(s.change,s.unit)+'</small></div>').join('');
        const extra=r.affix?'×'+r.level.affix+'<small>暴擊率 +'+r.affix.percent+'%</small>':'無';
-       return '<tr'+(r===selected?' aria-current="true"':'')+'><th scope="row">'+esc(r.level.label)+
+       return '<tr'+(r===selected?' aria-current="true"':'')+'><th scope="row">'+esc(r.level.label)+(r.level.manual?'（手填）':'')+
          '<small>'+(r.increase===null?'待確認':r.increase?'+'+r.increase+'%':'基準')+'</small></th><td><div class="power-step">GS '+(score??'待確認')+'</div>'+(lines||'')+'</td><td>'+extra+'</td></tr>';
      }).join('');
      const special=levels.find(d=>d.special);
@@ -403,7 +409,9 @@ function mountEquipment(){
        '<details class="gear-raid-rules"><summary>查看抽取規則</summary>以上是 T'+(source.tier+1)+' 詞綴表換算的範例，尚未乘整件倍率。'+
        '只從此裝備可出的非技能詞綴抽一條，50% 主屬性、25% 攻擊類、25% 生存或移動類。掉落時固定，洗鍊、刻印都不會改變。</details></div>':
        '<div class="gear-raid-extra"><strong>難度詞綴 · 無</strong></div>';
-     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'（按 '+(source.tier+1)+' 階）</strong><b>'+(pending?'整件倍率待確認':'整件 ×'+gear)+'</b></div>'+
+     return '<div class="gear-raid-title"><strong>擲骰裝備 · '+esc(tag)+'（按 '+(source.tier+1)+' 階）</strong><b>'+(pending?'整件倍率待確認':(level.manual?'手填試算 · ':'')+'整件 ×'+gear)+'</b></div>'+
+       (special?'<div class="gear-h5"><label>整件倍率 × <input type="number" inputmode="decimal" min="1" max="3" step="any" id="gear-h5-rate" placeholder="待確認" value="'+(level.manual?gear:'')+'"></label>'+
+       '<small>事實 · 主屬性按 T'+(source.tier+1)+' 取基值，×2.3 只用於一條隨機詞綴。<br>試算 · 可填遊戲顯示的「難度加成」倍率（1～3），留白不猜測。</small></div>':'')+
        (level.id==='hell4'||level.id==='hell5'?'<p class="sub">V0.34.0 之前取得的地獄 IV、V 難度裝已提升至地獄 V。只有新版地獄 IV 新掉落保留 IV。</p>':'')+
        power.detail(x,source.tier,raidQuality,level)+
        (lines?'<dl class="gear-raid-stats">'+lines+'</dl><div class="sub">'+
@@ -441,6 +449,7 @@ function mountEquipment(){
      const below=panel.scrollTop>0&&area.getBoundingClientRect?.().top<bar.getBoundingClientRect?.().bottom&&
        offset<panel.getBoundingClientRect?.().bottom;
      area.innerHTML=raidPreview();
+     mountRate();
      for(const selector of expanded){
        const fold=area.querySelector(selector);
        if(fold)fold.open=true;
@@ -450,7 +459,18 @@ function mountEquipment(){
      else if(reading||below)panel.scrollTop+=(reading?area.querySelector('.gear-raid-gains'):poolsNode).getBoundingClientRect().top-offset;
      window.HansApp?.remember();
    }
+   function mountRate(){
+     const field=by('gear-h5-rate');
+     if(!field)return;
+     field.onchange=()=>{
+       const original=data.raidLevels.find(d=>d.id==='hell5');
+       level=HansGear.difficultyLevel(original,Number(field.value));
+       levels[data.raidLevels.indexOf(original)]=level;
+       refreshRaid();
+     };
+   }
    function mount(){
+     mountRate();
      bar.innerHTML=levels.map(({id,label})=>'<button type="button" data-stage-difficulty="'+esc(id)+
        '" aria-controls="gear-raid-preview" aria-pressed="'+(id===level.id)+'">'+
        esc(label).replace(/ (I+|IV|V)$/,' <span>$1</span>')+'</button>').join('');
@@ -470,7 +490,7 @@ function mountEquipment(){
        raidQuality=Number(e.target.value);refreshRaid();
      };
    }
-   return {mount,pools,selection:()=>useRaid?{tier:source.tier,difficulty:level.id,quality:raidQuality}:null,
+   return {mount,pools,selection:()=>useRaid?{tier:source.tier,difficulty:level.id,quality:raidQuality,hellMultiplier:level.manual?level.gear:undefined}:null,
      useCustom:()=>{useRaid=false},html:'<section class="gear-raid" aria-label="副本裝備預覽">'+fields+
      '<div id="gear-raid-preview" aria-live="polite">'+raidPreview()+'</div></section>'};
  }
@@ -627,6 +647,10 @@ function mountEquipment(){
      if(value&&!(key==='sort'&&value==='id'))params.set(key,value);
    }
    if(free)params.set('preview',preview.value);
+   if(free){
+     if(+preview.value>10)settings.trialD.value='';
+     if(settings.trialD.value||![9,10,12].includes(+preview.value))settings.trialL.value='0';
+   }
    for(const [k,input] of Object.entries(settings))if(activeSetting(k)&&input.value!==defaults[k])params.set(k,input.value);
    displayMode();
    if(compare.active){
@@ -749,6 +773,8 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
  options('tier',[...new Set(data.stages.filter(s=>s.mode==='遠征副本').map(s=>s.tier))].sort((a,b)=>a-b),v=>'T'+v);
  options('refine',ten,v=>'+'+v);
  options('stars',ten,v=>v+' 星');
+ options('bdTier',[9,10,12],v=>equipmentVersions[v-1][1]);
+ options('bdLap',[0,1,2,3,4,5,6],v=>v?'第 '+v+' 階 · ×'+data.frontier.gradeFactors[v-1]:'不比較');
  let config,active=false;
  function toggle(open){
    get('values').hidden=!open;
@@ -769,6 +795,7 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
  };
  for(const k of Object.keys(model.defaults))get(k).onchange=()=>{
    const next={...config,[k]:get(k).value};
+   if(k==='bdTier'&&next.bdLap==='0')next.bdLap='1';
    for(const key of model.actual)delete next[key];
    restore(next);update();
  };
@@ -783,20 +810,21 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
  function render(params){
    params.set('power','1');
    for(const [k,v] of Object.entries(config))if(v!==model.defaults[k])params.set(k,v);
-   const {rows,raid,stages,normal,best,canRefine}=model.compare(data,config);
+   const {rows,raid,stages,best,canRefine,boundItems,boundRate}=model.compare(data,config);
+   get('bound-wrap').hidden=!boundRate;
    const {stat,part,tier,stars,refine}=config;
    const contenders=rows.filter(r=>r.eligible);
    const winners=contenders.filter(r=>r.winner);
    const override=rows.some(r=>r.manual);
    const unknown=rows.find(r=>r.id==='hell5').value==null;
    const sign=n=>n>0?'+'+n:String(n);
-   const lead=contenders.length===1?'一般 T10 參考值':winners.length>1?'並列最高':'建議穿'+winners[0].label;
+   const lead=boundRate?'試算最高':contenders.length===1?'一般 T10 參考值':winners.length>1?'並列最高':'建議穿'+winners[0].label;
    const other=contenders.filter(r=>!r.winner).sort((a,b)=>b.value-a.value)[0];
-   const reason=contenders.length===1?'請填入地獄裝數值再比較。':
+   const reason=contenders.length===1?'請填入實際裝備數值再比較。':
      winners.length>1?winners.map(r=>r.label).join('、')+' 同分。':
      '比'+other.label+' 多 '+(best-other.value)+' 點。';
-   get('winner').textContent=lead+' · '+stat+' '+sign(best);
-   get('why').textContent=reason+(unknown&&contenders.length>1?'地獄 V 要達到 '+sign(best+1)+' 才能勝出。':'')+
+   get('winner').textContent=lead+(boundRate?' · '+winners.map(r=>r.label).join('、'):'')+' · '+stat+' '+sign(best);
+   get('why').textContent=reason+(unknown&&raid.length&&contenders.length>1?'地獄 V 要達到 '+sign(best+1)+' 才能勝出。':'')+
      (winners.length>1?'可再看詞綴、卡槽與套裝。':'');
    get('refine').disabled=!canRefine;
    get('title').textContent=stat+' 單項強度 · '+stars+' 星';
@@ -805,26 +833,30 @@ function mountStatCompare({by,data,esc,slots,prior,update}){
    get('end').textContent=override?'採用值':showBase?'精煉 +'+refine:'素質';
    get('rows').innerHTML=rows.map(r=>{
      const delta=r.delta==null?'—':r.id==='normal10'?'基準':r.delta===0?'相同':sign(r.delta);
-     const label=r.manual?'<small>手填</small>':r.id==='reference'?'<small>參考</small>':'';
+     const label=r.manual?'<small>手填</small>':r.id==='reference'||r.id==='bound'&&!r.eligible?'<small>參考</small>':r.id==='bound'?'<small>推估</small>':'';
      return '<tr'+(r.winner&&contenders.length>1?' class="best"':'')+'><th scope="row">'+r.label+label+'</th>'+
        (showBase?'<td>'+(r.base==null||r.manual?'—':sign(r.base))+'</td>':'')+
        '<td><b>'+(r.value==null?'待確認':sign(r.value))+'</b></td><td>'+delta+'</td></tr>';
    }).join('');
    for(const k of model.actual){
-     const estimate=rows.find(r=>r.id===k).estimate;
+     const estimate=rows.find(r=>r.id===k)?.estimate;
      get(k).placeholder=estimate==null?'待確認':'試算 '+sign(estimate);
    }
    get('input-hint').textContent='填入裝備上顯示的 '+stat+' 總加成。手填值直接比較，不再乘精煉、星數或難度。';
-   get('note').textContent=(!raid.length?'未收錄對應副本裝，僅用手填值與一般 T10 比較。':'')+(canRefine?'':'此部位不可精煉。')+
+   get('note').textContent=(!raid.length?'未收錄對應副本裝，地獄裝只採用手填值。':'')+(canRefine?'':'此部位不可精煉。')+
      (override?'標記「手填」的數值已取代試算。':'每 T +1 的單項素質，未含隨機詞綴與套裝。')+
-     (unknown?'地獄 V 倍率待確認，可填入實際值。':'');
+     (unknown?'地獄 V 倍率待確認，可填入實際值。':'')+
+     (boundRate&&config.bound===undefined?'無際為一般戰鬥推估，採公開參考值 ×'+boundRate+'，實際開關與倍率待確認。'+
+       (!boundItems.length?'查無相符無際裝，僅供參考，不列入最高值。':''):'');
    const links=raid.map(x=>{
      const s=stages.find(stage=>x.direct.includes(stage.id));
      const difficulty=rows.find(r=>r.id==='hell5').winner?'hell5':'hell4';
      return '<a class="pill" href="#equipment/'+x.id+'?'+esc(params.toString())+'&amp;raid='+esc(s.id)+
        '&amp;difficulty='+difficulty+'">'+esc(x.name)+' <small>'+esc(s.name)+'</small></a>';
    }).join('');
-   get('items').innerHTML=raid.length?'<b>T'+tier+' 副本'+part+' · 含 '+stat+'</b><div class="pills">'+links+'</div>':'';
+   const boundLinks=boundItems.map(x=>'<a class="pill" href="#equipment/'+x.id+'?'+esc(params.toString())+'">'+esc(x.name)+'</a>').join('');
+   get('items').innerHTML=(raid.length?'<b>T'+tier+' 副本'+part+' · 含 '+stat+'</b><div class="pills">'+links+'</div>':'')+
+     (boundLinks?'<b>無際來源 · 含 '+stat+'</b><div class="pills">'+boundLinks+'</div>':'');
  }
  function shortcuts(item,raidTier){
    if(active)return '';
@@ -1050,7 +1082,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
  // Only keep one price book. Inactive builds use compact records so that
  // inactive equipment fits in the existing per-page progress budget.
  const builds=new Map();
- const fields=['tier','quality','refine','star','lap','forge','forgeLevel','difficulty'];
+ const fields=['tier','quality','refine','star','lap','forge','forgeLevel','difficulty','hellMultiplier'];
  const raidTiers=()=>data.raidTiers[current.id]||[];
  const unpack=values=>Object.fromEntries(fields.map((field,i)=>[field,values[i]]));
  function archive(){
@@ -1091,7 +1123,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
  };
  const levels=Array.from({length:11},(_,i)=>[i,'+'+i]);
  const qualities=equipmentQualities.map((v,i)=>[i,v]);
- const laps=['不計','一周目','二周目','三周目','四周目','五周目','六周目'].map((v,i)=>[i,v]);
+ const laps=[[0,'不計'],...data.frontier.gradeFactors.map((v,i)=>[i+1,'第 '+(i+1)+' 階 · ×'+v])];
  let types;
  const input=(side,key)=>node(side+'-'+key);
  const priceFields=['rate','stones','kafra'];
@@ -1124,6 +1156,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    node('raid-label').hidden=input(side,'difficulty').hidden=!tiers.length;
    options(id('difficulty'),[['','非副本'],...data.raidLevels.map(d=>[d.id,d.label])],
      tiers.includes(Number(input(side,'tier').value))?state.difficulty:'');
+   input(side,'hellMultiplier').value=state.hellMultiplier??'';
    options(id('quality'),qualities,state.quality);
    options(id('refine'),levels,state.refine);
    options(id('star'),levels,state.star);
@@ -1138,6 +1171,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    return {tier,quality:value('quality'),refine:sim.gear.canRefine(current)?value('refine'):0,
      star:value('star'),lap:!difficulty&&canUseLap(tier)?value('lap'):0,
      ...(difficulty?{difficulty}:{}),
+     ...(difficulty==='hell5'&&value('hellMultiplier')>=1&&value('hellMultiplier')<=3?{hellMultiplier:value('hellMultiplier')}:{}),
      forge:isWeapon()&&level?input(side,'forge').value:'',forgeLevel:isWeapon()?level:0};
  }
  function constraints(side,changed){
@@ -1149,6 +1183,11 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
        get('tier').value=String(tiers.find(t=>t>=tier)??tiers.at(-1));
      }else difficulty.value='';
    }
+   const rate=get('hellMultiplier');
+   rate.disabled=difficulty.value!=='hell5';
+   if(rate.disabled)rate.value='';
+   const hide=['a','b'].every(k=>input(k,'difficulty').value!=='hell5');
+   node('h5-label').hidden=input('a','hellMultiplier').hidden=input('b','hellMultiplier').hidden=hide;
    const lap=!difficulty.value&&canUseLap(Number(get('tier').value));
    for(const key of ['tier','quality','star'])get(key).disabled=!!current.starter;
    get('tier').disabled=tierChoices().length===1;
@@ -1183,7 +1222,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    const raid=before.raid||after.raid;
    const detail=(label,show)=>'<tr><th scope="row">'+label+'</th><td>'+show(before.raid)+'</td><td>'+show(after.raid)+'</td><td>—</td></tr>';
    const context=raid?detail('副本難度',d=>d?esc(d.label):'非副本')+
-     detail('整件倍率',d=>!d?'—':d.gear==null?'待確認':'×'+text(d.gear))+
+     detail('整件倍率',d=>!d?'—':d.gear==null?'待確認':(d.manual?'手填 ':'')+'×'+text(d.gear))+
      detail('隨機詞綴',d=>d?.affix?'×'+text(d.affix):'—'):'';
    const change=rows.map(r=>'<tr><th scope="row">'+esc(r.label)+'</th><td>'+display(r.before,r.unit)+
      '</td><td>'+display(r.after,r.unit)+'</td><td>'+signed(r.delta,r.unit)+'</td></tr>').join('');
@@ -1202,7 +1241,9 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    }
    const notes=new Set([before.reason,after.reason,...before.notes,...after.notes].filter(Boolean));
    if(raid)notes.add('副本裝備按所選 T 階再加一階計算。隨機詞綴只影響一條屬性，未計入差值。');
+   if([before,after].some(s=>s.raid?.id==='hell5'))notes.add('整件 × 只填該模式下裝備面板的難度加成（1～3），未填或超出範圍一律待確認。');
    const unknown=(current.stars||[]).filter(s=>!rows.some(r=>r.label===s.name));
+   if(['a','b'].some(k=>read(k).lap))notes.add('無際第 1～6 階採一般戰鬥參考值，主戰場、世界王與 PvP 只計一半額外加成。實際開放與倍率待確認。');
    if(unknown.length)notes.add(unknown.map(s=>s.name).join('、')+'的強化效果待確認，未計入。');
    const src=availability(current);
    const hypothesis=node('free').checked||!src.choices.length&&!current.starter;
@@ -1351,6 +1392,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    current=x;
    const src=availability(x);
    node('free-wrap').hidden=!!(x.starter||x.hellSet);
+   node('bound').hidden=node('free-wrap').hidden;
    node('free').checked=!node('free-wrap').hidden&&saved?.free===true;
    node('provenance').textContent=src.status+' · '+(src.tiers.length?equipmentTierText(src.tiers):'階級待確認');
    configure('a',saved?.before||{});
@@ -1366,6 +1408,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
    node('weapon').hidden=node('costs').hidden=!isWeapon();
    node('copy').disabled=!!x.starter;
    const rules=[];
+   if(!x.starter&&!x.hellSet&&!src.special)rules.push('比對無際第 1～6 階可勾選「自由試算」，再選 T9、T10 或 T10・無際。');
    if(raidTiers().length)rules.push('副本可選 '+equipmentTierText(raidTiers())+'。選難度時會自動調整不符的階級，改到其他階級則切回非副本。');
    if(x.starter)rules.push('初始裝備無法進行屬性鍛造。');
    else if(!sim.gear.canRefine(x))rules.push('此部位不可精煉。');
@@ -1449,9 +1492,20 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
      calculate();
    };
    node('copy').onclick=()=>{configure('b',read('a'));constraints('b');calculate();costForm()};
+   node('bound').onclick=()=>{
+     const prior=read('b');
+     const hypothetical=!availability(current).registered;
+     if(hypothetical&&!node('free').checked){
+       node('free').checked=true;
+       selectTier('a',input('a','tier').value);
+     }
+     applyTarget({tier:12,difficulty:'',hellMultiplier:undefined,lap:prior.lap||1});
+     input('b','lap').focus();
+   };
    window.HansGuide?.forge(node('copy'),()=>({id:current.id,name:current.name,values:read('b'),rule:settings()}));
    node('source').onchange=()=>costForm();
    for(const side of ['a','b']){
+     input(side,'hellMultiplier').oninput=calculate;
      for(const key of fields){
        input(side,key).onchange=()=>{constraints(side,key);calculate();costForm()};
      }
@@ -1473,7 +1527,7 @@ function mountForge({by,data,item,slots,esc,stats,image,draw,availability,prior}
      ...(limit?{limit:+limit.value}:{}),costs:node('costs').open,builds:[...builds]}:prior;
  }
  function applyTarget(selection){
-   configure('b',{...read('b'),...selection,lap:0});
+   configure('b',{...read('b'),lap:0,...selection});
    constraints('b');calculate();costForm();
  }
  return {show,snapshot,applyTarget,get active(){return !panel.hidden}};

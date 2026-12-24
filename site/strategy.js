@@ -497,6 +497,7 @@ const HansStrategy=(()=>{
      description.textContent=+clockStart.value&&!clockStart.parentElement.hidden?'超頻起算（假設）':'開場至指定秒數';
      if(!ids.length){note(breakdown,'請先點選技能天賦，或手動選擇可用的基礎技能。');return}
      if(!valid(battle)||!s.targetReady){note(breakdown,'請檢查輸出目標與實戰設定。');return}
+     if(s.item?.setup?.parts?.raidNote)note(breakdown,s.item.setup.parts.raidNote);
      for(const id of ids){
        const choice=projection.choices().find(x=>x.s.id===id);
        if(!choice)continue;

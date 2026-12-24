@@ -88,12 +88,12 @@ const HansForge=(()=>{
     const canDual=item=>offhands.has(item.id);
     function evaluate(item,state,{otherForge='',otherLevel=0,mode='normal',forgeSlot='main',converter='',defense='fire',level=3}){
       const {tier=item.hellSet?10:1,quality=0,star=0,refine=0,lap=0,forge='',forgeLevel=0}=state;
-      const row={id:item.id,tier,quality,refine,star,lap,difficulty:state.difficulty};
+      const row={id:item.id,tier,quality,refine,star,lap,difficulty:state.difficulty,hellMultiplier:state.hellMultiplier};
       const equipment=gear.compute([row],undefined,{mode});
       const {stats,sockets,notes,reason,raid}=equipment.entries[0];
       if(raid?.gear===null){
         const i=notes.findIndex(n=>n.includes('整件倍率待確認'));
-        if(i>=0)notes[i]=raid.label+' 整件倍率待確認，受影響的能力值與差值暫不顯示。';
+        if(i>=0)notes[i]=raid.label+' 整件倍率待確認。可填入面板的「難度加成 ×」數值，勿填單條詞綴倍率。';
       }
       const element=equipment.element;
       const result={stats,sockets,notes,reason,element,hit:null,raid};

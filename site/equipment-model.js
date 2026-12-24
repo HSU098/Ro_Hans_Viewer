@@ -87,17 +87,18 @@ function equipmentTierText(tiers){
 
 // A free comparison never changes the source catalogue. Template T10 is the
 // only known reference for exclusive Hell set pieces.
-function gearTrial(x,{version=10,level,quality=0,refine=0,stars=0}={}){
+function gearTrial(x,{version=10,level,quality=0,refine=0,stars=0,lap=0,frontier}={}){
  const gear=typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear;
  const defense=typeof module==='object'&&module.exports?require('./forge-defense.js'):HansDefense;
  const tier=x.hellSet?10:version;
  const difficulty=!x.hellSet&&tier<=10?level:null;
  const enhance=!x.starter&&defense.canRefineSlot(x.slot)?refine:0;
- const factor=1.05**stars*defense.refineFactor(enhance);
+ const bound=!difficulty&&!x.hellSet&&!x.starter&&[9,10,12].includes(tier)&&lap>0?frontier?.gradeFactors?.[lap-1]:null;
+ const factor=1.05**stars*defense.refineFactor(enhance)*(bound??1);
  const pending=!!x.hellSet||!!difficulty&&!Number.isFinite(difficulty.gear);
  const scale=factor*(difficulty?.gear??1);
  const attack=x.slot==='武器'&&!x.starter&&!pending?gear.weaponStats(x,tier>10?11:tier+Number(!!difficulty),quality,scale*(tier>10?1.08:1),!!difficulty):null;
- return {tier,enhance,pending,difficulty,attack,lines:pending?[]:equipmentStars(x,tier,scale,!!difficulty)};
+ return {tier,enhance,pending,difficulty,attack,bound,lines:pending?[]:equipmentStars(x,tier,scale,!!difficulty)};
 }
 
 const equipmentQualities=['普通','優良','稀有','史詩','傳說'];
@@ -496,8 +497,8 @@ const equipmentGS=(()=>{
 // or apply a random affix multiplier to the whole piece.
 const equipmentCompare=(()=>{
  const attributes=['VIT','STR','AGI','INT','DEX','LUK'];
- const defaults={part:'頭飾（上）',stat:'VIT',tier:'8',refine:'10',stars:'6'};
- const actual=['normal10','hell4','hell5'];
+ const defaults={part:'頭飾（上）',stat:'VIT',tier:'8',refine:'10',stars:'6',bdTier:'12',bdLap:'0'};
+ const actual=['normal10','hell4','hell5','bound'];
  const defense=()=>typeof module==='object'&&module.exports?require('./forge-defense.js'):HansDefense;
  const hasStat=(item,stat)=>!item.starter&&!item.hellSet&&item.stars?.some(line=>line.name===stat&&line.value===1&&!line.unit);
  function settings(data,input={}){
@@ -507,7 +508,10 @@ const equipmentCompare=(()=>{
    if(data.stages.some(s=>s.mode==='遠征副本'&&String(s.tier)===String(input.tier)))out.tier=String(input.tier);
    for(const k of ['refine','stars'])if(/^(?:[0-9]|10)$/.test(input[k]))out[k]=String(input[k]);
    if(!defense().canRefineSlot(out.part))out.refine='0';
+   if(['9','10','12'].includes(String(input.bdTier)))out.bdTier=String(input.bdTier);
+   if(/^[0-6]$/.test(input.bdLap))out.bdLap=String(input.bdLap);
    for(const k of actual)if(/^(?:0|[1-9]\d{0,3})$/.test(input[k]))out[k]=String(input[k]);
+   if(out.bdLap==='0')delete out.bound;
    return out;
  }
  function compare(data,input={}){
@@ -515,14 +519,24 @@ const equipmentCompare=(()=>{
    const stages=data.stages.filter(s=>s.mode==='遠征副本'&&s.tier===tier);
    const raid=data.items.filter(x=>x.slot===part&&hasStat(x,stat)&&stages.some(s=>x.direct.includes(s.id)));
    const starFactor=1.05**Number(stars),refineFactor=defense().refineFactor(Number(refine));
-   const rows=[];
+   const rows=[],bd=Number(config.bdTier),lap=Number(config.bdLap);
+   const boundRate=lap?data.frontier?.gradeFactors?.[lap-1]:null;
+   const boundItems=[];
+   if(lap){
+     const index=createEquipmentIndex(data);
+     for(const x of data.items){
+       if(x.slot!==part||!hasStat(x,stat))continue;
+       const src=index.availability(x);
+       if(bd===12?src.registered:!src.registered&&src.boundless.has(bd))boundItems.push(x);
+     }
+   }
    function add(id,label,t,scale){
      const raw=scale>0?(t+Number(id.startsWith('hell')))*starFactor*scale:null;
      const base=raw===null?null:Math.round(raw);
      const estimate=raw===null?null:Math.round(raw*refineFactor);
      const manual=config[id]!==undefined;
      const value=manual?Number(config[id]):estimate;
-     const eligible=id!=='reference'&&value!=null&&(id==='normal10'||manual||raid.length>0);
+     const eligible=id!=='reference'&&value!=null&&(id==='normal10'||manual||(id==='bound'?boundItems.length>0:raid.length>0));
      rows.push({id,label,t,base,estimate,manual,value,eligible});
    }
    if(tier!==10)add('reference','一般 T'+tier,tier,1);
@@ -531,13 +545,14 @@ const equipmentCompare=(()=>{
      const level=data.raidLevels.find(d=>d.id===id);
      add(id,(level?.label||'地獄')+' T'+tier,tier,level?.gear);
    }
+   if(lap)add('bound',(bd===12?'T10・無際':'無際 T'+bd)+' 第'+lap+'階',bd===12?11:bd,boundRate*(bd===12?1.08:1));
    const normal=rows.find(r=>r.id==='normal10').value;
    const best=Math.max(...rows.filter(r=>r.eligible).map(r=>r.value));
    for(const row of rows){
      row.delta=row.value==null?null:row.value-normal;
      row.winner=row.eligible&&row.value===best;
    }
-   return {config,rows,raid,stages,normal,best,canRefine:defense().canRefineSlot(part)};
+   return {config,rows,raid,stages,normal,best,boundItems,boundRate,canRefine:defense().canRefineSlot(part)};
  }
  return {attributes,defaults,actual,settings,compare,hasStat};
 })();

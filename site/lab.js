@@ -91,6 +91,7 @@ const HansLab=(()=>{
    const gearValues=item.hellSet?{tier:10,lap:0,hellSource:values.hellSource??'drop'}:
      {tier:values.tier??(item.region?12:1),lap:values.lap??0};
    if(values.difficulty)gearValues.difficulty=values.difficulty;
+   if(values.difficulty==='hell5'&&Number.isFinite(values.hellMultiplier))gearValues.hellMultiplier=values.hellMultiplier;
    if(values.chapter4)gearValues.chapter4=true;
    const rows=o.gear.filter(e=>e.slot!==slot).concat({id:item.id,slot,quality,refine,star,...gearValues});
    // Inactive pieces left over from another job need not block a valid change.
