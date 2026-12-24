@@ -67,6 +67,13 @@ const e=(tag,text,cl='')=>{
  return node;
 };
 const option=(name,value)=>new Option(name,value);
+const jobChanges=HansJobChanges.mount(data,e,$);
+function changesLink(text,filter){
+ const a=e('a',text,'myth-ref');
+ a.href='#job-changes';
+ a.onclick=()=>jobChanges.restore(filter);
+ return a;
+}
 const message=s=>s.support?'輔助／控制':s.value!=null?num(s.value):pending;
 const sectionNames=['','基礎與擴充','二轉','三轉'];
 $('version').textContent='HANS V'+data.version+'　·　'+data.verified+' 核對';
@@ -100,6 +107,7 @@ function render(reset=true){
    if(data.elements.forge.spells[job])note.append(e('p','指定鍛造法術 · '+data.elements.forge.spells[job].map(id=>byID.get(id).name).join('、')));
    $('scope').append(note);
   }else $('scope').append(e('span',' V0.34.0 未列此職業的額外增幅。'));
+  $('scope').append(changesLink('查看'+j.name+'的職業改動 →',{job}));
  }
  $('count').textContent='找到 '+list.length+' 個技能';
  $('list').replaceChildren();
@@ -305,7 +313,8 @@ const canLink=(jobId,skillId)=>jobs.has(jobId)&&byID.has(skillId)&&canUse(byID.g
 window.HansCalc.connect({dungeonsOnly:true,jobs:data.jobs,version:data.version,elements:data.elements,linksForJob,calculate,canLink,summaryOf,oddsText,makeStats,mountAttributes,mountLoadout});
 function openSkill(s,prior){
  const box=$('details');box.replaceChildren();active=s;computed=null;
- const j=jobs.get(s.job),chosen=jobs.get(current==='library'&&$('job').value||window.HansTalents.job());
+ const selected=current==='job-changes'?jobChanges.context(s.id):current==='library'?$('job').value:'';
+ const j=jobs.get(s.job),chosen=jobs.get(selected||window.HansTalents.job());
  context=chosen&&canUse(s,chosen.id,eligibleJobs(data.jobs,chosen.id,true))?chosen:j;
  const c=context,enabled=s.model&&c.id!=='super_novice';
  $('owner').textContent=j.name+'　·　'+kinds[s.type];
@@ -335,6 +344,9 @@ function openSkill(s,prior){
      card.append(e('p',jobs.get(job).name+' · '+(bits.filter(Boolean).join('、')||'連動或其他效果待確認')+'（'+modes+'）','mini'));
    }
    card.append(e('p','僅採現職。模式、上限與進階抵減另計，動態連動不視為常駐。','mini'));box.append(card);
+ }
+ if(current!=='job-changes'&&(updates.length||forgeJobs.length||s.id==='comet')){
+   box.append(changesLink('比較「'+s.name+'」各職改動 →',{q:s.name}));
  }
  const stats=e('div',null,'stats');
  for(const [name,v] of [[s.support?'技能性質':(s.unit||'傷害')+'基值',message(s)],['基礎冷卻',sec(s.cd)],['基礎詠唱',sec(s.cast)]]){
@@ -451,7 +463,7 @@ function openSkill(s,prior){
  if(!$('sheet').open)$('sheet').showModal();
  $('sheet').scrollTop=0;
 }
-const sections=['profession','talents','sockets','calculator','library','methods'];
+const sections=['profession','talents','sockets','calculator','library','job-changes','methods'];
 let current='profession';
 const manual=$('job-manual');
 const routes=$('job-routes');
@@ -505,6 +517,7 @@ function showSection(id){
    if(link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
  if(id==='talents')window.HansTalents?.activate();
+ if(id==='job-changes')jobChanges.render();
  if(id==='calculator'||id==='sockets'){
    window.HansCalc.refresh(true);
    if(id==='sockets')outfit?.restorePanels?.();
@@ -540,7 +553,7 @@ function route({restoring=false}={}){
 }
 function snapshot(){
  const tal=document.querySelector('.tal-box');
- return {section:current,stats:{...values},otherAttack:{...otherAttack},attrs:attrs?.snapshot(),
+ return {section:current,changes:jobChanges.snapshot(),stats:{...values},otherAttack:{...otherAttack},attrs:attrs?.snapshot(),
    advanced:advancedStats.open,help:document.querySelector('.tal-help').open,
    talentTop:panelOffsets.get(tal)??tal.scrollTop,
    library:{query:$('query').value.slice(0,100),page,job:$('job').value,type:$('type').value,sort:$('sort').value,
@@ -557,6 +570,7 @@ function resume(data){
  document.querySelector('.tal-help').open=data.help===true;
  if(Number.isFinite(data.talentTop)&&data.talentTop>0)panelOffsets.set(document.querySelector('.tal-box'),data.talentTop);
  for(const update of statsForms)update();
+ if(data.changes)jobChanges.restore(data.changes);
  const library=data.library;
  if(!library)return;
  for(const id of ['job','type','sort']){

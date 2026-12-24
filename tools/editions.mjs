@@ -133,13 +133,28 @@ function cardRows(w){
   const {cards,tiers}=Cards.extract(w,{all:true});
   return new Map(cards.map(c=>[c.id,{...c,historyTiers:tiers[c.tier]}]));
 }
+// Preserve only tables actually available for this release. Missing historical
+// settings are unknown, never inferred from the current job or skill list.
+function jobDetails(skills){
+  const fields={};
+  if(skills.jobUpdates!=null)fields.jobUpdates=skills.jobUpdates;
+  if(skills.elements?.forge?.spells!=null)fields.forgeSpells=skills.elements.forge.spells;
+  return fields;
+}
 export function append(db,x,before){
   const {skills:s,world:w}=x;
   for(const data of [s,w,x.cards,x.equipment].filter(Boolean))if(data.source!==source||data.version!==w.version)throw Error('資料來源或版本待確認');
-  const previous=db.versions.at(-1);
-  if(previous?.hash===revision(x))return;
+  const previous=db.versions.at(-1),hash=revision(x),details=jobDetails(s);
+  if(previous?.hash===hash){
+    // A matching source revision permits filling missing fields on the last
+    // entry only. Keep its identity, review, deltas and all older rows intact.
+    if(previous.version!==w.version||Object.entries(details).some(([k,v])=>Object.hasOwn(previous,k)&&!same(previous[k],v)))
+      throw Error('當版職業快照與來源不一致，請保留資料並人工核對');
+    Object.assign(previous,structuredClone(details));
+    return;
+  }
   if(previous?.hash&&revision(before)!==previous.hash)throw Error('前一版快照不符，請保留資料並人工核對');
-  const edition={version:w.version,verified:w.verified,hash:revision(x),label:'V'+w.version,changes:[],reverse:[]};
+  const edition={version:w.version,verified:w.verified,hash,label:'V'+w.version,changes:[],reverse:[]};
   if(previous){
     if(previous.version===w.version)edition.label+=' · 第 '+(db.versions.filter(e=>e.version===w.version).length+1)+' 次核對';
     edition.from=previous.label;
@@ -149,6 +164,7 @@ export function append(db,x,before){
   }
   edition.skills=Object.fromEntries(s.skills.map(r=>[r.id,[r.value,r.cd,r.cast,r.castKind,r.stat,r.area,r.model,r.job]]));
   edition.jobs=Object.fromEntries(s.jobs.map(r=>[r.id,[r.normal,r.raid,r.factors]]));
+  Object.assign(edition,structuredClone(details));
   const ifrit=w.levels.rows[4430]?.effect,sealed=w.levels.rows[4487]?.effect;
   if(ifrit&&sealed){
     const empty=ifrit[1].map(()=>0);
@@ -159,7 +175,8 @@ export function append(db,x,before){
 }
 export function check(db,current){
   const latest=db.versions.at(-1);
-  return latest?.hash===revision(current)&&latest.version===current.world.version;
+  return latest?.hash===revision(current)&&latest.version===current.world.version&&
+    Object.entries(jobDetails(current.skills)).every(([k,v])=>same(latest[k],v));
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   const current=snapshot(site);
@@ -172,7 +189,10 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
       db.versions=[];
       for(const ref of historical){const x=load(ref);append(db,x,before);before=x}
     }
-    if(!check(db,current))append(db,current,before||snapshot());
+    if(!check(db,current)){
+      const sameRevision=db.versions.at(-1)?.hash===revision(current);
+      append(db,current,sameRevision?undefined:before||snapshot());
+    }
     if(process.argv.includes('--review'))db.review={version:current.world.version,marks:fingerprints(current)};
     writeFileSync(file,JSON.stringify(db));
   }

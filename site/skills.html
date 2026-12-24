@@ -17,21 +17,21 @@
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./skills.css?v=e26fe4f239d7">
+<link rel="stylesheet" href="./skills.css?v=e79ea245969d">
 <link rel="stylesheet" href="./calculator.css?v=66332179a2e3">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
 <link rel="stylesheet" href="./guide.css?v=429a2116ed60">
-<link rel="stylesheet" href="./navigation.css?v=0c802fb6f3b6">
+<link rel="stylesheet" href="./navigation.css?v=dd4ff917edd3">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=5ccfc7291eef"></script>
 <script defer src="./guide.js?v=0e0f9d81fece"></script>
-<script defer src="./progress.js?v=0be5e5280334"></script>
-<script defer src="./app.js?v=7d873673908d"></script>
+<script defer src="./progress.js?v=c2999a400a8a"></script>
+<script defer src="./app.js?v=35431f585452"></script>
 <script defer src="./attributes.js?v=66486ee47cb0"></script>
 <script defer src="./loadout.js?v=0212401c0029"></script>
-<script defer src="./gear-bonus.js?v=ae519918f8f3"></script>
-<script defer src="./forge-defense.js?v=601eff268e6f"></script>
+<script defer src="./gear-bonus.js?v=cfcdc136b7a6"></script>
+<script defer src="./forge-defense.js?v=639610414a12"></script>
 <script defer src="./sets.js?v=54bf5c09233b"></script>
 <script defer src="./set-bonus.js?v=4456b1f7a9a0"></script>
 <script defer src="./outfit.js?v=d44cf4eae769"></script>
@@ -45,9 +45,10 @@
 <script defer src="./talent-rules.js?v=2e82f511ba98"></script>
 <script defer src="./portraits.js?v=45d69301be12"></script>
 <script defer src="./talents.js?v=ae337fcb6c6d"></script>
-<script defer src="./skills.js?v=ecc61a91b37f"></script>
-<meta name="hans-assets-equipment" content="./atlas.css?v=81922b0a9509 ./equipment.css?v=9bec90106f93 ./gs.js?v=31da762fa551 ./forge.js?v=efcfb578a772 ./equipment-model.js?v=a0a4530d1eed ./equipment.js?v=bd446fcef205">
-<meta name="hans-release" content="427779da427c09f3">
+<script defer src="./job-changes.js?v=1f64e8c405d9"></script>
+<script defer src="./skills.js?v=45a7135b6227"></script>
+<meta name="hans-assets-equipment" content="./atlas.css?v=81922b0a9509 ./equipment.css?v=01d0eeae9aa1 ./gs.js?v=31da762fa551 ./forge.js?v=efcfb578a772 ./equipment-model.js?v=1c6e07a74b17 ./equipment.js?v=8505827ef620">
+<meta name="hans-release" content="c10625f6fb608ce9">
 </head>
 <body class="skills-page">
 <header><div class="wrap" id="site-menu">
@@ -71,7 +72,7 @@
  <div class="wrap">
  <nav class="skill-sections" aria-label="技能頁內導覽">
   <a href="#profession"><b>1</b>職業</a><a href="#talents"><b>2</b>天賦樹</a><a href="#sockets"><b>3</b>插卡</a><a href="#calculator"><b>4</b>輸出試算</a>
-  <a href="#library" aria-label="技能圖鑑"><span>技能</span>圖鑑</a><a href="#methods" aria-label="計算說明"><span>計算</span>說明</a>
+  <a href="#library" aria-label="技能圖鑑"><span>技能</span>圖鑑</a><a href="#job-changes" aria-label="職業改動"><span>職業</span>改動</a><a href="#methods" aria-label="計算說明"><span>計算</span>說明</a>
  </nav>
  <section id="profession" aria-label="選擇職業">
   <div class="row"><h2>選擇職業</h2><a href="./myths.html#myths/arch_bishop">五職配點與配卡推薦 →</a></div>
@@ -149,6 +150,49 @@
   <div class="row" id="report"><strong id="count" aria-live="polite"></strong><span>秒數為未加速基準，傷害基值依各招的單位列示。</span></div>
   <div id="list"></div>
   <div class="pages"><button id="prev" class="btn">上一頁</button><span id="page"></span><button id="next" class="btn">下一頁</button></div>
+ </section>
+ <section id="job-changes" aria-label="職業改動" hidden>
+  <div class="row">
+   <h2>職業改動</h2>
+   <select id="jc-version" aria-label="改動版本">
+    <option value="0.34.0">V0.34.0 · 12/24</option>
+    <option value="0.33.2">V0.33.2 · 12/23</option>
+   </select>
+  </div>
+  <div id="jc-current">
+   <p id="jc-summary"></p>
+   <div class="jc-tools">
+    <input id="jc-query" type="search" maxlength="100" aria-label="搜尋職業、技能或效果" placeholder="搜尋職業或技能">
+    <select id="jc-job" aria-label="改動職業"><option value="">全部職業</option></select>
+    <select id="jc-mode" aria-label="改動場次"><option value="">全部場次</option></select>
+    <select id="jc-kind" aria-label="改動項目"><option value="">全部項目</option></select>
+    <button type="button" id="jc-mine">看目前職業</button>
+    <button type="button" id="jc-reset">重設</button>
+   </div>
+   <div class="row jc-status">
+    <span id="jc-count" role="status"></span>
+    <details id="jc-help"><summary>怎麼看前後值？</summary>
+     <p>V0.33.1 與 V0.34.0 的 246 招技能基值相同。V0.33.2 缺少獨立快照，當版逐招數值待確認。</p>
+     <p>「設定」列出遊戲明列的前後值。「試算」比較同一現職開啟增幅前後，已按場次縮放，未帶入進階、配點或裝備。直擊倍率以 ×1 為基準，增幅只作用於該招，不能直接換算整體 DPS。</p>
+     <p>只套用現職，不累加前一轉。條件上限須另外觸發。只有設定及條件的項目，實際生效與結算待確認。一般含修煉場，主戰場和 PvP 不適用。</p>
+     <p>同一職業的同一招合併顯示。321 筆增幅中有 24 筆也支援魔法鍛造，另列 9 筆指定法術及彗星術的詠唱連動。</p>
+    </details>
+   </div>
+   <div id="jc-results"></div>
+  </div>
+  <div id="jc-previous" hidden>
+   <h3>全職業共通 · 無際篇章</h3>
+   <p>改為逐隻怪物比較攻擊屬性。同一招打到不同敵人時，可以採用不同屬性。</p>
+   <dl>
+    <dt>隨武器的攻擊</dt><dd>原先優先用轉換器，改為比較轉換器與武器的實際傷害。</dd>
+    <dt>固定屬性的法術</dt><dd>原先比較技能與轉換器，改為再納入武器屬性。選擇 0 點無屬性時回到武器屬性。</dd>
+    <dt>第一至五章</dt><dd>不計轉換器與相剋，同屬鍛造仍可增傷。</dd>
+   </dl>
+   <p>試算範例 · 劍士用狂擊攻擊火屬性 Lv.3 目標，單持水鍛造 +10，開啟火轉換器。</p>
+   <strong id="jc-example" class="jc-example"></strong>
+   <p class="mini">範例依公告規則和圖鑑相剋表推估，採預設倍率上限。此版獨立技能快照及逐職數值待確認。</p>
+   <a href="./updates.html#news/0.33.2">查看 V0.33.2 公告 →</a>
+  </div>
  </section>
  <section id="methods" hidden>
   <h2>計算與核對說明</h2>

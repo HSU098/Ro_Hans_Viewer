@@ -88,7 +88,7 @@ html[data-theme="light"] #search :is(#gear-filter-toggle[aria-expanded=true],#ge
  #gear-raid-pools .pill:only-child{grid-column:1/-1}
  .gear-raid summary,.gear-original summary,.gear-raid-drop a{padding:7px 0}
 }
-.forge-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:14px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift,0 8px 24px #05081b38)}
+.forge-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border-radius:14px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift,0 8px 24px #05081b38)}
 .forge-tabs button{border:0;background:transparent;color:var(--dim);font-weight:700;min-height:46px;scroll-margin-top:12px}
 .forge-tabs button[aria-pressed=true],#forge-roll:enabled,#forge-import{background:var(--gold);color:#39251d;border-color:transparent;font-weight:700;box-shadow:inset 0 -3px #d3a35f}
 html[data-theme="light"] :is(.forge-tabs button[aria-pressed=true],#forge-roll:enabled,#forge-import){background:#214e91;color:#fff;box-shadow:inset 0 -3px #15386b}
@@ -295,7 +295,7 @@ html[data-theme="light"] .forge-down{color:#a02a3a}
  .equipment-page #search{padding:6px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.72fr) auto}
  #search .query{grid-row:1;grid-column:1/4}
  #search button[type=reset]{grid-column:4;grid-row:1}
- #search #sort{grid-column:3/5}
+ #search :is(#sort,#power-metric){grid-column:3/5}
  .gear-facets{grid-template-columns:repeat(2,minmax(0,1fr));max-height:calc(100vh - var(--gear-top) - 190px);max-height:max(90px,calc(100dvh - var(--gear-top) - 190px))}
  #search #set{grid-column:1/-1}
  .gear-index{min-width:1.6em}
@@ -324,3 +324,58 @@ html[data-theme="light"] .forge-down{color:#a02a3a}
  #detail .gear-icon{width:84px;height:84px}
 }
 @media(max-width:359px){#results{grid-template-columns:minmax(0,1fr)}}
+
+/* Equipment strength shares the album's search and filters. */
+#power-settings,.power-detail{padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel);margin-bottom:9px}
+#power-tab{scroll-margin-top:calc(var(--section-tabs-height,56px) + 12px)}
+.power-step{color:var(--mint);font-weight:bold}
+#power-pools,.power-caption,.power-fields,.power-attrs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#power-pools button{font-weight:650;padding:4px 11px;font-size:14px;min-height:36px}
+#power-pools [aria-pressed=true]{background:var(--gold);color:#39251d;border-color:transparent}
+html[data-theme="light"] #power-pools [aria-pressed=true]{background:#214e91;color:white}
+.power-fields{margin:8px 0;align-items:end}
+.power-fields label{flex:1;min-width:108px;font-size:12px;color:var(--dim)}
+.power-fields select{display:block;margin-top:3px;width:100%;font-size:14px;color:var(--ink,#f4f6ff);padding:4px 7px;min-height:36px}
+.power-caption{justify-content:space-between;color:var(--dim);font-size:13px}
+.power-caption summary,.power-caption a,.power-origin,.power-title{color:var(--gold)}
+.power-caption details[open]{flex-basis:100%}
+.power-caption p{margin:6px 0}
+#results.power-list .power-tile{display:grid;grid-template-columns:minmax(225px,1.2fr) minmax(140px,.66fr) minmax(0,1.35fr);gap:8px 14px;align-items:center}
+#results.power-list .lead{grid-area:1/1;gap:9px;min-width:0}
+.power-tile .gear-index{min-width:2em;flex:none;justify-content:center}
+.power-tile,.power-detail{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.power-score{color:var(--dim);font-size:13px;line-height:1.5}
+.power-score>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.power-score strong,.power-cells strong{font-weight:800;font-size:20px;color:var(--mint)}
+.power-score small,.power-cells small,.power-attrs small{font-size:12px;color:var(--dim)}
+.power-gain{display:inline-block;background:var(--seafoam,#123f3e);color:var(--mint);font-weight:bold;padding:0 6px;border-radius:5px}
+.power-attrs{font-size:13px;gap:5px}
+.power-attrs>span{background:var(--field,#0e162c);padding:3px 7px;border-radius:6px;border:1px solid transparent}
+.power-attrs b{color:var(--mint);font-size:14px;white-space:nowrap}
+.power-attrs>span.power-focus{border-color:var(--gold)}
+.power-attrs .power-focus b,.power-attrs .power-set{color:var(--gold)}
+.power-detail{margin-top:8px;padding:10px}
+.power-title{font-size:14px;font-weight:700}
+.power-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}
+.power-cells>div{background:var(--field,#0e162c);padding:7px 2px;border-radius:8px;text-align:center;display:flex;gap:2px 8px;align-items:baseline;flex-wrap:wrap;justify-content:center;font-size:13px}
+.power-cells small{flex-basis:100%}
+@media(max-width:760px){
+ .equipment-page .forge-tabs{gap:2px;padding:3px}
+ .equipment-page .forge-tabs button{padding:0 2px;font-size:clamp(12px,3.6vw,15px)}
+ #power-settings{padding:8px}
+ #power-pools{display:grid;grid-template-columns:.68fr 1.2fr .94fr .94fr 1.2fr;gap:3px}
+ #power-pools button{font-size:clamp(12px,3.45vw,14px);padding:3px 1px;white-space:nowrap}
+ .power-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .power-fields label{min-width:0}
+ .power-fields select{padding:3px;font-size:13px}
+ #results.power-list .power-tile{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ #results.power-list .lead{gap:5px;align-items:center}
+ .power-tile .gear-index{min-width:1.6em}
+ .power-tile .power-score{text-align:right;font-size:12px;max-width:112px}
+ .power-score>div{justify-content:flex-end;gap:3px}
+ .power-attrs{grid-column:1/-1;gap:4px;font-size:12px}
+ .power-attrs>span{padding:2px 5px}
+ .power-cells strong{font-size:16px}
+ .power-cells span{flex-basis:100%}
+ .power-caption{font-size:12px}
+}

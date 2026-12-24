@@ -280,12 +280,12 @@ html.app-standalone dialog{
  .app-standalone #talents .tal-box{position:static}
 }
 
-.skills-page nav:is(#tabs,.skill-sections){grid-template-columns:1fr 1.1fr 1fr 1.34fr 1fr 1fr}
+.skills-page nav:is(#tabs,.skill-sections){grid-template-columns:1fr 1.1fr 1fr 1.34fr 1fr 1fr 1fr}
 .skills-page nav:is(#tabs,.skill-sections) a{flex-direction:row;gap:0}
 .skill-sections b{font-size:12px;border:1px solid;border-radius:50%;width:20px;line-height:18px;text-align:center;margin-right:6px}
-.skills-page :is(#profession,#sockets){scroll-margin-top:calc(var(--section-tabs-height,56px) + 6px)}
+.skills-page :is(#profession,#sockets,#job-changes){scroll-margin-top:calc(var(--section-tabs-height,56px) + 6px)}
 @media(max-width:720px){
- .skills-page nav:is(#tabs,.skill-sections){grid-template-columns:1fr 1.2fr 1fr 1.6fr .95fr .95fr}
+ .skills-page nav:is(#tabs,.skill-sections){grid-template-columns:1fr 1.3fr 1fr 1.7fr 1fr 1fr 1fr}
  .skills-page .skill-sections :is(b,span){display:none}
  .skills-page nav:is(#tabs,.skill-sections) a{font-size:clamp(12px,3.4vw,15px)}
 }

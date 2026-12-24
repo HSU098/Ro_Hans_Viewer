@@ -73,6 +73,7 @@ const HansDefense=(()=>{
     for(const [key,value] of Object.entries(raw))if(value)stats[key]=Number((value*scale).toFixed(10));
     return result;
   }
-  return {stats};
+  const fixedBonuses=id=>({...fixed[id]});
+  return {stats,fixedBonuses};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansDefense;

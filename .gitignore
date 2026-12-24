@@ -41,6 +41,7 @@
 !/site/attributes.css
 !/site/skills.js
 !/site/skill-model.js
+!/site/job-changes.js
 !/site/skill-icons.json
 !/site/projection.js
 !/site/raid.js
@@ -102,6 +103,7 @@
 !/tests/calculator.test.mjs
 !/tests/attributes.test.mjs
 !/tests/skills.test.mjs
+!/tests/job-changes.test.mjs
 !/tests/loadout.test.mjs
 !/tests/gear-bonus.test.mjs
 !/tests/forge.test.mjs

@@ -311,6 +311,7 @@ const HansGear=(()=>{
     }
     return {slots,options,compute,isTwoHanded,canRefine,weaponType,sets:all.concat(hell)};
   }
-  return {create,battle,modes,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources};
+  const fixedBonuses=id=>({...innate[id]});
+  return {create,battle,modes,listedJobs,canEquip:allowed,weaponStats,hellBonus,hellSources,fixedBonuses,isTwoHanded};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansGear;

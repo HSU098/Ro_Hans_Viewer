@@ -220,7 +220,11 @@ test('裝備詳情切換七種難度與來源，連結、首件、詞綴、品�
  assert.doesNotMatch(e.detail.innerHTML,/gear-raid|難度詞綴/);
  location.replace('#equipment/2604?raid=raid_r8&difficulty=bad');
  assert.match(e.detail.innerHTML,/獸人的記憶 · T5.*基礎數值待確認.*難度詞綴 · 無/);
- assert.doesNotMatch(e.detail.innerHTML,/gear-raid-source|gear-raid-quality/);
+ assert.doesNotMatch(e.detail.innerHTML,/gear-raid-source/);
+ // Accessory quality now changes the GS grade term even without base DEF.
+ assert.match(e.detail.innerHTML,/gear-raid-quality/);
+ e['gear-raid-quality'].onchange({target:{value:'4'}});
+ assert.match(body(),/單件 GS 推估 · 普通 · T5 · 傳說.*近戰 GS<\/span><strong>30</);
 });
 test('七階效益以相鄰的實際數值相減，百分比用百分點，地獄 V 特殊轉換不混入常規掉落',()=>{
  const {item,stage}=model.createEquipmentIndex(data);
@@ -755,4 +759,113 @@ test('圖鑑與套裝詳情共用模式，額外周目數值、區域觸發和�
  location.replace('#equipment/15051?set=south_sea');
  assert.match(e.detail.innerHTML,/value="worldBoss" selected.*傷害 \+13%.*16\.5%.*5 件.*傷害 \+11%/);
  assert.doesNotMatch(e.detail.innerHTML,/gear-trigger/);
+});
+
+test('裝備強度依三類 GS 分開計分，攻防四捨五入和固有加成採各自的計算順序',()=>{
+ const {item}=model.createEquipmentIndex(data);
+ const {rate}=model.equipmentGS;
+ const sword=item.get(1143),rod=item.get(1624);
+ assert.deepEqual(rate(sword,10,0).score,{近戰:150,魔法:48,遠程:130});
+ const tough=rate(sword,10,0,1.13);
+ assert.equal(tough.stats.atk,85);
+ assert.deepEqual(tough.stats.bonuses,[{name:'STR',value:11,unit:'',raw:10}]);
+ assert.deepEqual(tough.score,{近戰:166,魔法:50,遠程:143});
+ assert.deepEqual(rate(rod,10,0).score,{近戰:112,魔法:178,遠程:127});
+ assert.equal(rate(rod,10,0).stats.matk,73);
+ assert.equal(rate(item.get(2501),5,0).score.近戰,Math.round(15+10*250*(21/101-20/100)));
+ assert.equal(rate(item.get(2604),5,4).score.近戰,30);
+ assert.equal(rate(item.get(2604),5,0).score.近戰,15);
+ const fixed=rate(item.get(2311),10,0);
+ assert.equal(fixed.score.近戰,134);
+ assert.deepEqual(fixed.stats.bonuses.map(b=>b.value),[60,4]);
+ const bow=rate(item.get(1722),10,0);
+ assert.equal(bow.two,true);
+ assert.equal(bow.score.遠程,380);
+ assert.equal(rate(item.get(13160),10,4).score.遠程,513);
+ assert.equal(rate(item.get(5012),10,4).score.近戰,Math.round(60+20*250*(21/101-.2)+6));
+ for(const [x,t,q,scale] of [[item.get(1101),10,4,1],[sword,11,4,1],[rod,10,5,1],[rod,10,0,null],
+   [item.get(5227),9,4,1],[{...rod,stars:[{name:'未知效果',value:5}]},10,0,1]])assert.equal(rate(x,t,q,scale),null);
+});
+
+test('排行按實際副本池匹配，無法確認的地獄 V 和套裝不混用普通 GS',()=>{
+ const gs=model.equipmentGS;
+ const run=p=>gs.rank(data,data.items,p);
+ const mixed=run({});
+ assert.equal(mixed.length,918);
+ assert.equal(mixed.filter(row=>row.place!=null).length,891);
+ assert.equal(run({pool:'plain'}).length,900);
+ assert.equal(run({pool:'nightmare'}).length,299);
+ const hell=run({pool:'hell'});
+ assert.equal(hell.length,299);
+ assert.ok(hell.every(r=>r.item.direct.includes(r.source.id)&&r.tier===r.source.tier&&r.level.id==='hell4'));
+ assert.equal(hell.find(r=>r.item.id===1143).tier,10);
+ const lower=run({pool:'hell',pr:'raid_r4',pq:'0'});
+ assert.equal(lower.length,53);
+ const sword=lower.find(r=>r.item.id===1143);
+ assert.deepEqual([sword.tier,sword.result.stats.atk,sword.result.stats.bonuses[0].value],[8,70,9]);
+ assert.ok(run({pool:'hell',pd:'hell5'}).every(r=>r.gs===null&&r.gain===null&&r.place===null&&r.ordinary>0));
+ const sets=run({pool:'sets'});
+ assert.equal(sets.length,18);
+ assert.ok(sets.every(r=>r.item.hellSet&&r.tier===10&&r.gs===null&&r.strength===r.ordinary));
+ assert.deepEqual(sets.slice(0,3).map(r=>r.place),[1,1,1]);
+ assert.ok(run({metric:'gain'}).every(r=>r.source));
+ assert.ok(run({metric:'INT'}).every(r=>r.base.stats.bonuses.some(b=>b.name==='INT')));
+ for(const metric of ['low','gs','atk','matk','def','gain','護甲','減傷%']){
+   const ordered=run({metric});
+   assert.ok(ordered.length);
+   for(const [i,r] of ordered.entries()){
+     if(r.strength==null){assert.equal(r.place,null);continue}
+     if(i===0){assert.equal(r.place,1);continue}
+     const p=ordered[i-1];
+     assert.notEqual(p.place,null);
+     assert.ok(metric==='low'?r.strength>=p.strength:r.strength<=p.strength);
+     if(r.strength===p.strength){assert.equal(p.place,r.place);assert.ok(p.item.id<r.item.id)}
+     else assert.equal(r.place,i+1);
+   }
+ }
+ for(const j of data.jobs)assert.equal(j.gsType,world.gs.groups.find(g=>g.jobs.includes(j.name)).name);
+ assert.equal(run({job:'arch_bishop'})[0].type,'魔法');
+ assert.equal(run({job:'arch_bishop',ps:'遠程'})[0].type,'遠程');
+ assert.deepEqual(gs.settings(data,{pool:'x',pr:'bad',pd:'xxx',pq:10,pt:11,ps:'any',metric:'???'}),gs.defaults);
+});
+
+test('普通裝詳情初次開啟就套用排行 T 值，固有屬性與 GS 一致',()=>{
+ const {nodes:e}=launch('#equipment/1624?power=1&pool=plain&pt=10&pq=0');
+ assert.equal(e['star-tier'].value,'10');
+ assert.match(e['star-values'].textContent,/INT \+10、DEX \+10/);
+ assert.match(e.detail.innerHTML,/普通裝試算 · T10 · 普通.*魔法 GS.*178/);
+});
+
+test('強度查詢、翻頁和詳情獨立切換，回到排行保留來源、副本難度與品質',()=>{
+ const {nodes:e,events,location}=launch('#equipment?power=1&pool=hell&pr=raid_r8&pq=0',{});
+ assert.equal(e['power-settings'].hidden,false);
+ assert.equal(e['power-tab']['aria-pressed'],'true');
+ assert.match(e.count.textContent,/共 52 件/);
+ e.next.onclick();
+ assert.match(e.count.textContent,/25–48/);
+ assert.match(location.hash,/page=2/);
+ e.q.value='#1143';e.q.oninput();
+ assert.match(e.results.innerHTML,/尋礦之劍.*封印神殿 · 地獄 IV · T10.*166.*150.*\+16.*75 → .*85/);
+ assert.doesNotMatch(location.hash,/page=2/);
+ const back=location.hash;
+ const href=e.results.innerHTML.match(/href="([^"]+)"/)[1].replaceAll('&amp;','&');
+ location.replace(href);
+ assert.match(e.detail.innerHTML,/單件 GS 推估 · 地獄 IV · T10 · 普通.*近戰 GS.*166.*GS 150.*GS 166.*GS 待確認/);
+ e['stage-switch'].onclick({target:{closest:()=>({dataset:{stageDifficulty:'hell5'}})}});
+ assert.match(e['gear-raid-preview'].innerHTML,/近戰 GS.*待確認.*普通 150/);
+ e.close.onclick();
+ assert.equal(location.hash,back);
+ assert.match(e.results.innerHTML,/地獄 IV/);
+ e['power-metric'].onchange({target:{value:'gain'}});
+ const restored=launch(location.hash,events.snapshot()).nodes;
+ assert.equal(restored['power-metric'].value,'gain');
+ assert.equal(restored['power-pq'].value,'0');
+ assert.equal(restored['power-pr'].value,'raid_r8');
+ restored['gear-list-tab'].onclick();
+ assert.equal(restored['power-settings'].hidden,true);
+ assert.match(restored.results.innerHTML,/尋礦之劍/);
+ assert.doesNotMatch(restored.results.innerHTML,/power-tile/);
+ restored['power-tab'].onclick();
+ assert.equal(restored['power-settings'].hidden,false);
+ assert.equal(restored['power-pr'].value,'raid_r8');
 });

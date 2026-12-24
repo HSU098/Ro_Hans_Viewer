@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import changes from '../site/job-changes.js';
+import model from '../site/skill-model.js';
+import {append,check} from '../tools/editions.mjs';
+import {snapshot} from '../tools/compare-updates.mjs';
+import {fileURLToPath} from 'node:url';
+
+const read=file=>readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
+const data=JSON.parse(read('skills.json'));
+const catalog=changes.catalog(data);
+const select=filters=>changes.select(catalog,filters);
+const items=filters=>select(filters).flatMap(g=>g.items);
+const view=(job,id,mode='',kind='')=>items({job,mode,kind}).find(r=>r.id===id)?.lines||[];
+
+test('職業改動完整列出 321 筆，33 組魔法鍛造與同職同招合併，額外標出彗星術',()=>{
+  assert.equal(catalog.length,40);
+  assert.equal(catalog.reduce((n,g)=>n+g.count,0),321);
+  assert.deepEqual(catalog.filter(g=>!g.count).map(g=>g.job.id),['thief','assassin','guillotine_cross']);
+  assert.equal(items({}).length,331);
+  assert.equal(items({}).filter(x=>!x.skill).length,16);
+  for(const {job,items} of catalog){
+    const listed=new Set(items.map(i=>i.id));
+    assert.equal(listed.size,items.length);
+    for(const id of Object.keys(data.jobUpdates[job.id]?.entries||{}))assert.ok(listed.has(id),job.id+'/'+id);
+    for(const item of items){
+      assert.ok(item.lines.length);
+      for(const line of item.lines){
+        assert.ok(line.scope.length&&line.label&&line.after);
+        assert.doesNotMatch(JSON.stringify(line),/undefined|NaN|Infinity/);
+        if(line.before)assert.ok(Number.isFinite(line.from)&&Number.isFinite(line.to)&&line.delta);
+        else assert.match(line.note,/待確認/);
+      }
+    }
+  }
+  assert.equal(items({kind:'hit'}).length,16);
+  assert.equal(items({kind:'cd'}).length,6);
+  assert.equal(items({kind:'effect'}).flatMap(i=>i.lines).length,14);
+  assert.equal(items({kind:'forge'}).length,33);
+  assert.ok(items({kind:'forge'}).every(i=>i.lines[0].to===1.75));
+  assert.equal(items({kind:'forge',mode:'raid'}).length,0);
+  assert.equal(items({kind:'forge',mode:'wb'}).length,0);
+});
+
+test('所有直擊、冷卻與可試算段數均與現職輸出模型相同，模式縮放不重複',()=>{
+  for(const g of catalog)for(const item of g.items){
+    const entry=data.jobUpdates[g.job.id]?.entries[item.id];
+    if(!entry)continue;
+    for(const mode of entry.modes){
+      const lines=item.lines.filter(x=>x.scope.includes(mode));
+      for(const boss of mode==='wb'?[true]:[true,false]){
+        const boost=model.jobBoost(data,g.job.id,item.id,{mode,boss});
+        const target=boss?'頭目':'小怪';
+        const matching=lines.filter(x=>x.kind==='direct'&&(x.label.startsWith(target)||x.label.startsWith('全目標')));
+        assert.ok(matching.length<=1);
+        assert.equal(matching[0]?.to??1,boost.factor);
+        if(entry.cd)assert.equal(lines.find(x=>x.kind==='cd').to,item.skill.cd*(1-boost.cdCut));
+        if(entry.hits&&item.skill.model){
+          const result=model.simulate(item.skill,{boss,jobBoost:boost});
+          assert.equal(lines.filter(l=>l.kind==='hit').at(-1).to,result.count);
+        }
+      }
+    }
+  }
+});
+
+test('同名技能依來源與現職區分，查詢別名、轉職、場次與共用技能',()=>{
+  assert.deepEqual(select({q:'聖十字審判'}).map(g=>g.job.id),['crusader','royal_guard']);
+  assert.equal(view('royal_guard','grand_cross','stage','cd')[0].after,'8.0004秒');
+  assert.equal(view('royal_guard','grand_cross','raid','cd')[0].after,'8.4564秒');
+  assert.equal(view('crusader','grand_cross','stage','cd')[0].after,'6秒');
+  assert.equal(view('royal_guard','shield_press','bd','direct')[0].delta,'+61%');
+  assert.equal(view('royal_guard','shield_press','stage','direct').length,0);
+  assert.equal(items({q:'妖術師 天地崩裂',job:'3'})[0].id,'heavens_drive');
+  assert.equal(items({q:'妖術師',job:'2'}).length,0);
+  assert.deepEqual(items({q:'盾擊',job:'royal_guard'}).map(i=>i.name).sort(),['盾擊（十字軍）','盾擊（劍士）','迴旋盾擊'].sort());
+  assert.equal(view('arch_bishop','judex','stage','direct')[0].delta,'+8.35%');
+  assert.equal(view('arch_bishop','judex','stage','trigger')[0].to,3);
+  assert.equal(view('arch_bishop','judex','raid').length,0);
+  assert.equal(items({q:'讚頌',job:'arch_bishop'}).length,0);
+  assert.equal(view('warlock','comet','hero')[0].to,2.45);
+  assert.equal(view('warlock','comet','wb').length,0);
+});
+
+test('設定與實際段數分開，機率以百分點呈現，動態上限不填造舊值',()=>{
+  const hits=(job,id,mode)=>view(job,id,mode,'hit').map(x=>[x.from,x.to]);
+  assert.deepEqual(hits('archer','arrow_rain','stage'),[[10,14],[12,16]]);
+  assert.deepEqual(hits('rebellion','round_trip','stage'),[[12,15],[24,30]]);
+  assert.deepEqual(hits('rebellion','round_trip','wb'),[[24,24]]);
+  assert.deepEqual(hits('rebellion','round_trip','raid'),[]);
+  assert.deepEqual(view('shadow_chaser','reproduce','stage','effect').map(x=>[x.label,x.delta]),
+    [['暈眩機率','+80 個百分點'],['冰凍機率','+85 個百分點']]);
+  const caps=items({kind:'trigger'}).flatMap(i=>i.lines).filter(l=>l.label==='條件上限');
+  assert.equal(caps.length,171);
+  assert.ok(caps.every(l=>!l.before&&!l.delta&&l.note.includes('待確認')));
+  assert.deepEqual(changes.elementExample(data).map(h=>[h.attack,h.multiplier]),[['fire',0],['water',3]]);
+});
+
+test('只補存同一版來源的職業明細，不以當版設定回填任何舊版',()=>{
+  const db=JSON.parse(read('editions.json')),latest=db.versions.at(-1);
+  const x=snapshot(fileURLToPath(new URL('../site/',import.meta.url)));
+  assert.ok(check(db,x));
+  assert.deepEqual(latest.jobUpdates,data.jobUpdates);
+  assert.deepEqual(latest.forgeSpells,data.elements.forge.spells);
+  assert.ok(db.versions.slice(0,-1).every(v=>!v.jobUpdates&&!v.forgeSpells));
+  const previous=structuredClone(db);
+  delete latest.jobUpdates;delete latest.forgeSpells;
+  assert.equal(check(db,x),false);
+  append(db,x);
+  assert.deepEqual(db,previous);
+  latest.jobUpdates={};
+  assert.throws(()=>append(db,x),/快照與來源不一致/);
+});

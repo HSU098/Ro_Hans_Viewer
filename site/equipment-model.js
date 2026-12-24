@@ -49,7 +49,8 @@ function buildEquipment(world,items=[],frontier,jobs,raidGuide){
  equipment.sort((a,b)=>a.id-b.id);
  return {source,version,verified,items:equipment,monsters,stages,...(frontier?{frontier}:{}),
    ...(raidGuide?{raidLevels:raidGuide.levels}:{}),
-   ...(jobs?{jobs:jobs.map(({id,name,stage})=>({id,name,stage}))}:{})};
+   ...(jobs?{jobs:jobs.map(({id,name,stage})=>({id,name,stage,
+     gsType:world.gs?.groups.find(g=>g.jobs.includes(name))?.name}))}:{})};
 }
 
 // The star bonus uses the effective item tier before refinement and other multipliers.
@@ -222,4 +223,146 @@ function createEquipmentIndex(data){
  return {find,findMaterials,monster,stage,item,sets,hellSets,listedJobsFor,dropRoutes};
 }
 
-if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview,raidEquipmentProgression};
+// Additional fixed lines outside the combat calculators. Item definitions
+// superseded by the drop table have already lost their original bonuses.
+const equipmentExtras={
+  1504:[['命中暈眩機率',2]],1722:[['額外投射物',1,'']],13160:[['額外投射物',1,'']],
+  2214:[['拾取範圍',10]],2252:[['範圍',5]],2260:[['投射物速度',8]],2291:[['低血量傷害',15]],
+  2296:[['範圍',6]],2320:[['Zeny',10],['經驗值',5]],2678:[['範圍',5]],5012:[['經驗值',10]],5013:[['範圍',10]]
+};
+// Effective T1–T10 only. The catalogue's base fields describe the item, not
+// its battle values. Apply the verified whole-item scale before rounding.
+function equipmentPowerStats(item,tier,quality,scale=1){
+ if(!item||item.starter||!Number.isSafeInteger(item.id)||item.id<=0||
+    !Number.isInteger(tier)||tier<1||tier>10||item.hellSet&&tier!==10||
+    !Number.isInteger(quality)||quality<0||quality>4||!Number.isFinite(scale)||scale<=0)return null;
+ const gear=typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear;
+ const defense=typeof module==='object'&&module.exports?require('./forge-defense.js'):HansDefense;
+ const weapon=item.slot==='武器'?gear.weaponStats(item,tier,quality,scale):{};
+ if(!weapon)return null;
+ const {atk=0,matk=0}=weapon;
+ const def=defense.stats(item,{tier},undefined,'normal',scale).stats.def||0;
+ // Read only fixed lines from each engine. Their full stats already include
+ // a subset of ★ bonuses, which would otherwise be counted twice.
+ const labels={general:'傷害',undead:'對頭目與不死系傷害',crit:'暴擊率',haste:'急速',castHaste:'詠唱急速',
+   armor:'護甲',hp:'最大 HP',hpPct:'最大 HP',dr:'減傷',regen:'每秒回復 HP',flee:'閃避',move:'移動速度',potion:'肉類回復量'};
+ const lines=new Map();
+ function add(name,raw,unit=''){
+   if(!name||!Number.isFinite(raw))return;
+   const key=name+unit;
+   lines.set(key,{name,unit,raw:Number(((lines.get(key)?.raw||0)+raw).toFixed(10))});
+ }
+ for(const {name,value,unit} of item.stars||[])if(Number.isFinite(value))add(name,value*tier,unit);
+ for(const fixed of [gear.fixedBonuses(item.id),defense.fixedBonuses(item.id)]){
+   for(const [key,value] of Object.entries(fixed))add(labels[key],value,['hp','armor','regen'].includes(key)?'':'%');
+ }
+ for(const [name,raw,unit='%'] of equipmentExtras[item.id]||[])add(name,raw,unit);
+ // Some accessories have only the tier and quality contribution.
+ if(!atk&&!matk&&!def&&!lines.size&&!item.base)return null;
+ const bonuses=Array.from(lines.values(),({name,unit,raw})=>({
+   name,value:/^(STR|AGI|VIT|INT|DEX|LUK)$/.test(name)?Math.round(raw*scale):Number((raw*scale).toFixed(3)),unit,raw
+ }));
+ return {atk,matk,def,bonuses};
+}
+
+// HANS V0.34.0, empty sockets and no random rolls. The item score weights
+// raw bonuses before scaling. Only attack and defense round before scoring.
+const equipmentGS=(()=>{
+ const shared={
+   STR:1,AGI:1.5,VIT:1.5,INT:1,DEX:1.5,LUK:1.5,護甲:4,'最大 HP':.25,'每秒回復 HP':12,額外投射物:30,
+   '最大 HP%':180,'減傷%':250,'範圍%':100,'急速%':250,'傷害%':250,'移動速度%':120,'閃避%':220,
+   '暴擊率%':180,'暴擊傷害%':50,'命中暈眩機率%':120,'低血量傷害%':40,'拾取範圍%':40,
+   '對頭目與不死系傷害%':70,'中毒、燃燒與流血傷害%':80,'肉類回復量%':20,'Zeny%':30,'經驗值%':60,
+   '投射物速度%':0,'攻擊距離%':0,'詠唱急速%':40,atk:1.2,matk:.3
+ };
+ const weights={
+   近戰:{...shared,STR:3,'攻擊距離%':80},
+   魔法:{...shared,atk:.2,matk:1.2,STR:.3,INT:3,DEX:2.5,'詠唱急速%':180},
+   遠程:{...shared,DEX:3,額外投射物:50,'投射物速度%':40}
+ };
+ const defWeight=250*(21/(21+80)-20/(20+80));
+ function rate(item,tier,quality,scale=1){
+   const stats=equipmentPowerStats(item,tier,quality,scale);
+   if(!stats)return null;
+   const gear=typeof module==='object'&&module.exports?require('./gear-bonus.js'):HansGear;
+   const two=gear.isTwoHanded(item),grade=3*tier*(1+.25*quality);
+   const score={};
+   for(const [type,w] of Object.entries(weights)){
+     let innate=0;
+     for(const {name,unit,raw} of stats.bonuses){
+       const k=w[name+unit];
+       if(!Number.isFinite(k))return null;
+       innate+=raw*k/(unit==='%'?100:1);
+     }
+     const main=stats.atk*w.atk+stats.matk*w.matk+stats.def*defWeight;
+     const base=Math.max(0,Math.round(main+innate*scale+grade));
+     score[type]=two?Math.round(base*1.75):base;
+   }
+   return {stats,score,two};
+ }
+ const defaults={pool:'all',pd:'hell4',pt:'10',pq:'4',ps:'auto',pr:'',metric:'gs'};
+ const fields={gs:'GS 高到低',low:'GS 低到高',gain:'GS 增量',atk:'物理攻擊',matk:'魔法攻擊',def:'防禦'};
+ const attrs=Object.keys(shared).filter(k=>!['atk','matk'].includes(k));
+ const pools={all:'全部',plain:'非地獄裝',hell:'地獄裝',nightmare:'惡夢裝',sets:'地獄套裝'};
+ function settings(data,input={}){
+   const out={...defaults};
+   if(Object.hasOwn(pools,input.pool))out.pool=input.pool;
+   if(data.raidLevels.some(d=>d.id===input.pd&&d.id.startsWith('hell')))out.pd=input.pd;
+   if(/^(?:[1-9]|10)$/.test(input.pt))out.pt=String(input.pt);
+   if(/^[0-4]$/.test(input.pq))out.pq=String(input.pq);
+   if(Object.hasOwn(weights,input.ps))out.ps=input.ps;
+   if(data.stages.some(s=>s.id===input.pr&&s.mode==='遠征副本'))out.pr=input.pr;
+   if(Object.hasOwn(fields,input.metric)||attrs.includes(input.metric))out.metric=input.metric;
+   return out;
+ }
+ function value(result,type){
+   if(!result)return null;
+   return result.score[type]??Math.max(...Object.values(result.score));
+ }
+ function rank(data,items,input={}){
+   const config=settings(data,input),{pool,pd,pt,pq,ps,pr,metric}=config;
+   const type=ps==='auto'?data.jobs.find(j=>j.id===input.job)?.gsType||'最高':ps;
+   const raids=data.stages.filter(s=>s.mode==='遠征副本').sort((a,b)=>b.tier-a.tier);
+   const level=data.raidLevels.find(d=>d.id===(pool==='nightmare'?'nightmare':pd));
+   const rows=[];
+   for(const item of items){
+     let source;
+     const onlyRaid=pool==='hell'||pool==='nightmare';
+     if(onlyRaid||pool==='all')source=raids.find(s=>(!onlyRaid||!pr||pr===s.id)&&item.direct.includes(s.id));
+     if(onlyRaid&&!source||pool==='plain'&&item.hellSet||pool==='sets'&&!item.hellSet)continue;
+     const tier=item.hellSet?10:source?.tier??Number(pt),quality=Number(pq);
+     const base=rate(item,tier,quality);
+     const scale=item.hellSet?null:source?level.gear:1;
+     const result=scale===1?base:scale==null?null:rate(item,tier,quality,scale);
+     const gs=value(result,type),ordinary=value(base,type);
+     const gain=source&&gs!=null&&ordinary!=null?gs-ordinary:null;
+     // Never order an unconfirmed Hell V roll by an ordinary score.
+     // In the dedicated set view compare only like-for-like T10 templates.
+     const compared=pool==='sets'?base:result;
+     let strength=value(compared,type);
+     if(metric==='gain')strength=gain;
+     if(['atk','matk','def'].includes(metric)){
+       if(!base?.stats[metric])continue;
+       strength=compared?.stats[metric]??null;
+     }
+     if(attrs.includes(metric)){
+       const matches=b=>b.name+b.unit===metric;
+       if(!base?.stats.bonuses.some(matches))continue;
+       strength=compared?.stats.bonuses.find(matches)?.value??null;
+     }
+     if(metric==='gain'&&!source)continue;
+     rows.push({item,source,level:source?level:null,tier,quality,type,base,result,gs,ordinary,gain,strength,metric});
+   }
+   rows.sort((a,b)=>(a.strength==null)-(b.strength==null)||
+     (metric==='low'?a.strength-b.strength:b.strength-a.strength)||a.item.id-b.item.id);
+   let place=0;
+   rows.forEach((row,i)=>{
+     if(row.strength==null){row.place=null;return}
+     if(!i||row.strength!==rows[i-1].strength)place=i+1;
+     row.place=place;
+   });
+   return rows;
+ }
+ return {rate,rank,value,defaults,settings,fields,attrs,pools,types:Object.keys(weights)};
+})();
+if(typeof module==='object'&&module.exports)module.exports={buildEquipment,createEquipmentIndex,equipmentStars,equipmentMode,raidEquipmentPreview,raidEquipmentProgression,equipmentPowerStats,equipmentGS};
