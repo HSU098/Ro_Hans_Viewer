@@ -203,7 +203,7 @@ const CardUI=(()=>{
    孵化:'敵人攻擊你就能累積次數，閃避或護盾擋下也算。',
    蛇髮反噬:'能反彈頭目的攻擊，但你自己也會承受更多傷害。',
    狂牛化:'擊殺數達標才會變身，變身期間普攻能波及其他敵人。',
-   亡者軍團:'擊殺後有機會把屍體變成暫時幫你作戰的僕從。',
+   亡者軍團:'擊殺後有機會召喚僕從。每成功召出一隻，預設扣目前 HP 的 2%，最低保留 1 HP。這筆扣血不會累積卡浩的血流。',
    假寶箱:'擊殺菁英或頭目留下的寶箱會延遲爆炸。',
    狐火足跡:'靠移動留下狐火，原地站著不會累積移動距離。',
    繃帶汲取:'命中疊滿後同時回血和獲得護盾。',
@@ -786,12 +786,15 @@ const CardUI=(()=>{
  }
  const kielLink='<a class="myth-ref" href="./myths.html#myths/kiel">齊爾能縮短卡片冷卻嗎？ →</a>';
  function mythLink(id){
+   const ironLink='<a class="myth-ref" href="./myths.html#myths/iron">猛瑪流派 · 最大 HP 怎麼撐？ →</a>';
+   if([4700,300272,27025,300019].includes(id))return ironLink;
+   if([4685,4699,4705,4706].includes(id))return '<a class="myth-ref" href="./myths.html#myths/blood">卡浩流派 · 哪些扣血能觸發血流？ →</a>';
    if([4458,27298,4995].includes(id))return '<a class="myth-ref" href="./myths.html#myths/judex">這次三倍來自卡片還是審判之光？ →</a>';
    if(id===4354||id===4148){
      const twin='<a class="myth-ref" href="./myths.html#myths/gemini">雙子星能複製哪些傷害？ →</a>';
      return id===4354?twin+' '+kielLink:twin;
    }
-   if(id===4462)return '<a class="myth-ref" href="./myths.html#myths/mammoth">第 8 擊能觸發冰原踐踏嗎？ →</a>';
+   if(id===4462)return '<a class="myth-ref" href="./myths.html#myths/mammoth">第 8 擊能觸發冰原踐踏嗎？ →</a> '+ironLink;
    if([4276,4430,4487].includes(id))return '<a class="myth-ref" href="./myths.html#myths/burn">雙伊夫能燒多少？ →</a>';
    if([4403,4973,4672,4690,4980].includes(id))return kielLink;
    return '';

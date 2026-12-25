@@ -455,6 +455,16 @@ test('變動的規則只讓相關迷思顯示待重新核對',()=>{
   assert.match(result,/待重新核對/);
   assert.equal(result.match(/待重新核對/g)?.length,8);
   for(const id of ['burn','world','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross'])assert.match(result.split('data-myth="'+id+'"')[1].split('</section>')[0],/待重新核對/);
+  const bloodStatus=page=>page.split('data-myth="blood"')[1].split('</section>')[0];
+  assert.doesNotMatch(bloodStatus(result),/待重新核對/);
+  const changedFlow=structuredClone(current);
+  changedFlow.world.card035[4705].values[5].per+=0.001;
+  assert.match(bloodStatus(stamp(html,changedFlow,archive.review)),/待重新核對/);
+  const changedIron=structuredClone(current);
+  changedIron.world.card035[4700].values[5].per+=0.001;
+  const ironPage=stamp(html,changedIron,archive.review);
+  assert.match(ironPage.split('data-myth="iron"')[1].split('</section>')[0],/待重新核對/);
+  assert.doesNotMatch(bloodStatus(ironPage),/待重新核對/);
   const mageOnly=structuredClone(current);
   mageOnly.skills.skills.find(x=>x.id==='firebolt').value++;
   const page=stamp(html,mageOnly,archive.review);

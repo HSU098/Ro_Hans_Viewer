@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import battle from '../site/combat.js';
 import topic from '../site/myths.js';
 import createMyths,{renderRaidGuide} from '../tools/myth-examples.mjs';
 import createAtlas from '../site/atlas.js';
@@ -64,14 +65,14 @@ test('大主教審判之光分開呈現頭目直擊、未確認連動與三種�
   assert.match(section,/伺服器是否啟用仍待確認.*只在無際篇章觸發.*每 20 秒隨機/s);
 });
 
-test('迷思專區對應當版遊戲資料，二十個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
+test('迷思專區對應當版遊戲資料，二十二個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
   assert.equal(icons.skills.firebolt,'mg_firebolt');
   assert.equal(icons.skills.jupitel_thunder,'wz_jupitel');
   for(const id of [4430,4487,4462,4403,4354])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
-  for(const name of ['burn','skill','judex','ambush','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world','frontier']){
+  for(const name of ['burn','skill','judex','ambush','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world','frontier','blood','iron']){
     assert.equal(topic('#myths/'+name),name);
     assert.ok(myths.includes('data-myth="'+name+'"'));
     assert.ok(myths.includes('href="./myths.html#myths/'+name+'"'));
@@ -434,9 +435,9 @@ test('改⁵雙子星單王比較以相同直擊傷害計入，燃燒、踐踏�
   assert.match(section,/空孔.*不複製.*伊夫.*猛瑪.*法老.*第 16 跳.*閃避加成/s);
   for(const id of [4354,4148])assert.match(ui.mythLink(id),/myths\.html#myths\/gemini/);
 });
-test('猛瑪分支圖只放在猛瑪主題，二十個主題的範例、結果與推薦維持純閱讀',()=>{
+test('猛瑪分支圖只放在猛瑪主題，二十二個主題的範例、結果與推薦維持純閱讀',()=>{
   const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
-  assert.equal(sections.length,20);
+  assert.equal(sections.length,22);
   assert.equal(myths.match(/id="myth-branch-chart"/g)?.length,1);
   for(const [body,topic] of sections){
     assert.equal(body.includes('id="myth-branch-chart"'),topic==='mammoth');
@@ -451,7 +452,7 @@ test('猛瑪分支圖只放在猛瑪主題，二十個主題的範例、結果�
       assert.doesNotMatch(staticBody,/<(?:input|button|select|form|textarea)\b/);
     }
     const cases=[...body.matchAll(/<article [\s\S]*?<\/article>/g)];
-    assert.equal(cases.length,({aberrant:3,burn:6,skill:3,mammoth:6,gemini:3,forge:4,gear:4})[topic]??2,topic);
+    assert.equal(cases.length,({blood:4,aberrant:3,burn:6,skill:3,mammoth:6,gemini:3,forge:4,gear:4})[topic]??2,topic);
     for(const [item] of cases){
       assert.deepEqual([...item.matchAll(/<h4>([^<]+)<\/h4>/g)].map(m=>m[1]),['範例','結果','推薦']);
       assert.doesNotMatch(item,/<(?:input|button|select|form|textarea|details)\b/);
@@ -591,4 +592,60 @@ test('十字斬首者的伏擊區分群怪、單王及同名卡片，兩套三�
    assert.equal(t.echo,1);assert.equal(t.hits,2);
    assert.equal(p.hitPaths(roll,model,db).rows[0].raidTotal,26);
  }
+});
+test('卡浩流派以卡浩、女僕、木乃伊為主，裘卡為選配',()=>{
+  const part=myths.split('data-myth="blood"')[1].split('</section>')[0];
+  const ids=[4705,4706,4685,4699];
+  assert.match(part,/卡浩流派 · 血流增傷與僕從輸出/);
+  assert.deepEqual([...part.split('class="blood-note"')[0].matchAll(/data-portrait="(\d+)"/g)].map(m=>+m[1]),ids.slice(0,3));
+  assert.match(part,/選配 · 多一個頭飾孔.*data-portrait="4699"/s);
+  assert.match(part,/這筆扣血不計入血流/);
+  for(const id of ids){
+    const card=world.cards.find(c=>c.id===id);
+    assert.ok(part.includes('href="./atlas.html#cards/'+id+'?lap=6"'));
+    assert.ok(part.includes('data-portrait="'+id+'"'));
+    assert.ok(part.includes(card.name.replace(/卡片$/,'')));
+    assert.ok(ui.mythLink(id).includes('#myths/blood'));
+  }
+  const effect=id=>world.card035[id].values[5];
+  const loss=1-(1-effect(4706).cost)**5;
+  const flow=loss*100*effect(4705).per;
+  for(const n of [effect(4706).cost*100*effect(4705).per,flow,1-(1-effect(4699).chance)**6]){
+    assert.ok(part.includes((100*n).toFixed(2)+'%'));
+  }
+  assert.match(part,/召出一隻僕從會扣目前 HP 的 2%，最低保留 1 HP/);
+  assert.doesNotMatch(part,/cards\/4700/);
+  assert.match(part,/召喚扣 200 HP.*血流 \+0%/);
+  assert.match(part,/五次合計約扣 961 HP/);
+  assert.ok(!world.sets.some(set=>set.cards.filter(id=>ids.includes(id)).length>=2));
+  for(const id of ['S3','S8'])assert.ok(world.sets.find(set=>set.id===id).cards.includes(4685)&&part.includes('sets.html#sets/'+id));
+});
+
+test('猛瑪流派依改⁵卡面累加最大 HP，踐踏不重複套用鐵血',()=>{
+  const part=myths.split('data-myth="iron"')[1].split('</section>')[0];
+  assert.match(part,/猛瑪流派 · 冰原踐踏與鐵血增傷/);
+  assert.match(part,/data-portrait="4462".*盾 · 核心.*data-portrait="4700".*盔甲 · 增傷/s);
+  const {per,step}=world.card035[4700].values[5];
+  const [power,slope]=battle.effects(data,model).factors[5];
+  const cards=[4700,4462,300272,27025,300019];
+  const slots=new Set();
+  for(const id of cards){
+    const card=world.cards.find(c=>c.id===id);
+    slots.add(card.slot);
+    assert.ok(part.includes('href="./atlas.html#cards/'+id+'?lap=6"')&&part.includes(card.name.replace(/卡片$/,'')));
+    assert.ok(ui.mythLink(id).includes('#myths/iron'));
+  }
+  assert.equal(slots.size,cards.length);
+  assert.ok(ui.mythLink(4462).includes('#myths/mammoth'));
+  assert.match(part,/固定最大 HP \+253 不增加鐵血層數/);
+  const rows=[...part.matchAll(/<tr><th scope="row">.*?<\/th><td>\+([\d.]+)%<\/td><td>\+([\d.]+)%<\/td><td>([\d,]+)<\/td>/g)];
+  assert.equal(rows.length,4);
+  let hp=0;
+  for(const [i,id] of cards.slice(1).entries()){
+    const stats=world.levels.rows[id].stats;
+    hp+=stats[stats[0].split('#').findIndex(s=>s.endsWith('最大 HP +'))+1][5];
+    near(Number(rows[i][1]),hp);
+    near(Number(rows[i][2]),100*Math.floor(hp/100/step+1e-9)*per);
+    assert.equal(rows[i][3],Math.round(10000*power*(1+slope*hp/100)).toLocaleString('en-US'));
+  }
 });

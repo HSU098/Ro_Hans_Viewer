@@ -2,7 +2,7 @@
 
 function mythTopic(hash){
   const name=hash.split('/')[1];
-  return ['arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','skill','judex','ambush','firebolt','mammoth','gemini','overflow','kiel','aberrant','forge','gear','build','world','frontier'].includes(name)&&hash==='#myths/'+name?name:'burn';
+  return ['arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','skill','judex','ambush','firebolt','mammoth','gemini','overflow','kiel','aberrant','forge','gear','build','world','frontier','blood','iron'].includes(name)&&hash==='#myths/'+name?name:'burn';
 }
 // Replay the same simulated hits. HP scales the stomp, never its trigger
 // count, the skill hits or the staff. Only a pinned right side can be crossed.
@@ -218,6 +218,12 @@ function mountMyths(){
       if(section.hidden)continue;
       const holder=section.querySelector('.myth-image');
       if(holder&&!HansPortraits.mount(holder,{...icons[name],alt:''},48,60,false))holder.hidden=true;
+      if(name==='blood'||name==='iron'){
+        for(const node of section.querySelectorAll('[data-portrait]')){
+          const info={path:'cards/'+node.dataset.portrait+'.png',size:[300,400],card:true,alt:''};
+          node.hidden=!HansPortraits.mount(node,info,42,56,false);
+        }
+      }
       if(name==='burn'){
         const sealed=section.querySelector('.myth-sealed');
         if(!HansPortraits.mount(sealed,{...icons.burn,path:'cards/4487.png',alt:''},48,60,false))sealed.hidden=true;

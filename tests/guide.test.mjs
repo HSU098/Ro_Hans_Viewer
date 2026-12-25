@@ -18,8 +18,8 @@ const db=json('skills'),w=json('world'),catalog=embed('skills','encounter-data')
 const {guide:examples,myths,offline}=compile();
 const compare=createMyths(examples,model);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
-test('二十個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
-  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,20);
+test('二十二個迷思都有結論，讚頌依烙印狀態標明分界，焰王分開列出燃燒、直傷與同成本效益',()=>{
+  assert.equal(myths.match(/<aside class="myth-verdict">/g).length,22);
   const value=key=>Number(myths.split('data-example="'+key+'">')[1].split('</b>')[0].replaceAll(',',''));
   for(const [adMark,key] of ['noMark','cross','marked'].entries()){
     assert.equal(value(key),Number(compare.adoramus({adMark}).cross.toFixed(2)));
@@ -160,6 +160,9 @@ test('全站搜尋沿用精準卡號、多詞及正規化規則，涵蓋職業�
     assert.deepEqual(guide.search(rows,q,'myth').map(r=>r.id),[id]);
   }
   assert.deepEqual(guide.search(rows,'讚頌 改5 猛馬','myth').map(r=>r.id).sort(),['mammoth','skill']);
+  for(const [q,id] of [['卡浩流派','blood'],['猛瑪流派','iron'],['猛瑪 幽劍','iron']])assert.equal(guide.search(rows,q,'myth')[0].id,id);
+  assert.equal(guide.search(rows,'鐵血 猛瑪','myth')[0].id,'iron');
+  assert.equal(guide.search(rows,'卡浩 木乃伊','myth')[0].id,'blood');
   assert.equal(guide.search(rows,'無際篇章 回收員','myth')[0].id,'frontier');
   assert.equal(guide.search(rows,'猛瑪 HP 曲線','myth')[0].id,'mammoth');
   assert.equal(guide.search(rows,'遠征副本卡 特殊能力上限','myth')[0].id,'gear');
@@ -185,7 +188,7 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
     equipment.hash='#equipment?q=%231143&'+filters;
     assert.equal(p.route('equipment',equipment),equipment.hash);
   }
-  for(const id of ['frontier','skill','judex','ambush','firebolt','burn','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross']){
+  for(const id of ['iron','blood','frontier','skill','judex','ambush','firebolt','burn','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross']){
     const url=new URL('https://example.invalid/project/myths.html#myths/'+id);
     assert.equal(p.route('myths',url),url.hash);
   }

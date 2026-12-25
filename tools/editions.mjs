@@ -45,6 +45,8 @@ export function fingerprints({world:w,skills:s,equipment:e,talents:t}){
       t.thief,cards([4678]),model(['talents','talent-rules'])]),
     judex:hash([skillTopic('judex','arch_bishop'),skillTopic('lauda_ramus','arch_bishop'),
       cards([4458,27298,4994,4995]),model(['projection','job-changes'])]),
+    blood:hash([cards([4685,4699,4705,4706]),[4699,4705,4706].map(id=>w.card035[id])]),
+    iron:hash([cards([4700,4462,300272,27025,300019,4685]),w.card035[4700],model(['combat'])]),
     aberrant:hash([w.card035,w.source035,mechanics]),
     overflow:hash([skill,model(['attributes'])]),kiel:hash([cards([4403,4973]),s.skills]),
     forge:hash([s.elements,e.frontier?.forge,w.forgeAreas,model(['skill-model','gear-bonus','forge'])]),
@@ -58,7 +60,7 @@ export function stamp(html,data,review){
     if(k){topic=k;return m}
     const checked=!!marks[topic]&&marks[topic]===review?.marks?.[topic];
     const status=review?.pending?.includes(topic)?'舊版範例 · 新版適用性待確認':
-      ['aberrant','burn','skill','judex','ambush','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','build','world'].includes(topic)?'條件式推估':'已核對規則';
+      ['iron','blood','aberrant','burn','skill','judex','ambush','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','build','world'].includes(topic)?'條件式推估':'已核對規則';
     const label=checked?('V'+review.version+' · '+status):
       '待重新核對 · 前版結論適用性待確認';
     return '<small class="myth-proof">結論與推薦 · '+label+'</small>';

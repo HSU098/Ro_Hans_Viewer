@@ -17,21 +17,21 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./atlas.css?v=ca8de063aa8e">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
-<link rel="stylesheet" href="./myths.css?v=08cda68049e6">
+<link rel="stylesheet" href="./myths.css?v=79d033e67170">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
 <link rel="stylesheet" href="./navigation.css?v=f790efbc94e9">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=5ccfc7291eef"></script>
-<script defer src="./guide.js?v=aff19c5695fe"></script>
-<script defer src="./progress.js?v=7d2581a8bee1"></script>
+<script defer src="./guide.js?v=6511e2f7e23b"></script>
+<script defer src="./progress.js?v=7f322357a84e"></script>
 <script defer src="./app.js?v=b51ba0f7c5a7"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
 
-<script defer src="./myths.js?v=add05d8c9367"></script>
+<script defer src="./myths.js?v=a1a9b0cc76be"></script>
 <meta name="hans-assets-skills" content="./loadout.css?v=d5a06df4ec02 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=78413613f2b1 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=586694b8c8be ./gear-bonus.js?v=57737bb4e25b ./forge-defense.js?v=c49f37d3bdda ./sets.js?v=3fc1657be420 ./set-bonus.js?v=1670b29b9716 ./outfit.js?v=eea8e73cdf7b ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./skill-model.js?v=06285bcdfce0 ./combat.js?v=d7b352902e13 ./strategy.js?v=233799ccc643 ./lab.js?v=477338caba7e ./calculator.js?v=4b8070a07521 ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=fc3e1962a7b2 ./job-changes.js?v=335e72b04340 ./skills.js?v=71670636facc">
 <meta name="hans-assets-equipment" content="./equipment.css?v=727bf98b548d ./gs.js?v=417bbb6d258b ./skill-model.js?v=06285bcdfce0 ./gear-bonus.js?v=57737bb4e25b ./forge-defense.js?v=c49f37d3bdda ./forge.js?v=3bdd73aebaa8 ./equipment-model.js?v=bd157456dbc7 ./equipment.js?v=59ab9b20c935">
-<meta name="hans-release" content="8ab3a4e8b8357ff4">
+<meta name="hans-release" content="d9df6d9f69505d31">
 </head>
 <body class="atlas-page myths-page">
 <a class="skip" href="#myth-topics">跳到迷思主題</a>
@@ -53,7 +53,7 @@
  </div></div>
  <div class="wrap content">
   <nav id="myth-topics" aria-label="迷思分類">
-   <a href="./myths.html#myths/burn" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22c-7 0-10-8-5-14l1 5c3-4 4-7 3-11 6 3 10 11 7 16-1 2-3 4-6 4Z"/><path d="M12 22c-3-2-2-5 1-8 2 4 2 6-1 8Z"/></svg><span>特殊效果<small>卡片特效 5 項</small></span></a>
+   <a href="./myths.html#myths/burn" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22c-7 0-10-8-5-14l1 5c3-4 4-7 3-11 6 3 10 11 7 16-1 2-3 4-6 4Z"/><path d="M12 22c-3-2-2-5 1-8 2 4 2 6-1 8Z"/></svg><span>特殊效果<small>卡片特效 7 項</small></span></a>
    <a href="./myths.html#myths/arch_bishop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg><span>職業<small>五職配裝與技能</small></span></a>
    <a href="./myths.html#myths/overflow"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19 10 12 14 16 22 5M14 5H22V13"/></svg><span>共通機制<small>配裝等 5 項</small></span></a>
    <a href="./myths.html#myths/frontier"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/></svg><span>無際篇章<small>入場與輪替</small></span></a>
@@ -63,6 +63,8 @@
    <a href="./myths.html#myths/mammoth">猛瑪踐踏</a>
    <a href="./myths.html#myths/gemini">雙子星<span>殘影</span></a>
    <a href="./myths.html#myths/aberrant">異●與疊卡</a>
+   <a href="./myths.html#myths/blood">卡浩流派</a>
+   <a href="./myths.html#myths/iron">猛瑪流派</a>
    <a href="./myths.html#myths/kiel">齊爾冷卻</a>
   </nav>
   <nav class="myth-subjects" aria-label="職業" hidden>
@@ -606,7 +608,7 @@
      <div class="myth-choice"><h4>推薦</h4>
       <p><b>這兩組配點都值得保留法杖普攻。</b>固定法杖頻率時，右線若法杖先中，踐踏 DPS 略降，算進普攻仍有賺。套用角色雙重後，這組右線連踐踏 DPS 也提高。若第 8 擊打中遠處小怪，踐踏可能踩不到王，收益也會改變。</p>
      </div>
-     <div class="myth-links"><a href="./skills.html#calculator">用自己的法杖傷害比較 →</a><a href="./myths.html#myths/skill">讚頌左右線 →</a></div>
+     <div class="myth-links"><a href="./skills.html#calculator">用自己的法杖傷害比較 →</a><a href="./myths.html#myths/iron">猛瑪流派 →</a><a href="./myths.html#myths/skill">讚頌左右線 →</a></div>
     </article>
     <article class="myth-case" id="myth-hp-lines">
      <h3>左線撐高 HP，能超過滿雙重右線嗎？</h3>
@@ -853,6 +855,89 @@
      <div class="myth-links"><a href="./sets.html#sets/S2">齊爾工廠協定 →</a></div>
     </article>
    </div>
+  </section>
+  <section data-myth="blood" aria-labelledby="blood-title" hidden>
+   <div class="myth-intro"><div><small>特殊效果 · 改⁵ 各一張</small><h2 id="blood-title">卡浩流派 · 血流增傷與僕從輸出</h2></div></div>
+   <aside class="myth-verdict">
+    <small class="myth-proof">結論與推薦 · V0.36.0 · 條件式推估</small>
+    <strong>以異●卡浩的「血流」增傷。異●惡魔女僕靠施放扣血維持血流，瘋●狂暴木乃伊靠擊殺召喚僕從補傷害。</strong>
+    <p>群怪推薦三張一起用。木乃伊每召出一隻僕從會扣目前 HP 的 2%，最低保留 1 HP。這筆扣血不計入血流。單王沒有小怪可殺時，保留卡浩和女僕，盾卡可換掉。</p>
+   </aside>
+   <div class="blood-cards" aria-label="卡浩流派三張配卡">
+    <a href="./atlas.html#cards/4705?lap=6"><span data-portrait="4705" aria-hidden="true"></span><span><small>武器 · 核心</small><b>異●卡浩</b>血流看近 5 秒損血</span></a>
+    <a href="./atlas.html#cards/4706?lap=6"><span data-portrait="4706" aria-hidden="true"></span><span><small>頭飾 · 維持血流</small><b>異●惡魔女僕</b>血祭扣目前 HP 2%</span></a>
+    <a href="./atlas.html#cards/4685?lap=6"><span data-portrait="4685" aria-hidden="true"></span><span><small>盾 · 群怪追加</small><b>瘋●狂暴木乃伊</b>亡者軍團召喚僕從</span></a>
+   </div>
+   <p class="blood-note">以下以一般關卡、玩家本人為例。武器、頭飾和盾各需一孔。數字範例不計額外受擊、回血、其他套裝及取整。</p>
+   <div class="myth-grid">
+    <article class="myth-case"><h3>女僕配卡浩，扣一次有多少？</h3>
+     <h4>範例</h4><p>最大 HP 10,000，滿血開始。比較正常施放一次和成功召出一隻僕從，各自都從滿血開始。</p>
+     <h4>結果</h4><p><b>事實</b>　女僕把符合條件的技能冷卻縮短 30%，每次施放扣目前 HP 的 2%。卡浩只看近 5 秒有記錄的損血，每達最大 HP 的 1% 就增傷 1.8%，不足 1% 也按比例算。</p>
+     <dl><div><dt>血祭扣 200 HP</dt><dd>血流 +3.60%</dd></div><div><dt>召喚扣 200 HP</dt><dd>血流 +0%</dd></div></dl>
+     <h4>推薦</h4><p>想維持血流，優先用能頻繁施放的技能。每次扣血各自保留 5 秒，回滿血也不會立刻清掉紀錄。</p>
+    </article>
+    <article class="myth-case"><h3>連續施放，血流能疊多少？</h3>
+     <h4>範例</h4><p>滿血 10,000 開始，5 秒內正常施放 5 次，每次都觸發血祭。</p>
+     <h4>結果</h4><p><b>推估</b>　每次按當下 HP 扣 2%，扣血量逐次變少。五次合計約扣 961 HP，第五次扣血後的血流增傷約 +17.29%。</p>
+     <h4>推薦</h4><p>維持施放也要留意回血。血量低時，同一招扣的 HP 變少，能累積的血流也較少。</p>
+    </article>
+    <article class="myth-case"><h3>木乃伊適合群怪還是單王？</h3>
+     <h4>範例</h4><p>比較持續有小怪可擊殺的關卡，以及開場沒有僕從、全程沒有小怪的單王戰。</p>
+     <h4>結果</h4><p><b>事實</b>　每成功召喚一隻就扣目前 HP 的 2%，不會致死。基礎擊殺召喚率 12%，僕從存在 10 秒，最多 4 隻。每秒尋敵攻擊，單下約為平均單次傷害的 0.73 倍。額滿未召出時不扣血。單王倒下前沒有擊殺，就無法靠這張卡召喚。</p>
+     <h4>推薦</h4><p>群怪可用它補輸出。單王可換其他盾卡。若另湊瘋狂共鳴，3 件讓召喚代價減半，5 件免除代價但最大 HP 降低 15%。兩者都不會把召喚扣血變成血流。</p>
+    </article>
+    <article class="myth-case"><h3>選配 · 多一個頭飾孔，要加裘卡嗎？</h3>
+     <div class="blood-cards extra-card">
+    <a href="./atlas.html#cards/4699?lap=6"><span data-portrait="4699" aria-hidden="true"></span><span><small>頭飾 · 選配</small><b>異●裘卡</b>鬼牌可重置冷卻</span></a>
+     </div>
+     <h4>範例</h4><p>同一招連續打出 6 次符合條件的暴擊，頭飾各插一張女僕、裘卡。</p>
+     <h4>結果</h4><p><b>事實</b>　每次合格暴擊有 12% 機率清掉該招冷卻。重置本身不扣血，正常重施才再付一次血祭。雙重追加可以觸發鬼牌，但追加本身不再付費。</p>
+     <p><b>推估</b>　若每次獨立判定，至少成功一次約 53.56%。多次重置不能存成多次施放，普攻與僕從傷害也不觸發鬼牌。</p>
+     <h4>推薦</h4><p>多段高暴擊、重置後能立刻再施放時再配裘卡。低暴擊或原本冷卻就短，先保留女僕。</p>
+    </article>
+   </div>
+   <div class="myth-links"><a href="./myths.html#myths/aberrant">重複插卡與鬼牌</a><a href="./myths.html#myths/iron">猛瑪流派 · 最大 HP 配卡</a><a href="./sets.html#sets/S8">瘋狂共鳴</a><a href="./sets.html#sets/S3">沙之王朝的詛咒</a><a href="./updates.html#news/0.35.0">異●卡改版紀錄</a></div>
+   <p class="blood-note">依據為 <a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS V0.36.0</a> 玩家卡說明及公開程式的施放、擊殺、損血記錄與傷害判定。範例為推估，同幀命中順序與實戰增幅待確認。</p>
+  </section>
+  <section data-myth="iron" aria-labelledby="iron-title" hidden>
+   <div class="myth-intro"><div><small>特殊效果 · 改⁵ 各一張</small><h2 id="iron-title">猛瑪流派 · 冰原踐踏與鐵血增傷</h2></div></div>
+   <aside class="myth-verdict">
+    <small class="myth-proof">結論與推薦 · V0.36.0 · 條件式推估</small>
+    <strong>以硬石猛瑪的「冰原踐踏」為主力。搭配最大 HP % 卡提高踐踏傷害，再用異●幽靈劍士的「鐵血」強化主擊。</strong>
+    <p>適合能穩定打滿 8 擊的技能，打單王和群怪都能觸發。最大 HP 加成每滿 10%，鐵血就多一層。猛瑪連未滿 10% 的部分也能受益。</p>
+   </aside>
+   <div class="blood-cards" aria-label="猛瑪流派核心、增傷與三張最大 HP 百分比卡片">
+    <a href="./atlas.html#cards/4462?lap=6"><span data-portrait="4462" aria-hidden="true"></span><span><small>盾 · 核心</small><b>硬石猛瑪</b>最大 HP +42%</span></a>
+    <a href="./atlas.html#cards/4700?lap=6"><span data-portrait="4700" aria-hidden="true"></span><span><small>盔甲 · 增傷</small><b>異●幽靈劍士</b>鐵血每層 +4.5%</span></a>
+    <a href="./atlas.html#cards/300272?lap=6"><span data-portrait="300272" aria-hidden="true"></span><span><small>頭飾 · 補 HP</small><b>祈願墮天使</b>+104.328%</span></a>
+    <a href="./atlas.html#cards/27025?lap=6"><span data-portrait="27025" aria-hidden="true"></span><span><small>披風 · 補 HP</small><b>亡者君主</b>+86.94%</span></a>
+    <a href="./atlas.html#cards/300019?lap=6"><span data-portrait="300019" aria-hidden="true"></span><span><small>飾品 · 補 HP</small><b>骷髏貝勒斯</b>+81.627%</span></a>
+   </div>
+   <h3>每多插一張，鐵血和踐踏增加多少？</h3>
+   <p class="blood-note">推估 · 一般關卡，由上往下累加。假設另無最大 HP 加成，每列都固定用已含鐵血的平均單次傷害 10,000，只比較 HP 對單次踐踏的影響。未另計其他卡片特效、套裝或敵方減傷。</p>
+   <table class="iron-steps">
+    <thead><tr><th scope="col">配卡順序</th><th scope="col">最大 HP 加成</th><th scope="col">鐵血增傷</th><th scope="col">每次踐踏約</th></tr></thead>
+    <tbody>
+     <tr><th scope="row">猛瑪、幽靈劍士</th><td>+42%</td><td>+18%</td><td>56,415</td></tr>
+     <tr><th scope="row">再加祈願墮天使</th><td>+146.328%</td><td>+63%</td><td>97,711</td></tr>
+     <tr><th scope="row">再加亡者君主</th><td>+233.268%</td><td>+103.5%</td><td>132,125</td></tr>
+     <tr><th scope="row">再加骷髏貝勒斯</th><td>+314.895%</td><td>+139.5%</td><td>164,435</td></tr>
+    </tbody>
+   </table>
+   <div class="myth-grid">
+    <article class="myth-case"><h3>只差一點，值得補 HP 嗎？</h3>
+     <h4>範例</h4><p>已裝兩張核心卡，面板最大 HP 加成從 49% 補到 50%。</p>
+     <h4>結果</h4><p><b>事實</b>　鐵血從 4 層升到 5 層，增傷由 18% 提高至 22.5%。猛瑪也吃到多出的 1 個百分點。木乃伊的固定最大 HP +253 不增加鐵血層數，也不提高踐踏的 HP 倍率。</p>
+     <h4>推薦</h4><p>接近整十門檻時優先補最大 HP %。若要換掉主力傷害卡，先比較換卡前後的平均單次傷害。</p>
+    </article>
+    <article class="myth-case"><h3>鐵血會再放大踐踏一次嗎？</h3>
+     <h4>範例</h4><p>一般關卡每 8 次有效命中觸發一次踐踏。若這些命中已吃到鐵血，如何看踐踏傷害？</p>
+     <h4>結果</h4><p><b>事實</b>　鐵血提高主擊，會反映在猛瑪使用的平均單次傷害。踐踏再套用自己的最大 HP 加成，追加傷害不重複乘鐵血。</p>
+     <h4>推薦</h4><p>能穩定打滿 8 擊、單次傷害也高的技能較適合。單王不需擊殺小怪也能觸發。世界王的踐踏傷害減半，表中數字只適用一般關卡。</p>
+    </article>
+   </div>
+   <div class="myth-links"><a href="./myths.html#myths/mammoth">猛瑪踐踏與 HP 曲線</a><a href="./myths.html#myths/blood">卡浩流派 · 女僕與木乃伊</a></div>
+   <p class="blood-note">依據為 <a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS V0.36.0</a> 卡片表、鐵血與冰原踐踏的公開判定。上表為配裝範例，整場 DPS 與換卡實測待確認。</p>
   </section>
   <section data-myth="aberrant" aria-labelledby="aberrant-title" hidden>
    <div class="myth-intro"><span class="myth-duo" aria-hidden="true"><span class="myth-image"></span></span>
