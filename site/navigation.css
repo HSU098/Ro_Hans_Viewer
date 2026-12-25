@@ -280,6 +280,8 @@ html.app-standalone dialog{
 
 .atlas-page #tabs[aria-label="冒險圖鑑"]{grid-template-columns:repeat(6,minmax(0,1fr))}
 .sets-page #tabs{margin-bottom:12px}
+/* Reserve room for the sticky tabs even when the job picker is short. */
+.skills-page main>.wrap:has(>.skill-sections){min-height:100vh;min-height:100dvh;overflow-anchor:none}
 .skills-page nav:is(#tabs,.skill-sections){grid-template-columns:1fr 1.35fr 1fr}
 .skills-page nav:is(#tabs,.skill-sections)>a{flex-direction:row}
 #calc-steps:not([hidden]){

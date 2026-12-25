@@ -763,6 +763,17 @@ function leave(){
 }
 $('close').onclick=leave;
 $('sheet').oncancel=event=>{event.preventDefault();leave()};
+// The three tab hashes also name sections. Avoid native anchor scrolling
+// while retaining the normal history, progress and app navigation handlers.
+const mainTabs=[...document.querySelectorAll('.skill-sections > a')];
+for(const tab of mainTabs)tab.addEventListener('click',event=>{
+ if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+ event.preventDefault();
+ if(location.hash===tab.hash)return;
+ const oldURL=location.href;
+ history.pushState(null,'',tab.hash);
+ window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}));
+});
 function route({restoring=false}={}){
  if(location.hash==='#job-changes'){
    const dest=new URL('./updates.html#balance',location.href);
@@ -778,7 +789,7 @@ function route({restoring=false}={}){
  if($('sheet').open)leave();
  const part=location.hash.slice(1).split('?')[0];
  showSection(sections.includes(part)?part:'library');
- if(part&&!restoring&&(part!=='profession'||window.scrollY>document.querySelector('.skill-sections').offsetTop)){
+ if(part&&!restoring&&!mainTabs.some(tab=>tab.hash==='#'+part)){
    $(setupSteps.includes(current)?'calculator':current).scrollIntoView({block:'start',behavior:'instant'});
  }
 }

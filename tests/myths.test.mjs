@@ -40,7 +40,7 @@ test('副本卡 CP 依個別能力找最低達標難度，15 張卡都能直接�
 });
 test('迷思以職業統整魔法師與大主教，說明讚頌的追加輪數、命中與冷卻',()=>{
  const groups=myths.match(/<nav id="myth-topics"[^>]*>([\s\S]+?)<\/nav>/)[1];
- assert.deepEqual([...groups.matchAll(/<span>([^<]+)<small>/g)].map(m=>m[1]),['特殊效果','職業','共通機制']);
+ assert.deepEqual([...groups.matchAll(/<span>([^<]+)<small>/g)].map(m=>m[1]),['特殊效果','職業','共通機制','無際篇章']);
  const jobs=myths.match(/<nav class="myth-subjects" aria-label="職業"[^>]*>([\s\S]+?)<\/nav>/)[1];
  assert.match(jobs,/firebolt.*魔法師.*skill.*大主教/s);
  assert.match(myths,/每輪 6 道.*共 12 道.*一次冷卻.*各自判定命中.*100% 仍只有兩輪/s);
@@ -64,14 +64,14 @@ test('大主教審判之光分開呈現頭目直擊、未確認連動與三種�
   assert.match(section,/伺服器是否啟用仍待確認.*只在無際篇章觸發.*每 20 秒隨機/s);
 });
 
-test('迷思專區對應當版遊戲資料，十九個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
+test('迷思專區對應當版遊戲資料，二十個主題可直接開啟，未支援的主題回到伊夫燃燒',()=>{
   assert.equal(read('myths.html'),myths);
   assert.ok(myths.includes('HANS V'+world.version));
   assert.equal(data.firebolt,59.265);
   assert.equal(icons.skills.firebolt,'mg_firebolt');
   assert.equal(icons.skills.jupitel_thunder,'wz_jupitel');
   for(const id of [4430,4487,4462,4403,4354])assert.deepEqual(world.cards.find(c=>c.id===id).image,[300,400]);
-  for(const name of ['burn','skill','judex','ambush','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world']){
+  for(const name of ['burn','skill','judex','ambush','firebolt','mammoth','gemini','arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','overflow','kiel','forge','gear','build','world','frontier']){
     assert.equal(topic('#myths/'+name),name);
     assert.ok(myths.includes('data-myth="'+name+'"'));
     assert.ok(myths.includes('href="./myths.html#myths/'+name+'"'));
@@ -434,12 +434,18 @@ test('改⁵雙子星單王比較以相同直擊傷害計入，燃燒、踐踏�
   assert.match(section,/空孔.*不複製.*伊夫.*猛瑪.*法老.*第 16 跳.*閃避加成/s);
   for(const id of [4354,4148])assert.match(ui.mythLink(id),/myths\.html#myths\/gemini/);
 });
-test('猛瑪分支圖只放在猛瑪主題，十九個主題的範例、結果與推薦維持純閱讀',()=>{
+test('猛瑪分支圖只放在猛瑪主題，二十個主題的範例、結果與推薦維持純閱讀',()=>{
   const sections=[...myths.matchAll(/<section data-myth="(\w+)"[\s\S]*?<\/section>/g)];
-  assert.equal(sections.length,19);
+  assert.equal(sections.length,20);
   assert.equal(myths.match(/id="myth-branch-chart"/g)?.length,1);
   for(const [body,topic] of sections){
     assert.equal(body.includes('id="myth-branch-chart"'),topic==='mammoth');
+    if(topic==='frontier'){
+      assert.match(body,/入場、輪替與回收員卡池.*世界王輪替.*回收員卡池/s);
+      for(const path of ['stages?chapter=6','cards?chapter=6','cards/300251','monsters/wb_lost_dragon'])assert.ok(body.includes('./atlas.html#'+path));
+      assert.doesNotMatch(body,/href="#/);
+      continue;
+    }
     if(topic==='mammoth'){
       const staticBody=body.replace(/<div id="myth-branch-chart"[\s\S]*?<!-- \/myth-branch-chart -->/,'');
       assert.doesNotMatch(staticBody,/<(?:input|button|select|form|textarea)\b/);

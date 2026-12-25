@@ -248,13 +248,7 @@ iframe{max-width:100%;border:0;display:block;pointer-events:none}
 
 .tile-effect{font-size:13px;color:var(--dim);line-height:1.6}
 
-.frontier,.frontier-links{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
-.frontier{margin:10px 0 4px;font-size:.86rem;justify-content:space-between}
-.frontier strong,.frontier summary{color:var(--gold)}
-.frontier a,#card-audit a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
-.frontier summary{font-weight:600}
-.frontier details[open]{flex-basis:100%;border-left:3px solid var(--line);padding:4px 12px}
-.frontier p{margin-top:6px}
+#card-audit a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
 .route-plan{margin:7px 0 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel);font-size:14px}
 .route-plan,.route-plan :is(a,summary,select,button){scroll-margin-top:calc(var(--section-tabs-height,56px) + 12px)}
 .route-plan>summary{padding:8px 13px;font-weight:700;line-height:1.5}
@@ -290,7 +284,6 @@ iframe{max-width:100%;border:0;display:block;pointer-events:none}
  .plan-loot a,.plan-links a,.plan-stop h3 a{padding:7px 0}
 }
 #detail .pill{min-width:0;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;gap:2px 8px}
-@media(max-width:540px){.frontier-links{gap:4px 12px}.frontier strong{flex-basis:100%}}
 
 .book-view[hidden]{display:none}
 #card-matches{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:4px 10px;font-size:13px;flex-wrap:wrap}

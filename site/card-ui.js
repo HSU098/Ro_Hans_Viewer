@@ -268,8 +268,9 @@ const CardUI=(()=>{
    const base=v.i===0&&entry?.baseText;
    const source=base?'drop':entry?.source||'unknown';
    const text=base||read(entry?.text);
-   const more=[...(entry?.extras||[]),read(entry?.set),entry?.rule?'關卡掉落表 · 原卡'+entry.rule:''].filter(Boolean);
-   return {source,text,more,search:[text,...more].join(' ')};
+   const setText=read(entry?.set);
+   const more=[...(entry?.extras||[]),entry?.rule?'關卡掉落表 · 原卡'+entry.rule:''].filter(Boolean);
+   return {source,text,more,setText,search:[text,...more,setText].filter(Boolean).join(' ')};
  }
  function plainNote(c,record,v){
    const name=record.text.match(/^【([^】]+)】/)?.[1];
@@ -291,35 +292,21 @@ const CardUI=(()=>{
    const note=plainNote(c,record,v);
    const hint=explanation(c.id,body);
    const labels={full:'HANS 詳情',drop:'HANS 原卡詳情',fixed:'HANS 卡面',armor:'HANS 屬性',member:'HANS 套裝成員',short:'HANS 短文 · 完整敘述待確認',unknown:'HANS 原文待確認'};
-   const origin=source==='stats'?'卡面未列出獨立特效。套裝加成另列。':labels[source];
+
+   const title=heading('特殊能力');
+   if(source==='stats'&&!text&&!more.length)return '<section class="cd-special cd-empty">'+title+'<span>無</span></section>';
+   const origin=[labels[source],limit].filter(Boolean).join(' · ');
    const original=text?'<p class="cd-hans">'+highlight(text)+'</p>':'';
    const extra=more.map(line=>'<p class="cd-hans-note">'+highlight(line)+'</p>').join('');
-   return '<section>'+heading('特殊能力',[origin,limit].filter(Boolean).join(' · '))+
-     (text||more.length?'<div class="cd-ability">'+original+extra+'</div>':'')+
+   const notes=[hint&&hint!==note?hint:'',damageHint(c,v.effect)].filter(Boolean);
+   const link=mythLink(c.id);
+   return '<section class="cd-special">'+title+
+     '<div class="cd-ability"><div class="cd-caption"><strong>'+escape(origin)+'</strong></div>'+original+extra+'</div>'+
      '<div class="cd-simple"><div class="cd-caption"><strong>白話補充</strong><small>圖鑑整理</small>'+
      (pending?'<small class="cd-pending">啟用待確認</small>':'')+'</div>'+
      '<p>'+escape(note)+'</p>'+
-     (hint&&hint!==note?'<details class="cd-original"><summary>機制補充</summary>'+escape(hint)+'</details>':'')+
-     '</div></section>';
- }
- // Only show definitions relevant to this card, without changing the filter labels.
- function attributeHelp(attributes){
-   const terms=new Set();
-   for(const line of attributes){
-     if(line.startsWith('最大 HP '))terms.add(line.endsWith('%')?'最大 HP 百分比可提高猛瑪踐踏傷害。':'固定增加生命值，不計入猛瑪的最大 HP 百分比。');
-     if(line.startsWith('暴擊率 '))terms.add('暴擊率影響打出暴擊的機會。');
-     if(line.startsWith('暴擊傷害 '))terms.add('暴擊傷害影響暴擊時的倍率。');
-     if(line.startsWith('急速 '))terms.add('急速影響技能冷卻時間。');
-     if(line.startsWith('詠唱速度 '))terms.add('詠唱速度影響施放前的等待時間。');
-     if(line.startsWith('投射物速度 '))terms.add('投射物速度影響飛行快慢。');
-     if(line.startsWith('雙重施放機率 '))terms.add('支援雙重施放的技能有機會再施放一次。');
-     if(line.startsWith('中毒、燃燒與流血傷害 '))terms.add('只提高這三種持續傷害，需另有施加效果的來源。');
-     if(line.startsWith('閃避 '))terms.add('閃避是屬性加成，實際成功閃避次數還取決於敵人攻擊。');
-     if(line.startsWith('技能範圍 '))terms.add('技能範圍影響覆蓋區域，不能直接換算成攻擊段數。');
-     if(line.startsWith('對頭目與菁英傷害 '))terms.add('頭目、菁英都是適用目標。');
-     if(line.startsWith('對頭目與不死系傷害 '))terms.add('打頭目或不死系敵人時適用。');
-   }
-   return terms.size?'<details class="cd-original cd-glossary"><summary>這些素質有什麼用？</summary>'+[...terms].map(t=>'<div>'+t+'</div>').join('')+'</details>':'';
+     (notes.length?'<details class="cd-original"><summary>機制補充</summary>'+notes.map(n=>'<div>'+escape(n)+'</div>').join('')+'</details>':'')+
+     (link?'<div class="cd-links">'+link+'</div>':'')+'</div></section>';
  }
  // A flat HP value and an HP percentage can occur on the same card.
  function statChanges(stats,base,label){
@@ -402,44 +389,35 @@ const CardUI=(()=>{
    4995:'只有增傷包或下一擊強化包會放大命中。回血包不加。'
  };
  const linked={4122:4989,4136:4357,4438:4985,4974:4357,4975:4365,4979:4989};
- const extra={
-   4462:'每 8 次主命中，用移動平均單次傷害及最大 HP 加成另算踐踏。',
-   4148:'詛咒滿層時，以引爆那一擊的傷害另算爆炸。',4354:'殘影複製命中傷害，另受閃避與上限影響。',
-   4592:'每 6 次主命中連咬 4 下。南海三王只可能在最後再追加一口。',4591:'每 10 秒向前方扇形攻擊，以平均單次傷害計算。',
-   4582:'每 8 次主命中額外造成範圍傷害。',4305:'怒爆另計一筆範圍傷害，不放大原本那一擊。',4430:'暴擊點燃，依該次傷害計算後續燃燒。',
-   4487:'範圍暴擊觸發火柱並點燃，焰王改變指定係數。',4123:'震盪只打周圍其他敵人。',4678:'伏擊的濺射另算。',
-   4318:'擊殺冰凍目標後碎裂。',4365:'過載爆炸另計。',4367:'獵鷹另計。',4407:'英靈之槍另計。',4485:'擴散與回打另計。',
-   4490:'狐火彈跳另計。',4684:'普攻濺射另計。',4690:'普攻濺射另計。',4992:'狼嚎波及其他敵人。',
-   4993:'冰暴另計。',4994:'爆竹另計。',27328:'只對 2 公尺內其他敵人濺射，以扣除英靈交替與蛛網增傷後的命中值計。'
- };
- const copies={4074:4462,4124:4148,4641:4354,4978:4148,4975:4365};
- const otherHits=new Set([4019,4023,4072,4089,4106,4113,4121,4128,4134,4144,4146,4147,4168,4236,4238,4242,4243,4230,4299,4330,4342,4352,4359,4372,4374,4386,4392,4399,4419,4457,4458,4472,4488,4508,4509,4510,4516,4526,4529,4534,4582,4591,4592,4607,4638,4640,4643,4644,4651,4669,4672,4673,4675,4676,4677,4679,4681,4682,4683,4685,4686,4687,4689,4691,4695,4698,4702,4704,4707,4968,4970,4971,4972,4976,4977,4980,4990,4991,4996,4997,27025,27125,27209,27224,27225,27298,27304,27306,27310,27329,27360,300009,300019,300145,300148,300195,300244,300249,300272]);
+ const otherHits=new Set([4019,4023,4072,4074,4089,4106,4113,4121,4123,4124,4128,4134,4144,4146,4147,4148,4168,4230,4236,4238,4242,4243,4299,4305,4318,4330,4342,4352,4354,4359,4365,4367,4372,4374,4386,4392,4399,4407,4419,4430,4457,4458,4462,4472,4485,4487,4488,4490,4508,4509,4510,4516,4526,4529,4534,4582,4591,4592,4607,4638,4640,4641,4643,4644,4651,4669,4672,4673,4675,4676,4677,4678,4679,4681,4682,4683,4684,4685,4686,4687,4689,4690,4691,4695,4698,4702,4704,4707,4968,4970,4971,4972,4975,4976,4977,4978,4980,4990,4991,4992,4993,4994,4996,4997,27025,27125,27209,27224,27225,27298,27304,27306,27310,27328,27329,27360,300009,300019,300145,300148,300195,300244,300249,300272]);
  const panelLine=/^(傷害|對頭目與菁英傷害|對頭目與不死系傷害|中毒、燃燒與流血傷害|暴擊傷害) /u;
  function damageTypes(c){
    const id=c.id,types=[];
    if(direct[id]||linked[id])types.push('獨立倍率');
    if(id===27328||id===300199)types.push('倍率待確認');
    if((c.stats||[]).some(t=>panelLine.test(t))||[4441,94441].includes(id))types.push('面板增傷');
-   if(extra[id]||copies[id]||otherHits.has(id))types.push('追加傷害');
+   if(otherHits.has(id))types.push('追加傷害');
    return types;
  }
- function damageDetail(c,attributes,effect){
-   const id=c.id,base=linked[id],labels=damageTypes({...c,stats:attributes});
-   const panel=attributes.filter(t=>panelLine.test(t));
-   const low=[4441,94441].includes(id);
-   const parts=[];
-   const line=(title,body,kind)=>parts.push('<div class="'+kind+'"><b>'+title+'</b><span>'+escape(body)+'</span></div>');
-   if(panel.length||low)line('面板增傷',(panel.length?panel.join('、')+'。同欄相加。':'')+(low?'HP 低於 40% 或狂暴時，墮落大神官與漢斯先生的禮物只取較高值。':''),'cd-pool');
+ function damageBadges(c,attributes){
+   const classes={'獨立倍率':'multiply','倍率待確認':'pending','面板增傷':'pool','追加傷害':'proc','限定增傷':'proc'};
+   const tags=damageTypes({...c,stats:attributes});
+   if(c.id===4708)tags.push('限定增傷');
+   return '<span class="cd-tags">'+tags.map(t=>'<b class="cd-'+classes[t]+'">'+t+'</b>').join('')+'</span>';
+ }
+ function damageHint(c,effect){
+   const id=c.id,base=linked[id];
+   if([4441,94441].includes(id))return 'HP 低於 40% 或狂暴時，墮落大神官與漢斯先生的禮物只取較高值。';
+   if(id===27328)return '英靈交替期間增傷，啟用待確認。';
+   if(id===300199)return '網心 3 公尺內含頭目增傷。重疊只算一次，頭目不減速。啟用待確認。';
+   if(id===4708)return '召喚物、砲台、亡魂及蟻群等指定來源增傷。技能直擊、伏擊濺射和亡魂共鳴不套用。';
+   if(!direct[id]&&!base)return '';
    const rate=effect&&({
      4276:/燃燒中的敵人傷害\s*\+([\d.]+)%/,4601:/每層受到的傷害\s*\+([\d.]+)%/,
      4678:/下一擊傷害\s*×([\d.]+)/,4318:/冰凍中的敵人傷害\s*×([\d.]+)/
    })[id]?.exec(effect);
    const value=rate?(id===4601?'每層 +'+rate[1]+'%，5 層最高 ×'+Number((1+Number(rate[1])/20).toFixed(5)):'×'+(id===4276?Number((1+Number(rate[1])/100).toFixed(5)):rate[1]))+' · ':'';
-   if(direct[id]||base)line('獨立倍率',value+(direct[id]||direct[base])+(base?' 與 #'+base+' 共用，'+(id>=4974?'取較強效果。':'指定加成併入計算。'):''),'cd-multiply');
-   if(labels.includes('倍率待確認'))line('獨立倍率',id===27328?'英靈交替期間增傷，啟用待確認。':'網心 3 公尺內含頭目增傷。重疊只算一次，頭目不減速。啟用待確認。','cd-multiply');
-   if(labels.includes('追加傷害'))line('追加傷害',(extra[copies[id]||id]||'由卡片另外造成傷害，不直接放大主擊。')+(c.mechanismPending?' 啟用待確認。':''),'cd-proc');
-   if(id===4708)line('限定增傷','召喚物、砲台、亡魂及蟻群等指定來源增傷。技能直擊、伏擊濺射和亡魂共鳴不套用。','cd-proc');
-   return parts.length?'<div class="cd-factors" aria-label="傷害計算方式">'+parts.join('')+'</div>':'';
+   return value+(direct[id]||direct[base])+(base?' 與 #'+base+' 共用，'+(id>=4974?'取較強效果。':'指定加成併入計算。'):'');
  }
  function profile(c,gs,v,art,meta,raidName){
    const attributes=splitStats(v.stats).filter(Boolean);
@@ -454,14 +432,14 @@ const CardUI=(()=>{
    const badge=tier?'副本 · '+tier.label:gs.gradeName(grade);
    const info=raidName&&(tier||grade.startsWith('副本+'))?[c.rarity,c.slot,raidName]:meta;
    return '<section class="cd-profile"><div class="cd-head"><div class="cd-art">'+art+'</div>'+
-     '<div class="cd-name"><div class="cd-id" aria-live="polite"><strong>'+escape(badge)+'</strong> #'+c.id+'</div>'+
+     '<div class="cd-name"><div class="cd-id" aria-live="polite"><strong>'+escape(badge)+'</strong> #'+c.id+damageBadges(c,attributes)+'</div>'+
      '<h2 id="title">'+escape(c.name)+'</h2><div class="cd-meta">'+info.filter(Boolean).map(escape).join(' · ')+'</div></div>'+
      gs.detail(v.scores,previous?.scores||v.original,baseline)+'</div>'+
-     '<section>'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
+     '<section class="cd-stats">'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
      gradeTable(c,gs,v)+
      (tier?'<small>V0.36.0 玩家副本卡 · 傭兵沿用舊版。GS 為推估，已依難度換算。'+(c.id===4143?'最大 HP 百分比另乘 1.5，固定 HP 與護甲維持原倍率。':'')+'</small>':'')+
-     (tier?statChanges(v.stats,previous?.stats||gs.level(c).stats,baseline):'')+attributeHelp(attributes)+'</section>'+
-     damageDetail(c,attributes,v.effect)+ability(c,v,c.mechanismPending,[gs.capNote?.(c.id,v.i)?'本階'+gs.capNote(c.id,v.i):'',limit].filter(Boolean).join(' · '))+mythLink(c.id)+'</section>';
+     (tier?statChanges(v.stats,previous?.stats||gs.level(c).stats,baseline):'')+'</section>'+
+     ability(c,v,c.mechanismPending,[gs.capNote?.(c.id,v.i)?'本階'+gs.capNote(c.id,v.i):'',limit].filter(Boolean).join(' · '))+'</section>';
  }
  // Keep the original image (including a credentialless iframe), the focused
  // button and the list behind the dialog mounted throughout a grade change.
@@ -485,7 +463,7 @@ const CardUI=(()=>{
      const v=gs.preview(c,grade);
      if(v.labels[v.i]!==grade)return;
      const selected=root.querySelector('button[data-series][aria-pressed=true]')?.dataset?.series;
-     const opened=['.cd-glossary','.cd-simple .cd-original','.cd-low','.cd-boost'].filter(key=>root.querySelector(key)?.open);
+     const opened=['.cd-simple .cd-original','.cd-low','.cd-boost'].filter(key=>root.querySelector(key)?.open);
      const state=detailState(panel),top=panel.scrollTop;
      const atEnd=top>0&&panel.scrollHeight-top-panel.clientHeight<=1;
      const anchor=top&&!atEnd&&picker&&['.cd-supplement[open] .card-history','.cd-supplement','.drop-areas','.cd-sets'].find(selector=>
@@ -497,6 +475,7 @@ const CardUI=(()=>{
        next.innerHTML=html;
        if(picker)next.querySelector('.cd-raid-picker')?.remove();
        root.querySelector('.cd-id strong').textContent=next.querySelector('.cd-id strong').textContent;
+       root.querySelector('.cd-tags').replaceWith(next.querySelector('.cd-tags'));
        root.querySelector('.cd-meta').textContent=next.querySelector('.cd-meta').textContent;
        root.querySelector('.gs-breakdown').replaceWith(next.querySelector('.gs-breakdown'));
        // Refresh the profile body, then the sets, sources and history below it.
@@ -523,8 +502,9 @@ const CardUI=(()=>{
  // partner's exact grade, which must never change the lead card's values.
  function setEffects(c,gs,v,sets,cardName){
    const combos=sets.filter(s=>s.cards.includes(c.id));
-   const title=heading('套裝效果',combos.length?combos.length+' 組':'未收錄套裝');
-   const query=combos.length?'?'+escape(new URLSearchParams(gs.params)):'';
+   const title=heading('套裝效果',combos.length?combos.length+' 組':'');
+   if(!combos.length)return '<section class="cd-sets"><div class="cd-empty">'+title+'<span>無</span></div></section>';
+   const query='?'+escape(new URLSearchParams(gs.params));
    const member=id=>{
      const name=escape(cardName(id)||'#'+id);
      return id===c.id?'<span class="cd-self">'+name+' · 本卡</span>':
@@ -534,15 +514,18 @@ const CardUI=(()=>{
      const pair=s.kind==='雙卡組合',main=s.cards[0];
      const lead=pair?(c.id===main?v:gs.preview({id:main})):null;
      const grade=lead?.labels[lead.i];
+     const hans=pair?cardText({id:main},lead).setText:'';
      const effect=pair?s.levels?.find(row=>row.level===grade)?.effect:null;
      const tiers=s.tiers.map(t=>'<div class="cd-tier"><dt>'+t.count+' '+escape(s.unit||'張')+'</dt>'+
        '<dd>'+highlight(pair?effect||'待確認':t.effect)+'</dd></div>').join('');
      const members='<div class="cd-members">'+s.cards.map(member).join('')+'</div>';
      return '<section class="cd-set"><div class="cd-set-name"><span>'+(pair?'雙卡套裝':'套裝')+'</span>'+
        '<h4>'+escape(s.name)+'</h4><a href="./sets.html#sets/'+escape(s.id)+'">套裝詳情 →</a></div>'+
+       (hans?'<div class="cd-set-hans"><strong>HANS 詳情</strong><div>'+highlight(hans)+'</div></div>':'')+
+       '<div class="cd-caption"><strong>套裝條件</strong><small>圖鑑整理</small></div>'+
        (pair?'<div class="cd-lead">主卡 · '+escape(cardName(main))+' · 預覽 '+escape(gs.gradeName(grade))+'</div>':'')+
        '<dl>'+tiers+'</dl>'+
-       (s.note?'<div class="cd-set-note"><strong>備註</strong><span>'+escape(s.note)+'</span></div>':'')+
+       '<div class="cd-set-note"><strong>白話補充</strong><span>'+escape(s.note||'兩張都裝上才會生效，效果依主卡等級顯示。')+'</span></div>'+
        (s.cards.length>5?'<details class="cd-fold"><summary>成員卡片（'+s.cards.length+' 張）</summary>'+members+'</details>':members)+
        '</section>';
    }).join('')+'</section>';

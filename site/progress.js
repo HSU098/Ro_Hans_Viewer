@@ -19,7 +19,7 @@ function createProgress(root,pages,header,browse=()=>false){
    atlas:/^(?:stages|raids|monsters|bosses|cards)(?:\/[\w.-]+)?$/,
    boss:/^card-\d+$/,sets:/^sets(?:\/[\w.-]+)?$/,equipment:/^equipment(?:\/\d+)?$/,
    skills:/^(?:profession|calculator|gear|sockets|abilities|talents|library|job-changes|methods|skill-[\w-]+)$/,updates:/^(?:news|balance|card-log)(?:\/[\w.-]+)?$/,
-   myths:/^myths(?:\/(?:burn|skill|judex|ambush|firebolt|mammoth|gemini|arch_bishop|royal_guard|warlock|sorcerer|guillotine_cross|overflow|kiel|forge|gear|build|world))?$/
+   myths:/^myths(?:\/(?:burn|skill|judex|ambush|firebolt|mammoth|gemini|arch_bishop|royal_guard|warlock|sorcerer|guillotine_cross|overflow|kiel|forge|gear|build|world|frontier))?$/
  };
  function route(name,url,legacy=false){
    const keys=allowed[name].split(' ');

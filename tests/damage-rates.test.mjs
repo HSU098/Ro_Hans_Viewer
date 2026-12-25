@@ -37,8 +37,8 @@ test('全卡逐級檢查圖鑑篩選分類與詳情，改⁵倍率隨卡等更�
    const html=UI.profile(c,gs,gs.preview(c,grade),'',[],'');
    assert.doesNotMatch(html,/NaN|undefined|Infinity/);
    for(const tag of UI.damageTypes(c)){
-     const title=tag==='倍率待確認'?'獨立倍率':tag;
-     assert.ok(html.includes('<b>'+title+'</b>'),c.id+' '+grade+' '+tag);
+     const tags=html.match(/<span class="cd-tags">(.*?)<\/span>/)[1];
+     assert.ok(tags.includes('>'+tag+'</b>'),c.id+' '+grade+' '+tag);
    }
    if(c.id===4276&&grade==='改⁵')assert.match(html,/×1\.15 · 只放大/);
    checked++;

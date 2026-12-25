@@ -80,7 +80,7 @@ test('129 張成員卡直接列出每一組門檻、單位、效果與備註',()
       for(const tier of s.tiers){
         assert.ok(text.includes(tier.count+' '+s.unit+tier.effect),s.name);
       }
-      if(s.note)assert.ok(text.includes('備註'+s.note),s.name);
+      if(s.note)assert.ok(text.includes('白話補充'+s.note),s.name);
       assert.ok(text.includes(c.name+' · 本卡'));
       assert.ok(!block.includes('<details')||block.indexOf('</dl>')<block.indexOf('<details'));
     }

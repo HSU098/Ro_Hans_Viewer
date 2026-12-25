@@ -173,7 +173,7 @@ test('漢斯先生的禮物只與墮落大神官共用插畫，保留補償卡�
  assert.equal(picture.alt,base.name);
  const body=a.detail('cards',gift);
  assert.match(body,/#94441.*大神官卡片・漢斯先生的禮物.*與「墮落大神官 悉潘卡片」共用卡圖/s);
- assert.match(body.replace(/<[^>]+>/g,''),/近戰 GS 38.*傷害 \+8\.8%.*信件補償/s);
+ assert.match(body.replace(/<[^>]+>/g,''),/近戰 GS 38.*傷害 \+8\.80%.*信件補償/s);
  assert.doesNotMatch(a.tile('cards',gift,false),/data-image=/);
 });
 function launchAtlas(hash,stored=new Map(),prior,mobile=false){
@@ -763,7 +763,7 @@ test('15 張遠征卡的七種難度逐一對照卡面、三類 GS、特殊能�
      }
      const record=cardUI.cardText(c,v);
      if(record.text)assert.ok(text.includes(record.text),c.name+grade);
-     else assert.match(text,/特殊能力卡面未列出/);
+     else assert.match(text,/特殊能力無/);
      assert.ok(html.includes('#stages/'+s.id+'?difficulty='+key+'"'));
      assert.ok(html.includes('#monsters/'+c.monsterId+'?raid='+s.id+'&amp;difficulty='+key+'"'));
      assert.ok(html.includes('aria-current="true">'+label+'</span>'));
@@ -821,7 +821,7 @@ test('不死的柯謝伊快切同步 GS、素質、特殊能力和套裝，還�
  assert.match(location.hash,/%2B1/);
  assert.equal(e.panel.scrollTop,12);
  assert.equal(e.detail.innerHTML,launchAtlas(location.hash).elements.detail.innerHTML);
- assert.match(text(),/改⁵\+1 #4996.*魔法 GS 464.*\+84%.*16\.1 倍.*預覽 改⁵\+1.*8\.05 倍/s);
+ assert.match(text(),/改⁵\+1 #4996.*魔法 GS 464.*\+84\.00%.*16\.1 倍.*預覽 改⁵\+1.*8\.05 倍/s);
  const preview=e.detail.innerHTML;
  chooseGrade(e.detail,'不存在');
  assert.equal(e.detail.innerHTML,preview);
@@ -1280,13 +1280,21 @@ test('卡片詳情列三類 GS 與三個小標題，依門檻直接顯示套裝�
    assert.doesNotMatch(markup,/<select|id="grade"|id="detail-job"|cd-tools|copy-card|加入比較|比較清單|我有這張卡|帶入試算|放大原卡/);
    assert.match(markup,/<h3>卡片素質<\/h3>.*<h3>特殊能力<\/h3>.*<h3>套裝效果<\/h3>/s);
    assert.equal((markup.match(/class="cd-set"/g)||[]).length,c.sets.length,c.name);
+   assert.doesNotMatch(markup,/cd-factors|cd-glossary|這些素質有什麼用|未收錄套裝/);
+   assert.ok(markup.indexOf('class="cd-tags"')<markup.indexOf('<h2 id="title">'));
+   const setPart=markup.split('class="cd-sets"')[1].split('class="drop-areas"')[0];
+   if(!c.sets.length)assert.match(setPart,/套裝效果<\/h3><\/div><span>無<\/span>/);
+   else assert.match(setPart,/套裝條件.*白話補充/s);
+   const official=cardUI.cardText(c,v).setText;
+   if(official)assert.ok(setPart.replace(/<[^>]+>/g,'').includes(official),c.name);
    assert.equal(markup.includes('class="cd-ability"'),!!cardUI.cardText(c,v).text,c.name);
    assert.equal(markup.includes('class="cd-pending">啟用待確認'),!!(v.effect&&c.mechanismPending),c.name);
    for(const [i,label] of ['近戰','遠程','魔法'].entries())assert.ok(markup.includes(label+' GS <b>'+v.scores[i]+'</b>'),c.name);
  }
+ assert.match(detail(4976),/cd-tags.*面板增傷.*追加傷害.*<h2.*特殊能力.*cd-ability.*HANS 詳情.*鑽地突刺.*白話補充/s);
  assert.match(text(4472),/鈽鐳震擊.*每命中 10 次，對 2\.5 公尺.*7\.16 倍.*非頭目.*0\.8 秒/s);
  assert.match(text(27209),/女王之針.*命中.*最多 5 層.*5 秒.*每層每秒造成平均單次傷害 0\.36 倍.*套裝效果.*五界巡禮.*3 張.*鑰匙效果 ×1\.2.*5 張.*稱號.*取得方式/s);
- assert.match(detail(27209),/<section class="cd-set">.*<h4>五界巡禮<\/h4>.*<strong>備註<\/strong>/s);
+ assert.match(detail(27209),/<section class="cd-set">.*<h4>五界巡禮<\/h4>.*<strong>白話補充<\/strong>/s);
  app.gs.setLap('plus5');
  assert.match(text(27209),/每層每秒造成平均單次傷害 2\.85 倍/);
  assert.match(text(4472),/57\.01 倍/);
@@ -1305,7 +1313,8 @@ test('483 張卡的每一個卡等都保留原數字、顯示完整說明並正�
      assert.doesNotMatch(markup,/NaN|undefined|\{\w+\}|Infinity/,c.name+' '+grade);
      const record=cardUI.cardText(c,v),rendered=markup.replace(/<[^>]+>/g,'');
      assert.equal(markup.includes('class="cd-ability"'),!!record.text);
-     assert.ok(cardUI.plainNote(c,record,v).trim()&&markup.includes('白話補充'));
+     if(record.source==='stats')assert.match(rendered,/特殊能力無/);
+     else assert.ok(cardUI.plainNote(c,record,v).trim()&&markup.includes('白話補充'));
      for(const line of [record.text,...record.more])assert.ok(rendered.includes(line),c.name+' '+grade+' '+line);
      const numbers=text=>text.match(/\d+(?:\.\d+)?/gu)||[];
      const left=numbers(plain);
@@ -1350,7 +1359,7 @@ test('公開說明隨頁離線提供，血祭保留 HANS 詳文與傭兵限制�
  assert.ok(a.find('cards',{q:'不會致死'}).some(c=>c.id===4706));
  const text=c=>a.detail('cards',card(c)).replace(/<[^>]*>/g,'');
  assert.match(text(4706),/沒有下限.*不適用傭兵.*白話補充.*63%.*2\.5%/);
- assert.match(text(4169),/白話補充.*最大 HP −2%/);
+ assert.match(text(4169),/原卡急速 \+6詠唱速度 \+12最大 HP −2%.*特殊能力無/);
  assert.match(text(27298),/HANS 原卡詳情.*護甲每 \+10 點，傷害再 \+36\.6%/);
  a.gs.setLap(6);
  assert.match(text(27298),/HANS 短文.*完整敘述待確認/);
@@ -1393,7 +1402,11 @@ test('血祭比較表的傷害固定兩位小數，HP 與資料原值保持不�
 test('圖鑑預設卡片，副本分為遠征與個人，關卡不重列副本',()=>{
  const {elements:e,location}=launchAtlas('');
  assert.match(e.count.textContent,/卡片.*483 \/ 483/);
+ assert.equal(e['route-plan'].hidden,true);
+ assert.ok(html.includes('<summary>副本攻略 '));
+ assert.ok(!html.includes('無際篇章導覽'));
  location.replace('#raids');
+ assert.equal(e['route-plan'].hidden,false);
  assert.match(e.count.textContent,/副本.*11 \/ 11/);
  assert.equal(e.chapter.hidden,true);
  assert.match(e.results.innerHTML,/#stages\/raid_r1/);
@@ -1401,6 +1414,7 @@ test('圖鑑預設卡片，副本分為遠征與個人，關卡不重列副本',
  assert.match(e.count.textContent,/副本.*3 \/ 11/);
  assert.doesNotMatch(e.results.innerHTML,/#stages\/raid_r/);
  location.replace('#stages');
+ assert.equal(e['route-plan'].hidden,true);
  assert.match(e.count.textContent,/關卡.*98 \/ 98/);
  assert.equal(e.chapter.hidden,false);
  assert.doesNotMatch(e.type.innerHTML,/遠征副本|個人副本/);

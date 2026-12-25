@@ -705,9 +705,11 @@ function createAtlas(data,history,defaultLap=1){
    const meta=[c.rarity,c.slot,...c.chapters.map(chapter),c.region];
    const art=picture?'<div class="frame card" data-image="'+esc(picture.key)+'" data-mini="0"></div>':'原卡圖待確認';
    let body=ui.profile(c,scoresFor,v,art,meta,stageById.get(c.raidStage)?.name);
-   if(c.slot==='盾')body+=para('盾牌卡 · 僅裝在盾牌時生效。換裝只會轉移相容的卡片，無盾時不計入試算。');
-   if(picture?.shared)body+=para('與「'+picture.alt+'」共用卡圖');
-   if(v.fallback)body+=para(v.raid?'此卡沒有對應的周目等級，請從上方選擇副本難度。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。');
+   let notices='';
+   if(c.slot==='盾')notices+=para('盾牌卡 · 僅裝在盾牌時生效。換裝只會轉移相容的卡片，無盾時不計入試算。');
+   if(picture?.shared)notices+=para('與「'+picture.alt+'」共用卡圖');
+   if(v.fallback)notices+=para(v.raid?'此卡沒有對應的周目等級，請從上方選擇副本難度。':c.id===300251?'飛拉加里安卡片僅有原卡，不套用周目。':'補償卡不分周目，保留原值。');
+   if(notices)body+='<aside class="cd-notices">'+notices+'</aside>';
    body+=ui.setEffects(c,scoresFor,v,sets,id=>card.get(id)?.name);
    const routes=sources.get(c.id),drops=cardDrops(c);
    body+=ui.dropAreas(drops,scoresFor,v);
@@ -812,7 +814,7 @@ function mountAtlas(){
  const names={q:'card-q',chapter:'card-chapters',slot:'card-slots',tag:'card-effects'};
  const cardUI=CardUI.mount(id=>by(names[id]||id),data.cards,app.gs,app.chapterOptions('cards'),updateCardList);
  const saved=CardUI.favorites();
- const frontier=document.querySelector?.('.frontier details'),help=document.querySelector?.('main details.help');
+ const help=document.querySelector?.('main details.help');
  const prior=window.HansApp?.saved?.('atlas');
  const planner=by('route-plan'),grade=by('route-grade'),team=by('route-team'),stops=by('route-results');
  const routeState=prior?.planner;
@@ -853,7 +855,6 @@ function mountAtlas(){
  by('positive').onchange=updateCardList;
  by('proc-text').oninput=e=>{if(!e?.isComposing)updateCardList()};
  by('proc-text').oncompositionend=updateCardList;
- if(frontier)frontier.open=prior?.frontier===true;
  if(help)help.open=prior?.help===true;
  cardUI.setFolded(prior?.folded);
  // Save only list filters and offsets. Build fragment links from the known tab
@@ -1032,6 +1033,7 @@ function mountAtlas(){
      for(const [key,a] of links){
        if(key===tabKey)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
      }
+     planner.hidden=tabKey!=='raids';
      const isCard=kind==='cards';
      by('book').className=isCard?'card-catalog boss-page':'';
      by('search').hidden=isCard;
@@ -1207,7 +1209,6 @@ function mountAtlas(){
  listen('resetBrowse',()=>{
    views.clear();visible=null;origin=quickOrigin=null;
    for(const [key,a] of links)a.href='#'+key;
-   if(frontier)frontier.open=false;
    if(help)help.open=false;
    if(planner)planner.open=false;
    onlyStars=false;planKey='';grade.value='normal';team.value='30';
@@ -1228,7 +1229,7 @@ function mountAtlas(){
  visit();
  window.HansApp?.persist?.('atlas',()=>({
    planner:{open:planner.open,favorites:onlyStars,grade:grade.value,team:Number(team.value),opened:openedStops()},
-   expanded,folded:cardUI.folded,frontier:frontier?.open,help:help?.open,
+   expanded,folded:cardUI.folded,help:help?.open,
    detail:kind==='cards'?CardUI.detailState(dialog):kind==='monsters'&&dialog.open?{raidFolds:openRaidFolds()}:undefined,
    tabs:Object.fromEntries([...views].map(([key,view])=>[key,{
      query:view.hash.slice(key.length+1),top:view===visible?window.scrollY:view.top

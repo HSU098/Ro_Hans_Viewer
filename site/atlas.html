@@ -15,25 +15,25 @@
 <link rel="icon" type="image/png" sizes="180x180" href="./touch-icon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
-<link rel="stylesheet" href="./atlas.css?v=fbe5b1faffdd">
-<link rel="stylesheet" href="./card-ui.css?v=406528d28f46">
+<link rel="stylesheet" href="./atlas.css?v=ca8de063aa8e">
+<link rel="stylesheet" href="./card-ui.css?v=82e675296d77">
 <link rel="stylesheet" href="./card-tools.css?v=247b17315449">
 <link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
-<link rel="stylesheet" href="./navigation.css?v=f8e391ce0de3">
+<link rel="stylesheet" href="./navigation.css?v=f790efbc94e9">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
 <script defer src="./search.js?v=5ccfc7291eef"></script>
-<script defer src="./guide.js?v=a978065f3d31"></script>
-<script defer src="./progress.js?v=2032c7f15607"></script>
+<script defer src="./guide.js?v=aff19c5695fe"></script>
+<script defer src="./progress.js?v=7d2581a8bee1"></script>
 <script defer src="./app.js?v=b51ba0f7c5a7"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
 <script defer src="./gs.js?v=417bbb6d258b"></script>
-<script defer src="./card-ui.js?v=a69c729fa337"></script>
-<script defer src="./atlas.js?v=0efef9b06926"></script>
-<meta name="hans-assets-skills" content="./loadout.css?v=d5a06df4ec02 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=78413613f2b1 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=586694b8c8be ./gear-bonus.js?v=57737bb4e25b ./forge-defense.js?v=c49f37d3bdda ./sets.js?v=3fc1657be420 ./set-bonus.js?v=1670b29b9716 ./outfit.js?v=eea8e73cdf7b ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./skill-model.js?v=06285bcdfce0 ./combat.js?v=d7b352902e13 ./strategy.js?v=233799ccc643 ./lab.js?v=477338caba7e ./calculator.js?v=4b8070a07521 ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=fc3e1962a7b2 ./job-changes.js?v=335e72b04340 ./skills.js?v=40c754b8e026">
+<script defer src="./card-ui.js?v=7e52c9de0130"></script>
+<script defer src="./atlas.js?v=4c63dec02bff"></script>
+<meta name="hans-assets-skills" content="./loadout.css?v=d5a06df4ec02 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=78413613f2b1 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=586694b8c8be ./gear-bonus.js?v=57737bb4e25b ./forge-defense.js?v=c49f37d3bdda ./sets.js?v=3fc1657be420 ./set-bonus.js?v=1670b29b9716 ./outfit.js?v=eea8e73cdf7b ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./skill-model.js?v=06285bcdfce0 ./combat.js?v=d7b352902e13 ./strategy.js?v=233799ccc643 ./lab.js?v=477338caba7e ./calculator.js?v=4b8070a07521 ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=fc3e1962a7b2 ./job-changes.js?v=335e72b04340 ./skills.js?v=71670636facc">
 <meta name="hans-assets-equipment" content="./equipment.css?v=727bf98b548d ./skill-model.js?v=06285bcdfce0 ./gear-bonus.js?v=57737bb4e25b ./forge-defense.js?v=c49f37d3bdda ./forge.js?v=3bdd73aebaa8 ./equipment-model.js?v=bd157456dbc7 ./equipment.js?v=59ab9b20c935">
-<meta name="hans-release" content="1084a75afaa116b5">
+<meta name="hans-release" content="8ab3a4e8b8357ff4">
 </head>
 <body class="atlas-page">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -66,21 +66,11 @@
  </div></div>
  <div class="wrap content">
   <nav id="tabs" aria-label="冒險圖鑑"><a href="#cards">卡片<small>483</small></a><a href="./sets.html">卡片套裝<small>32</small></a><a href="./equipment.html">裝備<small>918</small></a><a href="#raids">副本<small>11</small></a><a href="#stages">關卡<small>98</small></a><a href="#monsters">怪物<small>500</small></a></nav>
-  <aside class="frontier" aria-label="無際篇章導覽">
-   <div class="frontier-links"><strong>無際篇章・其一</strong><a href="#stages?chapter=6">13 關</a><a href="#cards?chapter=6">74 張區域卡</a><a href="#cards/300251">世界王新卡</a></div>
-   <details><summary>入場、輪替與回收員卡池</summary>
-    <p>通過第五章六周目最後一關，戰力達 17,000 即可進入。建議戰力 30,000 以上。擊敗當周目的五區區域王後，才能進入下一周目。</p>
-    <p>週一、五為<a href="#cards/4147">巴風特</a>，週二、六為<a href="#cards/4330">蛇王</a>，週三為<a href="#cards/4243">安東尼奧</a>，週四、日為<a href="#monsters/wb_lost_dragon">巨大失落之龍</a>，對應<a href="#cards/300251">飛拉加里安卡片</a>，另有頭飾<a href="./equipment.html#equipment/19295">寶貝紅龍帽</a>及外觀「黃龍天翼」。</p>
-    <p>公告提到 59 張新卡。依登錄資料拆分，35 張一般卡、11 張一般小王卡和 13 張 MVP 卡合計 59 張。另有 10 張特殊機制卡、5 張隱藏王卡，五區共 74 張。加上世界王卡共 75 個新卡號。公告的計數方式待確認。</p>
-    <p>回收員也能抽到第三章以後的卡，單張機率較低。看得到無際篇章時，一至六周目卡池也包含 74 張區域卡，MVP 總機率不變。機率與保底請看遊戲內機率表。各關建議屬性請點關卡查看。<a href="./updates.html#news/0.31.0">回收員與轉換器</a> · <a href="./updates.html#news/0.31.3">圖書館勘誤</a></p>
-    <p>馬來亞區 22 張卡片均可查看原卡圖。勾選「無際篇章」可再依區域篩選。<a href="./updates.html#news/0.29.0-revision-1222">同版修正</a> · <a href="./updates.html#news/0.29.0">更新公告</a></p>
-   </details>
-  </aside>
-  <details id="route-plan" class="route-plan">
-   <summary>遠征攻略與收藏路線 <small id="route-count"></small></summary>
+  <details id="route-plan" class="route-plan" hidden>
+   <summary>副本攻略 <small id="route-count"></small></summary>
    <div class="route-settings">
     <div role="group" aria-label="選擇攻略範圍">
-     <button id="route-all" type="button" aria-pressed="true">副本攻略</button>
+     <button id="route-all" type="button" aria-pressed="true">遠征副本</button>
      <button id="route-saved" type="button" aria-pressed="false">收藏路線</button>
     </div>
     <label>難度 <select id="route-grade"></select></label>

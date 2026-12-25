@@ -7,6 +7,9 @@ html[data-theme="light"] .myths-page{
   --case-shade:0 6px 16px #2743770c
 }
 .myths-page [hidden]{display:none!important}
+.myths-page [data-myth="frontier"] .myth-links{flex:0 1 auto;display:flex;flex-wrap:wrap;gap:6px;margin:0}
+[data-myth="frontier"] .myth-case p{margin-top:9px}
+[data-myth="frontier"] .myth-case a{color:var(--case-accent);text-decoration:underline;text-underline-offset:3px}
 .myths-page [data-myth]{scroll-margin-top:12px}
 .myth-verdict{margin:0 0 16px;padding:14px 18px;border:1px solid var(--case-border);border-left:4px solid var(--case-accent);border-radius:12px;background:var(--case-surface);line-height:1.75;font-size:14px;text-wrap:pretty}
 .myth-verdict strong{display:block;color:var(--case-accent);font-size:17px;line-height:1.5}
@@ -112,7 +115,7 @@ html[data-theme="light"] .myths-page{
   .mc-result strong{font-size:14px}
 }
 #myth-topics{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
   padding:5px;border:1px solid var(--case-border);border-radius:15px;
   background:var(--panel);box-shadow:var(--case-shade)
 }
@@ -304,7 +307,8 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
   .myth-links a{min-height:44px}
 }
 @media(max-width:600px){
-  #myth-topics a{min-height:53px;text-align:center;font-size:14px}
+  #myth-topics small{display:none}
+  #myth-topics a{min-height:44px;text-align:center;font-size:14px}
   #myth-topics svg,.myth-subjects a span{display:none}
   .myth-subjects{margin-top:7px;gap:4px}
   .myth-subjects .gear-subject{font-size:12px;display:grid;align-content:center;padding-block:4px;word-break:keep-all}

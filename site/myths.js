@@ -2,7 +2,7 @@
 
 function mythTopic(hash){
   const name=hash.split('/')[1];
-  return ['arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','skill','judex','ambush','firebolt','mammoth','gemini','overflow','kiel','aberrant','forge','gear','build','world'].includes(name)&&hash==='#myths/'+name?name:'burn';
+  return ['arch_bishop','royal_guard','warlock','sorcerer','guillotine_cross','skill','judex','ambush','firebolt','mammoth','gemini','overflow','kiel','aberrant','forge','gear','build','world','frontier'].includes(name)&&hash==='#myths/'+name?name:'burn';
 }
 // Replay the same simulated hits. HP scales the stomp, never its trigger
 // count, the skill hits or the staff. Only a pinned right side can be crossed.

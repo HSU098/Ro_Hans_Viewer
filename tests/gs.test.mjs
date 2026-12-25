@@ -234,7 +234,8 @@ test('水晶龍與獸人英雄的列表、詳情和搜尋同步切換等級、�
     const detail=app.detail('cards',c);
     for(const html of [grid,list,detail]){
       const visible=html.replace(/<[^>]+>/g,'');
-      for(const text of ['GS '+score,stat])assert.ok(visible.includes(text),text);
+      const shown=html===detail&&id===4419?'傷害 +28.00%':stat;
+      for(const text of ['GS '+score,shown])assert.ok(visible.includes(text),text);
       assert.equal(visible.includes(effect),html!==grid);
     }
     assert.match(grid,/class="ability"><h3>.*<\/h3>/);
