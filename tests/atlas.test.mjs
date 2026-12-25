@@ -192,6 +192,7 @@ function launchAtlas(hash,stored=new Map(),prior,mobile=false){
  Object.defineProperty(elements.difficulty,'innerHTML',{set(markup){
    this.options=Array.from(markup.matchAll(/<option value="([^"]*)"/g),([,value])=>({value}));
  }});
+ elements['card-descriptions'].textContent=html.match(/id="card-descriptions">([\s\S]*?)<\/script>/)[1];
  elements['card-history'].textContent=html.match(/id="card-history">([\s\S]*?)<\/script>/)[1];
  elements['atlas-data'].textContent=rawAtlas;
  elements.panel.showModal=()=>{elements.panel.open=true};
@@ -208,7 +209,7 @@ function launchAtlas(hash,stored=new Map(),prior,mobile=false){
    return {children,remove(){elements.detail.innerHTML=elements.detail.innerHTML.replace(row[0],'')}};
  };
  elements.panel.querySelectorAll=s=>s==='[data-card-grade]'?bar.buttons||[]:[];
- const links=Object.entries(a.tabs).map(([key])=>({
+ const links=Object.entries({...a.tabs,raids:"副本"}).map(([key])=>({
    hash:'#'+key,set href(hash){this.hash=hash},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}
  }));
  elements.tabs.querySelectorAll=s=>s==='a'?links:[];
@@ -395,7 +396,7 @@ test('卡面 33 個屬性逐級匹配，傷害、暴擊率和特效原文不混�
  }
  assert.equal(a.find('cards',{tag:'詠唱速度'}).length,23);
  assert.equal(a.find('cards',{tag:'詠唱速度',positive:'1'}).length,22);
- assert.equal(a.find('cards',{tag:'最大 HP',positive:'1'}).length,94);
+ assert.equal(a.find('cards',{tag:'最大 HP',positive:'1'}).length,96);
  assert.ok(a.find('cards',{proc:'暴擊'}).includes(card(4276)));
  assert.ok(!a.find('cards',{tag:'暴擊率'}).includes(card(4276)));
 });
@@ -407,7 +408,7 @@ test('效果預設顯示傷害及各類增傷，武器卡可分別比對傷害�
  catalog.gs.setLap(6);catalog.gs.setDifficulty('nightmare');catalog.gs.setJob('魔法');
  const filters={categories:'一般 BOSS 卡,副本卡,隱藏王卡',slot:'武器',positive:'1'};
  assert.equal(catalog.find('cards',filters).length,19);
- for(const [tag,n] of [['傷害',18],['暴擊傷害',1],['對頭目與菁英傷害',3],['對頭目與不死系傷害',1],['中毒、燃燒與流血傷害',1]]){
+ for(const [tag,n] of [['傷害',19],['暴擊傷害',1],['對頭目與菁英傷害',3],['對頭目與不死系傷害',1],['中毒、燃燒與流血傷害',1]]){
    assert.ok(labels.includes(tag),tag);
    assert.equal(catalog.find('cards',{...filters,tag}).length,n,tag);
  }
@@ -430,7 +431,8 @@ test('卡片快切只列出本卡所有已知等級，固定等級卡不顯示�
  for(const c of cards){
    const {labels,i}=a.gs.preview(c);
    const buttons=[...a.detail('cards',c).matchAll(/data-card-grade="([^"]+)" aria-pressed="(true|false)"/g)];
-   const levels=c.raidStage?[...raidGrades,...labels.filter(l=>!raidGrades.includes(l))]:labels;
+   const levels=[...(c.raidStage?raidGrades:[]),...labels.filter(g=>g.startsWith('改⁵')),
+     ...labels.filter(g=>!g.startsWith('改⁵')&&!raidGrades.includes(g))];
    assert.deepEqual(buttons.map(m=>m[1]),labels.length>1?levels:[],c.name);
    assert.deepEqual(buttons.map(m=>m[1]).sort(),labels.length>1?[...labels].sort():[],c.name);
    assert.deepEqual(buttons.filter(m=>m[2]==='true').map(m=>m[1]),labels.length>1?[labels[i]]:[],c.name);
@@ -537,14 +539,14 @@ test('普通副本清單與原卡分開，詳情只對照前一難度及實際�
  assert.equal(gs.preview(c).scores[0],252);
  const grades=gs.raidProgress(c);
  assert.deepEqual(grades.map(d=>d.grade),raidGrades);
- assert.equal(grades[0].cap,'地獄 I');
- assert.equal(gs.raidProgress(card(4145))[0].cap,'普通');
+ assert.equal(grades[0].cap,'地獄 IV');
+ assert.equal(gs.raidProgress(card(4145))[0].cap,'地獄 IV');
  assert.equal(gs.raidProgress(card(4986))[0].cap,'');
  assert.deepEqual(gs.raidProgress(card(4001)),[]);
  const read=grade=>app.detail('cards',c,gs,gs.preview(c,grade)).replace(/<[^>]+>/g,'');
  assert.match(read('副本'),/較原卡 \+215.*護甲 \+9.6/);
- assert.match(read('惡夢'),/較普通 \+126.*較普通護甲 \+6.3最大 HP \+84最大 HP \+10.5 個百分點/);
- assert.match(read('地獄Ⅴ'),/較地獄 IV \+168.*已達卡面上限 · 地獄 I 起效果相同/);
+ assert.match(read('惡夢'),/較普通 \+126.*較普通護甲 \+6.3最大 HP \+84最大 HP \+15.75 個百分點/);
+ assert.match(read('地獄Ⅴ'),/較地獄 IV \+168.*地獄 IV、V 特效相同/);
  assert.doesNotMatch(read('副本+5'),/較地獄|已達卡面上限/);
  const {elements:e,location,stored}=launchAtlas('#cards?categories=副本卡&difficulty=normal');
  assert.equal(e.difficulty.value,'normal');
@@ -647,7 +649,7 @@ test('難度表同步血量、卡片素質、GS、擲骰和裝備品質，王房
    if(i>0&&i<6)assert.ok(txt.includes('BOSS HP '+[null,'16,000','24,000','29,000','32,000','35,000'][i]+' 億'));
  }
  assert.match(raidMarkup(s,'hell5'),/小怪 HP 412,500 · 傷害 807\.5.*\+50\.4.*\+672.*傳說.*1 條 ×2\.3/);
- assert.match(raidMarkup(stage('raid_r8'),'hell5'),/GS 近戰 706 · 魔法 732 · 遠程 706.*每 10 人約掉落 7\.5 件/);
+ assert.match(raidMarkup(stage('raid_r8'),'hell5'),/GS 近戰 706 · 魔法 750 · 遠程 706.*每 10 人約掉落 7\.5 件/);
  assert.equal(raidMarkup(s,'bad'),raidMarkup(s,'normal'));
 });
 test('副本快切與卡片清單難度互不影響，分享、重整與返回原列表皆保留正確狀態',()=>{
@@ -667,8 +669,8 @@ test('副本快切與卡片清單難度互不影響，分享、重整與返回�
    choose(key);
    assert.equal(location.hash,'#stages/raid_r1'+query+'&difficulty='+key);
    assert.equal(e.detail.innerHTML,raidMarkup(stage('raid_r1'),key));
-   assert.equal(e.return.href,'#stages'+query);
-   assert.equal(events.snapshot().tabs.stages.query,query);
+   assert.equal(e.return.href,'#raids'+query);
+   assert.equal(events.snapshot().tabs.raids.query,query);
  }
  assert.equal(launchAtlas(location.hash).elements.detail.innerHTML,e.detail.innerHTML);
  const saved=location.hash;
@@ -734,6 +736,13 @@ test('遠征怪物快切保留清單、來源與難度，點進副本卡再回�
  location.replace('#monsters/poring?raid=raid_r1&difficulty=hell5');
  assert.equal(picker.hidden,true);
 });
+// Compare displayed percentages after decimal rounding, independently of the UI formatter.
+function gradeStat(stat){
+ return stat.replace(/傷害 ([+−-]?)(\d+)(?:\.(\d+))?%$/,(_,sign,whole,digits='')=>{
+   const hundredths=Math.round(Number(whole+digits.padEnd(3,'0').slice(0,3))/10);
+   return '傷害 '+sign+(hundredths/100).toFixed(2)+'%';
+ });
+}
 const chooseGrade=(detail,cardGrade)=>detail.onclick({target:{closest:()=>({dataset:{cardGrade},getAttribute:()=>'false'})}});
 test('15 張遠征卡的七種難度逐一對照卡面、三類 GS、特殊能力、區域和擲骰條件',()=>{
  const pool=cards.filter(c=>c.raidStage);
@@ -747,14 +756,14 @@ test('15 張遠征卡的七種難度逐一對照卡面、三類 GS、特殊能�
      const text=html.replace(/<[^>]+>/g,'');
      assert.equal(v.labels[v.i],grade);
      assert.ok(html.includes('<strong>副本 · '+label+'</strong> #'+c.id));
-     assert.ok(html.includes(cardUI.stats({stats:cardUI.splitStats(v.stats)})));
+     const active=html.match(/class="cd-step active">([\s\S]*?)<\/div>/)[1].replace(/<[^>]+>/g,'');
+     for(const stat of cardUI.splitStats(v.stats))assert.ok(active.includes(gradeStat(stat)),c.name+' '+grade+' '+stat);
      for(const [j,group] of world.gs.groups.entries()){
        assert.ok(html.includes(group.name+' GS <b>'+world.gs.rows[c.id][v.i][j]+'</b>'));
      }
-     if(v.effect){
-       const [,name,effect]=v.effect.match(/^【([^】]+)】(.+)$/);
-       assert.ok(text.includes(name)&&text.includes(effect),c.name+grade);
-     }else assert.match(text,/特殊能力卡面未列出/);
+     const record=cardUI.cardText(c,v);
+     if(record.text)assert.ok(text.includes(record.text),c.name+grade);
+     else assert.match(text,/特殊能力卡面未列出/);
      assert.ok(html.includes('#stages/'+s.id+'?difficulty='+key+'"'));
      assert.ok(html.includes('#monsters/'+c.monsterId+'?raid='+s.id+'&amp;difficulty='+key+'"'));
      assert.ok(html.includes('aria-current="true">'+label+'</span>'));
@@ -785,7 +794,7 @@ test('副本卡固定列切換不影響卡片清單，原卡與強化不誤選�
    assert.equal(stored.get('hans-card-difficulty-v1'),'hell2');
    assert.equal(e.results.childNodes[0],original);
  }
- assert.match(e.detail.innerHTML,/近戰 GS <b>1008.*每秒回復 <b>8%/);
+ assert.match(e.detail.innerHTML,/近戰 GS <b>1008.*每秒回復 <b>9\.06%/);
  const reload=launchAtlas(location.hash).elements;
  assert.equal(reload['stage-switch'].buttons[6]['aria-pressed'],'true');
  for(const grade of ['副本+3','改⁵','原卡']){
@@ -884,7 +893,7 @@ test('切離冒險圖鑑再回到清單不保留篩選與分頁',()=>{
  assert.equal(e.sort.value,'gs-asc');
  events.resetBrowse();location.replace('#stages');location.replace(links[2].hash);
  assert.equal(e.sort.value,'gs-desc');assert.equal(e.list['aria-pressed'],'true');
- assert.equal(e.chapter.value,'');assert.equal(e.lap.value,'1');
+ assert.equal(e.chapter.value,'');assert.equal(e.lap.value,'6');
  assert.match(e.pager.innerHTML,/1 \/ /);
 });
 test('世界圖鑑不把損毀的暫存或外部連結當成分頁目標',()=>{
@@ -1042,17 +1051,17 @@ test('舊職業連結開啟卡片直接列出三類 GS，返回不改動原本�
  const {elements,location}=launchAtlas('#cards/4640?q=4640&sort=gs-desc&job=魔法師');
  assert.equal(elements['gs-job'].value,'魔法');
  assert.doesNotMatch(elements.detail.innerHTML,/<select|id="detail-job"|id="grade"/);
- assert.match(elements.detail.innerHTML,/近戰 GS <b>93.*class="chosen">魔法 GS <b>108.*遠程 GS <b>116/);
+ assert.match(elements.detail.innerHTML,/近戰 GS <b>174.*aria-pressed="true">魔法 GS <b>202.*遠程 GS <b>216/);
  assert.match(elements.detail.innerHTML,/改版紀錄/);
  assert.match(elements.detail.innerHTML,/GS ↑ 提升/);
  elements.close.onclick();
  assert.equal(elements.panel.open,false);
  assert.equal(elements['gs-job'].value,'魔法');
- assert.match(elements.results.innerHTML,/GS 108/);
+ assert.match(elements.results.innerHTML,/GS 202/);
  assert.equal(elements['card-q'].value,'4640');
  assert.equal(elements.sort.value,'gs-desc');
  elements['gs-job'].value='';elements['gs-job'].onchange();
- assert.match(elements.results.innerHTML,/GS 93–116/);
+ assert.match(elements.results.innerHTML,/GS 174–216/);
  assert.equal(new URLSearchParams(location.hash.split('?')[1]).get('job'),'all');
 });
 test('世界圖鑑從王卡收藏切換副本難度、排序與檢視，保留分享連結且不影響關卡',()=>{
@@ -1074,7 +1083,7 @@ test('世界圖鑑從王卡收藏切換副本難度、排序與檢視，保留�
  e.difficulty.value='hell5';e.difficulty.onchange();
  e.list.onclick();e.starred.onclick();
  assert.deepEqual(scores(),[4143]);
- assert.match(e.results.innerHTML,/GS 1008.*地獄 V.*護甲.*\+50\.4.*每秒回復 8%.*class="location"/s);
+ assert.match(e.results.innerHTML,/GS 1008.*地獄 V.*護甲.*\+50\.4.*每秒回復 9\.06%.*class="location"/s);
  const params=new URLSearchParams(location.hash.split('?')[1]);
  for(const [k,v] of Object.entries({categories:'副本卡',difficulty:'hell5',sort:'gs-asc',view:'list',saved:'1'}))assert.equal(params.get(k),v);
  assert.equal(launchAtlas(location.hash,stored).elements.results.innerHTML,e.results.innerHTML);
@@ -1102,7 +1111,7 @@ test('世界圖鑑的資料、編譯產物與版本紀錄一致',()=>{
  assert.equal(world.version,JSON.parse(read('skills.json')).version);
  assert.ok(!('news' in world)&&!('news' in a.tabs));
  assert.deepEqual(Object.keys(a.tabs),['stages','monsters','cards']);
- assert.match(html,/data-equipment="918"/);
+ assert.ok(html.includes('<a href="./equipment.html">裝備<small>918</small></a>'));
  assert.doesNotMatch(html,/id="images"|載入本頁圖像/);
  for(const f of ['boss.html','skills.html','updates.html'])assert.ok(read(f).includes('./atlas.html'));
  // The public monster ID "cookie" is 綠餅人. Reject credential fields and browser access.
@@ -1249,7 +1258,7 @@ test('卡片清單不記住強化上限，詳情保留實際卡等並傳遞正�
  assert.equal(saved.get('hans-card-lap-v1'),undefined);
  assert.match(location.hash,/lap=plus5/);
  assert.match(e.results.innerHTML,/波利卡片.*?GS 172.*?改⁵\+3.*?波利之王卡片.*?GS 871.*?改⁵\+5/s);
- assert.equal(launchAtlas('#cards',saved).elements.lap.value,'1');
+ assert.equal(launchAtlas('#cards',saved).elements.lap.value,'6');
  const reads=[];
  window.HansGuide={recent:(type,row)=>reads.push([type,row.id])};
  location.replace(location.hash.replace('#cards?','#cards/4001?'));
@@ -1271,15 +1280,15 @@ test('卡片詳情列三類 GS 與三個小標題，依門檻直接顯示套裝�
    assert.doesNotMatch(markup,/<select|id="grade"|id="detail-job"|cd-tools|copy-card|加入比較|比較清單|我有這張卡|帶入試算|放大原卡/);
    assert.match(markup,/<h3>卡片素質<\/h3>.*<h3>特殊能力<\/h3>.*<h3>套裝效果<\/h3>/s);
    assert.equal((markup.match(/class="cd-set"/g)||[]).length,c.sets.length,c.name);
-   assert.equal(markup.includes('class="cd-ability"'),!!v.effect,c.name);
+   assert.equal(markup.includes('class="cd-ability"'),!!cardUI.cardText(c,v).text,c.name);
    assert.equal(markup.includes('class="cd-pending">啟用待確認'),!!(v.effect&&c.mechanismPending),c.name);
    for(const [i,label] of ['近戰','遠程','魔法'].entries())assert.ok(markup.includes(label+' GS <b>'+v.scores[i]+'</b>'),c.name);
  }
- assert.match(text(4472),/鈽鐳震擊.*每 10 擊對 2\.5 公尺.*7\.16 倍.*非頭目.*0\.8 秒/s);
- assert.match(text(27209),/女王之針.*觸發 · 命中.*最多 5 層.*每層每秒造成 0\.36 倍.*5 秒.*套裝效果.*五界巡禮.*3 張.*鑰匙效果 ×1\.2.*5 張.*稱號.*取得方式/s);
+ assert.match(text(4472),/鈽鐳震擊.*每命中 10 次，對 2\.5 公尺.*7\.16 倍.*非頭目.*0\.8 秒/s);
+ assert.match(text(27209),/女王之針.*命中.*最多 5 層.*5 秒.*每層每秒造成平均單次傷害 0\.36 倍.*套裝效果.*五界巡禮.*3 張.*鑰匙效果 ×1\.2.*5 張.*稱號.*取得方式/s);
  assert.match(detail(27209),/<section class="cd-set">.*<h4>五界巡禮<\/h4>.*<strong>備註<\/strong>/s);
  app.gs.setLap('plus5');
- assert.match(text(27209),/每層每秒造成 2\.85 倍/);
+ assert.match(text(27209),/每層每秒造成平均單次傷害 2\.85 倍/);
  assert.match(text(4472),/57\.01 倍/);
 });
 
@@ -1294,8 +1303,10 @@ test('483 張卡的每一個卡等都保留原數字、顯示完整說明並正�
      const plain=cardUI.readable(c.id,raw);
      const markup=cardUI.profile(c,app.gs,v,'',[c.slot]);
      assert.doesNotMatch(markup,/NaN|undefined|\{\w+\}|Infinity/,c.name+' '+grade);
-     assert.equal(markup.includes('class="cd-ability"'),!!raw);
-     assert.equal(markup.includes('查看圖鑑原文'),raw!==plain);
+     const record=cardUI.cardText(c,v),rendered=markup.replace(/<[^>]+>/g,'');
+     assert.equal(markup.includes('class="cd-ability"'),!!record.text);
+     assert.ok(cardUI.plainNote(c,record,v).trim()&&markup.includes('白話補充'));
+     for(const line of [record.text,...record.more])assert.ok(rendered.includes(line),c.name+' '+grade+' '+line);
      const numbers=text=>text.match(/\d+(?:\.\d+)?/gu)||[];
      const left=numbers(plain);
      for(const value of numbers(raw)){
@@ -1313,9 +1324,86 @@ test('卡片說明區分攻擊來源、觸發門檻與兩種岩甲重擊',()=>{
  assert.match(detail(4081),/受到的地屬性傷害減少/);
  assert.match(detail(4458),/第 11 下才觸發/);
  assert.match(detail(27298),/第 10 下就追加/);
- assert.match(detail(4305),/自身周圍 2.5 公尺.*0.8 秒/);
- assert.match(detail(4592),/間隔 0.2 秒.*每下造成.*冷卻 1 秒/);
- assert.match(detail(300195),/每次對 2 公尺內.*平均單次/);
+ assert.match(detail(4305),/每 0.8 秒最多一次.*2.5 公尺內/);
+ assert.match(detail(4592),/間隔 0.2 秒.*每下造成.*每 1 秒最多一次/);
+ assert.match(detail(300195),/4 次.*對 2 公尺內.*平均單次/);
  assert.match(detail(27308),/改良型天使套裝/);
  assert.ok(app.find('cards',{q:'共用冷卻 雙子同步'}).some(c=>c.id===4354));
+});
+
+test('公開說明隨頁離線提供，血祭保留 HANS 詳文與傭兵限制，補充另列',()=>{
+ const reference=JSON.parse(readFileSync(new URL('../docs/card-descriptions.json',import.meta.url),'utf8'));
+ for(const filename of ['atlas.html','boss.html']){
+   const data=JSON.parse(read(filename).match(/id="card-descriptions">([\s\S]*?)<\/script>/)[1]);
+   assert.equal(data.version,world.version);
+   assert.ok(Object.keys(data.rows).length>190);
+   if(filename==='atlas.html')assert.deepEqual(data,reference);
+   for(const [id,row] of Object.entries(data.rows))assert.deepEqual(row,reference.rows[id]);
+ }
+ const a=createAtlas(world),maid=card(4706);
+ const full='【血祭】所有技能冷卻 ×0.7，每多插 1 張再 ×0.9（沒有下限）；每次施放扣目前 HP 2%（每多插 1 張 +0.5%；不會致死）';
+ for(const grade of a.gs.level(maid).labels){
+   const record=cardUI.cardText(maid,a.gs.preview(maid,grade));
+   assert.equal(record.text,full);
+   assert.ok(record.more.includes('不適用傭兵'));
+ }
+ assert.ok(a.find('cards',{q:'不會致死'}).some(c=>c.id===4706));
+ const text=c=>a.detail('cards',card(c)).replace(/<[^>]*>/g,'');
+ assert.match(text(4706),/沒有下限.*不適用傭兵.*白話補充.*63%.*2\.5%/);
+ assert.match(text(4169),/白話補充.*最大 HP −2%/);
+ assert.match(text(27298),/HANS 原卡詳情.*護甲每 \+10 點，傷害再 \+36\.6%/);
+ a.gs.setLap(6);
+ assert.match(text(27298),/HANS 短文.*完整敘述待確認/);
+});
+
+test('六周目清單與單卡比較依序列出所有改⁵以上等級，保留低階、限定卡和掉落原文',()=>{
+ const {elements:e}=launchAtlas('#cards?q=4706');
+ assert.equal(e.lap.value,'6');
+ assert.match(e.results.innerHTML,/12\.25%/);
+ assert.equal(launchAtlas('#cards?lap=1').elements.lap.value,'1');
+ const app=createAtlas(world,null,6);
+ app.gs.setJob('魔法');
+ for(const c of cards){
+   const v=app.gs.preview(c),html=cardUI.profile(c,app.gs,v,'',[]);
+   assert.deepEqual([...html.matchAll(/data-series="([^"]+)" data-column="(\d)" aria-pressed="(true|false)"/g)].map(m=>m.slice(1)),[['近戰','0','false'],['魔法','2','true'],['遠程','1','false']]);
+   const labels=v.labels.filter(s=>s.startsWith('改⁵'));
+   const rows=[...html.matchAll(/data-card-grade="(改⁵[^"]*)" aria-pressed="(true|false)" class="cd-step[^"]*">(.*?)<\/button>/g)];
+   assert.deepEqual(rows.map(m=>m[1]),labels,c.name);
+   if(labels.length)assert.ok(html.includes('<details class="cd-range cd-low">'));
+   for(const [,label,active,body] of rows){
+     const x=app.gs.preview(c,label);
+     assert.equal(active,String(label==='改⁵'));
+     assert.ok(body.includes('data-scores="'+x.scores.join(',')+'">'+x.scores[2]+'</b>'),c.name+label);
+     for(const stat of cardUI.splitStats(x.stats))assert.ok(body.replace(/<[^>]*>/g,'').includes(gradeStat(stat)),c.name+label+stat);
+   }
+ }
+ assert.match(app.detail('cards',card(4472)).replace(/<[^>]+>/g,''),/關卡掉落表 · 原卡（PVP 類傷害減半、控場不生效）/);
+ assert.equal(cards.filter(c=>cardUI.cardText(c,app.gs.preview(c)).more.some(s=>s.includes('關卡掉落表 · 原卡'))).length,23);
+});
+
+test('血祭比較表的傷害固定兩位小數，HP 與資料原值保持不變',()=>{
+ const app=createAtlas(world,null,6),c=card(4706);
+ const html=app.detail('cards',c);
+ const rows=html.split('<details class="cd-range cd-low"')[0];
+ assert.deepEqual([...rows.matchAll(/class="damage">傷害 <b>([^<]+)<\/b>/g)].map(m=>m[1]),['+12.25%','+24.50%','+36.75%','+49.00%']);
+ assert.match(rows,/每秒回復 HP <b>\+5\.6<\/b>/);
+ assert.match(app.gs.preview(c,'改⁵+1').stats,/傷害 \+24\.5%/);
+});
+
+test('圖鑑預設卡片，副本分為遠征與個人，關卡不重列副本',()=>{
+ const {elements:e,location}=launchAtlas('');
+ assert.match(e.count.textContent,/卡片.*483 \/ 483/);
+ location.replace('#raids');
+ assert.match(e.count.textContent,/副本.*11 \/ 11/);
+ assert.equal(e.chapter.hidden,true);
+ assert.match(e.results.innerHTML,/#stages\/raid_r1/);
+ location.replace('#raids?type='+encodeURIComponent('個人副本'));
+ assert.match(e.count.textContent,/副本.*3 \/ 11/);
+ assert.doesNotMatch(e.results.innerHTML,/#stages\/raid_r/);
+ location.replace('#stages');
+ assert.match(e.count.textContent,/關卡.*98 \/ 98/);
+ assert.equal(e.chapter.hidden,false);
+ assert.doesNotMatch(e.type.innerHTML,/遠征副本|個人副本/);
+ location.replace('#stages/raid_r1');
+ assert.equal(e.return.href,'#raids');
 });

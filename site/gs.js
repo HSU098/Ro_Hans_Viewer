@@ -1,6 +1,6 @@
 'use strict';
 // Each score belongs to a card, grade and job group.
-function createCardGS(groups,data,remember=true){
+function createCardGS(groups,data,remember=true,defaultLap=1){
   const key='hans-card-job-v1';
   const lapKey='hans-card-lap-v1';
   const difficultyKey='hans-card-difficulty-v1';
@@ -19,16 +19,16 @@ function createCardGS(groups,data,remember=true){
   const aliases=new Map(groups.flatMap(({name,jobs})=>[name,...jobs].map(job=>[job,name])));
   for(const all of ['','all','全部','全部職業'])aliases.set(all,'');
   const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-  let job='',lap=1,difficulty='';
+  let job='',lap=defaultLap,difficulty='';
   const caps=new Map(createCardGS.gradeCaps(data?.levels?.tiers||[]).map(cap=>[cap.value,cap]));
   const parseLap=n=>caps.has(n)?n:/^[1-6]$/.test(String(n))?Number(n):null;
   function restore(){
-    if(!remember){job='';lap=1;difficulty='';return}
+    if(!remember){job='';lap=defaultLap;difficulty='';return}
     try{
       const previous=localStorage.getItem(key);
       job=aliases.get(previous)??'';
       const saved=localStorage.getItem(lapKey);
-      lap=parseLap(saved)??1;
+      lap=parseLap(saved)??defaultLap;
       const selected=localStorage.getItem(difficultyKey);
       difficulty=Object.hasOwn(difficulties,selected)?selected:'';
     }catch{ /* Use only this page if preference storage is unavailable. */ }
@@ -129,20 +129,24 @@ function createCardGS(groups,data,remember=true){
     return lo===hi?String(lo):lo+'–'+hi;
   }
   const label=scores=>'GS '+format(scores);
+  // With 全部 selected, start with the series used for the list's best score.
+  function series(scores){
+    return job||display.find(name=>scores?.[index.get(name)]===score(scores))||display[0];
+  }
   function detail(scores,original,baseline='原卡'){
     const row=display.map(name=>{
       const i=index.get(name);
       const value=scores?.[i],base=original?.[i];
       const delta=Number.isInteger(value)&&Number.isInteger(base)?value-base:null;
-      return '<div'+(job===name?' class="chosen"':'')+'>'+escape(name)+' GS <b>'+(value??'待確認')+'</b>'+
-       (original?'<small>較'+escape(baseline)+' '+(delta===null?'待確認':(delta>=0?'+':'')+delta)+'</small>':'')+'</div>';
+      return '<button type="button" data-series="'+name+'" data-column="'+i+'" aria-pressed="'+(series(scores)===name)+'">'+escape(name)+' GS <b>'+(value??'待確認')+'</b>'+
+       (original?'<small>較'+escape(baseline)+' '+(delta===null?'待確認':(delta>=0?'+':'')+delta)+'</small>':'')+'</button>';
     }).join('');
-    return '<div class="gs-breakdown" role="group" aria-label="單卡 GS 推算值">'+row+'</div>';
+    return '<div class="gs-breakdown" role="group" aria-label="選擇系列，查看各階 GS 推估值">'+row+'</div>';
   }
-  return {label,format,detail,bind,choose,setJob,restore,bindLap,setLap,level,preview,score,order,hint,options,
+  return {label,format,detail,series,seriesIndex:name=>index.get(name),bind,choose,setJob,restore,bindLap,setLap,level,preview,score,order,hint,options,
     category:createCardGS.cardCategory,effectTags:createCardGS.effectTags,
     get params(){return {lap:String(lap),difficulty:difficulty||'none',job:job||'all'}},
-    gradeName,raidGrades,raidProgress,lapName,bindDifficulty,setDifficulty,get difficulty(){return difficulty},
+    capNote:(id,i)=>data.levels.limits?.[id]?.[i]||'',gradeName,raidGrades,raidProgress,lapName,bindDifficulty,setDifficulty,get difficulty(){return difficulty},
     get difficultyTitle(){return difficulty?'副本 '+raidLabel(difficulty):''},
     get summary(){return [this.lapTitle,this.difficultyTitle].filter(Boolean).join(' · ')},
     get lap(){return lap},get job(){return job},

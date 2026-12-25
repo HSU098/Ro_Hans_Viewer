@@ -131,6 +131,7 @@ function launchCatalog(query='',prior,mobile=false){
      this.value=this.options[0].value;
    }});
  }
+ elements['card-descriptions'].textContent=html.match(/id="card-descriptions">([\s\S]*?)<\/script>/)[1];
  elements['card-history'].textContent=html.match(/id="card-history">([\s\S]*?)<\/script>/)[1];
  elements['boss-levels'].textContent=html.match(/id="boss-levels">([\s\S]*?)<\/script>/)[1];
  elements.catalog.textContent=html.match(/id="catalog">([\s\S]*?)<\/script>/)[1];
@@ -182,9 +183,9 @@ test('離線王卡詳情保留七段難度列與傭兵限制，不會顯示過�
  const row=e.body.innerHTML.match(/class="cd-raid-picker"[^>]*>(.*?)<\/div>/)[1];
  assert.deepEqual(Array.from(row.matchAll(/data-card-grade="([^"]+)"/g),m=>m[1]),['副本','惡夢','地獄','地獄Ⅱ','地獄Ⅲ','地獄Ⅳ','地獄Ⅴ']);
  choose('副本');
- assert.match(e.body.innerHTML,/副本 · 普通.*魔法 GS <b>187.*raid_r8\?difficulty=normal/);
+ assert.match(e.body.innerHTML,/副本 · 普通.*魔法 GS <b>191.*raid_r8\?difficulty=normal/);
  choose('地獄Ⅴ');
- assert.match(e.body.innerHTML,/副本 · 地獄 V.*魔法 GS <b>732.*蠅王之觸.*raid_r8\?difficulty=hell5.*不適用傭兵/);
+ assert.match(e.body.innerHTML,/副本 · 地獄 V.*魔法 GS <b>750.*蠅王之觸.*raid_r8\?difficulty=hell5.*不適用傭兵/);
  assert.doesNotMatch(e.body.innerHTML,/此處列原卡數值/);
  assert.equal(location.searchParams.get('grade'),'地獄Ⅴ');
  assert.equal(location.searchParams.get('difficulty'),'hell2');
@@ -241,6 +242,8 @@ test('王卡下方工具列依分類切換周目與難度選項，GS 與排序�
  branch(true,true);
  check('card-groups','一般 BOSS 卡');branch(true,false);
  assert.equal(e.total.textContent,45);
+ assert.equal(selected('lap'),'6');
+ check('lap','1');
  search('水晶龍');
  e.list.onclick();
  assert.match(shown(),/GS 49.*每 12 秒得到 8%/s);
@@ -348,7 +351,7 @@ test('無際王卡可複選區域、重設與切回其他章節',()=>{
  assert.equal(location.searchParams.get('region'),null);
 });
 test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和分頁後一律顯示原卡圖',()=>{
- const {elements,frames,location,stored,check,selected}=launchCatalog('?job=弓箭手');
+ const {elements,frames,location,stored,check,selected}=launchCatalog('?job=弓箭手&lap=1');
  assert.equal(elements.total.textContent,254);
  assert.equal(selected('gs-job'),'遠程');
  assert.equal(selected('sort'),'gs-desc');
@@ -392,7 +395,7 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.doesNotMatch(elements.body.innerHTML,/<select|id="detail-job"|id="copy"|cd-tools|加入比較|複製連結|放大原卡/);
  assert.match(elements.body.innerHTML,/卡片素質.*特殊能力.*套裝效果/);
  assert.match(elements.body.innerHTML,/掉落區域.*第四章.*朱諾遺跡.*\.\/atlas\.html#monsters\/dame_of_sentinel.*\.\/atlas\.html#stages\/c4h1_juperos.*英雄改\+1.*英雄改\+2/);
- assert.match(elements.body.innerHTML,/近戰 GS <b>93.*魔法 GS <b>108.*class="chosen">遠程 GS <b>116/);
+ assert.match(elements.body.innerHTML,/近戰 GS <b>93.*魔法 GS <b>108.*aria-pressed="true">遠程 GS <b>116/);
  assert.match(elements.body.innerHTML,/<details class="cd-fold cd-supplement"><summary>掉落說明與改版紀錄<\/summary>.*改版紀錄.*GS 依遊戲/);
  assert.match(elements.body.innerHTML,/GS ↑ 提升/);
  assert.equal(selected('gs-job'),'遠程');
@@ -432,10 +435,13 @@ test('只發布指定檔案，不含外部腳本、遊戲原始檔或私密資�
      continue;
    }
    const text=read(f);
-   const history=['atlas.html','boss.html'].includes(f)?text.match(/id="card-history">([\s\S]*?)<\/script>/)?.[1]:'';
+   const history=['atlas.html','boss.html','updates.html'].includes(f)?text.match(/id="card-history">([\s\S]*?)<\/script>/)?.[1]:'';
    const historyBytes=Buffer.byteLength(history||'');
-   if(['atlas.html','boss.html'].includes(f))assert.ok(historyBytes>0&&historyBytes<130000);
-   assert.ok(stat.size-historyBytes<(f==='skills.html'?1150000:f==='editions.json'?530000:['atlas.html','world.json'].includes(f)?720000:512000),f);
+   if(['atlas.html','boss.html','updates.html'].includes(f))assert.ok(historyBytes>0&&historyBytes<180000);
+   const descriptions=['atlas.html','boss.html'].includes(f)?text.match(/id="card-descriptions">([\s\S]*?)<\/script>/)?.[1]:'';
+   const descriptionBytes=Buffer.byteLength(descriptions||'');
+   if(['atlas.html','boss.html'].includes(f))assert.ok(descriptionBytes>0&&descriptionBytes<70000);
+   assert.ok(stat.size-historyBytes-descriptionBytes<(f==='skills.html'?1150000:f==='editions.json'?600000:['atlas.html','world.json'].includes(f)?720000:512000),f);
    const checked=f==='image-cache.js'?text.replace('fetch(remote+path,{','approvedImageRead({').replace('return await fetch(request)','return await forwardStaticPage(request)'):
      f==='guide.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'})","readStaticPackage()"):
      f==='app.js'?text.replace("fetch(url,{credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',\n     priority:background?'low':'auto',cache:refresh?'reload':'default'})","readPublicView()"):text;

@@ -8,15 +8,15 @@ import {checkCardArt,checkManifest,checkRelease,checkCoreCards,checkElements} fr
 // Only use local catalog data and synthetic public records. CI never contacts HANS.
 const world=JSON.parse(readFileSync(new URL('../site/world.json',import.meta.url),'utf8'));
 test('指定版本可獨立核對，正常更新檢查仍須通報新版、缺筆與內容異動',()=>{
-  const news=['V0.35.0','V0.33.2'].map((ver,i)=>({ver,title:'標題'+i,date:'2026-12-2'+(4-i),highlights:['測試'+i]}));
+  const news=['V0.36.0','V0.33.2'].map((ver,i)=>({ver,title:'標題'+i,date:'2026-12-2'+(5-i),highlights:['測試'+i]}));
   const rules=news.map(x=>[x.ver,x.date,1,createHash('sha256').update(JSON.stringify([x.title,x.highlights])).digest('hex').slice(0,16)]);
   const verify=(data,baseline=false)=>checkRelease(data,{rules,baseline});
   verify({news});
-  const newer=[{ver:'V0.35.1'},...news];
-  assert.throws(()=>verify(newer),/最新為 V0.35.1/);
+  const newer=[{ver:'V0.36.1'},...news];
+  assert.throws(()=>verify(newer),/最新為 V0.36.1/);
   const teaser={ver:'即將更新'},notice={ver:'公告'};
   verify([teaser,notice,...news]);
-  assert.throws(()=>verify([teaser,notice,...newer]),/最新為 V0.35.1/);
+  assert.throws(()=>verify([teaser,notice,...newer]),/最新為 V0.36.1/);
   assert.throws(()=>verify([teaser]),/正式版待確認/);
   assert.throws(()=>verify([news[0]]),/預期 V0.33.2/);
   verify(newer,true);

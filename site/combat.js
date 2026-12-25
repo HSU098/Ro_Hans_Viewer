@@ -206,7 +206,7 @@ const HansBattle=(()=>{
      out.hitCards={rates,names,sets,copiesById,wolfPair:members.has(4082),antPair:members.has(4680),eggPair:members.has(4013),underworld:members.has(4399),paired:members.has(4088),bow:members.has(4365),lucky:members.has(4997)};
    }
    // Leave partial effects in the audit list, e.g. the additional splash on a different enemy.
-   const covered=new Set([4123,4490,4678,4677,4681,4682,4690,4122,4136,4137,4263,4305,4438,4441,4456,4590,4591,4592,4601,4705,4985,94441]);
+   const covered=new Set([4145,4534,4980,4123,4490,4678,4677,4681,4682,4690,4122,4136,4137,4263,4305,4438,4441,4456,4590,4591,4592,4601,4705,4985,94441]);
    out.pending=out.pending.filter(name=>!Object.keys(names).some(id=>covered.has(+id)&&names[id]===name));
  }
  function hitTimeline(p,n,castMarks,bloodScale,events,splash){
@@ -458,7 +458,7 @@ const HansBattle=(()=>{
      blades:long.blades,poison:s.status?.kind==='poison'?s.status:null,bleed:item.t.bleed||0,markTime:item.s.id==='dark_claw'?6000:(v.mark?.[1]??4)*1000,
      vortex:item.stat?.jobBoost?.vortex||0,biteScale:item.stat?.jobBoost?.biteScale||0,rotation:!!item.stat?.jobBoost?.rotation,advance:item.stat?.advance||s.context?.advance||1,
      shieldReset:item.stat?.jobBoost?.shieldReset,earthGain:item.stat?.jobBoost?.earthGain,
-     pattern:v.pattern,proc:s.status?.proc,incoming:item.stat?.incoming,marked:item.stat?.marked,origin:item.s.job,
+     pattern:v.pattern,proc:s.status?.proc,orbit:item.s.type==='orbit'||item.s.type==='buff',incoming:item.stat?.incoming,marked:item.stat?.marked,origin:item.s.job,
      novice:item.stat?.noviceLevel,kinds:item.stat?.noviceKinds,
      region:!!s.context?.region,armor:actual.armor??(cards.armor+(settings.gearArmor||0)+(settings.armor||0)),
      cd:v.before,cast:v.cast,cycle:long.cycle,castChance:clamp(o.twice),crit:clamp(o.rate),roleCrit,
@@ -699,7 +699,41 @@ const HansBattle=(()=>{
  // resolving marks or on-hit effects so all six slots use the same counters.
  const horizons=[5,10,30,60];
  const bladeIds=['rolling_cutter','cross_ripper_slasher'];
- function lineupTimeline(group,blades,n,end=60000,openingMs=400){
+ function lineupTimeline(group,blades,n,end=60000,openingMs=400,fly=null){
+   // One shared timer. Resolve the earliest eligible cast, then replay the
+   // same random stream so that the shorter cooldown can alter the next winner.
+   const cut=group[0]?.hitCards?.rates[4145]?.cut;
+   if(cut&&!fly){
+     const state={spent:new Set(),ready:0};
+     const normal=group.filter(s=>!bladeIds.includes(s.skill)&&!s.poison&&!s.proc&&!s.pattern?.counter);
+     // Without external resets, a small event queue suffices. Repeats do not
+     // start a cooldown. The same schedule is shared across all six skills.
+     if(group.every(s=>!s.joker&&!s.rotation&&!s.shieldReset&&!s.sources035?.[4403])){
+       const queue=normal.map(s=>({s,at:openingMs+s.cast*1000}));
+       while(queue.length){
+         const first=queue.reduce((a,b)=>a.at<=b.at?a:b);
+         const {s,at}=first;
+         if(at>=end)break;
+         const active=at>=state.ready;
+         if(active){state.spent.add(s.skill+'/'+at);state.ready=at+8000}
+         const due=at+Math.max(1000/60,s.cycle*1000);
+         first.at=active?Math.max(at+1000/60,due-cut*Math.max(0,due-at-s.cast*1000)):due;
+       }
+       const result=lineupTimeline(group,blades,n,end,openingMs,state);
+       result.events.flyCuts=state.spent.size;
+       return result;
+     }
+     for(;;){
+       state.next=null;
+       const result=lineupTimeline(group,blades,n,end,openingMs,state);
+       if(!state.next){
+         result.events.flyCuts=state.spent.size;
+         return result;
+       }
+       state.spent.add(state.next.key);
+       state.ready=state.next.at+8000;
+     }
+   }
    const hits=[],wishCasts=[],payments=[],castMarks=[];
    let casts=0,repeat=0,spin;
    if(blades){
@@ -743,6 +777,13 @@ const HansBattle=(()=>{
      let resetIndex=0;
      const clock=castClock(owner,n,end);
      function adjust(natural,at){
+       if(fly&&!owner.pattern?.counter){
+         const key=owner.skill+'/'+at;
+         if(fly.spent.has(key)){
+           const remaining=Math.max(0,natural-at-(clock.enabled?0:owner.cast*1000));
+           natural=Math.max(at+1000/60,natural-cut*remaining);
+         }else if(at>=fly.ready&&at<end&&(!fly.next||at<fly.next.at))fly.next={at,key};
+       }
        if(owner!==press)return natural;
        while(resets[resetIndex]<=at)resetIndex++;
        let due=natural;
@@ -1136,7 +1177,7 @@ const HansBattle=(()=>{
    if(!p||!Number.isFinite(p.cycle)||p.cycle<=0||![30,60,180].includes(p.seconds)||
      !Number.isInteger(p.count)||p.count<1||!Number.isFinite(p.normal+p.critical+p.hp+p.dot)||
      p.count*Math.ceil(p.seconds/p.cycle)>20000||!Number.isInteger(trials)||trials<1||trials>512)return null;
-   if(!p.group&&!p.blades&&(p.joker||p.blood||p.sources035?.[4403])&&p.skill){
+   if(!p.group&&!p.blades&&(p.joker||p.blood||p.sources035?.[4403]||p.hitCards?.rates[4145])&&p.skill){
      const s={...p,...timing(p.skill),cast:p.cast||0,order:0,seed:0};
      if(s.blood&&!s.proc&&!s.poison?.buff&&!s.pattern?.counter){
        s.cycle=s.cast+Math.max(1/60,(s.cycle-s.cast)*s.blood.scale);
@@ -1200,7 +1241,7 @@ const HansBattle=(()=>{
    const active=p.assumeCards?p.conditional:null;
    const rates=p.hitCards?.rates||{};
    const dodgeMs=gemini||proto||rates[4682]||rates[4490]||active?.[4510]||active?.[4516]?intervalMs(p.dodgeGap):Infinity;
-   const hurtMs=counter||p.wrath||rates[4682]||rates[4678]||p.hitCards&&p.incomingHit>0||active?.[27125]||active?.[27224]?intervalMs(p.hurtGap):Infinity;
+   const hurtMs=rates[4534]||counter||p.wrath||rates[4682]||rates[4678]||p.hitCards&&p.incomingHit>0||active?.[27125]||active?.[27224]?intervalMs(p.hurtGap):Infinity;
    const red=p.packet>=0,packetPeriod=p.dragon?15000:20000;
    if(!Number.isFinite(rock+wootan)||red&&!packetHit[p.packet])return null;
    const sources={direct:0,staff:0,burn:0,pillar:0,stomp:0,pharaoh:0,gemini:0,wootan:0,packet:0};
@@ -1230,6 +1271,9 @@ const HansBattle=(()=>{
    if(p.hitCards?.sets.ants)pets.push('army');
    if(p.hitCards?.sets.ants===7)pets.push('antBurst');
    procKeys.push(...pets);
+   if(rates[4534])procKeys.push('tentacle');
+   const freePool=(group||[p]).filter(s=>!s.proc&&!s.poison&&!s.pattern?.counter&&!s.orbit&&s.skill!=='atk_rod'&&s.normal>0);
+   if(rates[4980])procKeys.push('puppet');
    if(rates[4490])procKeys.push('fox');
    for(const key of procKeys)events[key]=sources[key]=0;
    const optional=Object.values(active||{}).filter(c=>c.id!==27308);
@@ -1239,7 +1283,7 @@ const HansBattle=(()=>{
    let unpaid=0,unspent=0,lastFive=0,peaks=0,rockPreview=0;
    const randomPet=((p.killGap>=.1||p.eliteGap>=.1)&&(rates[4681]||rates[4685]||rates[4146]))||
      p.pairs>=5&&(rates[4677]||rates[4682]);
-   const fixed=!randomPet&&!sea&&!rates[4305]&&!(rates[4318]&&p.targetBoss===false)&&!(p.hitCards?.sets.lab>=3&&p.hitCards.sets.lab<6)&&!(p.pairs>=5&&rates[4678])&&!p.joker&&!barrage&&!optional.some(c=>c.chance)&&!red&&!(p.pairs>=5&&(mud||proto))&&[p.crit,p.castChance,staffCrit,staffRepeat].every(n=>n===0||n===1)&&
+   const fixed=!(rates[4534]&&hurtMs<Infinity)&&!(rates[4980]&&staff)&&!randomPet&&!sea&&!rates[4305]&&!(rates[4318]&&p.targetBoss===false)&&!(p.hitCards?.sets.lab>=3&&p.hitCards.sets.lab<6)&&!(p.pairs>=5&&rates[4678])&&!p.joker&&!barrage&&!optional.some(c=>c.chance)&&!red&&!(p.pairs>=5&&(mud||proto))&&[p.crit,p.castChance,staffCrit,staffRepeat].every(n=>n===0||n===1)&&
      (!p.blades||p.blades.fixed&&p.blades.skills.every(s=>!s||s.crit===0||s.crit===1));
    const stable=group?.every(s=>!s.joker&&(s.castChance===0||s.castChance===1));
    // Bound the sampling cost when many delayed hits can reset successive timers.
@@ -1265,7 +1309,7 @@ const HansBattle=(()=>{
    // Count activations when they happen. DOT ticks and copies are separate events.
    function activation(key,ms,id){
      if(!group)return;
-     const bySource=id&&entry(id,key==='ignitions'?'burn':key==='sealed'?'ignite':'gemini').starts;
+     const bySource=id&&entry(id,key==='ignitions'?'burn':key==='sealed'?'ignite':key==='puppet'?'puppet':'gemini').starts;
      for(let i=0;i<horizons.length;i++)if(ms<horizons[i]*1000){if(key!=='sealed')triggers[i][key]++;if(bySource)bySource[i]++}
    }
    function entry(id,key){
@@ -1283,6 +1327,8 @@ const HansBattle=(()=>{
    }
    for(let n=0;n<trials;n++){
      const repeat=generator((n+1)*2654435761),critical=generator((n+1)*2246822519+123);
+     const tentRoll=generator((n+1)*90149),freeRoll=generator((n+1)*99133);
+     let tentReady=0,freeReady=0;
      const rodCrit=generator((n+1)*3266489917+457);
      const packetRoll=red&&generator((n+1)*668265263+971);
      let nextPacket=red?packetPeriod:Infinity,bonusUntil=0,charged=false;
@@ -1414,6 +1460,15 @@ const HansBattle=(()=>{
          }
          if(ms===nextHurt){
            nextHurt+=hurtMs;boosts?.hurt(ms);extra?.hurt(ms);petsActive?.attacked(ms);
+           const tent=rates[4534];
+           if(tent&&ms>=tentReady&&tentRoll()<tent.chance){
+             tentReady=ms+1000;
+             if(average>0&&(p.hitDistance??0)<=2.5){
+               events.tentacle++;activation('tentacle',ms,null);
+               const hit=average*tent.mult;
+               add('tentacle',hit,ms,'received');splash('tentacle',hit,ms,2.5);
+             }
+           }
            if(counter&&++counterN>=(boosted(ms)?5:10)){
              counterN=0;
              quake('recoil',average*counter,ms,'received');
@@ -1494,6 +1549,20 @@ const HansBattle=(()=>{
        if(flow&&!(rod&&staff.fixed))peakFlow=Math.max(peakFlow,(boost/hpDamage-1)*100);
        const multiplier=unbranded>0&&boosts?boosts.before(ms,life,rod&&staff.fixed):1;
        const base=rod&&staff.fixed?unbranded:unbranded*boost*multiplier*(ms<burnUntil?1+(p.burningBonus||0):1)*(ms<rageUntil?1+p.wrath:1);
+       // Free cast estimate, restricted to modeled offensive skills. No
+       // recursive procs, extra repeats, cooldown changes or resource gains.
+       const puppet=rates[4980];
+       if(rod&&puppet&&base>0&&freePool.length&&ms>=freeReady&&freeRoll()<puppet.chance){
+         freeReady=ms+1000;
+         const s=freePool[Math.floor(freeRoll()*freePool.length)];
+         events.puppet++;activation('puppet',ms,s.skill);
+         for(let j=0;j<s.count;j++){
+           const t=ms+(s.pattern?.times[j]??s.delay+j*s.interval);
+           if(t>=end)break;
+           const hit=(freeRoll()<s.crit?s.critical:s.normal)*(s.pattern?.weights?.[j]??1);
+           add('puppet',hit*puppet.mult,t,s.skill);
+         }
+       }
        if(unbranded>0&&base!==unbranded)events.rateHits=(events.rateHits||0)+1;
        if(blade)events[hit.id?'slashDamage':'cutDamage']+=base;
        // Only the incremental portion of an empowered main hit is attributed

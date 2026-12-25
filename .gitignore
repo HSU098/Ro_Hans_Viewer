@@ -166,3 +166,10 @@
 !/tests/damage-rates.test.mjs
 !/tests/cards035.test.mjs
 !/docs/HANS_AUDIT_035.md
+
+!/tools/cards036.mjs
+!/tests/cards036.test.mjs
+!/docs/HANS_AUDIT_036.md
+!/tools/card-descriptions.mjs
+!/docs/card-descriptions.json
+!/docs/HANS_CARD_DROPS_036.csv

@@ -17,10 +17,10 @@ test('未核對等級的新卡不套用補償卡的單一等級，也不把觸�
   assert.deepEqual(trial.cards[0].general,[8.8]);
 });
 
-test('只納入常駐傷害、對頭目與菁英、對頭目與不死系的 214 張卡',()=>{
-  assert.equal(data.cards.length,214);
-  assert.equal(new Set(data.cards.map(c=>c.id)).size,214);
-  assert.deepEqual(['general','elite','undead'].map(k=>data.cards.filter(c=>c[k]).length),[204,29,8]);
+test('只納入常駐傷害、對頭目與菁英、對頭目與不死系的 215 張卡',()=>{
+  assert.equal(data.cards.length,215);
+  assert.equal(new Set(data.cards.map(c=>c.id)).size,215);
+  assert.deepEqual(['general','elite','undead'].map(k=>data.cards.filter(c=>c[k]).length),[205,29,8]);
   assert.equal(card(4001),undefined);
   assert.equal(card(4197).name,'波利之王卡片');
   assert.equal(card(4197).slot,'飾品');
@@ -46,7 +46,7 @@ test('無際篇章 44 張可計增傷，另有世界王原卡，隱藏王觸發�
   assert.equal(level.disabled,true);
 });
 
-test('逐級對照圖鑑原始數值，2,036 筆包含副本與強化等級',()=>{
+test('逐級對照圖鑑原始數值，2,085 筆包含副本與強化等級',()=>{
   let checked=0;
   for(const c of data.cards){
     const row=world.levels.rows[c.id];
@@ -63,18 +63,18 @@ test('逐級對照圖鑑原始數值，2,036 筆包含副本與強化等級',()=
       checked++;
     }
   }
-  assert.equal(checked,2072);
+  assert.equal(checked,2085);
   const raid=card(4601);
   const labels=data.tiers[raid.tier].map(grade);
   assert.deepEqual(labels.slice(-6),['惡夢','地獄 I','地獄 II','地獄 III','地獄 IV','地獄 V']);
-  assert.deepEqual(values(raid,labels.indexOf('惡夢')),{general:50.4,elite:0,undead:75.6});
-  assert.deepEqual(values(raid,labels.indexOf('地獄 V')),{general:134.4,elite:0,undead:201.6});
-  assert.deepEqual(total([{card:raid,index:12},{card:card(94441),index:0}]),{general:143.2,elite:15.2,undead:201.6});
+  assert.deepEqual(values(raid,labels.indexOf('惡夢')),{general:50.4,elite:0,undead:84.42});
+  assert.deepEqual(values(raid,labels.indexOf('地獄 V')),{general:134.4,elite:0,undead:225.12});
+  assert.deepEqual(total([{card:raid,index:12},{card:card(94441),index:0}]),{general:143.2,elite:15.2,undead:225.12});
 });
 
 test('增傷卡依取得來源分成十類，同一張卡只出現一次',()=>{
   assert.deepEqual(data.categories,['一般 BOSS 卡','英雄卡','副本卡','小王卡','特殊機制卡','世界王卡','隱藏王卡','節慶卡','一般卡','補償卡']);
-  assert.deepEqual(data.categories.map(name=>data.cards.filter(c=>c.category===name).length),[36,22,7,55,6,2,10,9,66,1]);
+  assert.deepEqual(data.categories.map(name=>data.cards.filter(c=>c.category===name).length),[36,22,8,55,6,2,10,9,66,1]);
   assert.equal(card(300148).category,'特殊機制卡');
   assert.equal(card(4197).category,'一般 BOSS 卡');
   assert.equal(card(4642).category,'英雄卡');
@@ -163,18 +163,18 @@ test('勾選即套用，調整等級、取消與按已選卡移除會重算，�
 
 test('分類複選、搜尋與清除篩選不影響已選卡與副本難度',()=>{
   const {find,calls,choose,check,search,shown}=controls();
-  assert.equal(shown(),214);
+  assert.equal(shown(),215);
   check('副本卡');
-  assert.equal(shown(),7);
+  assert.equal(shown(),8);
   const level=find('闇答萊屍卡片等級');
   assert.equal(level.children[0].textContent,'原卡');
   assert.equal(level.children[12].textContent,'地獄 V');
   check('勾選闇答萊屍卡片');
   choose(level,12);
   check('英雄卡');
-  assert.equal(shown(),29);
+  assert.equal(shown(),30);
   check('一般 BOSS 卡');
-  assert.equal(shown(),65);
+  assert.equal(shown(),66);
   search('闇答萊');
   assert.equal(shown(),1);
   check('副本卡',false);
@@ -182,10 +182,10 @@ test('分類複選、搜尋與清除篩選不影響已選卡與副本難度',()=
   search('４１９７');
   assert.equal(shown(),1);
   find('清除篩選').events.click();
-  assert.equal(shown(),214);
+  assert.equal(shown(),215);
   assert.equal(level.value,'12');
   assert.equal(find('勾選闇答萊屍卡片').checked,true);
-  assert.deepEqual(calls,[{general:8,elite:0,undead:12},{general:134.4,elite:0,undead:201.6}]);
+  assert.deepEqual(calls,[{general:8,elite:0,undead:13.4},{general:134.4,elite:0,undead:225.12}]);
 });
 test('候選等級按卡面解析，15 張遠征卡都只提供七階，副本強化與一般周目分開',()=>{
   const db=extract(world,{all:true});

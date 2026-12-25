@@ -44,7 +44,7 @@ test('儲存功能停用仍可切換主題，忽略無效值',()=>{
  assert.equal(t.root.dataset.theme,'light');
  assert.equal(t.saved(),undefined);
 });
-test('主畫面 App 的安全區域涵蓋五項導覽、彈窗及橫向配點區',()=>{
+test('主畫面 App 的安全區域涵蓋四項導覽、彈窗及橫向配點區',()=>{
  const css=read('navigation.css').replace(/\s+/g,'');
  const app=css.split('html.app-standalone{')[1];
  assert.ok(app);
@@ -57,7 +57,7 @@ test('主畫面 App 的安全區域涵蓋五項導覽、彈窗及橫向配點區
  assert.ok(app.includes('inset:var(--safe-top)0var(--safe-bottom)'));
  assert.ok(app.includes('100dvh-var(--safe-top)-var(--safe-bottom)'));
  assert.ok(app.includes('.app-standalone#site-menu{--control-height:44px}'));
- assert.ok(app.includes('.app-standalone#site-menunav{grid-template-columns:repeat(5,minmax(0,1fr))}'));
+ assert.ok(app.includes('.app-standalone#site-menunav{grid-template-columns:repeat(4,minmax(0,1fr))}'));
  assert.ok(app.includes('@media(max-height:500px){.app-standalone#talents.tal-box{position:static}'));
 });
 test('卡片搜尋聚焦時沿用主題底色，保留游標與文字對比',()=>{

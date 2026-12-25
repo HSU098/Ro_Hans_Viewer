@@ -24,7 +24,7 @@
  if(typeof window==='undefined'||!/^https?:$/.test(location.protocol)||!window.fetch||!window.DOMParser||!history.pushState)return;
 
  const root=new URL('./',location.href);
- const detailHash=hash=>/^#(?:cards|monsters|bosses|stages|news|equipment|sets)\//.test(hash);
+ const detailHash=hash=>/^#(?:cards|monsters|bosses|stages|raids|news|balance|card-log|equipment|sets)\//.test(hash);
  const start=pageOf(new URL(location.href),root);
  const header=document.querySelector('body > header');
  if(!start||!header)return;
@@ -58,6 +58,7 @@
  const keyOf=link=>pageOf(targets.get(link)||new URL(link.href),root);
  const cssOrder=name=>styles.indexOf(name.split('.')[0]);
  const labels=new Map(links.map(a=>[keyOf(a),a.textContent.trim()]));
+ labels.set('sets','冒險圖鑑 · 卡片套裝');
  labels.set('equipment','冒險圖鑑 · 裝備');
  const createView=(name,doc)=>({
    name,title:doc.title,description:doc.querySelector('meta[name="description"]')?.content||'',
@@ -121,7 +122,7 @@
  const browse=name=>['atlas','boss','sets','equipment'].includes(name);
  const progress=window.HansProgress?.(root,pages,header,browse);
  let timer,initialScroll;
- const detail=hash=>detailHash(hash)||/^#(?:card-\d+|skill-[\w-]+)$/.test(hash);
+ const detail=hash=>detailHash(hash)||/^#(?:card-\d+|skill-[\w-]+(?:\?job=[\w-]+)?)$/.test(hash);
  const pathFor=(name,suffix)=>new URL(name+'.html'+suffix,root).href;
  const entry=current();
  // A newly opened share link is explicit. A reload should discard the
@@ -222,7 +223,7 @@
    let list=route;
    if(modal&&detail(here.hash)){
      const back=modal.querySelector('a#return')?.getAttribute('href');
-     const fallback=name==='skills'?'#'+(values.skills?.section||'calculator'):here.href.split('#')[0];
+     const fallback=name==='skills'?'#'+(values.skills?.section||'library'):here.href.split('#')[0];
      list=progress.route(name,new URL(active.returnURL||back||fallback,here));
    }
    progress.write(name,{route,list,top:window.scrollY,inside:modal?.scrollTop||0,parts:values},active.edited);
@@ -494,7 +495,7 @@
    document.title=view.title;
    if(meta)meta.content=view.description;
    for(const a of links){
-     if(keyOf(a)===(view.name==='equipment'?'atlas':view.name))a.setAttribute('aria-current','page');
+     if(keyOf(a)===(['sets','equipment'].includes(view.name)?'atlas':view.name))a.setAttribute('aria-current','page');
      else a.removeAttribute('aria-current');
    }
    document.body.append(view.fragment);
@@ -604,9 +605,9 @@
    const url=targets.get(a)||new URL(a.getAttribute?.('href')||a.href,current());
    const name=pageOf(url,root);
    if(!name)return;
-   // The equipment tools have a separate bundle but share the atlas's tabs.
+   // Sets and equipment share the atlas navigation while loading their own data.
    const tab=a.closest?.('#tabs');
-   return {url,menu:header.contains(a)||!!tab&&name==='equipment',fragment:a.getAttribute?.('href')?.startsWith('#')};
+   return {url,menu:header.contains(a)||!!tab&&['equipment','sets'].includes(name),fragment:a.getAttribute?.('href')?.startsWith('#')};
  }
  document.addEventListener('click',event=>{
    if(event.defaultPrevented||event.button!==0||!home&&(event.metaKey||event.altKey||event.ctrlKey||event.shiftKey))return;

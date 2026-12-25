@@ -7,11 +7,12 @@ const CardUI=(()=>{
  const splitStats=text=>text.split(/(?<=[%\d次])、/u);
  function atGrade(c,gs){
    const v=gs.preview(c);
+   const record=cardText(c,v);
    const special=v.effect.match(/^【([^】]+)】(.+)$/u);
-   const skill=special?.[1]??(v.effect?'特殊效果':v.tag+'屬性');
+   const skill=record.text.match(/^【([^】]+)】/)?.[1]??special?.[1]??(v.effect?'特殊效果':v.tag+'屬性');
    // An attribute name can itself contain 、 as in 中毒、燃燒與流血傷害.
    return {...c,category:c.category||gs.category(c),gs:v.scores,original:v.original,grade:v.tag,stats:splitStats(v.stats),skill,
-     hasEffect:!!v.effect,effect:special?.[2]||v.effect||v.stats};
+     official:record.search,hasEffect:!!v.effect,effect:special?.[2]||v.effect||v.stats};
  }
  // Keep conditional effects separate from the card's signed attribute values.
  function stats(c){
@@ -107,21 +108,199 @@ const CardUI=(()=>{
    if(body.includes('平均單次傷害'))return '平均單次傷害會隨主攻擊更新，最近一擊占 3%，先前平均占 97%。';
    return '';
  }
- function ability(id,text,pending,limit=''){
-   if(!text)return heading('特殊能力','卡面未列出獨立特效。套裝加成另列。');
-   const [,name,body]=text.match(/^【([^】]+)】(.+)$/u)||[null,'',text];
-   const description=readable(id,body);
-   const hint=explanation(id,body);
-   const trigger=description.match(/^((?:閃避或)?每(?:命中|被擊中|被攻擊|施放|受擊)?\s*\d+(?:\.\d+)?\s*(?:次命中|次技能|次|擊|秒)|(?:範圍技能|普通攻擊|普攻)?(?:暴擊|命中)時|每次命中|成功閃避後|(?:受到致命傷害|受到傷害|受傷|被擊中|受擊|閃避|進場|擊殺敵人|擊殺|雙重施放)時)/u)?.[1];
-   const caption=
-     (name?'<strong>'+escape(name)+'</strong>':'')+
-     (trigger?'<small>觸發 · '+escape(trigger)+'</small>':'')+
-     (pending?'<small class="cd-pending">啟用待確認</small>':'');
-   return '<section>'+heading('特殊能力',limit)+'<div class="cd-ability">'+
-     (caption?'<div class="cd-caption">'+caption+'</div>':'')+
-     `<p>${highlight(description)}</p>`+
-     (hint?'<p class="cd-explain">'+escape(hint)+'</p>':'')+
-     (description!==body?'<details class="cd-original"><summary>查看圖鑑原文</summary>'+escape(body)+'</details>':'')+'</div></section>';
+ // Plain-language notes belong to the viewer. Never use them as game text or formulas.
+ const tips={
+   月蝕夢魘:'挨打後讓附近敵人持續扣血，短時間內再挨打可以疊層。',
+   蜂群:'閃避會放蜂。蜂會自動找附近敵人攻擊，閃避加成也能提高傷害。',
+   岩甲重擊:'第 10 下就追加傷害，護甲越高，追加傷害越高，最多算到 120 點。',
+   守護者之鑰:'主攻擊命中後短暫追加傷害，穿透加成越高，追加傷害越高。',
+   祈願聖光:'定時攻擊附近的強敵，優先打頭目。最大 HP 的百分比加成能提高傷害。',
+   亡者軍勢:'每秒自動打最近的敵人，急速加成越高，打得越痛。',
+   時間支配:'施放技能後會短暫攻擊附近敵人，雙重施放加成也會提高這次傷害。',
+   潮汐召喚:'命中累積到門檻就波及附近敵人，技能範圍加成也會提高傷害。',
+   蛛網陷阱:'走動時留下蛛網，踩在網上的敵人持續受傷，頭目只受一半傷害。',
+   熔岩外殼:'挨打後傷害周圍敵人，最大 HP 的百分比加成越高，傷害越高。',
+   血祭:'只看這張卡的效果，第一張讓技能冷卻縮短 30%。再插一張，冷卻變成原本的 63%，每次施放改扣當下 HP 的 2.5%。血量越低，扣掉的 HP 就越少。',
+   血流:'看近期實際損失的血量占最大 HP 的比例。搭配血祭時，每次扣血按當下 HP 計算。',
+   鬼牌:'暴擊有機會讓這一招立刻轉好。重置冷卻後仍需再次施放。',
+   鐵血:'最大 HP 的百分比加成越高，增傷越多。固定增加幾點 HP 不算在這一項。',
+   冰原踐踏:'看命中次數，同一招多段命中也能累積。踩地傷害看平均單次傷害與最大 HP 百分比加成。',
+   蟻群:'需要先擊殺，兵蟻才有機會出現。只有一隻王時較難發揮。',
+   狼群:'沙狼會定時咬人。你的近期輸出和暴擊率會影響每一口的傷害。',
+   守衛反擊:'挨打時反傷並取得護盾。同一名敵人連打時有觸發間隔。',
+   鑽地突刺:'累積命中後朝目標刺出直線攻擊，敵人排成一列時可同時打中。',
+   太陽審判:'光柱優先落在怪物最密集的地方。',
+   操線人偶:'普攻命中才有機會額外施放本局已學會的技能。',
+   魔王之血:'低血量時提高傷害，命中還能回血。',
+   猛虎撲擊:'先持續移動，再用下一擊打出額外傷害。',
+   法老詛咒:'連續打同一個敵人疊詛咒，停手太久要重新累積。',
+   金甲:'定時擋下一次傷害並反彈，連續受擊時只擋其中一下。',
+   九命:'累積的是技能施放次數，一次施放打中多段仍是一次施放。',
+   蝙蝠群:'吸血有每秒上限，蝙蝠則靠普攻命中觸發。',
+   斬殺:'先處決殘血小怪來疊嗜血，無法用這個效果直接處決頭目。',
+   掠奪:'擊殺菁英或頭目後才有短時間的增傷。',
+   英雄的意志:'血量降到門檻以下時，短時間減傷並持續回血。',
+   重生之怒:'每局第一次復活才有無敵和周圍傷害，這張卡本身不提供復活。',
+   蠅王之觸:'時間到了，只縮短接下來那一招的冷卻。',
+   惡魔之鐮:'暴擊會帶出額外攻擊，強度也受到暴擊率影響。',
+   隕石:'定時攻擊密集的怪群，一顆隕石可以打中多隻。',
+   果凍彈跳:'擋下致命一擊後短暫無敵，記得趁這段時間回血。',
+   超頻:'擊殺才會縮短正在冷卻的技能。沒有小怪可殺時，打王途中不易受益。',
+   幻影分身:'分身存在時，你命中敵人才會跟著追擊。',
+   雷鳴:'要持續打同一隻敵人累積次數，才會放出連鎖閃電。',
+   機甲反震:'靠挨打累積次數，護甲也會影響反震傷害。',
+   聖誕襪:'定時回血，同時對附近敵人投擲炸彈。',
+   無念無想:'血量越低，傷害加成越高，達到上限後就不再增加。',
+   死之烙印:'先靠其他效果點燃，才能享受對燃燒目標的增傷。',
+   能量線:'同時連結身邊多隻敵人，實際連上的數量取決於附近的目標。',
+   怒爆:'命中時有機會爆炸，觸發後要等一段時間才能再炸。',
+   聖母之祈:'受傷後短時間內減傷和回血。',
+   冰封:'先把敵人凍住，後續攻擊才能吃到增傷。這張卡無法冰凍頭目。',
+   蛇咒:'要用範圍技能命中，才會額外造成持續傷害。',
+   裝甲蓄能:'挨打會累積能量，存滿才會反擊。',
+   變異之軀:'命中累積到門檻就震地，最大 HP 百分比加成也能提高震地傷害。',
+   雙子同步:'閃避和累積命中都能叫出殘影，兩種方式共用冷卻。',
+   魔力過載:'持續施放技能才能維持增傷層數。',
+   鷹眼:'跟目標拉開距離會提高傷害，超過加成上限就不用再退。',
+   水漫金山:'血量低於門檻才會觸發護盾。',
+   豐收供品:'擊倒菁英或頭目後還要撿到供品，才能得到增傷。',
+   龍息反擊:'挨打累積到門檻後向附近敵人噴火。',
+   監視哨:'每張卡會增加砲台數量，到上限後不再增加。',
+   亡魂共鳴:'先命中留下印記，敵人帶著印記死亡才會波及周圍。',
+   英靈審判:'需要累積擊殺數。單獨打王時很難靠這招追加傷害。',
+   冰晶護甲:'先取得護盾，護盾被打破才會爆開。',
+   烈焰之魂:'先暴擊點燃，再分段造成燃燒傷害。暴擊率也會影響燃燒強度。',
+   收割:'敵人殘血時才有增傷，頭目和小怪的倍率不同。',
+   墮落祈禱:'看你自己的剩餘 HP，血量回到門檻以上就沒有這項增傷。',
+   龍鱗:'維持高血量才能同時享有減傷和增傷。',
+   鈽鐳震擊:'累積命中次數後打出範圍傷害。',
+   永夜:'定時標記附近頭目或菁英，集中打被標記的敵人才有加成。',
+   地獄火柱:'要用範圍技能打出暴擊，才會噴火柱並點燃敵人。',
+   冥王的僕從:'亡魂會逐個出現，在身邊環繞攻擊。',
+   九尾解放:'成功閃避後有短時間增傷，後續幾次攻擊還有額外效果。',
+   金甲蜂衛:'定時召喚金甲蜂，每隻都有存在時間。',
+   獅鷲俯衝:'閃避後跑得更快，下一次攻擊會追加傷害。',
+   香蕉雨:'成功閃避才有機會引發範圍攻擊。',
+   墨汁:'被打中才有機會噴墨，暈眩只對非頭目有效。',
+   深淵潮湧:'命中次數累積到門檻後，潮湧會打到周圍的敵人。',
+   蠻牛衝撞:'命中有機會往前衝撞，觸發後有冷卻時間。',
+   八爪纏繞:'被擊中才有機會用觸手反擊。',
+   狂笑震地:'累積足夠命中次數後對周圍造成傷害。',
+   夢魘標記:'持續攻擊同一個敵人疊層，停手太久印記就會消失。',
+   吞月:'定時掃過前方扇形範圍，身後的敵人不在範圍內。',
+   死亡翻滾:'累積命中後連咬多下，倍率按每一下分開看。',
+   詛咒刻印:'持續命中頭目或不死系就能疊加刻印，讓目標承受更多傷害。',
+   屍爆:'需要先擊殺，才能靠屍體爆炸傷害附近敵人。',
+   願望迴響:'先觸發雙重施放，才有機會額外再放一次。',
+   熔岩地面:'擊殺才有機會留下熔岩，敵人在上面停留越久，受到的傷害次數越多。',
+   原型殘影:'閃避後留下殘影，殘影消失時還會爆炸。',
+   女僕長的命令:'命中有機會讓非頭目敵人被魅惑。',
+   變異連射:'命中累積到門檻後，在附近的敵人間彈跳。',
+   變異祝福:'把部分受傷量存起來，存滿轉成護盾。',
+   伏擊:'一段時間沒受傷，下一擊會變強並波及附近敵人。',
+   巨像踐踏:'靠命中累積踐踏，最大 HP 百分比加成也會影響傷害。',
+   兵蟻隊:'擊殺後有機會叫出兵蟻，場上數量有限制。',
+   孵化:'敵人攻擊你就能累積次數，閃避或護盾擋下也算。',
+   蛇髮反噬:'能反彈頭目的攻擊，但你自己也會承受更多傷害。',
+   狂牛化:'擊殺數達標才會變身，變身期間普攻能波及其他敵人。',
+   亡者軍團:'擊殺後有機會把屍體變成暫時幫你作戰的僕從。',
+   假寶箱:'擊殺菁英或頭目留下的寶箱會延遲爆炸。',
+   狐火足跡:'靠移動留下狐火，原地站著不會累積移動距離。',
+   繃帶汲取:'命中疊滿後同時回血和獲得護盾。',
+   冥犬:'定時召喚冥犬，牠會持續撕咬敵人。',
+   憤怒化身:'挨打累積次數後短暫變身，普攻可波及周圍敵人。',
+   暗影領域:'先凍住非頭目敵人，解凍時再結算額外傷害。',
+   不死之身:'受到致命傷害會暫時保命，趁效果結束前把 HP 補回來。',
+   果凍緩衝:'把部分傷害延後承受，仍要留意後續扣血。',
+   光速:'持續普攻會越打越快，中斷太久就失去加成。',
+   骸骨鏡像:'免死、復活或本局第一次跌破指定血量都能叫出鏡像。',
+   屍僵:'血量跌破門檻才會進入屍僵，多插可延長時間。',
+   血之滿溢:'補血超過最大 HP 的部分會變成護盾。',
+   鑽頭:'命中累積到門檻就向前貫穿，敵人排成一列時能打中更多隻。',
+   夢境回溯:'定時記住血量，之後短時間內血量過低才會回溯。',
+   反轉祈禱:'把收到的治療拿來攻擊，補過頭的部分也計入。',
+   幽體化:'閃避後短時間免受接觸傷害，其他傷害仍要避開。',
+   替身人偶:'放下人偶吸引附近敵人，多插會放下更多人偶。',
+   疾風連擊:'普攻有機會追加連打，提高機率可以增加連打次數。',
+   群魔母體:'強化召喚物、砲台和寵物，沒有這些攻擊來源就吃不到這部分加成。',
+   蟲后:'成功閃避就能回血，連續閃避仍受冷卻限制。',
+   開場庇護:'只在開場短時間無敵，多插不會延長。',
+   化身:'受傷和閃避都能累積層數，短時間內連續觸發仍有間隔。',
+   魔王降臨:'普攻命中有機會自動放出隨機技能。',
+   長夜狼嚎:'反覆命中同一個敵人可以累積霜咬。',
+   '冬至・晝長':'這一局打得越久，累積的增傷越多，直到上限。',
+   爆竹驅年:'擊倒敵人才有機會引爆爆竹。',
+   賀歲紅包:'定時隨機取得一種效果，不會同時拿到全部。',
+   不死之心:'扛住致命一擊後只剩一點 HP，冰霜新星會打到附近敵人。',
+   火山爆竹:'暴擊觸發後會彈向附近的敵人。',
+   亡者召喚:'擊殺後有機會召喚骷髏，場上數量和存活時間都有限制。',
+   無頭烈焰:'被擊中有機會噴火，傷害看最大 HP 的實際數字。',
+   女王之針:'對同一個敵人反覆命中可以疊毒，停手太久毒層會消失。',
+   卡德斯之盾:'被打中時取得護盾，破盾後才會爆炸。',
+   時之裂斬:'定時斬向前方，敵人要在扇形範圍內才會被打中。',
+   聖光:'定時攻擊最強的敵人，傷害看最近幾秒的總輸出。',
+   最後的恩典:'擋住一次致命傷害，和卡面列出的其他保命效果共用冷卻。',
+   英靈交替:'定時切換型態，增傷與波及其他敵人的效果只在指定期間生效。',
+   煉獄鐮刃:'命中有機會向周圍揮出火焰鐮刃。',
+   龍息:'朝前方吐出龍息，一次可以打中多個敵人。',
+   詛咒彈:'向目標發射詛咒彈，傷害分一段時間結算。',
+   火蛇纏繞:'火蛇會圍繞目標多次攻擊，附近其他敵人也可能被打中。',
+   蛛網纏縛:'蛛網內的敵人受到更多傷害，頭目不受減速影響。',
+   墮天審判:'命中達標後追加審判，周圍敵人也會受傷。'
+ };
+ const books=new WeakMap();
+ function textBook(){
+   if(typeof module==='object'&&module.exports&&typeof require==='function')return require('../docs/card-descriptions.json');
+   if(typeof document==='undefined')return null;
+   const el=document.getElementById('card-descriptions');
+   if(!el?.textContent)return null;
+   if(!books.has(el))books.set(el,JSON.parse(el.textContent));
+   return books.get(el);
+ }
+ // Keep display text separate from the structured values used by GS and combat.
+ function cardText(c,v){
+   const entry=textBook()?.rows?.[c.id];
+   const read=field=>{
+     if(!Array.isArray(field))return field||'';
+     let n=0;
+     return field[0].replaceAll('#',()=>field[++n]?.[v.i]??'待確認');
+   };
+   const base=v.i===0&&entry?.baseText;
+   const source=base?'drop':entry?.source||'unknown';
+   const text=base||read(entry?.text);
+   const more=[...(entry?.extras||[]),read(entry?.set),entry?.rule?'關卡掉落表 · 原卡'+entry.rule:''].filter(Boolean);
+   return {source,text,more,search:[text,...more].join(' ')};
+ }
+ function plainNote(c,record,v){
+   const name=record.text.match(/^【([^】]+)】/)?.[1];
+   const body=v.effect.replace(/^【[^】]+】/,'');
+   if(c.id===4001)return '進場多一次選技能的機會，多插波利卡不會再增加。';
+   if(c.id===4458)return '前十次命中用來累積次數，第十一次才打出重擊。';
+   if(record.source==='armor')return readable(c.id,body);
+   if(tips[name])return tips[name];
+   if(record.source==='member')return '這張卡可湊套裝，還要符合下方的件數和條件才會生效。';
+   if(record.source==='stats'){
+     return v.stats?v.stats+'。以上為卡片素質，未另列特殊能力。':'卡面未列出獨立特殊能力。';
+   }
+   return body?readable(c.id,body):'特殊能力待確認。';
+ }
+ function ability(c,v,pending,limit=''){
+   const record=cardText(c,v);
+   const {source,text,more}=record;
+   const body=v.effect.replace(/^【[^】]+】/,'');
+   const note=plainNote(c,record,v);
+   const hint=explanation(c.id,body);
+   const labels={full:'HANS 詳情',drop:'HANS 原卡詳情',fixed:'HANS 卡面',armor:'HANS 屬性',member:'HANS 套裝成員',short:'HANS 短文 · 完整敘述待確認',unknown:'HANS 原文待確認'};
+   const origin=source==='stats'?'卡面未列出獨立特效。套裝加成另列。':labels[source];
+   const original=text?'<p class="cd-hans">'+highlight(text)+'</p>':'';
+   const extra=more.map(line=>'<p class="cd-hans-note">'+highlight(line)+'</p>').join('');
+   return '<section>'+heading('特殊能力',[origin,limit].filter(Boolean).join(' · '))+
+     (text||more.length?'<div class="cd-ability">'+original+extra+'</div>':'')+
+     '<div class="cd-simple"><div class="cd-caption"><strong>白話補充</strong><small>圖鑑整理</small>'+
+     (pending?'<small class="cd-pending">啟用待確認</small>':'')+'</div>'+
+     '<p>'+escape(note)+'</p>'+
+     (hint&&hint!==note?'<details class="cd-original"><summary>機制補充</summary>'+escape(hint)+'</details>':'')+
+     '</div></section>';
  }
  // Only show definitions relevant to this card, without changing the filter labels.
  function attributeHelp(attributes){
@@ -157,26 +336,51 @@ const CardUI=(()=>{
    }
    return change.length?'<div class="cd-delta"><strong>較'+escape(label)+'</strong>'+change.join('')+'</div>':'';
  }
- // Use only this card's recorded tiers. A raid upgrade and a difficulty
- // may be adjacent in the source table, but are separate choices.
- function gradeButtons(gs,v){
-   if(v.labels.length<2)return '';
-   const rows=new Map(),current=v.labels[v.i];
-   const levels=v.raid?gs.raidGrades.filter(d=>v.labels.includes(d.grade)):[];
-   const button=(grade,text)=>'<button type="button" data-card-grade="'+escape(grade)+'" aria-pressed="'+
-     (grade===current)+'">'+text+'</button>';
-   for(const label of v.labels){
-     if(levels.some(d=>d.grade===label))continue;
-     const group=label.startsWith('副本+')?'副本強化':
-       label.includes('+')?'改⁵ 強化':'原卡與改造';
-     if(!rows.has(group))rows.set(group,[]);
-     rows.get(group).push(button(label,escape(gs.gradeName(label))));
+ // One selectable line per recorded grade. Only actual raid difficulties
+ // belong to the sticky picker, separate from the 副本+ enhancement track.
+ // Only format comparison cells. Keep HANS text and the numeric inputs untouched.
+ const damagePercent=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
+ function gradeTable(c,gs,v){
+   const current=v.labels[v.i],series=gs.series(v.scores);
+   const raid=v.raid?gs.raidGrades.filter(d=>v.labels.includes(d.grade)):[];
+   const attrs=grade=>'data-card-grade="'+escape(grade)+'" aria-pressed="'+(grade===current)+'"';
+   const picker=raid.length?'<div class="cd-raid-picker" role="group" aria-label="切換副本卡難度">'+
+     raid.map(d=>'<button type="button" '+attrs(d.grade)+'>'+escape(d.label).replace(/ (I+|IV|V)$/,' <span>$1</span>')+'</button>').join('')+'</div>':'';
+   const regular=v.labels.filter(g=>!raid.some(d=>g===d.grade));
+   const high=regular.filter(g=>g.startsWith('改⁵'));
+   const lower=regular.filter(g=>!high.includes(g)&&!g.startsWith('副本+'));
+   const enhanced=regular.filter(g=>g.startsWith('副本+'));
+   function row(grade){
+     const item=gs.preview(c,grade),isActive=grade===current;
+     const control=v.labels.length>1&&!raid.some(d=>d.grade===grade);
+     const label=raid.find(d=>d.grade===grade)?.label||grade;
+     const parts=splitStats(item.stats).map(s=>{
+       const value=s.match(/^(.+?) ([+−-]?\d+(?:\.\d+)?(?:%| 次)?)$/u);
+       if(!value)return '<span>'+escape(s)+'</span>';
+       const [,name,num]=value;
+       const color=/^[−-]/.test(num)?'penalty':name.endsWith('傷害')?'damage':'gain';
+       const shown=name.endsWith('傷害')?num.replace(/\d+(?:\.\d+)?(?=%$)/,n=>damagePercent.format(n)):num;
+       const original=shown!==num&&/\.\d{3,}%$/.test(num)?' title="原值 '+escape(num)+'"':'';
+       return '<span class="'+color+'">'+escape(name)+' <b'+original+'>'+escape(shown)+'</b></span>';
+     });
+     const score=item.scores?.[gs.seriesIndex(series)]??'待確認';
+     return (control?'<button type="button" '+attrs(grade):'<div')+' class="cd-step'+(isActive?' active':'')+'">'+
+       '<strong>'+escape(label)+'</strong><span class="cd-attrs">'+parts.join('')+'</span>'+
+       '<b data-scores="'+escape(item.scores?.join(',')||'')+'">'+score+'</b>'+(control?'</button>':'</div>');
    }
-   const picker=levels.length?'<div class="cd-raid-picker" role="group" aria-label="切換副本卡難度">'+
-     levels.map(d=>button(d.grade,escape(d.label).replace(/ (I+|IV|V)$/,' <span>$1</span>'))).join('')+'</div>':'';
-   return '<div class="cd-grades" role="group" aria-label="切換卡片等級">'+
-     picker+[...rows].map(([name,buttons])=>'<div role="group" aria-label="'+name+'"'+
-       (name==='副本強化'?' class="cd-raid-row"':'')+'>'+buttons.join('')+'</div>').join('')+'</div>';
+   const fold=(key,title,labels)=>labels.length?'<details class="cd-range '+key+'"'+(labels.includes(current)?' open':'')+'><summary>'+title+'</summary>'+labels.map(row).join('')+'</details>':'';
+   const inRaid=raid.some(d=>d.grade===current);
+   return picker+'<div class="cd-levels">'+
+     '<div class="cd-columns"><span>等級</span><span>素質'+(v.labels.length>1?' · 點選查看該階效果':'')+'</span><span><span data-series-name>'+series+'</span> GS</span></div>'+
+     (inRaid?row(current):'')+high.map(row).join('')+
+     (high.length?fold('cd-low','原卡至改⁴',lower):lower.map(row).join(''))+
+     fold('cd-boost','副本強化',enhanced)+'</div>';
+ }
+ function chooseSeries(root,button){
+   const {series,column}=button.dataset;
+   for(const b of root.querySelectorAll('button[data-series]'))b.setAttribute('aria-pressed',String(b===button));
+   root.querySelector('[data-series-name]').textContent=series;
+   for(const score of root.querySelectorAll('[data-scores]'))score.textContent=score.dataset.scores.split(',')[column]||'待確認';
  }
  // V0.35.0. Classify the effect separately from the printed, grade-specific stats.
  const direct={
@@ -245,18 +449,19 @@ const CardUI=(()=>{
    const previous=i>0?levels[i-1]:null;
    const baseline=previous?.label||'原卡';
    const cap=levels[i]?.cap;
-   const limit=!cap?'':cap==='普通'?'七種難度的效果相同':
+   const limit=tier&&cap==='地獄 IV'?(i>=5?'地獄 IV、V 特效相同':'地獄 IV 起特殊效果相同')+' · 地獄 V 仍提高基礎素質':!cap?'':cap==='普通'?'七種難度的效果相同':
      cap==='地獄 V'?'最高收錄等級為地獄 V':(i>=levels.findIndex(d=>d.label===cap)?'已達卡面上限 · ':'')+cap+' 起效果相同';
    const badge=tier?'副本 · '+tier.label:gs.gradeName(grade);
    const info=raidName&&(tier||grade.startsWith('副本+'))?[c.rarity,c.slot,raidName]:meta;
    return '<section class="cd-profile"><div class="cd-head"><div class="cd-art">'+art+'</div>'+
      '<div class="cd-name"><div class="cd-id" aria-live="polite"><strong>'+escape(badge)+'</strong> #'+c.id+'</div>'+
      '<h2 id="title">'+escape(c.name)+'</h2><div class="cd-meta">'+info.filter(Boolean).map(escape).join(' · ')+'</div></div>'+
-     gradeButtons(gs,v)+gs.detail(v.scores,previous?.scores||v.original,baseline)+'</div>'+
+     gs.detail(v.scores,previous?.scores||v.original,baseline)+'</div>'+
      '<section>'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
-     (attributes.length?stats({stats:attributes}):'')+
+     gradeTable(c,gs,v)+
+     (tier?'<small>V0.36.0 玩家副本卡 · 傭兵沿用舊版。GS 為推估，已依難度換算。'+(c.id===4143?'最大 HP 百分比另乘 1.5，固定 HP 與護甲維持原倍率。':'')+'</small>':'')+
      (tier?statChanges(v.stats,previous?.stats||gs.level(c).stats,baseline):'')+attributeHelp(attributes)+'</section>'+
-     damageDetail(c,attributes,v.effect)+ability(c.id,v.effect,c.mechanismPending,limit)+mythLink(c.id)+'</section>';
+     damageDetail(c,attributes,v.effect)+ability(c,v,c.mechanismPending,[gs.capNote?.(c.id,v.i)?'本階'+gs.capNote(c.id,v.i):'',limit].filter(Boolean).join(' · '))+mythLink(c.id)+'</section>';
  }
  // Keep the original image (including a credentialless iframe), the focused
  // button and the list behind the dialog mounted throughout a grade change.
@@ -273,12 +478,14 @@ const CardUI=(()=>{
    }
    root.onclick=change;
    function change(event){
-     const button=event.target.closest('button[data-card-grade]');
+     const button=event.target.closest('button[data-card-grade],button[data-series]');
+     if(button?.dataset.series&&panel.open){chooseSeries(root,button);return}
      if(!button||!panel.open||button.getAttribute('aria-pressed')==='true')return;
      const grade=button.dataset.cardGrade;
      const v=gs.preview(c,grade);
      if(v.labels[v.i]!==grade)return;
-     const opened=['.cd-glossary','.cd-ability .cd-original'].filter(key=>root.querySelector(key)?.open);
+     const selected=root.querySelector('button[data-series][aria-pressed=true]')?.dataset?.series;
+     const opened=['.cd-glossary','.cd-simple .cd-original','.cd-low','.cd-boost'].filter(key=>root.querySelector(key)?.open);
      const state=detailState(panel),top=panel.scrollTop;
      const atEnd=top>0&&panel.scrollHeight-top-panel.clientHeight<=1;
      const anchor=top&&!atEnd&&picker&&['.cd-supplement[open] .card-history','.cd-supplement','.drop-areas','.cd-sets'].find(selector=>
@@ -288,6 +495,7 @@ const CardUI=(()=>{
      if(root.firstElementChild){
        const next=root.ownerDocument.createElement('div');
        next.innerHTML=html;
+       if(picker)next.querySelector('.cd-raid-picker')?.remove();
        root.querySelector('.cd-id strong').textContent=next.querySelector('.cd-id strong').textContent;
        root.querySelector('.cd-meta').textContent=next.querySelector('.cd-meta').textContent;
        root.querySelector('.gs-breakdown').replaceWith(next.querySelector('.gs-breakdown'));
@@ -301,6 +509,11 @@ const CardUI=(()=>{
      for(const control of panel.querySelectorAll('[data-card-grade]'))
        control.setAttribute('aria-pressed',String(control.dataset.cardGrade===grade));
      for(const key of opened){const fold=root.querySelector(key);if(fold)fold.open=true}
+     if(selected){
+       const active=root.querySelector('button[data-series="'+selected+'"]');
+       if(active)chooseSeries(root,active);
+     }
+     if(!button.isConnected&&root.firstElementChild)root.querySelector('[data-card-grade][aria-pressed=true]')?.focus({preventScroll:true});
      restoreDetail(panel,state);
      panel.scrollTop=atEnd?panel.scrollHeight:anchor?top+root.querySelector(anchor).getBoundingClientRect().top-before:top;
      remember(grade);
@@ -389,7 +602,7 @@ const CardUI=(()=>{
    }
    const scoreBadge=c=>'<b class="gs-badge" data-score="'+c.id+'">'+gs.label(c.gs)+'</b>';
    const description=c.hasEffect?'<div class="ability"><h3>'+icon('spark')+escape(c.skill)+(c.mechanismPending?' · 啟用待確認':'')+'</h3>'+
-     (list?'<p>'+escape(readable(c.id,c.effect))+'</p>':'')+'</div>':'';
+     (list?'<p>'+escape((c.official||c.effect).replace(/^【[^】]+】/,''))+'</p>':'')+'</div>':'';
    const source=list?'<div class="location"><span>'+icon('crown')+escape(c.boss)+'</span><span>'+icon('pin')+escape(c.stage)+'</span></div>':'';
    const title=href?'<h2><a href="'+href+'" aria-haspopup="dialog">'+escape(c.name)+'</a></h2>':'<h2><button data-card="'+c.id+'" aria-haspopup="dialog">'+escape(c.name)+'</button></h2>';
    const meta='<div class="card-meta">'+[c.slot,c.category,c.grade.replace(/^副本 · /,'')].map(s=>'<span>'+escape(s)+'</span>').join('')+badge(history,c.id)+'</div>';
@@ -637,7 +850,8 @@ const CardUI=(()=>{
        (other.size?'<details class="ch-more"'+(visible.length?'':' open')+'><summary>'+
          (current.length?'其他等級':'有異動的等級')+'（'+other.size+'）</summary>'+
          [...other].map(([name,list])=>block(name,list)).join('')+'</details>':'')+
-       '<a class="ch-link" href="./updates.html#news/'+encodeURIComponent(event.id)+'">查看 '+escape(event.version)+' 版本記錄 →</a></div></details>';
+       '<a class="ch-link" href="./updates.html#news/'+encodeURIComponent(event.id)+'">查看 '+escape(event.version)+' 版本記錄 →</a> '+
+       '<a class="ch-link" href="./updates.html#card-log/'+encodeURIComponent(event.id)+'?q=%23'+id+'">同版卡片異動 →</a></div></details>';
    }
    const added=changes.some(e=>e.added);
    return '<section class="card-history" aria-label="卡片改版紀錄"><div class="ch-head"><h3>改版紀錄</h3>'+
@@ -669,6 +883,6 @@ const CardUI=(()=>{
    if(!Array.isArray(state.expanded)||state.expanded.length!==sections.length)return;
    sections.forEach((section,i)=>{if(typeof state.expanded[i]==='boolean')section.open=state.expanded[i]});
  }
- return {damageTypes,readable,explanation,defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,historyData,cardHistory,cardSupplement,mythLink,detailState,restoreDetail};
+ return {cardText,plainNote,damageTypes,readable,explanation,defaultSort,atGrade,splitStats,stats,profile,bindGrades,setEffects,dropAreas,card,mount,replaceRows,showResults,favorites,changeLine,historyData,cardHistory,cardSupplement,mythLink,detailState,restoreDetail};
 })();
 if(typeof module==='object'&&module.exports)module.exports=CardUI;

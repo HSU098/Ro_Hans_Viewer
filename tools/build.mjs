@@ -1,3 +1,4 @@
+import {readDescriptions} from './card-descriptions.mjs';
 import {releases,validateHistory,historyFor} from './card-history.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -7,6 +8,7 @@ import HansCards from '../site/loadout.js';
 import createAtlas from '../site/atlas.js';
 import createCardGS from '../site/gs.js';
 import EquipmentModel from '../site/equipment-model.js';
+import createPlanner from '../site/talents.js';
 import HansModel from '../site/skill-model.js';
 import {renderJobGuides,renderJobComparison,compareJobGuides,compareSix} from './job-guides.mjs';
 import {fillExamples,renderRaidGuide} from './myth-examples.mjs';
@@ -43,7 +45,7 @@ export function jobNews(database,lines){
   if(Object.keys(result).length!==jobs.size)throw Error('職業公告遺漏');
   return result;
 }
-function releaseDetails(news,history){
+function releaseDetails(news){
   const readDoc=file=>JSON.parse(readFileSync(new URL('../docs/'+file,import.meta.url),'utf8'));
   const official=readDoc('hans-announcements.json');
   const {versions}=JSON.parse(readFileSync(site('editions.json'),'utf8'));
@@ -55,11 +57,6 @@ function releaseDetails(news,history){
   for(const item of news){
     const id=item.id,v=item.version.slice(1),revision=id.includes('-revision-');
     const notes=[];
-    const cards=history.records.filter(r=>r.version===id);
-    const changes=[...new Set(cards.flatMap(r=>r.changes.map(c=>c.label+
-      (c.from!=null&&c.to!=null?'　'+c.from+(c.unit||'')+' → '+c.to+(c.unit||''):'')+
-      (c.note?' · '+c.note:''))))];
-    if(changes.length)notes.push({name:'卡片改版紀錄',changes});
     if(item.type!=='預告'){
       const logs=versions.filter(x=>x.version===v);
       // V0.34.0 weapon art/dice fixes have a separate write-up. Later
@@ -304,10 +301,22 @@ export function compile(){
   if(world.stages.some(s=>world.forgeAreas?.[s.id]!==HansModel.forgeArea(s,database.elements.forge.combat)))
     throw Error('關卡鍛造範圍與職業技能不一致');
   const gear=JSON.parse(readFileSync(site('equipment.json'),'utf8'));
-  const counts={'關卡':world.stages.length,'怪物':world.monsters.length,'卡片':world.cards.length,'裝備':gear.items.length};
-  const gearSheet=readFileSync(site('equipment.html'),'utf8').replaceAll('\r\n','\n')
-    .replace(/(<nav id="tabs"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,entries,end)=>
-      open+entries.replace(/(關卡|怪物|卡片|裝備)<small>\d+<\/small>/g,(_,key)=>key+'<small>'+counts[key]+'</small>')+end);
+  const raids=world.stages.filter(s=>s.mode.endsWith('副本')).length;
+  const atlasTabs=[
+    ['cards','卡片',world.cards.length],['sets','卡片套裝',world.sets.length],
+    ['equipment','裝備',gear.items.length],['raids','副本',raids],
+    ['stages','關卡',world.stages.length-raids],['monsters','怪物',world.monsters.length]
+  ];
+  function withTabs(page,active){
+    const slot=/(<nav id="tabs"[^>]*>)[\s\S]*?(<\/nav>)/;
+    if(!slot.test(page))throw Error('冒險圖鑑缺少子導覽');
+    const links=atlasTabs.map(([key,name,count])=>{
+      const path=['equipment','sets'].includes(key)?'./'+key+'.html':(active==='atlas'?'':'./atlas.html')+'#'+key;
+      return '<a href="'+path+'"'+(active===key?' aria-current="page"':'')+'>'+name+'<small>'+count+'</small></a>';
+    });
+    return page.replace(slot,(_,open,end)=>open+links.join('')+end);
+  }
+  const gearSheet=withTabs(readFileSync(site('equipment.html'),'utf8').replaceAll('\r\n','\n'),'equipment');
   const gearBlock=/(<script type="application\/json" id="equipment-data">)[\s\S]*?(<\/script>)/;
   if(!gearBlock.test(gearSheet)||gear.source!==world.source||gear.version!==world.version)throw Error('裝備頁缺少內嵌區塊或資料版本不一致');
   const sourceIndex=createAtlas(world);
@@ -334,7 +343,7 @@ export function compile(){
   const pick=rows=>Object.fromEntries(catalog.cards.map(c=>[c.id,rows[c.id]]));
   const bossSets=world.sets.filter(s=>s.cards.some(id=>catalog.cards.some(c=>c.id===id)));
   const members=new Set(bossSets.flatMap(s=>s.cards));
-  const levels={levels:{tiers:world.levels.tiers,rows:pick(world.levels.rows)},gs:{rows:pick(world.gs.rows)},
+  const levels={levels:{tiers:world.levels.tiers,rows:pick(world.levels.rows),limits:pick(world.levels.limits)},gs:{rows:pick(world.gs.rows)},
     drops:Object.fromEntries(world.cards.filter(c=>bossTypes.includes(c.rarity)).map(c=>[c.id,sourceIndex.cardDrops(c)])),
     sets:bossSets,members:Object.fromEntries(world.cards.filter(c=>members.has(c.id)).map(c=>[c.id,c.name]))};
   const levelBlock=/(<script type="application\/json" id="boss-levels">)[\s\S]*?(<\/script>)/;
@@ -402,6 +411,14 @@ export function compile(){
   const news=releases();
   const history=JSON.parse(readFileSync(new URL('../docs/card-history.json',import.meta.url),'utf8'));
   validateHistory(world,history,news);
+  const descriptions=readDescriptions(world);
+  function withDescriptions(page,cards){
+    const slot=/<script type="application\/json" id="card-descriptions">[\s\S]*?<\/script>/;
+    if(!slot.test(page))throw Error('卡片說明區塊遺失');
+    const rows=Object.fromEntries(cards.map(c=>[c.id,descriptions.rows[c.id]]));
+    const data=JSON.stringify({version:world.version,rows}).replaceAll('<','\\u003c');
+    return embedHistory(page,cards).replace(slot,()=>'<script type="application/json" id="card-descriptions">'+data+'</script>');
+  }
   function embedHistory(page,cards){
     const slot=/(<script type="application\/json" id="card-history">)[\s\S]*?(<\/script>)/;
     if(!slot.test(page))throw Error('卡片改版紀錄區塊遺失');
@@ -410,15 +427,23 @@ export function compile(){
   }
   if(news[0]?.version!=='V'+world.version)throw Error('版本記錄與世界版本不一致');
   const atlasSlot=/(<script type="application\/json" id="atlas-data">)[\s\S]*?(<\/script>)/;
-  const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n')
-    .replace(/data-equipment="\d+"/,'data-equipment="'+counts['裝備']+'"');
+  const book=readFileSync(site('atlas.html'),'utf8').replaceAll('\r\n','\n');
   if(!atlasSlot.test(book)||!news.length)throw new Error('世界圖鑑缺少資料區塊或公告');
   const atlas=book.replace(atlasSlot,(_,open,end)=>open+JSON.stringify(packAtlas(world)).replaceAll('<','\\u003c')+end);
   const updatesSlot=/(<script type="application\/json" id="updates-data">)[\s\S]*?(<\/script>)/;
   const timeline=readFileSync(site('updates.html'),'utf8').replaceAll('\r\n','\n');
   if(!updatesSlot.test(timeline))throw new Error('版本記錄頁缺少公告區塊');
-  const info={version:world.version,verified:world.verified,news,details:releaseDetails(news,history)};
-  const updates=timeline.replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
+  // Keep the balance archive usable offline without loading the simulator or talent trees.
+  const planner=createPlanner(talents,database.jobs,database.version);
+  const balanceData={jobs:database.jobs,jobUpdates:database.jobUpdates,elements:database.elements,balance,
+    skills:database.skills.map(s=>{
+      const {title,talent}=planner.hitGuide(s,HansModel);
+      const {id,name,job,type,stat,unit,value,cd,cast,model,element,note}=s;
+      return {id,name,job,type,stat,unit,value,cd,cast,model,element,note,icon:icons.skills[id],hit:{title,talent}};
+    })};
+  const info={version:world.version,verified:world.verified,news,details:releaseDetails(news),jobs:balanceData,
+    names:Object.fromEntries(world.cards.map(c=>[c.id,c.name]))};
+  const updates=embedHistory(timeline,world.cards).replace(updatesSlot,(_,open,end)=>open+JSON.stringify(info).replaceAll('<','\\u003c')+end);
   const jobs=new Map(database.jobs.map(j=>[j.id,j.name]));
   const guide={...encounters.combat,elements:database.elements,
     gemini:world.levels.rows[4354],pharaoh:world.levels.rows[4148],
@@ -452,9 +477,9 @@ export function compile(){
     .replace(/<p class="section-meta">HANS [^<]*<\/p>/,'<p class="section-meta">HANS V'+world.version+'　·　'+world.verified+' 核對</p>'),guide,HansModel);
   const reviewed=stamp(myths,{world,skills:database,equipment:gear,talents},JSON.parse(readFileSync(site('editions.json'),'utf8')).review);
   const pages=priorityAssets({
-    html:versionAssets(embedHistory(html,catalog.cards)),skills:versionAssets(skills),
-    atlas:versionAssets(embedHistory(atlas,world.cards)),equipment:versionAssets(equipment),
-    sets:versionAssets(sets),myths:versionAssets(reviewed),updates:versionAssets(updates)
+    html:versionAssets(withDescriptions(html,catalog.cards)),skills:versionAssets(skills),
+    atlas:versionAssets(withDescriptions(withTabs(atlas,'atlas'),world.cards)),equipment:versionAssets(equipment),
+    sets:versionAssets(withTabs(sets,'sets')),myths:versionAssets(reviewed),updates:versionAssets(updates)
   });
   const offline=offlineEdition(pages,world.version);
   return {...pages,csv,worker,catalog,news,guide,offline};

@@ -18,12 +18,12 @@ export function extract035(main,soul){
  return rows;
 }
 
-const weights={Y:250,ua:220,Ee:180,Js:120,la:4,aa:250,ca:250,Ue:.25,mt:12,ga:120,IA:80,za:50,mn:30,Fn:60};
+const weights={Ls:180,Lt:70,ja:100,Y:250,ua:220,Ee:180,Js:120,la:4,aa:250,ca:250,Ue:.25,mt:12,ga:120,IA:80,za:50,mn:30,Fn:60};
 const labels={Y:'傷害',ua:'閃避',Ee:'暴擊率',Js:'命中暈眩機率',la:'護甲',aa:'急速',ca:'減傷',Ue:'最大 HP',mt:'每秒回復 HP',ga:'移動速度',IA:'中毒、燃燒與流血傷害',za:'暴擊傷害',mn:'Zeny',Fn:'經驗值',Sp:'INT',ON:'穿透機率',Ks:'詠唱速度'};
 const places={armor:'盔甲',accessory:'飾品',garment:'披風',headgear:'頭飾',shield:'盾',weapon:'武器',shoes:'鞋'};
 const factors=[1,1.5,2,2.5,3,3.5,7,10.5,14];
 // HANS Ti / CMG, normalized to a single card, before any build or set bonuses.
-function scores(row,scale,i,chapter,mini){
+export function scores(row,scale,i,chapter,mini,floor=mini?20:0){
  const [D,H,C,c,m,V,R,f,hp,hit,dot]=chapter===3?[2,1,.5,.5,2.2,.3,90,.3,7000,2000,.2]:
  chapter===2?[1.6,.7,.3,.3,1.9,.2,50,.2,3960,400,.1]:[1.3,.4,.2,.15,1.7,.1,20,.1,1600,60,0];
  const dr=r=>r>0?.85*r/(r+40):r/100,g=x=>1+x/(1+x/2),log=Math.log;
@@ -32,7 +32,7 @@ function scores(row,scale,i,chapter,mini){
    for(const [key,base] of row.raw){
      const x=base*scale,w=weights[key]??({Sp:job===2?3:1,ON:job===1?150:60,Ks:job===2?180:40})[key];
      raw+=x*w;
-     const term={Y:log(1+x/D),aa:.9*log(1+x/(1+H)),Ks:(job===2?.6:.15)*log(1+x/(1+C)),
+     const term={Ls:log(1+x/2.8),Lt:.4*log(1+x/1.4),ja:.5*log(g(.4+x)/g(.4)),Y:log(1+x/D),aa:.9*log(1+x/(1+H)),Ks:(job===2?.6:.15)*log(1+x/(1+C)),
        Ee:log((1+Math.min(1,c+x)*(m-1+5*Math.max(0,c+x-1)))/(1+c*(m-1))),
        za:log(1+c*x/(1+c*(m-1))),ua:log((1-f)/(1-Math.min(.5,f+x))),Js:.25*x,
        ga:.5*log(g(V+x)/g(V)),la:x<hit?log(hit/(hit-x)):.5,ca:log((1-dr(R))/(1-dr(R+100*x))),
@@ -40,7 +40,7 @@ function scores(row,scale,i,chapter,mini){
        Ue:log(1+x/(chapter===1?1000:chapter===2?1800:2500)),Sp:x*w/250};
      model+=term[key]??0;
    }
-   const v=Math.max(Math.max(0,Math.round(raw))+Math.round(row.scores[0][i]),Math.max(0,Math.round(model*250))+Math.round(row.scores[1][i]),mini?Math.round(20*scale):0);
+   const v=Math.max(Math.max(0,Math.round(raw))+Math.round(row.scores[0][i]),Math.max(0,Math.round(model*250))+Math.round(row.scores[1][i]),Math.round(floor*scale));
    return v>0&&v<20*scale?v+Math.round((20*scale-v)/4):v;
  });
 }

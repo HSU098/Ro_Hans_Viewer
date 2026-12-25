@@ -273,7 +273,7 @@ test('離線試算的 483 張卡、32 組卡片套裝與 918 件裝備和原圖�
   assert.equal(catalog.cards.reduce((n,c)=>n+catalog.tiers[c.tier].length,0),4563);
   assert.ok(catalog.sets.every(s=>s.cards.every(id=>pick(id).card)));
   assert.equal(new Set(catalog.cards.map(c=>c.id)).size,483);
-  assert.equal(catalog.cards.filter(c=>c.general||c.elite||c.undead).length,214);
+  assert.equal(catalog.cards.filter(c=>c.general||c.elite||c.undead).length,215);
   assert.deepEqual(Cards.bonuses(pick(4403).card,0),{general:19.5,haste:32.5,castHaste:26});
   assert.equal(Cards.bonuses(pick(4441).card,0).haste,-4);
   for(const c of catalog.cards)for(const i of catalog.tiers[c.tier].keys()){

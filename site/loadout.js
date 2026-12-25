@@ -137,8 +137,17 @@ const HansCards=(()=>{
     for(const p of grouped.values())if(p.grades.every(g=>g===p.grade))delete p.grades;
     return [...picks.filter(p=>!(p.copies&&partOf(p.id)===part)&&!grouped.has(p.id)),...grouped.values()];
   }
-  function entriesFor(picks,lookup,tiers){
+  function entriesFor(picks,lookup,tiers,partOf=id=>lookup(id)?.slot){
     const result=[];
+    // Resolve collisions after a weapon change exactly as the socket board
+    // does. Keep implicit positions in legacy saves until a hole is specified.
+    const places=new Map();
+    if(picks.some(p=>p.holes?.length)){
+      for(const c of holesFor(picks,partOf)){
+        if(!places.has(c.id))places.set(c.id,[]);
+        places.get(c.id).push(c.number);
+      }
+    }
     for(const p of picks){
       if(!Number.isInteger(p.copies)||p.copies<1||p.copies>12)continue;
       const card=lookup(p.id),labels=card&&(card.historyTiers||tiers[card.tier]);
@@ -149,7 +158,7 @@ const HansCards=(()=>{
         if(!groups.has(index))groups.set(index,{card,index,copies:0});
         const entry=groups.get(index);
         entry.copies++;
-        if(p.holes)(entry.holes??=[]).push(p.holes[i]);
+        if(places.has(p.id))(entry.holes??=[]).push(places.get(p.id)[i]);
       }
       result.push(...groups.values());
     }
@@ -501,7 +510,7 @@ const HansCards=(()=>{
       }
       clear.hidden=progress.hidden=!n;
       count.textContent=n?'已選 '+n+' 張':data.cards.length+' 張可選';
-      if(notify)onChange(entriesFor(activePicks(),lookup,data.tiers));
+      if(notify)onChange(entriesFor(activePicks(),lookup,data.tiers,partOf));
       drawBoard();
     }
     function snapshot(){

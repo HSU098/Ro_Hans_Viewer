@@ -27,10 +27,12 @@ function cardsFor(stage){
   return [4148,4354,4374].flatMap(head=>[[4991,4980],[4991,4121],[4121,4980]]
     .map(extra=>[4601,head,4985,...extra,4534,4145]));
 }
+const swaps=[[4699],[4706],[4706,4705],[4700],[4074],[4124],[4706,4706]];
+const raidIds=[4143,4145,4456,4533,4534,4601,4603,4980,4981,4982,4983,4984,4985,4986,4987];
 export function jobGuideDependencies(){
   return Object.fromEntries(Object.entries(jobs).map(([id,row])=>[id,{
     jobs:[...row.family,id],gear:[...new Set(gearIds(id).flat())],skills:[...row.skills],stages:[chapter,raid],
-    cards:[...new Set([...cardsFor(raid),...cardsFor(chapter)].flat())]
+    cards:[...new Set([...cardsFor(raid),...cardsFor(chapter),raidIds,...swaps].flat())]
   }]));
 }
 const check=(x,message)=>{if(!x)throw Error('職業配裝需重新核對 · '+message);return x};
@@ -339,11 +341,11 @@ function teamChoices(row,setup,learned,data,picks){
   }
   return list;
 }
-function sixRun(group,combat){
+function sixRun(group,combat,nearby=0){
   const runs=group[0].lanes.map((_,i)=>{
     const inputs=group.map(({input,lanes})=>{
       const k=lanes[i];
-      return {...input,normal:input.normal*k,critical:input.critical*k,after40:lanes[(i+1)%lanes.length]/k};
+      return {...input,nearby,spacing:1,normal:input.normal*k,critical:input.critical*k,after40:lanes[(i+1)%lanes.length]/k};
     });
     return check(Battle.lineup(inputs,combat,Model,16),'六技能時間軸');
   });
@@ -359,14 +361,17 @@ function sixRun(group,combat){
   });
   const effectNames={thrust:'鑽地突刺',mirror:'幻影分身',combo:'疾風連擊',sun:'太陽審判',pillar:'地獄火柱',ignite:'封印伊夫燃燒',burn:'伊夫燃燒',stomp:'猛瑪',pharaoh:'法老王',gemini:'雙子星',wootan:'古代伍坦',packet:'白素貞'};
   const effects=[...cardSources].map(key=>({name:effectNames[key],share:pct(sum(x=>x.key===key))})).filter(x=>x.share.some(Boolean));
-  return {effects,horizons,dps:dps(totals),cards:pct(sum(x=>cardSources.has(x.key))),breakdown,
+  const splash=dps(horizons.map((_,i)=>runs.reduce((v,r)=>v+r.crowd.totals[i],0)/runs.length));
+  return {effects,horizons,splash,dps:dps(totals),cards:pct(sum(x=>cardSources.has(x.key))),breakdown,
     trials:runs[0].trials,phases:runs.length};
 }
 export function compareSix(data,sets=compareJobGuides(data)){
   const catalog=Cards.extract(data.world,{all:true});
-  const grade5=id=>{
-    const card=catalog.cards.find(x=>x.id===id),grade='改⁵';
-    return {card,index:catalog.tiers[card.tier].indexOf(grade),copies:1,grade};
+  const choice=(id,diff='地獄Ⅳ')=>{
+    const card=catalog.cards.find(x=>x.id===id),difficulty=raidIds.includes(id),grade=difficulty?diff:'改⁵';
+    const index=catalog.tiers[card.tier].indexOf(grade);
+    check(index>=0,card.name);
+    return {card,index,copies:1,grade,difficulty};
   };
   const gear=Gear.create(data.equipment),db=data.skills,planner=Planner(data.talents,db.jobs,db.version);
   const book={};
@@ -412,10 +417,11 @@ export function compareSix(data,sets=compareJobGuides(data)){
       // Change one or two sockets on each finalist. Keep six skills, talents,
       // equipment and encounter identical so the card difference is measurable.
       for(const base of [true,false].map(flag=>options.find(o=>fire(o)===flag))){
-        for(const pair of [[4699],[4706],[4706,4705],[4700],[4074],[4124],[4706,4706]]){
+        for(const pair of [...swaps,...raidIds.map(id=>[id])]){
+          if(pair.length===1&&base.row.deck.entries.some(e=>e.card.id===pair[0]))continue;
           const entries=base.row.deck.entries.slice(),used=new Set();
           for(const key of pair){
-            const value=grade5(key);
+            const value=choice(key);
             const idx=entries.findIndex((x,i)=>x.card.slot===value.card.slot&&!used.has(i));
             const i=idx<0?entries.findIndex(x=>x.card.slot==='武器'):idx;
             entries[i]=value;used.add(i);
@@ -437,6 +443,11 @@ export function compareSix(data,sets=compareJobGuides(data)){
       if(challenger)best.challenge={changes:challenger.changes,prior:challenger.prior,run:challenger.run};
       const baseline=stage===raid?teamChoices(best.row,best.setup,cache.get(best.row.plans),data,false):null;
       const unpicked=baseline&&sixRun(best.group.map(x=>baseline.find(y=>x.s===y.s)),data.combat);
+      const promoted=best.row.deck.entries.map(e=>e.difficulty?choice(e.card.id,'地獄Ⅴ'):e);
+      const next=Outfit.evaluate(gear,best.parts,promoted,data.world.sets,{job:id,maxSockets:true,strict:true,boss:true,enhance:true});
+      const upgraded=teamChoices(best.row,next,cache.get(best.row.plans),data,true);
+      best.gradeV=sixRun(best.group.map(x=>upgraded.find(y=>x.s===y.s)),data.combat);
+      best.cluster=sixRun(best.group,data.combat,3);
       const alt=options.find(x=>x.parts!==best.parts);
       const otherDeck=options.find(x=>fire(x)!==fire(best));
       (book[stage]??=[]).push({...best,alt,otherDeck,unpicked,tried,link:planner.share(best.row.plans,id)});
@@ -466,7 +477,9 @@ function renderSix(data,results,stage){
     const sources=run.effects.map(x=>'<div><b>'+x.name+'</b>'+x.share.map(v=>'<span>'+fmt(v)+'%</span>').join('')+'</div>').join('');
     return '<details class="six-detail"><summary>'+text(r.c.name)+' · '+text(r.s.name)+side(r)+' · '+weapon(o)+'　配裝與六招占比</summary>'+
       '<p>'+family+' · <a href="./skills.html'+text(o.link)+'">查看 50／50／70 點天賦</a>（僅帶入天賦）</p>'+
-      (o.challenge?'<p><b>V0.35.0 換卡試算（推估）</b>　'+o.challenge.changes.map(id=>text(data.world.cards.find(c=>c.id===id).name)).join('、')+'。同六招 30 秒 DPS 從 '+unit(o.challenge.prior)+' 億到 '+unit(o.challenge.run.dps[2])+' 億（'+fmt(100*(o.challenge.run.dps[2]/o.challenge.prior-1))+'%）。'+(o.changes?'本輪候選以此組合較高。':'仍建議保留原候選組合。')+'</p>':'')+
+      (o.challenge?'<p><b>V0.36.0 換卡試算（推估）</b>　'+o.challenge.changes.map(id=>text(data.world.cards.find(c=>c.id===id).name)).join('、')+'。同六招 30 秒 DPS 從 '+unit(o.challenge.prior)+' 億到 '+unit(o.challenge.run.dps[2])+' 億（'+fmt(100*(o.challenge.run.dps[2]/o.challenge.prior-1))+'%）。'+(o.changes?'本輪候選以此組合較高。':'仍建議保留原候選組合。')+'</p>':'')+
+      '<p><b>同配裝升地獄 V · 推估</b>　只替換副本卡，30 秒 DPS 從 '+unit(run.dps[2])+' 億到 '+unit(o.gradeV.dps[2])+' 億（'+fmt(100*(o.gradeV.dps[2]/run.dps[2]-1))+'%）。</p>'+
+      '<p><b>另有 3 隻小怪 · 推估</b>　間隔 1 公尺，30 秒主目標 '+unit(o.cluster.dps[2])+' 億 DPS，已建模的額外濺射 '+unit(o.cluster.splash[2])+' 億 DPS。未計一般範圍技能打到其他目標的傷害。</p>'+
       '<p><b>裝備</b> '+gear(o)+'</p><p>'+cards(r)+'</p>'+
       (unpicked?'<p>遠征選牌 · '+text(r.s.name)+' '+run.breakdown[0].upgrade+'。同一組六招的 30 秒 DPS 從 '+unit(unpicked.dps[2])+' 億變成 '+unit(run.dps[2])+' 億（'+fmt(100*(run.dps[2]/unpicked.dps[2]-1))+'%）。</p>':'')+
       '<div class="six-split"><div><b>技能含特效</b>'+run.horizons.map(h=>'<b>'+h+' 秒</b>').join('')+'</div>'+skills+
@@ -514,7 +527,7 @@ export function renderJobComparison(data,sets=compareJobGuides(data),six=compare
   }
   return '<details id="job-compare" hidden><summary>五職配裝與輸出比較 · 六技能實戰</summary>'+
     '<p>單王全中，依 30 秒平均 DPS 排序，單位為億。先看 5 秒爆發，再看 60 秒持續輸出。每列固定同一套裝備和六招，末欄列出 30 秒卡片追加傷害占比。點職業下方的配裝明細看各招占比與另一把武器。</p>'+
-    '<details><summary>比較條件與限制</summary><p>初始攻擊與魔攻各 300、DEX 150、暴擊率 40%、爆傷 180%、急速 30%、雙重 100%。固定三轉配點 50／50／70，不含進階技能組合。兩場先比較 6 組伊夫與 9 組非伊夫配卡，再各取首選比較鬼牌、血祭、血流、鐵血、大腳熊與米杜沙。鬼牌按各段及雙重追加的暴擊判定，後續命中可再清除新冷卻。假設每秒 60 幀且全中，連續重置時容易高估，實際頻率待確認。每種起手最多抽樣 16 次，微小差距不宜直接判定優劣。血祭假設滿血開場、不回血，存活待確認。每職兩組八件 T10 傳說，能精煉的部位 +8，升星 +10，含固有能力與七張核心卡（改⁵或地獄 IV），其餘孔留空。自由試算階級，實際取得待確認。不計隨機詞綴、鍛造、普攻、地獄套裝與未建模的條件增幅（含收割血線及詛咒刻印疊層）。</p>'+
+    '<details><summary>比較條件與限制</summary><p>初始攻擊與魔攻各 300、DEX 150、暴擊率 40%、爆傷 180%、急速 30%、雙重 100%。固定三轉配點 50／50／70，不含進階技能組合。兩場先比較 6 組伊夫與 9 組非伊夫配卡，再各取首選逐張比較 15 張副本卡及鬼牌、血祭、血流、鐵血、大腳熊與米杜沙。鬼牌按各段及雙重追加的暴擊判定，後續命中可再清除新冷卻。假設每秒 60 幀且全中，連續重置時容易高估，實際頻率待確認。每種起手最多抽樣 16 次，微小差距不宜直接判定優劣。血祭假設滿血開場、不回血，存活待確認。每職兩組八件 T10 傳說，能精煉的部位 +8，升星 +10，含固有能力與七張核心卡（改⁵或地獄 IV），其餘孔留空。自由試算階級，實際取得待確認。不計隨機詞綴、鍛造、普攻、地獄套裝與未建模的條件增幅。假設敵我血量均維持 100%，詛咒刻印從零疊加，收割不觸發。不設定受擊，普攻和反擊收益待確認。</p>'+
     '<p>固定主軸，優先保留迴旋與撕裂連動，按單招預估挑滿六招，再對兩種卡池各前三組逐格替換比較。各招獨立冷卻，共用卡片觸發計數和卡片冷卻。僅代表候選中最高值，配點、卡池和施放順序未窮舉。</p>'+
     '<p>遠征假設主軸數量 +6，無數量牌時改用傷害 +120%，取得成本與實際選牌待確認。以紅、黃、藍、綠各起手一次，第 40 秒依此順序換色，按命中時點調整直擊，已累積的燃燒沿用原值。實際順序、走位、條件連動與伺服器減傷待確認。</p></details>'+
     renderSix(data,six[raid],raid)+renderSix(data,six[chapter],chapter)+

@@ -1,4 +1,5 @@
 // Public, read-only checks. Never execute or save game scripts, HTML or announcements.
+import {checkDescriptions} from './card-descriptions.mjs';
 import {apply035,extract035} from './cards035.mjs';
 import {combatData} from './build.mjs';
 import {spawnSync} from 'node:child_process';
@@ -9,12 +10,13 @@ import {fileURLToPath} from 'node:url';
 import {crc32} from 'node:zlib';
 import {publicJobSettings} from './job-updates.mjs';
 import {isDeepStrictEqual as same} from 'node:util';
-const version='0.35.0';
+import {extract036,apply036} from './cards036.mjs';
+const version='0.36.0';
 const host='https://ro.hans-webgametw.com/';
 export const expected=[
-  ['build/main-BNOcv2PN.hz4f362e50.js','365337c341101cebd6bfdd30687ed2fba3334fcf8442e641ec1f4d8ad1758538'],
-  ['build/soul_linker-DllBVIRO.hz5a0a2c91.js','d01f9aaa5e9c49eb019fb25f38dd7b9312f3f04994d86d4a29848bc3067adef0'],
-  ['assets/manifest.json?v=1b3ae686','b8f4d8d9fd27a745c4a73c52d936c07f6760332eef4904b80a911a59f41d0114']
+  ['build/main-BNOcv2PN.hz0d56a62a.js','b1a7b9d29eb78118529629373810ee2f27b006ff5d12512d852fea8548992210'],
+  ['build/soul_linker-DllBVIRO.hz674319ca.js','2671c62489c8a935b2540062794482bfa61c7d719700f0a531ca47ce431111bb'],
+  ['assets/manifest.json','cae913cbd2517bbb79cd2751b7bcfebcfd60bd5dd26cd59302a4cf80fd86d678']
 ];
 // The manifest metadata and the actual image files can be released independently.
 const restored=[4220,4246,4305,4311,4331,4582,4583,4584,4585,4586,4587,4588,4589,4590,4591,4592];
@@ -26,7 +28,7 @@ export function readPublic(path){
   check(path===''||path==='hans-news.json'||expected.some(x=>x[0]===path)||/^assets\/(?:sprites|icons|cards|items)\/[a-zA-Z0-9_-]+\.(?:png|json)$/.test(path),'未允許的公開路徑');
   // Fixed URLs. No user curl configuration, redirect following, cookie jar, or header logs.
   const proc=spawnSync(process.platform==='win32'?'curl.exe':'curl',[
-    '-q','--proto','=https','--max-redirs','0','--fail','--silent','--max-time','30',
+    '-q','--proto','=https','--max-redirs','0','--fail','--silent','--compressed','--max-time','70',
     '--header','Cache-Control: no-cache',
     '--max-filesize','15000000','--write-out','%{http_code}',host+path
   ],{maxBuffer:16*1024*1024,windowsHide:true});
@@ -38,7 +40,8 @@ export function readPublic(path){
   return proc.stdout.subarray(0,-3);
 }
 const notices=[
-  ['V0.35.0','2026-12-24',11,'b1098782220a5696'],
+  ['V0.36.0','2026-12-25',10,'2394845b74bdf373'],
+  ['V0.35.0','2026-12-24',11,'70cb3ae9faba7c08'],
   ['V0.34.0','2026-12-24',25,'364b693c075e651a'],
   ['V0.34.0','2026-12-24',30,'16b2446f0e28fbab'],
   ['V0.33.2','2026-12-23',13,'c79714072be79fd1']
@@ -103,7 +106,7 @@ export function checkHitRates(main,soul){
   const byId=JSON.parse(scores[1]),prayer=JSON.parse(low[1]);
   let count=0;
   for(const [id,fields] of Object.entries(rates)){
-    const slots=['4456','4601','4985'].includes(id)?[0,6,17,18,19,20,21,12,13,14,15,16,16]:[0,1,2,3,4,5,7,8,9,10,11];
+    const slots=['4145','4456','4534','4601','4980','4985'].includes(id)?[0,6,17,18,19,20,21,12,13,14,15,16,16]:[0,1,2,3,4,5,7,8,9,10,11];
     const key='"'+id+'":[{';
     let rows;
     if(id!=='4441'){
@@ -444,7 +447,7 @@ function run(){
   const newsRows=(news.news||news).filter(n=>n.ver==='V'+version);
   const official=JSON.parse(readFileSync(new URL('../docs/hans-announcements.json',import.meta.url),'utf8'))[version];
   check(newsRows.length===1&&newsRows[0].title===official.title&&same(official.lines,newsRows[0].highlights),'同版公告或職業平衡分頁異動');
-  console.log('V0.33.2 至 V0.35.0 四則正式公告的版號、日期和 79 項內容相符。');
+  console.log('V0.33.2 至 V0.36.0 五則正式公告的版號、日期和 89 項內容相符。');
   if(!baseline){
     const homepage=readPublic('').toString('utf8');
     for(const [path] of expected.slice(0,2)){
@@ -461,7 +464,12 @@ function run(){
   check(main.includes('四件機制不觸發、無際裝備周目加成減半（套裝能力值不減半）'),
     '無際裝備的四件套機制或周目加成說明有變動');
   console.log('無際裝備的四件機制、周目額外加成與套裝能力值說明相符。');
+  checkDescriptions(main,soul,world);
+  console.log('已逐卡比對 HANS 詳情、卡面短文、屬性與套裝成員文字。');
   const rebuilt=structuredClone(world);
+  apply036(rebuilt,extract036(main,soul,world));
+  check(same(world.levels,rebuilt.levels)&&same(world.gs,rebuilt.gs)&&same(world.cards,rebuilt.cards),'副本卡素質、效果或 GS 變動');
+  console.log('15 張副本卡，含 105 組玩家難度、特殊效果及三類 GS 相符。');
   apply035(rebuilt,extract035(main,soul));
   for(const [id,rows] of Object.entries(world.source035)){
     const raw=JSON.parse(main.match(new RegExp('"'+id+'":(\\[\\{[^\\]]+\\}\\])'))[1]);

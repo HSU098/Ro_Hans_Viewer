@@ -384,31 +384,13 @@ const HansJobChanges=(()=>{
  }
  function mount(data,e,$,kindsBySkill){
    const get=id=>$('jc-'+id);
-   const results=get('results'),jobs=new Set(data.jobs.map(j=>j.id));
-   let families,inspection,dirty=true,opened=new Set(),jump;
-   const edition=get('version');
-   function showEdition(version){
-     const previous=version==='0.33.2';
-     edition.selectedIndex=previous?1:0;
-     get('current').hidden=previous;
-     get('previous').hidden=!previous;
-   }
-   edition.onchange=()=>{showEdition(edition.value);window.HansApp?.remember()};
-   function snapshot(){
-     return {inspection,help:get('help').open,version:edition.value,opened:[...opened]};
-   }
-   function restore(state={}){
-     get('help').open=state.help===true;
-     showEdition(state.version??(state.archive?'0.33.2':'0.34.0'));
-     const last=state.inspection;
-     inspection=jobs.has(last?.job)&&data.skills.some(x=>x.id===last.skill)?{job:last.job,skill:last.skill}:null;
-     opened=new Set(Array.isArray(state.opened)?state.opened.filter(id=>jobs.has(id)):[]);
-     jump=null;dirty=true;
-   }
-   // Context links open matching entries without removing any other jobs.
-   function locate(target){
-     showEdition('0.34.0');
-     jump=target;dirty=true;
+   const results=get('results'),opened=new Set();
+   let families;
+   function skillIcon(skill){
+     const icon=e('span',null,'jc-icon');
+     icon.setAttribute('aria-hidden','true');
+     if(!skill.icon||!HansPortraits.mount(icon,{path:'icons/'+skill.icon+'.png',size:[24,24],alt:'',icon:true},24,24,true))icon.textContent='?';
+     return icon;
    }
    function row(l){
      const el=e('div',null,'jc-line');
@@ -440,7 +422,7 @@ const HansJobChanges=(()=>{
      }else if(!g.count)node.append(e('p','V0.34.0 公告列為維持原設定，本批沒有新增現職增幅。','mini'));
      for(const l of g.links){
        const block=e('div',null,'jc-connected'),link=e('a',l.skill.name+' ↗');
-       link.href='#skill-'+l.id;
+       link.href='./skills.html#skill-'+l.id+'?job='+g.job.id;
        block.dataset.jcSkill=l.id;
        block.append(e('small','技能連動'),link,e('span',l.note));
        node.append(block);
@@ -451,9 +433,8 @@ const HansJobChanges=(()=>{
        part.dataset.jcSkill=item.id;
        if(item.skill){
          const link=e('a',null,'jc-name');
-         link.href='#skill-'+item.id;
-         link.append(window.HansTalents.skillIcon(item.id,24),e('strong',item.name+' ↗'));
-         link.onclick=()=>{inspection={job:g.job.id,skill:item.id}};
+         link.href='./skills.html#skill-'+item.id+'?job='+g.job.id;
+         link.append(skillIcon(item.skill),e('strong',item.name+' ↗'));
          part.append(link);
        }else part.append(e('strong',item.name,'jc-name'));
        const changes=e('div');
@@ -464,7 +445,7 @@ const HansJobChanges=(()=>{
            /^初始 .*逐段判定命中/.test(base.note)?base.stat+'，'+base.unit+'基值 '+num(base.value)+'。多段要逐次命中才有完整傷害。':base.note;
          use.append(e('b',kindsBySkill[base.type]),e('span',purpose));
          changes.append(use);
-         const hit=window.HansTalents.hitGuide(item.skill);
+         const hit=item.skill.hit;
          changes.append(e('p',[hit.title,hit.talent,'基礎冷卻 '+num(item.skill.cd)+' 秒'].join(' · '),'jc-hit'));
        }
        const scopes=new Map();
@@ -537,9 +518,10 @@ const HansJobChanges=(()=>{
      };
      return d;
    }
-   function render(){
-     if(!dirty)return;
-     dirty=false;
+   function render(version,target={}){
+     const previous=version==='0.33.2';
+     get('current').hidden=previous;
+     get('previous').hidden=!previous;
      if(!families){
        const groups=catalog(data);
        families=familyGroups(groups);
@@ -550,8 +532,9 @@ const HansJobChanges=(()=>{
          e('span',changed.length+' 職有調整'),e('span',records+' 筆現職增幅'),e('span',spells+' 組魔法鍛造'));
        get('example').textContent=elementExample(data).map(h=>h?data.elements.names[h.attack]+'屬性 ×'+num(h.multiplier):'待確認').join(' → ');
      }
-     const target=jump;
-     jump=null;
+     if(previous)return;
+     opened.clear();
+     const terms=search.terms(target.q||'');
      let first;
      results.replaceChildren();
      for(const family of families){
@@ -562,7 +545,8 @@ const HansJobChanges=(()=>{
        block.setAttribute('aria-labelledby',title.id);
        block.append(title);
        for(const g of family.members){
-         const match=target&&(target.job===g.job.id||target.skill&&[...g.items,...g.links].some(i=>i.id===target.skill));
+         const match=target.job===g.job.id||target.skill&&[...g.items,...g.links].some(i=>i.id===target.skill)||
+           terms.length&&search.matches(terms,search.normalize([family.name,g.job.name,...g.items.map(i=>i.keywords),...data.balance[g.job.id]||[]].join(' ')));
          if(match)opened.add(g.job.id);
          const d=group(g);
          block.append(d);
@@ -583,7 +567,7 @@ const HansJobChanges=(()=>{
        d.open=expand;
      }
    };
-   return {render,restore,locate,snapshot,context:id=>inspection?.skill===id?inspection.job:''};
+   return {render};
  }
  return {compactRates,summaryText,familyGroups,ranges,catalog,select,elementExample,mount,judex,mechanic,project,modes};
 })();

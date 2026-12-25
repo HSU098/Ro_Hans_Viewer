@@ -108,30 +108,30 @@ test('大主教七卡方案的副本快切與改⁵巨鱷試用按同一基底�
   }
   const normal=trial('副本'),iv=trial('地獄Ⅳ'),v=trial('地獄Ⅴ'),added=trial('地獄Ⅴ',true);
   for(const [i,row] of [normal,iv,v].entries()){
-    close(row.stat.general,[272.16,477.96,536.76][i]);
-    close(row.stat.undead,[50.4,168,201.6][i]);
-    close(row.p.roleCrit,[1.0424,1.552,1.6976][i]);
+    close(row.stat.general,[304.92,587.16,667.8][i]);
+    close(row.stat.undead,[56.28,187.6,225.12][i]);
+    close(row.p.roleCrit,[1.11338,1.7886,1.98152][i]);
     assert.equal(row.p.burnCrit,true);
     assert.equal(row.sample.events.hits,v.sample.events.hits);
   }
   close(added.stat.general-v.stat.general,104.328*1.3);
   close(added.stat.elite-v.stat.elite,173.88*1.3);
   close(added.stat.repeat-v.stat.repeat,69.552*1.3);
-  close(added.p.critical/v.p.critical,(6.5076+1.356264)/6.5076*(1.15+2.26044)/1.15);
+  close(added.p.critical/v.p.critical,(7.818+1.356264)/7.818*(1.15+2.26044)/1.15);
   close(v.p.castChance,.175);close(added.p.castChance,1);
   assert.equal(added.sample.events.hits,112);
   // Isolate the old, unbranded projection from the burning-target bonus.
   const unbranded=row=>Battle.simulate({...row.p,hitCards:null,burningBonus:0},data.combat,Model).dps;
-  close(unbranded(added)/unbranded(v),6.20270464372);
+  close(unbranded(added)/unbranded(v),6.01481797946);
   close(v.p.burningBonus,.15);
   // 闇答萊屍在主擊後刻印。巨鱷改變雙重率，疊滿 5 層的時間也會改變。
   const withoutCurse=row=>Battle.simulate({...row.p,hitCards:null},data.combat,Model).dps;
-  close(withoutCurse(added)/withoutCurse(v),6.20810671789);
-  close(v.p.hitCards.rates[4601].per,.08);
-  assert.ok(v.sample.dps>withoutCurse(v)&&v.sample.dps<withoutCurse(v)*1.41);
+  close(withoutCurse(added)/withoutCurse(v),6.02011607152);
+  close(v.p.hitCards.rates[4601].per,.1067);
+  assert.ok(v.sample.dps>withoutCurse(v)&&v.sample.dps<withoutCurse(v)*1.5335);
   assert.ok(added.sample.sources.deathRoll>0);
-  close((added.sample.damage-added.sample.sources.deathRoll)/v.sample.damage,6.24358574018);
-  close(added.sample.dps/v.sample.dps,6.53846449882);
+  close((added.sample.damage-added.sample.sources.deathRoll)/v.sample.damage,6.06270186030);
+  close(added.sample.dps/v.sample.dps,6.26407346343);
 });
 test('職業推薦依相同目標排定同職路線，區分燃燒、法老、猛瑪、殘影與純直擊',()=>{
   for(const [id,rows] of Object.entries(all)){
@@ -234,8 +234,9 @@ test('五職六招按四段時間分帳，遠征四種起手與無選牌對照�
  const book=compareSix(data,all);
  for(const [stage,list] of Object.entries(book)){
    assert.equal(list.length,5);
-   for(const {row,run,group,alt,parts,unpicked,setup} of list){
+   for(const {row,run,group,alt,parts,unpicked,setup,cluster,gradeV} of list){
      assert.equal(group.length,6);
+     assert.ok(gradeV.dps.every(Number.isFinite)&&cluster.splash.every(x=>x>=0));
      assert.equal(new Set(group.map(x=>x.s.id)).size,6);
      assert.ok(group.every(x=>planner.effects(row.plans,row.c.id,x.s).learned));
      assert.equal(parts.entries.length,8);

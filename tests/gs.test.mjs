@@ -40,7 +40,7 @@ test('GS 選單和明細依近戰、魔法、遠程顯示，原卡與增減值�
   assert.equal(gs.job,'魔法');
   assert.equal(gs.hint('gs-desc'),'');
   const [original,upgrade]=rows[4640];
-  assert.match(gs.detail(upgrade,original),/近戰 GS <b>106<\/b><small>較原卡 \+13.*class="chosen">魔法 GS <b>123<\/b><small>較原卡 \+15.*遠程 GS <b>131<\/b><small>較原卡 \+15/s);
+  assert.match(gs.detail(upgrade,original),/近戰 GS <b>106<\/b><small>較原卡 \+13.*aria-pressed="true">魔法 GS <b>123<\/b><small>較原卡 \+15.*遠程 GS <b>131<\/b><small>較原卡 \+15/s);
   assert.match(gs.detail([30,20,10],[40,18,7]),/近戰 GS <b>30<\/b><small>較原卡 -10.*魔法 GS <b>10<\/b><small>較原卡 \+3.*遠程 GS <b>20<\/b><small>較原卡 \+2/s);
 });
 test('40 個舊職業名的偏好和連結沿用對應類型，開連結不改寫偏好',()=>{
@@ -228,7 +228,7 @@ test('水晶龍與獸人英雄的列表、詳情和搜尋同步切換等級、�
   const app=createAtlas(world),gs=bossGS();
   app.gs.setLap(6);gs.setLap(6);
   app.gs.setDifficulty('hell5');gs.setDifficulty('hell5');
-  for(const [id,score,stat,effect] of [[4419,153,'傷害 +28%','得到 12% 最大 HP 的護盾'],[4143,1008,'護甲 +50.4','每秒回復 8%']]){
+  for(const [id,score,stat,effect] of [[4419,153,'傷害 +28%','得到 12% 最大 HP 的護盾'],[4143,1008,'護甲 +50.4','每秒回復 9.06%']]){
     const c=card(id),q=c.name+' '+stat;
     const grid=app.tile('cards',c),list=app.tile('cards',c,false,'',{list:true});
     const detail=app.detail('cards',c);

@@ -22,7 +22,7 @@ test('七個入口載入同一版導覽程式，靜態連結仍可直接開啟',
     const scripts=[...html.matchAll(/<script\b[^>]*\bsrc="(\.\/app\.js[^"]*)"/g)];
     assert.deepEqual(scripts.map(m=>m[1]),['./app.js?v='+version],name);
     const nav=html.match(/<nav aria-label="主導覽">([\s\S]*?)<\/nav>/)[1];
-    assert.deepEqual([...nav.matchAll(/href="\.\/(\w+)\.html"/g)].map(m=>m[1]),names.filter(x=>x!=='equipment'&&x!=='boss'),name);
+    assert.deepEqual([...nav.matchAll(/href="\.\/(\w+)\.html"/g)].map(m=>m[1]),['atlas','skills','myths','updates'],name);
   }
 });
 

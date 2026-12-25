@@ -13,12 +13,12 @@ function createProgress(root,pages,header,browse=()=>false){
    atlas:'positive proc chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page raid',
    boss:'chapter type q region categories slot tag rarity sort job lap difficulty grade view saved page',
    sets:'q slot scope kind',equipment:'view q job type sort set group chapter slot source region element page simulate affinity raid difficulty quality power pool pd pt pq ps pr metric part stat tier refine stars normal10 hell4 hell5 bdTier bdLap bound trialL preview dropT dropD mainStat trialD trialQ trialR trialS',
-   myths:'',updates:'series type q page',skills:'v job branch lv p active stage1 stage2'
+   myths:'',updates:'series type q page job skill',skills:'v job branch lv p active stage1 stage2'
  };
  const sections={
-   atlas:/^(?:stages|monsters|bosses|cards)(?:\/[\w.-]+)?$/,
+   atlas:/^(?:stages|raids|monsters|bosses|cards)(?:\/[\w.-]+)?$/,
    boss:/^card-\d+$/,sets:/^sets(?:\/[\w.-]+)?$/,equipment:/^equipment(?:\/\d+)?$/,
-   skills:/^(?:profession|calculator|gear|sockets|abilities|talents|library|job-changes|methods|skill-[\w-]+)$/,updates:/^news(?:\/[\w.-]+)?$/,
+   skills:/^(?:profession|calculator|gear|sockets|abilities|talents|library|job-changes|methods|skill-[\w-]+)$/,updates:/^(?:news|balance|card-log)(?:\/[\w.-]+)?$/,
    myths:/^myths(?:\/(?:burn|skill|judex|ambush|firebolt|mammoth|gemini|arch_bishop|royal_guard|warlock|sorcerer|guillotine_cross|overflow|kiel|forge|gear|build|world))?$/
  };
  function route(name,url,legacy=false){
@@ -38,7 +38,8 @@ function createProgress(root,pages,header,browse=()=>false){
    const [path,query]=url.hash.slice(1).split('?');
    const search=name==='boss'||name==='equipment'?clean(url.search):'';
    if(!sections[name].test(path))return search;
-   const params=name==='myths'||name==='boss'||name==='skills'&&path!=='talents'?'':clean(query);
+   if(name==='skills'&&path.startsWith('skill-'))keys.splice(0,keys.length,'job');
+   const params=name==='myths'||name==='boss'||name==='skills'&&path!=='talents'&&!path.startsWith('skill-')?'':clean(query);
    const section=name==='atlas'&&!legacy?path.replace(/^bosses/,'monsters'):path;
    return search+'#'+section+params;
  }
@@ -67,6 +68,12 @@ function createProgress(root,pages,header,browse=()=>false){
      const data=JSON.parse(raw);
      if(!record(data)||!validRoute(name,data.route)||!validRoute(name,data.list)||!record(data.parts))return;
      if(browse(name))return toolsOnly(data);
+     // A retired page must not send every later visit to the archive.
+     if(name==='skills'&&data.list==='#job-changes'){
+       data.list='#profession';
+       if(data.route==='#job-changes')data.route=data.list;
+       data.top=0;
+     }
      if(name==='atlas'){
        for(const key of ['route','list'])data[key]=route(name,new URL('atlas.html'+data[key],root));
      }

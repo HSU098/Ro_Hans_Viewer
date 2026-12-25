@@ -68,11 +68,9 @@ const e=(tag,text,cl='')=>{
  return node;
 };
 const option=(name,value)=>new Option(name,value);
-const jobChanges=HansJobChanges.mount(data,e,$,kinds);
 function changesLink(text,target){
  const a=e('a',text,'myth-ref');
- a.href='#job-changes';
- a.onclick=()=>jobChanges.locate(target);
+ a.href='./updates.html#balance/0.34.0?'+new URLSearchParams(target);
  return a;
 }
 const message=s=>s.support?'輔助／控制':s.value!=null?num(s.value):pending;
@@ -279,7 +277,7 @@ function commonTalents(job){
  return window.HansTalents.profile(job,{id:'__panel__',stat:'近戰物理',area:true});
 }
 function mountPanel(panel,base){
- const header=e('div',null,'hc-head'),title=e('h2'),next=e('a','輸出試算 →','hc-next');
+ const header=e('div',null,'hc-head'),title=e('h2'),next=e('a','預估DPS →','hc-next');
  next.href='#calculator';header.append(title,next);panel.prepend(header);
  const summary=e('p',null,'hc-note'),guide=e('p','實際欄填入遊戲面板總值，留白自動估算，填 0 也會採用。技能專屬加成與卡片觸發另算。','hc-note');
  const excluded=e('p',null,'stat-alert');
@@ -312,7 +310,7 @@ function mountPanel(panel,base){
    }
  }
  const note=e('p','預估包含已套用六圍、有效裝備、孔位內卡片、已啟動套裝及共通天賦。六圍有填實際值時會重算相關能力，最終攻擊或百分比有填則優先採用。未提供的基礎能力使用試算預設值。','hc-note');
- const footer=e('div',null,'hc-head'),back=e('a','← 調整插卡'),go=e('a','確認能力值，查看輸出 →','hc-next');
+ const footer=e('div',null,'hc-head'),back=e('a','← 調整插卡'),go=e('a','確認能力值，查看預估DPS →','hc-next');
  back.href='#sockets';go.href='#calculator';footer.append(back,go);panel.append(note,footer);
  function show(s,extra){
    if(!s)return;
@@ -515,7 +513,8 @@ function openSkill(s,prior){
  const root=$('details'),box=e('details',null,'skill-more');
  root.replaceChildren();active=s;computed=null;
  box.append(e('summary','配點明細、倍率與強化牌試算'));
- const selected=current==='job-changes'?jobChanges.context(s.id):current==='library'?$('job').value:'';
+ const fromLog=new URLSearchParams(location.hash.split('?')[1]).get('job');
+ const selected=jobs.has(fromLog)?fromLog:current==='library'?$('job').value:'';
  const j=jobs.get(s.job),chosen=jobs.get(selected||window.HansTalents.job());
  context=chosen&&canUse(s,chosen.id,eligibleJobs(data.jobs,chosen.id,true))?chosen:j;
  const c=context,enabled=s.model&&c.id!=='super_novice';
@@ -528,7 +527,7 @@ function openSkill(s,prior){
  const bulletin=data.balance[c.id]?.filter(line=>line.includes(s.name));
  if(bulletin?.length){
    const update=e('details',null,'jc-bulletin');
-   update.append(e('summary','HANS 職業平衡 · '+c.name+' · '+data.version));
+   update.append(e('summary','HANS 職業平衡 · '+c.name+' · V0.34.0'));
    for(const line of bulletin)update.append(e('p',line));
    update.append(e('small','公告描述現職強化後的效果。下方基礎數值尚未加成，請勿重複帶入。'));
    root.append(update);
@@ -570,7 +569,7 @@ function openSkill(s,prior){
    }
    card.append(e('p','僅採現職。模式、上限與進階抵減另計，動態連動不視為常駐。','mini'));box.append(card);
  }
- if(current!=='job-changes'&&(updates.length||forgeJobs.length||s.id==='comet')){
+ if(updates.length||forgeJobs.length||s.id==='comet'){
    box.append(changesLink('比較「'+s.name+'」各職改動 →',{skill:s.id}));
  }
  const stats=e('div',null,'stats');
@@ -688,8 +687,8 @@ function openSkill(s,prior){
  if(!$('sheet').open)$('sheet').showModal();
  $('sheet').scrollTop=0;
 }
-const sections=['profession','talents','gear','sockets','abilities','calculator','library','job-changes','methods'];
-let current='profession';
+const sections=['profession','talents','gear','sockets','abilities','calculator','library','methods'];
+let current='library';
 const manual=$('job-manual');
 const routes=$('job-routes');
 function startJob(id,destination){
@@ -741,11 +740,12 @@ function showSection(id){
    manual.value=window.HansTalents.job();
    for(const btn of routes.children)btn.setAttribute('aria-pressed',String(btn.dataset.job===manual.value));
  }
+ const inCalc=id!=='library'&&id!=='methods';
+ $('calc-steps').hidden=!inCalc;
  for(const link of document.querySelectorAll('.skill-sections a')){
-   if(link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+   if(link.id==='calc-tab'?inCalc:link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
  if(id==='talents')window.HansTalents?.activate();
- if(id==='job-changes')jobChanges.render();
  if(id==='calculator'||setupSteps.includes(id)){
    window.HansCalc.refresh(true);
    if(id==='sockets')outfit?.openCards?.();
@@ -764,18 +764,27 @@ function leave(){
 $('close').onclick=leave;
 $('sheet').oncancel=event=>{event.preventDefault();leave()};
 function route({restoring=false}={}){
- const id=location.hash.startsWith('#skill-')?location.hash.slice(7):'';
- if(id&&byID.has(id)){openSkill(byID.get(id),restoring?window.HansApp?.saved?.('skills')?.sheet:null);return}
+ if(location.hash==='#job-changes'){
+   const dest=new URL('./updates.html#balance',location.href);
+   location.replace(window.HansApp?.address(dest)||dest.href);return;
+ }
+ const id=location.hash.startsWith('#skill-')?location.hash.slice(7).split('?')[0]:'';
+ if(id&&byID.has(id)){
+   // A shared skill link can open before any background section has rendered.
+   if(current==='library'&&$('library').hidden)showSection('library');
+   openSkill(byID.get(id),restoring?window.HansApp?.saved?.('skills')?.sheet:null);
+   return;
+ }
  if($('sheet').open)leave();
  const part=location.hash.slice(1).split('?')[0];
- showSection(sections.includes(part)?part:'profession');
+ showSection(sections.includes(part)?part:'library');
  if(part&&!restoring&&(part!=='profession'||window.scrollY>document.querySelector('.skill-sections').offsetTop)){
    $(setupSteps.includes(current)?'calculator':current).scrollIntoView({block:'start',behavior:'instant'});
  }
 }
 function snapshot(){
  const tal=document.querySelector('.tal-box');
- return {section:current,changes:jobChanges.snapshot(),stats:{...values},otherAttack:{...otherAttack},attrs:attrs?.snapshot(),
+ return {section:current,stats:{...values},otherAttack:{...otherAttack},attrs:attrs?.snapshot(),
    actual:Object.fromEntries(actualByJob),advanced:advancedStats.open,help:document.querySelector('.tal-help').open,
    talentTop:panelOffsets.get(tal)??tal.scrollTop,
    library:{query:$('query').value.slice(0,100),page,job:$('job').value,type:$('type').value,sort:$('sort').value,
@@ -793,7 +802,6 @@ function resume(data){
  document.querySelector('.tal-help').open=data.help===true;
  if(Number.isFinite(data.talentTop)&&data.talentTop>0)panelOffsets.set(document.querySelector('.tal-box'),data.talentTop);
  for(const update of statsForms)update();
- if(data.changes)jobChanges.restore(data.changes);
  const library=data.library;
  if(!library)return;
  for(const id of ['job','type','sort']){

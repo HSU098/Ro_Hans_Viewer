@@ -67,7 +67,7 @@ test('483 張逐級冒煙檢查，單一技能與全部套裝均不出現無效�
 });
 test('收割、魔王之血、低血共用、鐵血與重複卡的邊界',()=>{
  close(run([[4985,12]],{enemyHp:15}).damage,100);
- close(run([[4985,12]],{enemyHp:14}).damage,200);
+ close(run([[4985,12]],{enemyHp:14}).damage,260);
  close(run([[4985,12]],{enemyHp:14,targetBoss:false}).damage,633.33);
  close(run([[4985,0],[4438,5,2]],{enemyHp:14}).damage,152.5);
  close(run([4979,4989,4122],{startHp:29}).damage,175.32);
@@ -79,11 +79,11 @@ test('收割、魔王之血、低血共用、鐵血與重複卡的邊界',()=>{
  close(run([4441],{startHp:39}).damage,130);
  close(run([4263,4700],{hp:100,startHp:80}).damage,100*1.09*1.45);
  close(run([[4456,12]],{startHp:80}).damage,100);
- close(run([[4456,12]],{startHp:81}).damage,135);
+ close(run([[4456,12]],{startHp:81}).damage,142.67);
  close(run([[4700,5,2]],{hp:100}).damage,190);
 });
 test('先算主擊再疊層，命中、時間與套裝不重乘',()=>{
- close(run([[4601,12]],{count:7}).damage,860);
+ close(run([[4601,12]],{count:7}).damage,700+20*10.67);
  close(run([[4601,12]],{count:7,targetBoss:false}).damage,700);
  close(run([[4601,12]],{count:2,interval:5000,seconds:30}).damage,200);
  close(run([4590],{count:7}).damage,747.75);
@@ -114,7 +114,7 @@ test('主命中不等於每次施放，伏擊與踐踏、詛咒只吃一次增�
 test('六技能共用一次倍率、目標刻印及追加傷害歸屬',()=>{
  const all=Array.from({length:6},(_,i)=>({...base,...deck([[4601,12],4678]),skill:'s'+i}));
  const x=Battle.lineup(all,rules,Model,1);
- close(x.sources.direct,246.2+500+120);
+ close(x.sources.direct,246.2+500+15*10.67);
  for(const n of x.totals)close(n,x.damage);
 });
 

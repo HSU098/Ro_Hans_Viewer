@@ -192,6 +192,12 @@ test('僅匯出本站已知鍵，匯入錯誤路由或空資料不寫入，空�
     const url=new URL('https://example.invalid/project/skills.html#'+step);
     assert.equal(p.route('skills',url),url.hash);
   }
+  for(const [key,hash] of [['updates','#card-log/0.36.0?q=%234145'],['updates','#balance/0.34.0?skill=judex'],['skills','#skill-judex?job=arch_bishop']]){
+    assert.equal(p.route(key,new URL('https://example.invalid/project/'+key+'.html'+hash)),hash);
+  }
+  p.write('skills',{route:'#job-changes',list:'#job-changes',top:500,parts:{skills:{stats:{crit:50}}}});
+  assert.equal(p.read('skills').list,'#profession');
+  assert.equal(p.read('skills').parts.skills.stats.crit,50);
   p.write('skills',{route:'#calculator',list:'#calculator',top:555,parts:{skills:{stats:{crit:50}}}});
   const data=p.backup(),before=[...m];
   assert.equal(JSON.stringify(data).includes('unchanged'),false);

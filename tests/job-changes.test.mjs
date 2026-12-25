@@ -132,7 +132,10 @@ test('只補存同一版來源的職業明細，不以當版設定回填任何�
   assert.deepEqual(latest.jobUpdates,data.jobUpdates);
   assert.deepEqual(latest.forgeSpells,data.elements.forge.spells);
   const earlier=db.versions.slice(0,-1);
-  assert.ok(earlier.filter(v=>v.version!=='0.34.0').every(v=>!v.jobUpdates&&!v.forgeSpells));
+  assert.ok(earlier.filter(v=>!['0.34.0','0.35.0'].includes(v.version)).every(v=>!v.jobUpdates&&!v.forgeSpells));
+  const prev=earlier.find(v=>v.version==='0.35.0');
+  assert.deepEqual(prev.jobUpdates,latest.jobUpdates);
+  assert.deepEqual(prev.forgeSpells,latest.forgeSpells);
   const original=earlier.find(v=>v.version==='0.34.0');
   assert.deepEqual(original.jobUpdates,latest.jobUpdates);
   assert.deepEqual(original.forgeSpells,latest.forgeSpells);
@@ -179,10 +182,11 @@ test('職業平衡依十個系別列全 40 職，不需選擇職業或篩選條�
   assert.deepEqual(names('acolyte'),['服事','祭司','武道家','大主教','修羅']);
   assert.deepEqual(names('gunslinger'),['神槍手','叛亂者']);
   assert.deepEqual(names('super_novice'),['超級初學者']);
-  const panel=read('skills.html').split('<section id="job-changes"')[1].split('</section>')[0];
+  assert.doesNotMatch(read('skills.html'),/id="job-changes"|href="#job-changes"/);
+  const panel=read('updates.html').split('<section id="job-changes"')[1].split('</section>')[0];
   assert.doesNotMatch(panel,/<input|jc-family|jc-filters|jc-query|jc-mine/);
-  assert.equal(panel.match(/<select/g)?.length,1);
-  assert.match(panel,/id="jc-version"[\s\S]+value="0\.34\.0"[\s\S]+value="0\.33\.2"/);
+  assert.doesNotMatch(panel,/<select/);
+  assert.match(read('updates.html'),/href="#balance"/);
   assert.doesNotMatch(read('job-changes.js'),/e\('details',null,'jc-bulletin'\)/);
   assert.match(panel,/jc-previous/);
 });

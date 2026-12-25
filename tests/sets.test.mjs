@@ -48,7 +48,7 @@ test('試配卡片與主卡等級在重開後還原，失效卡號與越界等�
 test('獨立卡片套裝頁和兩個圖鑑的所有組合、圖片及成員連結一致',()=>{
   assert.equal(html,compile().sets);
   assert.deepEqual(catalog,JSON.parse(JSON.stringify(setCatalog(world))));
-  assert.equal(catalog.version,'0.35.0');
+  assert.equal(catalog.version,'0.36.0');
   assert.equal(catalog.cards.length,129);
   assert.equal(catalog.sets.length,32);
   assert.equal(catalog.sets.flatMap(s=>s.tiers).length,49);
