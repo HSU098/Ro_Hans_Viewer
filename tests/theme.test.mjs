@@ -87,8 +87,9 @@ test('各頁載入切換功能，王卡圖鑑與世界圖鑑共用透明圖像�
    const script=html.indexOf('./card-ui.js?');
    assert.ok(script>html.indexOf('./gs.js?')&&script<html.indexOf(f==='boss'?'./catalog.js?':'./atlas.js?'));
    assert.match(html,/id="card-groups" class="card-groups/);
+   assert.doesNotMatch(html,/id="rarity"|卡冊稀有度|aria-controls="rarity /);
    if(f==='atlas')for(const key of ['card-chapters','card-slots','card-effects'])assert.ok(html.includes('id="'+key+'" class="card-groups'));
-   else for(const key of ['chapter','rarity','slot','tag'])assert.ok(html.includes('id="'+key+'" class="card-groups'));
+   else for(const key of ['chapter','slot','tag'])assert.ok(html.includes('id="'+key+'" class="card-groups'));
  }
  assert.match(read('theme.css'),/html\[data-theme="light"\]/);
  assert.doesNotMatch(read('boss.html'),/透明怪物|id="images"/);

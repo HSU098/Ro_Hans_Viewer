@@ -18,12 +18,11 @@ html:not([data-theme="light"]) .card-catalog{
 :where(.card-catalog,.modal) .picture iframe{pointer-events:none;border:none;background:transparent;display:block}
 
 /* A card form has independent spacing from the other atlas search forms. */
-.card-catalog #filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 9px;margin:0;scroll-margin-top:12px;padding:12px;background:#191f36;border:1px solid #394362;box-shadow:0 8px 24px #05081b38;border-radius:14px}
+.card-catalog #filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 9px;margin:0;scroll-margin-top:12px;padding:12px;background:#191f36;border:1px solid #394362;box-shadow:0 8px 24px #05081b38;border-radius:14px}
 #book.card-catalog #filters{margin-top:10px}
 #filters>.filter-row{grid-column:1/-1;min-width:0}
 #filters .card-groups{grid-template-columns:3.2em minmax(0,1fr)}
 #filters.folded>.card-groups{display:none}
-#filters.folded{grid-template-columns:minmax(0,1fr) auto}
 .card-catalog .query{display:flex;position:relative;align-items:center;color:var(--muted);padding:0;min-width:0;min-height:0;height:42px;background:#101528;border:1px solid #363f60;border-radius:9px}
 .card-catalog .query:focus-within{border-color:#a08fff;box-shadow:0 0 0 2px #9583ff38}
 .card-catalog .query input{width:100%;min-width:0;border:0;background:none;height:100%;appearance:none;color:#e8ebf7;position:relative;padding:0 12px 0 38px;cursor:text;font-size:14px}
@@ -148,9 +147,7 @@ dialog .card-values b{font-size:16px}
 @media(max-width:1060px){.card-catalog #results{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:790px){.card-catalog #results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:970px){
- .card-catalog #filters{grid-template-columns:minmax(0,1fr) auto;padding:8px}
- #filters>#rarity{grid-column:1/-1}
- .card-catalog .filter-actions{grid-row:1;grid-column:2}
+ .card-catalog #filters{padding:8px}
 }
 @media(max-width:740px){
  .card-catalog .query,.card-catalog .filter-actions .reset{height:44px}
@@ -418,3 +415,64 @@ dialog #detail .cd-ability .cd-hans-note,dialog .modal .cd-ability .cd-hans-note
 .cd-simple .cd-caption strong{color:var(--gold);font-size:14px}
 dialog #detail .cd-simple p,dialog .modal .cd-simple p{font-size:14px;line-height:1.6;margin:4px 0 0}
 .cd-simple .cd-caption small{font-size:12px}
+
+/* Grade matrix. Keep source labels available to assistive technology. */
+#panel:has(.cd-profile){width:min(860px,94vw)}
+.cd-stats{container-type:inline-size}
+.cd-levels{--grade-width:76px;--score-width:72px}
+#panel .cd-columns,#panel .cd-step{grid-template-columns:var(--grade-width) minmax(0,1fr) var(--score-width);padding:6px 10px;gap:6px}
+.cd-levels .cd-attrs{display:grid;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:4px;text-align:right;align-items:center}
+.cd-levels .cd-attrs>span{display:block;min-width:0}
+.cd-levels .cd-step .cd-attrs>span{font-size:0}
+.cd-levels .cd-step .cd-attrs b{font-size:14px;white-space:normal;overflow-wrap:anywhere}
+.cd-columns .cd-attrs{font-weight:600}
+.cd-groups{display:none}
+.cd-facts,.cd-upgrade{display:flex;gap:4px 10px;flex-wrap:wrap;font-size:13px;line-height:1.55;margin-top:7px;align-items:center}
+.cd-upgrade{padding:7px 10px;background:var(--field);border-radius:8px}
+.cd-upgrade strong,.cd-facts b{color:var(--mint)}
+.cd-upgrade .cd-delta{margin:0;padding:0;border:none;width:100%}
+.cd-upgrade .cd-delta strong{display:none}
+.cd-facts span{padding:2px 6px;background:var(--field);border-radius:6px}
+@container (max-width:590px){
+ .cd-levels{--grade-width:53px;--score-width:54px}
+ #panel .cd-columns,#panel .cd-step{padding:7px 5px;gap:3px}
+ .cd-columns>span:last-child{white-space:normal;line-height:1.25}
+ .cd-levels .cd-step .cd-attrs b{font-size:clamp(11px,3.6cqi,14px)}
+ .cd-groups{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+ #panel .cd-groups button{flex:1 1 auto;min-height:38px;padding:4px 6px;font-size:12px;line-height:1.25;border:1px solid var(--line);border-radius:8px;color:inherit;background:var(--field);white-space:normal}
+ #panel .cd-groups [aria-pressed=true]{color:var(--mint);border-color:currentColor}
+ .cd-levels[data-pair="0"] .cd-attrs>span:nth-child(n+3),
+ .cd-levels[data-pair="1"] .cd-attrs>span:is(:nth-child(-n+2),:nth-child(n+5)),
+ .cd-levels[data-pair="2"] .cd-attrs>span:nth-child(-n+4){display:none}
+}
+@container (max-width:290px){
+ .cd-levels{--grade-width:44px;--score-width:39px}
+ #panel .cd-step{font-size:12px}
+ .cd-step>b{font-size:12px}
+}
+/* Short list summaries. Full wording and drop routes stay in the dialog. */
+.card-catalog .compact article{padding-block:6px;gap:5px 12px}
+.card-catalog .compact .card-values{font-size:13px;gap:2px}
+.card-catalog .compact .card-values li{line-height:1.4;padding:1px 5px}
+.card-catalog .compact .card-values b{font-size:14px}
+.card-catalog .compact .ability p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.45;margin:0}
+.card-catalog .compact .location{flex-wrap:nowrap;overflow:hidden;font-size:12px}
+.card-catalog .compact .location span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-catalog .card-meta .build-tag,.cd-tags b.cd-build{color:var(--mint);font-size:12px;border:1px solid currentColor;padding:0 5px;border-radius:6px}
+@media(max-width:640px){
+ .card-catalog .compact .card-head{grid-template-columns:38px minmax(0,1fr) auto;grid-template-areas:"art name name" "art meta score";gap:2px 6px}
+ .card-catalog .compact .card-head .picture{width:36px}
+ .card-catalog .compact .card-values{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card-catalog .compact .ability p{display:none}
+ .card-catalog .compact .card-extra{display:flex;align-items:center;gap:7px;min-width:0}
+ .card-catalog .compact .ability{flex:0 0 auto;max-width:68%}
+ .card-catalog .compact .ability h3{font-size:13px;margin:0}
+ .card-catalog .compact .location{flex:1 1 0}
+ .card-catalog .compact .card-meta{font-size:12px}
+ .card-catalog .compact .location{min-width:0;margin:0}
+ .card-catalog .compact .location span:first-child{display:none}
+ #book.card-catalog #card-bar{margin-top:6px;gap:4px}
+}
+
+.cd-upgrade .cd-next{margin:0;padding:0;border:0;background:none}
+.cd-upgrade .cd-next summary{cursor:pointer;color:var(--gold)}

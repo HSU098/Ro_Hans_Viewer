@@ -336,6 +336,14 @@
    }
    return loaded;
  }
+ // During idle, cache the skill catalogue and data. Start dependent scripts in document order on intent.
+ const libraryAssets=new Set(['skills.css','talents.css','skill-model.js','skills.js','talents.js','talent-rules.js']);
+ async function activateAssets(view){
+   if(!view.deferred)return;
+   await Promise.all(view.deferred.map(({src,kind})=>resource(src,kind,false)));
+   if(!initializers.has('skills'))throw Error('沒有可用的頁面程式');
+   delete view.deferred;
+ }
  function hintAssets(name,background){
    // Overlap the HTML round trip with downloads only. The validated response
    // still determines which styles and ordered scripts will actually be used.
@@ -346,7 +354,7 @@
      const kind=src.includes('.js?')?'js':'css';
      let file;
      try{file=asset(src,kind)}catch{continue}
-     if(resources.has(file))continue;
+     if(resources.has(file)||background&&name==='skills'&&list.includes('./calculator.js?')&&!libraryAssets.has(file))continue;
      const node=document.createElement('link');
      node.rel='preload';
      node.as=kind==='js'?'script':'style';
@@ -387,8 +395,11 @@
    }
    const view=createView(name,doc);
    for(const {kind,file} of deps)if(kind==='css')view.css.add(file);
-   await Promise.all(deps.map(({src,kind})=>resource(src,kind,background)));
-   if(!initializers.has(name))throw Error('沒有可用的頁面程式');
+   if(background&&name==='skills'&&deps.some(d=>d.file==='calculator.js'))view.deferred=deps;
+   else{
+     await Promise.all(deps.map(({src,kind})=>resource(src,kind,background)));
+     if(!initializers.has(name))throw Error('沒有可用的頁面程式');
+   }
    for(const el of [...doc.body.children])if(el.tagName!=='HEADER')view.fragment.append(el);
    views.set(name,view);
    return view;
@@ -575,6 +586,7 @@
    const href=destination(url,views.get(name),menu&&!browse(name));
    try{
      const view=views.get(name)||await load(name);
+     if(view.deferred)await activateAssets(view);
      if(mine!==ticket)return;
      show(view,href,pop,menu);
    }catch(error){
@@ -636,8 +648,8 @@
    const info=localLink(event);
    if(!info?.menu||!canLoadAhead())return;
    const name=pageOf(info.url,root);
-   if(views.has(name))return;
-   const start=()=>{if(canLoadAhead())load(name).catch(()=>{})};
+   if(views.has(name)&&!views.get(name).deferred)return;
+   const start=()=>{if(canLoadAhead())load(name).then(activateAssets).catch(()=>{})};
    if(event.type==='pointerover')hoverTimer=setTimeout(start,85);
    else start();
  }

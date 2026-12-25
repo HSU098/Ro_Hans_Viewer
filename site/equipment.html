@@ -16,16 +16,16 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./touch-icon.png">
 <link rel="stylesheet" href="./atlas.css?v=ca8de063aa8e">
-<link rel="stylesheet" href="./equipment.css?v=727bf98b548d">
-<link rel="stylesheet" href="./theme.css?v=f0fc02e4592d">
+<link rel="stylesheet" href="./equipment.css?v=46e43c862128">
+<link rel="stylesheet" href="./theme.css?v=c994d8889491">
 <link rel="stylesheet" href="./guide.css?v=fcfb18225e0c">
 <link rel="stylesheet" href="./navigation.css?v=f790efbc94e9">
 <script src="./home.js?v=b1fd60015262"></script>
 <script src="./theme.js?v=79c590690aff"></script>
-<script defer src="./search.js?v=5ccfc7291eef"></script>
-<script defer src="./guide.js?v=6511e2f7e23b"></script>
+<script defer src="./search.js?v=7f42c92ae042"></script>
+<script defer src="./guide.js?v=955c9c2d6380"></script>
 <script defer src="./progress.js?v=7f322357a84e"></script>
-<script defer src="./app.js?v=b51ba0f7c5a7"></script>
+<script defer src="./app.js?v=77b8ba52ba37"></script>
 <script defer src="./portraits.js?v=4d8d38e52fdd"></script>
 <script defer src="./gs.js?v=417bbb6d258b"></script>
 <script defer src="./skill-model.js?v=06285bcdfce0"></script>
@@ -33,9 +33,9 @@
 <script defer src="./forge-defense.js?v=c49f37d3bdda"></script>
 <script defer src="./forge.js?v=3bdd73aebaa8"></script>
 <script defer src="./equipment-model.js?v=bd157456dbc7"></script>
-<script defer src="./equipment.js?v=59ab9b20c935"></script>
+<script defer src="./equipment.js?v=29cdb2308e8a"></script>
 <meta name="hans-assets-skills" content="./loadout.css?v=d5a06df4ec02 ./attributes.css?v=027e7f7a04af ./talents.css?v=334bfe89dace ./skills.css?v=78413613f2b1 ./calculator.css?v=d134f92cd0e2 ./attributes.js?v=66486ee47cb0 ./loadout.js?v=586694b8c8be ./sets.js?v=3fc1657be420 ./set-bonus.js?v=1670b29b9716 ./outfit.js?v=eea8e73cdf7b ./raid.js?v=2cb41a3ffbbe ./projection.js?v=56f7101a4b44 ./combat.js?v=d7b352902e13 ./strategy.js?v=233799ccc643 ./lab.js?v=477338caba7e ./calculator.js?v=4b8070a07521 ./talent-rules.js?v=2e82f511ba98 ./quick-talents.js?v=1f401293f971 ./talents.js?v=fc3e1962a7b2 ./job-changes.js?v=335e72b04340 ./skills.js?v=71670636facc">
-<meta name="hans-release" content="d9df6d9f69505d31">
+<meta name="hans-release" content="530e72e65c5055ff">
 </head>
 <body class="atlas-page equipment-page">
 <a class="skip" href="#search">跳到搜尋</a>
@@ -306,15 +306,14 @@
    </div>
   </section>
   <form id="search" role="search" autocomplete="off">
-   <label class="query"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="q" type="search" maxlength="100" aria-label="搜尋裝備、材料、編號、套裝、怪物或關卡" placeholder="裝備、材料、編號、套裝或怪物" enterkeyhint="search"></label>
-   <select id="job" aria-label="可裝備職業"></select>
-   <button type="button" id="gear-filter-toggle" aria-expanded="false" aria-controls="gear-filters">篩選</button>
-   <select id="sort" aria-label="排序"><option value="id">依裝備 ID</option><option value="name">依名稱</option><option value="sources">來源多到少</option></select>
-   <select id="power-metric" aria-label="裝備強度排名依據" hidden></select>
-   <button type="reset">重設</button>
-   <div id="gear-applied" hidden></div>
+   <label class="query"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="q" type="search" maxlength="100" aria-label="搜尋裝備、材料、編號、套裝、怪物或關卡" placeholder="裝備名、#編號" enterkeyhint="search"></label>
+   <button type="reset" aria-label="重設" title="重設"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 10a8.7 8.7 0 1 1 1.2 7.3M3 4v6h6"/></svg><span>重設</span></button>
+   <button type="button" id="gear-filter-toggle" aria-expanded="false" aria-controls="gear-filters">展開篩選</button>
+   <div id="gear-matches" hidden><strong id="gear-match-count" role="status"></strong><div id="gear-match-list" role="group" aria-label="快速開啟符合的裝備"></div><button type="submit">查看清單 →</button></div>
+   <div id="gear-applied" role="group" aria-label="已選條件，點選移除" hidden></div>
    <div id="gear-filters" hidden>
-   <div class="gear-facets">
+    <div class="gear-facets">
+   <select id="job" aria-label="可裝備職業"></select>
    <select id="group" aria-label="收錄範圍"><option value="">全部裝備</option><option value="hell">地獄套裝</option><option value="new">V0.29.0 新增</option><option value="weapon">無際武器</option><option value="shield">無際盾牌</option><option value="set">無際套裝部件</option></select>
    <select id="type" aria-label="裝備類型"></select>
    <select id="set" aria-label="裝備套裝"></select>
@@ -324,10 +323,6 @@
    <div id="source" class="card-groups" role="group" aria-label="來源，可複選"></div>
    <div id="region" class="card-groups" role="group" aria-label="無際區域，可複選"></div>
    <div id="element" class="card-groups" role="group" aria-label="無際武器原始屬性，可複選"></div>
-   </div>
-   <button type="button" id="gear-show-results" aria-controls="results">查看結果</button>
-   </div>
-  </form>
   <section id="gear-display" aria-label="裝備顯示設定">
    <div class="gear-switch" role="group" aria-label="顯示模式">
     <button type="button" id="gear-drops" aria-pressed="true">實際掉落</button>
@@ -345,11 +340,21 @@
     <label>升星<select id="gear-stars"></select></label>
    </div>
   </section>
+  <p id="tip"><span id="gear-preview-note" aria-live="polite"></span></p>
+    </div>
+   <button type="button" id="gear-show-results" aria-controls="results">查看結果</button>
+   </div>
+  </form>
   <div class="bar summary gear-summary">
-   <strong id="count" role="status"></strong>
-   <button class="book-view" type="button" id="gear-view" aria-controls="results" aria-pressed="false">格狀檢視</button>
+   <div class="gear-result-info"><strong id="count" role="status"></strong><small id="gear-choice">實際掉落</small></div>
+   <select id="sort" aria-label="排序"><option value="id">依裝備 ID</option><option value="name">依名稱</option><option value="sources">來源多到少</option></select>
+   <select id="power-metric" aria-label="裝備強度排名依據" hidden></select>
+   <div id="gear-views" role="group" aria-label="檢視模式">
+    <button type="button" id="gear-view" aria-label="格狀檢視" title="格狀檢視" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+    <button type="button" id="gear-list-view" aria-label="清單檢視" title="清單檢視" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h.3M4 12h.3M4 19h.3M9 5h12M9 12h12M9 19h12"/></svg></button>
+   </div>
   </div>
-  <p id="tip"><span id="gear-preview-note" aria-live="polite"></span><span id="gear-count-note">同名裝備請以 ID 區分，輸入 #1104 可精確查詢。</span></p>
+  <small id="gear-count-note" hidden>同名裝備請以 ID 區分，輸入 #1104 可精確查詢。</small>
   <div id="results"></div>
   <nav id="pager" aria-label="裝備分頁"></nav>
   </div>

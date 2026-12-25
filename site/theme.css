@@ -195,7 +195,6 @@ html[data-theme="light"] .card-groups{
 .filter-options label:focus-within{outline:2px solid var(--chip-on);outline-offset:1px}
 .boss-page .filter-row{border-top:1px solid var(--line);padding-top:6px}
 .boss-page #filters{row-gap:6px}
-.boss-page #rarity{align-self:center}
 @media(max-width:740px),(pointer:coarse){
  .card-groups{font-size:13px;grid-template-columns:2.4em minmax(0,1fr)}
  .card-groups strong,.filter-options :is(label,button){min-height:36px}

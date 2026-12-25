@@ -142,14 +142,14 @@ const HansGuide=(()=>{
    }
    update();
  }
- function sheet(filters,close){
+ function sheet(filters,close,title='篩選卡片'){
    if(!env||!window.matchMedia('(max-width: 720px)').matches||sheetDialog)return false;
    const marker=document.createComment('篩選位置');
    filters.before(marker);
    const d=sheetDialog=el(env.header,'dialog',null,'hg hg-dialog hg-sheet card-catalog');
-   d.setAttribute('aria-label','篩選卡片');
+   d.setAttribute('aria-label',title);
    const bar=el(d,'div',null,'hg-row');
-   el(bar,'strong','篩選卡片');btn(bar,'完成',closeSheet);
+   el(bar,'strong',title);btn(bar,'完成',closeSheet);
    d.append(filters);
    closeCurrent=()=>{
      if(sheetDialog!==d)return;
@@ -174,7 +174,7 @@ const HansGuide=(()=>{
    for(const x of w.stages)add('stage',x,[x.place,x.note,x.region],x.mode);
    for(const x of w.monsters)add('monster',x,[x.race,x.element,x.size],x.type);
    const monsters=new Map(w.monsters.map(m=>[m.id,m.name]));
-   for(const x of w.cards)add('card',x,[x.rarity,x.stats,x.effect,x.sets,x.notes,x.sources,monsters.get(x.monsterId)],x.slot+' · #'+x.id+(changes.has(x.id)?' · '+changes.get(x.id):''));
+   for(const x of w.cards)add('card',x,[searchRules.cardTerms(x),x.rarity,x.stats,x.effect,x.sets,x.notes,x.sources,monsters.get(x.monsterId)],x.slot+' · #'+x.id+(changes.has(x.id)?' · '+changes.get(x.id):''));
    for(const x of w.sets)add('set',x,[x.effect,x.note,x.cards,...x.cards.map(id=>w.cards.find(c=>c.id===id)?.name)],x.kind);
    for(const x of e.items){
      const set=x.hellSet&&e.frontier?.hellSets?.find(v=>v.id===x.hellSet);
@@ -208,7 +208,7 @@ const HansGuide=(()=>{
  }
  function search(rows,q,kind){
    const keys=searchRules.terms(q),exact=searchRules.normalize(q);
-   const priority=x=>x.lead===exact?2:x.lead.startsWith(exact)?1:0;
+   const priority=x=>x.lead===exact?6:x.lead.startsWith(exact)?5:x.type==='card'?searchRules.cardRank(keys,x):0;
    return rows.filter(x=>(!kind||x.type===kind)&&searchRules.matches(keys,x.text,x.id)).sort((a,b)=>priority(b)-priority(a));
  }
  async function lookup(host){

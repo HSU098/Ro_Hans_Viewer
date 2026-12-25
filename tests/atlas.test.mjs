@@ -182,7 +182,7 @@ function launchAtlas(hash,stored=new Map(),prior,mobile=false){
    elements[id]={value:'',focus(){},scrollIntoView(){},setAttribute(k,v){this[k]=v},classList:{toggle(){}},
      querySelector:()=>null,querySelectorAll:()=>[],replaceChildren(){}};
  }
- for(const id of ['card-chapters','card-regions','card-groups','card-slots','card-effects','rarity']){
+ for(const id of ['card-chapters','card-regions','card-groups','card-slots','card-damage','card-build','card-effects']){
    const group=elements[id];
    group.clear={setAttribute(k,v){this[k]=v}};
    group.querySelector=()=>group.clear;
@@ -254,10 +254,20 @@ test('怪物和卡片各一張清單，舊網址不會套用隱藏的王卡或 B
  assert.equal(location.hash,'#cards');
  assert.equal(e.list['aria-pressed'],'true');
  assert.equal(e.total.textContent,483);
- assert.deepEqual(e.rarity.boxes.filter(x=>!x.disabled).map(x=>x.value),['一般','MVP','小王','隱藏王','補償卡']);
+ assert.equal(e.rarity,undefined);
+ assert.equal(e['filter-chips'].hidden,true);
+ assert.ok(e['card-groups'].boxes.some(x=>x.value==='一般卡'));
  location.replace('#cards?scope=boss&rarity=一般');
  assert.equal(e.total.textContent,228);
- assert.ok(e.rarity.boxes.find(x=>x.value==='一般').checked);
+ assert.equal(e['filter-chips'].hidden,false);
+ assert.match(e['filter-chips'].innerHTML,/舊篩選 · 一般/);
+ e['filter-chips'].onclick({target:{closest:()=>({dataset:{filter:'rarity'},value:'一般'})}});
+ assert.equal(e.total.textContent,483);
+ assert.equal(e['filter-chips'].hidden,true);
+ assert.doesNotMatch(location.hash,/rarity/);
+ location.replace('#cards?categories=補償卡');
+ assert.equal(e.total.textContent,1);
+ assert.ok(e['card-groups'].boxes.find(x=>x.value==='補償卡').checked);
 });
 test('卡片輸入和中文組字同步更新清單和快速結果，確認才改網址，清除後保留原篩選',()=>{
  const {elements:e,location}=launchAtlas('#cards?lap=6&chapter=3&page=2');
@@ -903,7 +913,7 @@ test('世界圖鑑不把損毀的暫存或外部連結當成分頁目標',()=>{
  }};
  const {elements:e,location,links,window}=launchAtlas('#stages?chapter=2',new Map(),prior);
  assert.equal(e.chapter.value,'2');
- assert.equal(e['fold-filters']['aria-expanded'],'true');
+ assert.equal(e['fold-filters']['aria-expanded'],'false');
  assert.equal(links[1].hash,'#monsters?q=%3Cscript%3E%23abc');
  assert.equal(links[2].hash,'#cards');
  location.replace(links[1].hash);
@@ -1420,4 +1430,28 @@ test('圖鑑預設卡片，副本分為遠征與個人，關卡不重列副本',
  assert.doesNotMatch(e.type.innerHTML,/遠征副本|個人副本/);
  location.replace('#stages/raid_r1');
  assert.equal(e.return.href,'#raids');
+});
+
+test('卡片別名、名稱優先及流派交集，HP% 只列百分比 HP',()=>{
+ const app=createAtlas(world,null,6);
+ const find=(q,opts={})=>app.find('cards',{q,sort:'gs-desc',...opts});
+ for(const [q,id] of [['異幽劍',4700],['封火',4487],['火王',4430],['卡浩',4065]])assert.equal(find(q)[0].id,id);
+ assert.deepEqual(byId(find('幽劍')),new Set([4133,4700]));
+ assert.deepEqual(byId(find('HP%')),byId(cards.filter(c=>/最大 HP [−+-]?[\d.]+%/.test(app.gs.preview(c).stats))));
+ assert.deepEqual(byId(find('',{build:'猛瑪流'})),new Set([4462,4700,300272,27025,300019]));
+ assert.deepEqual(ids(find('',{build:'卡浩流',slot:'武器'})),[4705]);
+ assert.deepEqual(byId(find('',{build:'燃燒流'})),new Set([4430,4487,4276]));
+});
+test('等級逐列、能力分欄，副本卡保留固定值和百分比並依難度比較',()=>{
+ const app=createAtlas(world,null,6);
+ const hero=app.detail('cards',card(4976));
+ assert.match(hero,/cd-columns.*?傷害<.*?穿透機率<.*?暴擊率<.*?尋寶率</);
+ assert.match(hero,/傷害 <b>\+86.48 個百分點/);
+ assert.match(hero,/突刺 9.95 倍 → /);
+ assert.match(hero,/data-pair="1" aria-pressed="false">暴擊率 \/ 尋寶率/);
+ const c=card(4143),raid=app.detail('cards',c,app.gs,app.gs.preview(c,'地獄Ⅳ'));
+ assert.match(raid,/最大 HP<.*?最大 HP %</);
+ assert.match(raid,/地獄 IV → 地獄 V/);
+ assert.match(raid,/特效不變/);
+ assert.equal((raid.match(/data-raid-row=/g)||[]).length,6);
 });

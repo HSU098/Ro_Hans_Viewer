@@ -119,7 +119,7 @@ function launchCatalog(query='',prior,mobile=false){
       }));
     }};
  }
- for(const id of ['chapter','card-regions','card-groups','rarity','slot','tag']){
+ for(const id of ['chapter','card-regions','card-groups','slot','tag']){
    const group=elements[id];
    group.clear={setAttribute(k,v){this[k]=v}};
    group.querySelector=()=>group.clear;
@@ -370,7 +370,7 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  elements['card-groups'].clear.onclick();
  assert.equal(elements.total.textContent,254);
  assert.equal(location.searchParams.get('categories'),null);
- for(const [id,v] of Object.entries({chapter:'第二章',rarity:'MVP',slot:'盔甲'}))check(id,v);
+ for(const [id,v] of Object.entries({chapter:'第二章','card-groups':'一般 BOSS 卡',slot:'盔甲'}))check(id,v);
  elements.q.value='水晶龍';elements.q.input();
  assert.equal(elements.total.textContent,1);
  assert.match(frames.at(-1).srcdoc,/cards\/4419\.png/);
@@ -383,7 +383,7 @@ test('王卡圖鑑可勾選多個章節、分類、部位及效果，重設和�
  assert.equal(location.searchParams.has('sort'),false);
  assert.deepEqual(visibleIDs(),topRanged);
  assert.equal(elements.total.textContent,254);
- for(const id of ['chapter','card-regions','card-groups','rarity','slot','tag'])assert.ok(elements[id].boxes.every(b=>!b.checked));
+ for(const id of ['chapter','card-regions','card-groups','slot','tag'])assert.ok(elements[id].boxes.every(b=>!b.checked));
  elements.panel.showModal=()=>{elements.panel.open=true};
  assert.equal(elements['catalog-help'].hidden,false);
  elements['catalog-help'].onclick();

@@ -1,6 +1,7 @@
 'use strict';
 // One catalogue layout and grade selector for both the full album and the boss subset.
 const CardUI=(()=>{
+ const searchRules=typeof module==='object'&&module.exports?require('./search.js'):HansSearch;
  const defaultSort='gs-desc';
  const icon=n=>'<svg aria-hidden="true" class="ic"><use href="#i-'+n+'"/></svg>';
  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -285,6 +286,22 @@ const CardUI=(()=>{
    }
    return body?readable(c.id,body):'特殊能力待確認。';
  }
+ // Keep exact fragments of the selected HANS wording, including units and limits.
+ function highlights(text){
+   const body=text.replace(/^【[^】]+】/,'');
+   const fields=[
+     ['觸發',/每\s*(?:命中\s*\d+\s*次|\d+\s*次命中|\d+\s*擊)|(?:範圍技能)?暴擊時|每次施放|擊殺時|成功閃避時|受擊時|HP 低於 [\d.]+% 時|最近 5 秒每損失 1% 最大 HP|最大 HP 加成每 \+10%/],
+     ['倍率',/(?:平均單次傷害|該次傷害|本次傷害|攻擊力|單次傷害|該次命中傷害)(?:的)?\s*[\d.]+\s*倍/],
+     ['冷卻',/冷卻\s*[\d.]+\s*秒|所有技能冷卻 ×[\d.]+|每\s*[\d.]+\s*秒最多(?:一次|[0-9]+ 次)/],
+     ['範圍',/(?:長 )?[\d.]+\s*公尺(?:內)?/],
+     ['限制',/最多\s*\d+\s*(?:隻|層|個)|不適用傭兵/]
+   ];
+   const list=fields.flatMap(([k,re])=>{
+     const found=body.match(re)?.[0];
+     return found?['<span>'+k+' <b>'+escape(found)+'</b></span>']:[];
+   });
+   return list.length?'<div class="cd-facts">'+list.join('')+'</div>':'';
+ }
  function ability(c,v,pending,limit=''){
    const record=cardText(c,v);
    const {source,text,more}=record;
@@ -301,7 +318,7 @@ const CardUI=(()=>{
    const notes=[hint&&hint!==note?hint:'',damageHint(c,v.effect)].filter(Boolean);
    const link=mythLink(c.id);
    return '<section class="cd-special">'+title+
-     '<div class="cd-ability"><div class="cd-caption"><strong>'+escape(origin)+'</strong></div>'+original+extra+'</div>'+
+     '<div class="cd-ability"><div class="cd-caption"><strong>'+escape(origin)+'</strong></div>'+highlights(text)+original+extra+'</div>'+
      '<div class="cd-simple"><div class="cd-caption"><strong>白話補充</strong><small>圖鑑整理</small>'+
      (pending?'<small class="cd-pending">啟用待確認</small>':'')+'</div>'+
      '<p>'+escape(note)+'</p>'+
@@ -327,6 +344,30 @@ const CardUI=(()=>{
  // belong to the sticky picker, separate from the 副本+ enhancement track.
  // Only format comparison cells. Keep HANS text and the numeric inputs untouched.
  const damagePercent=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
+ // Only label changes when both HANS descriptions contain the same named quantity.
+ const abilityFields={
+   4976:[['突刺',/該次傷害 ([\d.]+ 倍)/]],
+   4462:[['踐踏',/平均單次傷害 ([\d.]+ 倍)/],['最大 HP 係數',/最大 HP 加成 × ([\d.]+)/]],
+   4705:[['每損失 1% 最大 HP，每張增傷',/傷害 (\+[\d.]+%) × 插的張數/]],
+   4700:[['每 10% 最大 HP 加成，每張增傷',/所有傷害 (\+[\d.]+%) × 插的張數/]],
+   4143:[['受到傷害',/受到的傷害 ([-−][\d.]+%)/],['每秒回復',/每秒回復 ([\d.]+%)/]],
+   4685:[['僕從',/平均單次傷害 ([\d.]+ 倍)/]],
+   4699:[['每張重置機率',/暴擊時有 ([\d.]+%) ×/]]
+ };
+ function abilityDelta(c,v,after){
+   if(!v.effect&&!after.effect)return '';
+   const from=cardText(c,v),to=cardText(c,after);
+   if(!from.text||!to.text||[from.source,to.source].some(k=>k==='unknown'||k==='short'))return ' · 特效差異待確認';
+   if(from.text===to.text&&v.effect===after.effect)return ' · 特效不變';
+   const changes=[];
+   for(const [label,re] of abilityFields[c.id]||[]){
+     const a=from.text.match(re)?.[1],b=to.text.match(re)?.[1];
+     if(a&&b&&a!==b)changes.push(escape(label+' '+a+' → '+b));
+   }
+   if(changes.length)return '<span>'+changes.join(' · ')+'</span>';
+   if(from.text===to.text)return ' · 卡面相同，特效差異待確認';
+   return '<details class="cd-next"><summary>對照下一級卡面</summary>'+highlight(to.text)+'</details>';
+ }
  function gradeTable(c,gs,v){
    const current=v.labels[v.i],series=gs.series(v.scores);
    const raid=v.raid?gs.raidGrades.filter(d=>v.labels.includes(d.grade)):[];
@@ -337,36 +378,75 @@ const CardUI=(()=>{
    const high=regular.filter(g=>g.startsWith('改⁵'));
    const lower=regular.filter(g=>!high.includes(g)&&!g.startsWith('副本+'));
    const enhanced=regular.filter(g=>g.startsWith('副本+'));
+   const levels=new Map(),columns=new Map();
+   for(const grade of v.labels){
+     const item=gs.preview(c,grade),cells=new Map();
+     for(const s of splitStats(item.stats)){
+       if(!s)continue;
+       const [,name,num,unit='']=s.match(/^(.+?) ([+−-]?\d+(?:\.\d+)?)(%| 次)?$/u)||[,s,''];
+       const key=name+unit;
+       columns.set(key,name);
+       cells.set(key,{name,num,unit});
+     }
+     levels.set(grade,{item,cells});
+   }
+   const keys=[...columns.keys()].sort((a,b)=>Number(b==='傷害%')-Number(a==='傷害%'));
+   const title=k=>columns.get(k)+(columns.has(columns.get(k))&&k.endsWith('%')?' %':'');
+   const groups=keys.length>2?'<div class="cd-groups" role="group" aria-label="切換能力欄">'+
+     keys.map((k,i)=>i%2?'':'<button type="button" data-pair="'+i/2+'" aria-pressed="'+(i===0)+'">'+
+       keys.slice(i,i+2).map(t=>escape(title(t))).join(' / ')+'</button>').join('')+'</div>':'';
+   const head='<div class="cd-columns"><span>等級</span><span class="cd-attrs">'+keys.map(k=>'<span>'+escape(title(k))+'</span>').join('')+
+     '</span><span><span data-series-name>'+series+'</span> GS</span></div>';
    function row(grade){
-     const item=gs.preview(c,grade),isActive=grade===current;
-     const control=v.labels.length>1&&!raid.some(d=>d.grade===grade);
-     const label=raid.find(d=>d.grade===grade)?.label||grade;
-     const parts=splitStats(item.stats).map(s=>{
-       const value=s.match(/^(.+?) ([+−-]?\d+(?:\.\d+)?(?:%| 次)?)$/u);
-       if(!value)return '<span>'+escape(s)+'</span>';
-       const [,name,num]=value;
+     const {item,cells}=levels.get(grade),isActive=grade===current;
+     const difficulty=raid.find(d=>d.grade===grade);
+     const control=v.labels.length>1&&!(difficulty&&isActive);
+     const label=difficulty?.label||grade;
+     const parts=keys.map(key=>{
+       if(!cells.has(key))return '<span><b>—</b></span>';
+       const {name,num,unit}=cells.get(key);
        const color=/^[−-]/.test(num)?'penalty':name.endsWith('傷害')?'damage':'gain';
-       const shown=name.endsWith('傷害')?num.replace(/\d+(?:\.\d+)?(?=%$)/,n=>damagePercent.format(n)):num;
-       const original=shown!==num&&/\.\d{3,}%$/.test(num)?' title="原值 '+escape(num)+'"':'';
-       return '<span class="'+color+'">'+escape(name)+' <b'+original+'>'+escape(shown)+'</b></span>';
+       const shown=(name.endsWith('傷害')&&unit==='%'?num.replace(/\d+(?:\.\d+)?/,n=>damagePercent.format(n)):num)+unit;
+       const original=shown!==num+unit&&/\.\d{3,}$/.test(num)?' title="原值 '+escape(num+unit)+'"':'';
+       return '<span class="'+color+'">'+escape(name)+' <b'+original+'>'+escape(shown||'待確認')+'</b></span>';
      });
      const score=item.scores?.[gs.seriesIndex(series)]??'待確認';
-     return (control?'<button type="button" '+attrs(grade):'<div')+' class="cd-step'+(isActive?' active':'')+'">'+
+     const action=difficulty?'data-raid-row="'+escape(grade)+'"':attrs(grade);
+     return (control?'<button type="button" '+action:'<div')+' class="cd-step'+(isActive?' active':'')+'">'+
        '<strong>'+escape(label)+'</strong><span class="cd-attrs">'+parts.join('')+'</span>'+
        '<b data-scores="'+escape(item.scores?.join(',')||'')+'">'+score+'</b>'+(control?'</button>':'</div>');
    }
    const fold=(key,title,labels)=>labels.length?'<details class="cd-range '+key+'"'+(labels.includes(current)?' open':'')+'><summary>'+title+'</summary>'+labels.map(row).join('')+'</details>':'';
-   const inRaid=raid.some(d=>d.grade===current);
-   return picker+'<div class="cd-levels">'+
-     '<div class="cd-columns"><span>等級</span><span>素質'+(v.labels.length>1?' · 點選查看該階效果':'')+'</span><span><span data-series-name>'+series+'</span> GS</span></div>'+
-     (inRaid?row(current):'')+high.map(row).join('')+
+   const difficulties=raid.map(d=>d.grade),inRaid=difficulties.includes(current);
+   const track=inRaid?difficulties:enhanced.includes(current)?enhanced:regular.filter(g=>!enhanced.includes(g));
+   const next=track[track.indexOf(current)+1],after=levels.get(next)?.item;
+   const label=g=>raid.find(d=>d.grade===g)?.label||g;
+   let delta='';
+   if(after){
+     const diff=after.scores?.map((s,i)=>s-v.scores[i]).map(n=>Number.isFinite(n)?(n>0?'+':'')+n:'待確認');
+     const gsChange=diff?' · GS <b data-score-change="'+escape(diff.join(','))+'">'+diff[gs.seriesIndex(series)]+'</b>':'';
+     const abilityChange=abilityDelta(c,v,after);
+     delta='<div class="cd-upgrade"><strong>'+escape(label(current))+' → '+escape(label(next))+gsChange+'</strong>'+abilityChange+
+       statChanges(after.stats,v.stats,label(current))+'</div>';
+   }else if(track.length>1)delta='<div class="cd-upgrade">已達此系列最高收錄等級</div>';
+   return picker+groups+'<div class="cd-levels" data-pair="0">'+head+
+     (inRaid?difficulties.map(row).join(''):fold('cd-difficulties','普通至地獄 V',difficulties))+
+     (inRaid?fold('cd-standard','一般卡 · 改⁵ 以上',high):high.map(row).join(''))+
      (high.length?fold('cd-low','原卡至改⁴',lower):lower.map(row).join(''))+
-     fold('cd-boost','副本強化',enhanced)+'</div>';
+     fold('cd-boost','副本強化',enhanced)+'</div>'+delta;
+ }
+ function choosePair(root,pair){
+   const levels=root.querySelector('.cd-levels');
+   if(!levels)return;
+   levels.dataset.pair=pair;
+   for(const b of root.querySelectorAll('button[data-pair]'))b.setAttribute('aria-pressed',String(b.dataset.pair===pair));
  }
  function chooseSeries(root,button){
    const {series,column}=button.dataset;
    for(const b of root.querySelectorAll('button[data-series]'))b.setAttribute('aria-pressed',String(b===button));
    root.querySelector('[data-series-name]').textContent=series;
+   const delta=root.querySelector('[data-score-change]');
+   if(delta)delta.textContent=delta.dataset.scoreChange.split(',')[column];
    for(const score of root.querySelectorAll('[data-scores]'))score.textContent=score.dataset.scores.split(',')[column]||'待確認';
  }
  // V0.35.0. Classify the effect separately from the printed, grade-specific stats.
@@ -403,7 +483,7 @@ const CardUI=(()=>{
    const classes={'獨立倍率':'multiply','倍率待確認':'pending','面板增傷':'pool','追加傷害':'proc','限定增傷':'proc'};
    const tags=damageTypes({...c,stats:attributes});
    if(c.id===4708)tags.push('限定增傷');
-   return '<span class="cd-tags">'+tags.map(t=>'<b class="cd-'+classes[t]+'">'+t+'</b>').join('')+'</span>';
+   return '<span class="cd-tags">'+searchRules.cardBuilds(c.id).map(t=>'<b class="cd-build" title="圖鑑推薦">'+t+'</b>').join('')+tags.map(t=>'<b class="cd-'+classes[t]+'">'+t+'</b>').join('')+'</span>';
  }
  function damageHint(c,effect){
    const id=c.id,base=linked[id];
@@ -456,14 +536,16 @@ const CardUI=(()=>{
    }
    root.onclick=change;
    function change(event){
-     const button=event.target.closest('button[data-card-grade],button[data-series]');
+     const button=event.target.closest('button[data-card-grade],button[data-series],button[data-pair],button[data-raid-row]');
+     if(button?.dataset.pair!=null&&panel.open){choosePair(root,button.dataset.pair);return}
      if(button?.dataset.series&&panel.open){chooseSeries(root,button);return}
      if(!button||!panel.open||button.getAttribute('aria-pressed')==='true')return;
-     const grade=button.dataset.cardGrade;
+     const pair=root.querySelector('.cd-levels')?.dataset?.pair;
+     const grade=button.dataset.cardGrade??button.dataset.raidRow;
      const v=gs.preview(c,grade);
      if(v.labels[v.i]!==grade)return;
      const selected=root.querySelector('button[data-series][aria-pressed=true]')?.dataset?.series;
-     const opened=['.cd-simple .cd-original','.cd-low','.cd-boost'].filter(key=>root.querySelector(key)?.open);
+     const opened=['.cd-simple .cd-original','.cd-low','.cd-boost','.cd-next'].filter(key=>root.querySelector(key)?.open);
      const state=detailState(panel),top=panel.scrollTop;
      const atEnd=top>0&&panel.scrollHeight-top-panel.clientHeight<=1;
      const anchor=top&&!atEnd&&picker&&['.cd-supplement[open] .card-history','.cd-supplement','.drop-areas','.cd-sets'].find(selector=>
@@ -488,11 +570,12 @@ const CardUI=(()=>{
      for(const control of panel.querySelectorAll('[data-card-grade]'))
        control.setAttribute('aria-pressed',String(control.dataset.cardGrade===grade));
      for(const key of opened){const fold=root.querySelector(key);if(fold)fold.open=true}
+     if(pair)choosePair(root,pair);
      if(selected){
        const active=root.querySelector('button[data-series="'+selected+'"]');
        if(active)chooseSeries(root,active);
      }
-     if(!button.isConnected&&root.firstElementChild)root.querySelector('[data-card-grade][aria-pressed=true]')?.focus({preventScroll:true});
+     if(!button.isConnected&&root.firstElementChild)(bar?.querySelector?.('[data-card-grade][aria-pressed=true]')||root.querySelector('[data-card-grade][aria-pressed=true]'))?.focus({preventScroll:true});
      restoreDetail(panel,state);
      panel.scrollTop=atEnd?panel.scrollHeight:anchor?top+root.querySelector(anchor).getBoundingClientRect().top-before:top;
      remember(grade);
@@ -588,7 +671,7 @@ const CardUI=(()=>{
      (list?'<p>'+escape((c.official||c.effect).replace(/^【[^】]+】/,''))+'</p>':'')+'</div>':'';
    const source=list?'<div class="location"><span>'+icon('crown')+escape(c.boss)+'</span><span>'+icon('pin')+escape(c.stage)+'</span></div>':'';
    const title=href?'<h2><a href="'+href+'" aria-haspopup="dialog">'+escape(c.name)+'</a></h2>':'<h2><button data-card="'+c.id+'" aria-haspopup="dialog">'+escape(c.name)+'</button></h2>';
-   const meta='<div class="card-meta">'+[c.slot,c.category,c.grade.replace(/^副本 · /,'')].map(s=>'<span>'+escape(s)+'</span>').join('')+badge(history,c.id)+'</div>';
+   const meta='<div class="card-meta">'+[c.slot,c.category,c.grade.replace(/^副本 · /,'')].map(s=>'<span>'+escape(s)+'</span>').join('')+badge(history,c.id)+searchRules.cardBuilds(c.id).map(t=>'<b class="build-tag" title="圖鑑推薦">'+t+'</b>').join('')+'</div>';
    return '<article><div class="card-head">'+art+title+scoreBadge(c)+meta+'</div>'+star(c)+stats(c)+
      (description||source?'<div class="card-extra">'+description+source+'</div>':'')+'</article>';
  }
@@ -631,8 +714,9 @@ const CardUI=(()=>{
      ...createCardGS.cardFilters({
        chapter:by('chapter'),categories:by('card-groups'),slot:by('slot'),tag:by('tag')
      },base,chapters,refresh),
-     rarity:createCardGS.checks(by('rarity'),'卡冊',
-       ['一般','MVP','小王','隱藏王','補償卡'].filter(r=>base.some(c=>c.rarity===r)),refresh),
+     // Old links can span several categories. Keep their exact matches as removable chips only.
+     rarity:{value:''},
+     ...(by('card-build')?{build:createCardGS.checks(by('card-build'),'流派',searchRules.buildNames,refresh)}:{}),
      ...(by('card-damage')?{damage:createCardGS.checks(by('card-damage'),'傷害',['獨立倍率','面板增傷','追加傷害','倍率待確認'],refresh)}:{}),
      q:by('q'),sort:by('sort')
    };
@@ -650,6 +734,10 @@ const CardUI=(()=>{
      restore();
      for(const [key,control] of Object.entries(controls)){
        const raw=(params.get(key)||'').slice(0,key==='tag'?512:100);
+       if(key==='rarity'){
+         control.value=[...new Set(raw.split(',').filter(v=>v&&base.some(c=>c.rarity===v)))].join(',');
+         continue;
+       }
        control.value=key==='sort'&&!Object.hasOwn(sorts,raw)?defaultSort:raw;
      }
    }
@@ -679,17 +767,17 @@ const CardUI=(()=>{
    let folded=false;
    function updateChips(){
      const selected=[];
-     for(const key of ['rarity','chapter','region','categories','slot','tag','damage']){
-       if(!controls[key])continue;
+     for(const key of ['rarity','chapter','region','categories','slot','tag','damage','build']){
+       if(!controls[key]||(!folded&&key!=='rarity'))continue;
        for(const value of controls[key].value.split(',').filter(Boolean)){
-         const label=escape(key==='chapter'?labels.get(value)||value:value);
+         const label=escape(key==='chapter'?labels.get(value)||value:key==='rarity'?'舊篩選 · '+value:value);
          selected.push('<button type="button" data-filter="'+key+'" value="'+escape(value)+'" aria-label="移除'+label+'">'+label+' <span aria-hidden="true">×</span></button>');
        }
      }
-     if(by('positive')?.checked)selected.push('<button type="button" data-filter="positive" aria-label="移除只看加成">只看加成 ×</button>');
+     if(folded&&by('positive')?.checked)selected.push('<button type="button" data-filter="positive" aria-label="移除只看加成">只看加成 ×</button>');
      const phrase=by('proc-text')?.value.trim();
-     if(phrase)selected.push('<button type="button" data-filter="proc-text" aria-label="移除特效搜尋">特效「'+escape(phrase)+'」 ×</button>');
-     chips.hidden=!folded||!selected.length;
+     if(folded&&phrase)selected.push('<button type="button" data-filter="proc-text" aria-label="移除特效搜尋">特效「'+escape(phrase)+'」 ×</button>');
+     chips.hidden=!selected.length;
      chips.innerHTML=selected.join('');
    }
    chips.onclick=event=>{
@@ -724,7 +812,7 @@ const CardUI=(()=>{
      matches.disabled=!count;
    }
    function setFolded(value){
-     folded=typeof value==='boolean'?value:!!window.matchMedia?.('(max-width: 720px)').matches;
+     folded=typeof value==='boolean'?value:!!by('card-build')||!!window.matchMedia?.('(max-width: 720px)').matches;
      filters.classList.toggle('folded',folded);
      fold.setAttribute('aria-expanded',String(!folded));
      fold.textContent=folded?'展開篩選':'收合篩選';

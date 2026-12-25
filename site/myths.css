@@ -374,3 +374,8 @@ html[data-theme="light"] #myth-topics a[aria-current]{background:var(--blue);col
  .blood-cards b{font-size:13px}
 }
 @media(max-width:370px){[data-myth] .blood-cards{grid-template-columns:1fr}}
+
+.myth-kit{padding:10px 13px;margin:10px 0;border:1px solid var(--line);border-radius:10px;line-height:1.65;font-size:14px}
+.myth-kit summary{font-weight:700;cursor:pointer}
+.myth-kit p{margin:5px 0}
+.myth-kit b,.myth-kit a{color:var(--mint)}

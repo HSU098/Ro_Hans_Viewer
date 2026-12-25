@@ -67,7 +67,7 @@ function createAtlas(data,history,defaultLap=1){
      const help=body?ui.explanation(x.id,body):'';
      const record=ui.cardText(x,v);
      effectText=norm([v.effect,record.search].join(' '));
-     fields=[...ui.damageTypes(x),gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,record.search,ui.plainNote(x,record,v),plain,help,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
+     fields=[search.cardTerms(x,v.stats),...ui.damageTypes(x),gs.category(x),x.slot,x.monster,x.monsterId,x.monsterId?name(monster.get(x.monsterId)):'',v.stats,v.effect,record.search,ui.plainNote(x,record,v),plain,help,v.tag,...x.sets,...x.notes,...sources.get(x.id).flatMap(stageTitle)];
      if(x.region)fields.push('卡片回收員');
    }else{
      const routes=where.get(x.id);
@@ -87,22 +87,24 @@ function createAtlas(data,history,defaultLap=1){
    }
    return index[kind]??=roster[kind].map(x=>catalog(kind,x));
  }
- function find(kind,{chapter:ch='',region='',type='',slot='',q='',sort='',categories='',tag='',rarity='',proc='',positive='',damage=''}={}){
+ function find(kind,{chapter:ch='',region='',type='',slot='',q='',sort='',categories='',tag='',rarity='',proc='',positive='',damage='',build=''}={}){
    const words=search.terms(q),phrase=kind==='cards'?norm(proc.trim()):'';
    const chapters=ch===''?null:new Set(String(ch).split(',').map(v=>v==='raid'?v:Number(v)));
    const [groups,slots,effects,ranks]=[categories,slot,tag,rarity].map(v=>kind==='cards'&&v?new Set(v.split(',')):null);
    const regions=region?new Set(region.split(',')):null;
    const damageFilters=kind==='cards'&&damage?new Set(damage.split(',')):null;
-   const matches=searchIndex(kind).filter(row=>(!damageFilters||ui.damageTypes(row.x).some(t=>damageFilters.has(t)))&&(!phrase||row.effectText.includes(phrase))&&
+   const builds=kind==='cards'&&build?new Set(build.split(',')):null;
+   const matches=searchIndex(kind).filter(row=>(!builds||search.cardBuilds(row.x.id).some(t=>builds.has(t)))&&(!damageFilters||ui.damageTypes(row.x).some(t=>damageFilters.has(t)))&&(!phrase||row.effectText.includes(phrase))&&
     (!regions||regions.has(row.x.region))&&(!groups||groups.has(gs.category(row.x)))&&(!ranks||ranks.has(row.x.rarity))&&
     (!chapters||row.chapters.some(n=>chapters.has(n)))&&(!type||row.classes.includes(type))&&
     (!slots||slots.has(row.x.slot))&&(!effects||(positive==='1'?row.gains:row.effects).some(t=>effects.has(t)))&&
     search.matches(words,row.haystack,kind==='cards'?row.x.id:null)).map(row=>row.x);
    if(kind!=='cards')return matches;
-   if(!sort||sort==='id')return matches.sort((a,b)=>a.id-b.id);
-   if(sort==='chapter')return matches.sort((a,b)=>(a.chapters[0]||99)-(b.chapters[0]||99)||a.id-b.id);
-   if(sort==='name'||sort==='slot')return matches.sort((a,b)=>a[sort].localeCompare(b[sort],'zh-Hant-TW')||a.id-b.id);
-   return gs.order(matches,sort,x=>gs.preview(x).scores);
+   const ranked=rows=>words.length?rows.sort((a,b)=>search.cardRank(words,b)-search.cardRank(words,a)):rows;
+   if(!sort||sort==='id')return ranked(matches.sort((a,b)=>a.id-b.id));
+   if(sort==='chapter')return ranked(matches.sort((a,b)=>(a.chapters[0]||99)-(b.chapters[0]||99)||a.id-b.id));
+   if(sort==='name'||sort==='slot')return ranked(matches.sort((a,b)=>a[sort].localeCompare(b[sort],'zh-Hant-TW')||a.id-b.id));
+   return ranked(gs.order(matches,sort,x=>gs.preview(x).scores));
  }
  const chapterOptions=kind=>(kind==='cards'?[1,2,3,4,5,6,'raid',0]:[1,2,3,4,5,6,0])
    .map(n=>[String(n),n===0&&kind==='cards'?'其他':chapter(n)]);
@@ -890,8 +892,7 @@ function mountAtlas(){
  function quickMatches(rows){
    const words=HansSearch.terms(by('card-q').value);
    if(!words.length||page!==1)return null;
-   const named=rows.filter(c=>HansSearch.matches(words,HansSearch.normalize(c.name),c.id));
-   const hits=[...new Set([...named.slice(0,4),...rows.slice(0,4)])].slice(0,4);
+   const hits=rows.slice(0,4);
    return hits.map(c=>
      '<button type="button" data-card-hit="'+c.id+'" aria-haspopup="dialog">'+esc(c.name)+'<small>#'+c.id+'</small></button>'
    ).join('');

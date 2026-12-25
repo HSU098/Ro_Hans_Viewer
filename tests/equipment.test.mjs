@@ -485,7 +485,7 @@ test('裝備篩選可收合、保留轉職繼承且不改變裝備職業標示�
  assert.equal(toggle['aria-expanded'],'true');
  e.slot.boxes.find(b=>b.value==='武器').checked=true;e.slot.onchange();
  assert.match(e['gear-show-results'].textContent,/499 件/);
- assert.equal(e['gear-applied'].textContent,'武器');
+ assert.match(e['gear-applied'].innerHTML,/data-gear-filter="slot" data-value="武器"/);
  e.job.value='arch_bishop';e.job.onchange();
  e.q.value='#1624';e.q.oninput();
  assert.match(e['gear-show-results'].textContent,/（1 件）/);
@@ -1316,4 +1316,28 @@ test('鍛造反推可分欄、分階記錄，採用地獄 V 推估須主動點�
  edit(b,'mode','worldBoss');
  assert.equal(b['forge-inv-value1'].value,'');
  assert.equal(b['forge-inv-ref6'].textContent,'×1.5');
+});
+
+test('整合式裝備篩選可逐項移除，快速開啟保留其他搜尋條件',()=>{
+ const {nodes:e,location}=launch('#equipment?slot=武器&chapter=6');
+ const remove=(gearFilter,value)=>e['gear-applied'].onclick({target:{closest:()=>({dataset:{gearFilter,value}})}});
+ assert.match(e.count.textContent,/共 195 件/);
+ assert.match(e['gear-applied'].innerHTML,/武器.*無際篇章/);
+ remove('chapter','6');
+ assert.match(e.count.textContent,/共 499 件/);
+ assert.doesNotMatch(location.hash,/chapter=/);
+ e.q.value='#1624';e.q.oninput();
+ assert.match(e['gear-match-list'].innerHTML,/href="#equipment\/1624\?.*slot=.*里奇的骷髏魔杖/);
+ e['gear-view'].onclick();
+ assert.equal(e['gear-list-view']['aria-pressed'],'false');
+ e['gear-list-view'].onclick();
+ assert.equal(e['gear-view']['aria-pressed'],'false');
+ e['gear-free'].onclick();
+ e['gear-refine'].value='8';e['gear-refine'].onchange();
+ assert.match(e['gear-applied'].innerHTML,/data-gear-filter="trialR"/);
+ remove('preview','10');
+ assert.equal(e['gear-refine'].value,'0');
+ assert.doesNotMatch(location.hash,/preview=|trialR=/);
+ assert.equal(e['gear-choice'].textContent,'實際掉落');
+ assert.equal(e.q.value,'#1624');
 });

@@ -16,7 +16,7 @@ function findCards(cards, {q='',chapter='',region='',rarity='',slot='',tag='',so
         (slots && !slots.has(c.slot)) || (tags && !exactTags(c).some(x=>tags.has(x)))) return false;
     if(types&&!types.has(c.category))return false;
     if(!terms.length)return true;
-    if(!bossKeywords.has(c))bossKeywords.set(c,bossSearch.normalize([c.id,c.name,c.boss,c.region,...c.chapters,c.rarity,c.category,c.slot,c.grade,c.stage,c.skill,c.effect,c.official,c.monsterId,c.note,...c.stats,...exactTags(c)].join(' ')));
+    if(!bossKeywords.has(c))bossKeywords.set(c,bossSearch.normalize([bossSearch.cardTerms(c),c.id,c.name,c.boss,c.region,...c.chapters,c.rarity,c.category,c.slot,c.grade,c.stage,c.skill,c.effect,c.official,c.monsterId,c.note,...c.stats,...exactTags(c)].join(' ')));
     return bossSearch.matches(terms,bossKeywords.get(c),c.id);
   });
   if(sort==='id') return result.sort((a,b)=>a.id-b.id);
