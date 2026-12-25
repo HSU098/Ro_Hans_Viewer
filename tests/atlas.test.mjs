@@ -1388,11 +1388,41 @@ test('異●卡浩與異●幽靈劍士的混插範例隨卡等變動，事實�
      const example=text.split('推估 · 一般模式')[1],per=world.card035[id].values[i].per;
      assert.ok(example.includes(i?grade+'＋原卡':'兩張原卡'));
      for(const n of [2,id===4705?20:10])assert.ok(example.includes('+'+Number((100*n*per).toFixed(4))+'%'),grade);
-     if(id===4705)assert.match(text,/回滿血.*每筆損血滿 5 秒.*剩 1 HP.*歸零.*雙重追加也只扣一次.*每次暴擊.*重置冷卻不扣血.*12 段.*78\.43%/s);
+     assert.doesNotMatch(text,/異●裘卡|鬼牌|重置冷卻|78\.43%/);
+     if(id===4705)assert.match(text,/回滿血.*每筆損血滿 5 秒.*剩 1 HP.*歸零.*雙重追加也只扣一次/s);
      else assert.doesNotMatch(text,/血祭|鬼牌/);
    });
  }
  for(const id of [4065,4133])assert.doesNotMatch(a.detail('cards',card(id)),/cd-stack/);
+});
+
+test('狂暴木乃伊的三種卡號分別標示，只有瘋●版有亡者軍團',()=>{
+ const a=createAtlas(world,null,6);
+ for(const [id,version] of [[4248,'一般版'],[4661,'英雄版'],[4685,'瘋●版']]){
+   const c=card(id);
+   for(const grade of a.gs.level(c).labels){
+     const text=cardUI.profile(c,a.gs,a.gs.preview(c,grade),'',[c.slot]);
+     assert.ok(text.includes(version));
+     if(id===4685)assert.match(text,/亡者軍團.*召喚.*扣血/s);
+     else {
+       assert.match(text,/不會召喚或扣血/);
+       assert.doesNotMatch(text,/亡者軍團/);
+     }
+   }
+ }
+});
+
+test('讚頌多段暴擊與鬼牌重置範例只放在異●裘卡，原版裘卡不顯示',()=>{
+ const a=createAtlas(world,null,6),c=card(4699);
+ for(const [i,grade] of a.gs.level(c).labels.entries()){
+   const v=a.gs.preview(c,grade);
+   const text=cardUI.profile(c,a.gs,v,'',[c.slot]).replace(/<[^>]+>/g,'');
+   assert.ok(text.includes(cardUI.cardText(c,v).text));
+   assert.match(text,/事實 · HANS V0\.36\.0.*每次暴擊.*雙重追加也算.*重置冷卻不扣血.*攻城不生效.*推估 · 一般模式.*12 段全中且全暴擊.*獨立判定 12%/s);
+   const chance=world.card035[4699].values[i].chance;
+   assert.ok(text.includes(((1-(1-chance)**12)*100).toFixed(2)+'%'));
+ }
+ assert.doesNotMatch(a.detail('cards',card(4139)),/cd-stack|鬼牌|78\.43%/);
 });
 
 test('六周目清單與單卡比較依序列出所有改⁵以上等級，保留低階、限定卡和掉落原文',()=>{

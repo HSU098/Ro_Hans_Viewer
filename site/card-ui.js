@@ -303,7 +303,17 @@ const CardUI=(()=>{
    return list.length?'<div class="cd-facts">'+list.join('')+'</div>':'';
  }
  // Viewer-only notes. Keep the HANS text and its search index unchanged.
+ function abilityNotes(note,facts,example){
+   return '<div class="cd-stack"><div class="cd-caption"><small>事實 · HANS V0.36.0</small></div>'+
+     '<p>'+escape(note)+'</p>'+facts.map(([label,body])=>'<p><b>'+label+'</b>　'+escape(body)+'</p>').join('')+
+     '<div class="cd-caption"><small>推估 · 一般模式</small></div><p>'+example+'</p></div>';
+ }
  function stackedAbility(c,v,record,note){
+   if(c.id===4699)return abilityNotes(note,[
+     ['多段與雙重','讚頌每段對每隻敵人分別判定暴擊。每次暴擊都能判定鬼牌，雙重追加也算。'],
+     ['搭配血祭','同時插入異●惡魔女僕時，重置冷卻不扣血，重新施放才再扣一次。'],
+     ['適用限制','鬼牌在 PvP、公會戰、主戰場及攻城不生效。']
+   ],'插 1 張異●裘卡，假設讚頌打同一隻王，12 段全中且全暴擊。若每次獨立判定 12%，至少重置一次冷卻的機率約 <b>78.43%</b>。實際重施次數待確認。');
    const flow=c.id===4705;
    const rate=record.text.match(/傷害 \+([\d.]+)% × 插的張數/u)?.[1];
    const value=n=>'+'+Number((Number(rate)*n).toFixed(4))+'%';
@@ -311,19 +321,15 @@ const CardUI=(()=>{
      ['同卡混插',direct[c.id]+'卡片素質按各張卡等分別計入。']
    ];
    if(flow)facts.push(
-     ['哪些算損血','受傷與異●惡魔女僕「血祭」的實際扣血都算。瘋●狂暴木乃伊的召喚扣血不算。'],
+     ['哪些算損血','受傷與異●惡魔女僕「血祭」的實際扣血都算。瘋●狂暴木乃伊（#4685）召喚扣血不算。一般版（#4248）和英雄版（#4661）都不會召喚或扣血。'],
      ['剩 1 HP','血祭停扣，先前的加成仍保留到各筆到期。若連續 5 秒沒有新損血，血流增傷歸零。回血後可再扣血。'],
-     ['多段與雙重','血祭按施放扣目前 HP。一次讚頌打出多段，含雙重追加也只扣一次。普攻、增益技能不扣。'],
-     ['異●裘卡','讚頌每段對每隻敵人分別判定暴擊。每次暴擊都能判定鬼牌，雙重追加也算。重置冷卻不扣血，重新施放才再扣一次。鬼牌在 PvP、公會戰、主戰場及攻城不生效。']
+     ['多段與雙重','血祭按施放扣目前 HP。一次讚頌打出多段，含雙重追加也只扣一次。普攻、增益技能不扣。']
    );
    const compare=rate?(v.i===0?'兩張原卡':escape(v.tag)+'＋原卡')+'，'+
      (flow?'每損失 1% 最大 HP，血流增傷 ':'每滿 10% 最大 HP 加成，鐵血增傷 ')+
      '<b>'+value(2)+'</b>。'+(flow?'近 5 秒累計損失 10%，即使已回滿，血流仍有 ':'最大 HP 加成 50% 可達 5 階，合計 ')+
      '<b>'+value(flow?20:10)+'</b>。':'此卡等倍率待確認。';
-   return '<div class="cd-stack"><div class="cd-caption"><small>事實 · HANS V0.36.0</small></div>'+
-     '<p>'+escape(note)+'</p>'+facts.map(([label,body])=>'<p><b>'+label+'</b>　'+escape(body)+'</p>').join('')+
-     '<div class="cd-caption"><small>推估 · 一般模式</small></div><p>'+compare+'</p>'+
-     (flow?'<p>另插 1 張異●裘卡，假設讚頌打同一隻王，12 段全中且全暴擊。每次獨立判定 12%，至少一次成功約 <b>78.43%</b>。實際重施次數待確認。</p>':'')+'</div>';
+   return abilityNotes(note,facts,compare);
  }
  function ability(c,v,pending,limit=''){
    const record=cardText(c,v);
@@ -338,7 +344,7 @@ const CardUI=(()=>{
    const origin=[labels[source],limit].filter(Boolean).join(' · ');
    const original=text?'<p class="cd-hans">'+highlight(text)+'</p>':'';
    const extra=more.map(line=>'<p class="cd-hans-note">'+highlight(line)+'</p>').join('');
-   const stacked=c.id===4705||c.id===4700;
+   const stacked=c.id===4705||c.id===4700||c.id===4699;
    const notes=[hint&&hint!==note?hint:'',!stacked&&damageHint(c,v.effect)].filter(Boolean);
    const link=mythLink(c.id);
    return '<section class="cd-special">'+title+
@@ -534,10 +540,15 @@ const CardUI=(()=>{
    const limit=tier&&cap==='地獄 IV'?(i>=5?'地獄 IV、V 特效相同':'地獄 IV 起特殊效果相同')+' · 地獄 V 仍提高基礎素質':!cap?'':cap==='普通'?'七種難度的效果相同':
      cap==='地獄 V'?'最高收錄等級為地獄 V':(i>=levels.findIndex(d=>d.label===cap)?'已達卡面上限 · ':'')+cap+' 起效果相同';
    const badge=tier?'副本 · '+tier.label:gs.gradeName(grade);
+   const variant={
+     4248:'一般版 · 回復 HP、最大 HP，不會召喚或扣血',
+     4661:'英雄版 · 回復 HP、最大 HP、減傷，不會召喚或扣血',
+     4685:'瘋●版 · 亡者軍團，成功召喚才有扣血代價'
+   }[c.id];
    const info=raidName&&(tier||grade.startsWith('副本+'))?[c.rarity,c.slot,raidName]:meta;
    return '<section class="cd-profile"><div class="cd-head"><div class="cd-art">'+art+'</div>'+
      '<div class="cd-name"><div class="cd-id" aria-live="polite"><strong>'+escape(badge)+'</strong> #'+c.id+damageBadges(c,attributes)+'</div>'+
-     '<h2 id="title">'+escape(c.name)+'</h2><div class="cd-meta">'+info.filter(Boolean).map(escape).join(' · ')+'</div></div>'+
+     '<h2 id="title">'+escape(c.name)+'</h2><div class="cd-meta">'+info.filter(Boolean).map(escape).join(' · ')+'</div>'+(variant?'<div class="cd-meta">'+variant+'</div>':'')+'</div>'+
      gs.detail(v.scores,previous?.scores||v.original,baseline)+'</div>'+
      '<section class="cd-stats">'+heading('卡片素質',treasure?'尋寶率影響裝備品質，多張卡只取最高值。':'')+
      gradeTable(c,gs,v)+

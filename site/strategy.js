@@ -223,7 +223,7 @@ const HansStrategy=(()=>{
      return HansBattle.inputs(s,rules,modeOf(s),{...additions(s),mark:s.item.t.mark||0,staff:staffState(s).staff,
        burnCrit:burnCrit.value==='1',seconds:+duration.value,interval:+between.value,delay:+delay.value,...HansBattle.timing(s.item.s.id)});
    }
-   const procLabels={tentacle:'八爪纏繞',puppet:'操線人偶',turret:'監視者砲台',wolf:'沙漠之狼',hound:'木乃伊犬',soldier:'兵蟻隊長',mummy:'狂暴木乃伊',egg:'巨卵巢自爆',
+   const procLabels={tentacle:'八爪纏繞',puppet:'操線人偶',turret:'監視者砲台',wolf:'沙漠之狼',hound:'木乃伊犬',soldier:'兵蟻隊長',mummy:'瘋●狂暴木乃伊',egg:'巨卵巢自爆',
      queen:'蟻后・蟻群',army:'蟻之帝國・兵蟻',antBurst:'兵蟻自爆',orb:'冥王亡魂',soulChain:'亡魂共鳴',fox:'狐火',deathRoll:'巨鱷・死亡翻滾',moon:'巴科納瓦・吞月',laugh:'獨眼怪王・狂笑震地',seaEcho:'南海三王・追加',explosion:'烏龜將軍・怒爆',...Object.fromEntries(Object.entries(rules.conditional||{}).map(([id,c])=>['cm'+id,c.name+'（假設）'])),mutant:'變異之軀',colossus:'巨像踐踏',recoil:'機甲反震',aftershock:'巨獸餘震',proto:'原型殘影',blast:'殘影爆炸'};
    const labels={...procLabels,bonus:'技能補傷',direct:'技能直擊',poison:'已結算中毒',bleed:'已結算流血',staff:'法杖普攻',burn:'已結算燃燒',pillar:'地獄火柱',stomp:'冰原踐踏',pharaoh:'法老詛咒',gemini:'雙子殘影',
      wootan:'古代伍坦 · 岩甲重擊',packet:'白素貞 · 紅包增傷'};
@@ -318,7 +318,7 @@ const HansStrategy=(()=>{
        p.stomp>=0||p.quakeParams?'猛瑪踐踏半徑 '+(p.winter?'4.5':'3')+' 公尺。'+(p.beast>=4?'餘震另加 2 公尺。':''):'',
        r[4392]?'砲台依普攻估算，角色急速請填全域值。'+(basicDps.disabled?'採法杖命中，扣除光速加快部分。':'請填普攻 DPS，留 0 就不計砲台。參考值只用於砲台，假設每秒一發。')+'距離以角色位置估算，伺服器調整值待確認。':'',
        r[4708]?'異●狂暴小惡魔只加成指定召喚物、砲台及蟻群，不放大技能直擊。':'',
-       summon?'召喚物以 5 公尺內最近的主目標估算。兵蟻隊長和狂暴木乃伊需先設定擊殺。':'',
+       summon?'召喚物以 5 公尺內最近的主目標估算。兵蟻隊長和瘋●狂暴木乃伊需先設定擊殺。':'',
        r[4682]?'巨卵巢合計閃避與受擊，單王每輪只鎖定一隻。':'',
        r[4488]?'亡魂會輪流攻擊 3 公尺內敵人，增加小怪可能降低主目標占比。':'',
        r[4399]?'只試算已設定的帶印記擊殺，連鎖死亡待確認。':'',

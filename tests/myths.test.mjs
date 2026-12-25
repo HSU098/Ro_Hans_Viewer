@@ -593,13 +593,14 @@ test('十字斬首者的伏擊區分群怪、單王及同名卡片，兩套三�
    assert.equal(p.hitPaths(roll,model,db).rows[0].raidTotal,26);
  }
 });
-test('卡浩流派以卡浩、女僕、木乃伊為主，裘卡為選配',()=>{
+test('卡浩流派明確區分三種狂暴木乃伊，只有瘋●版召喚扣血',()=>{
   const part=myths.split('data-myth="blood"')[1].split('</section>')[0];
   const ids=[4705,4706,4685,4699];
   assert.match(part,/卡浩流派 · 血流增傷與僕從輸出/);
   assert.deepEqual([...part.split('class="blood-note"')[0].matchAll(/data-portrait="(\d+)"/g)].map(m=>+m[1]),ids.slice(0,3));
   assert.match(part,/選配 · 多一個頭飾孔.*data-portrait="4699"/s);
   assert.match(part,/這筆扣血不計入血流/);
+  assert.match(part,/瘋●狂暴木乃伊 #4685.*亡者軍團.*狂暴木乃伊 #4248（一般版）.*英雄・狂暴木乃伊 #4661.*都不會召喚或扣血/);
   for(const id of ids){
     const card=world.cards.find(c=>c.id===id);
     assert.ok(part.includes('href="./atlas.html#cards/'+id+'?lap=6"'));
