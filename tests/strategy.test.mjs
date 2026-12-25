@@ -345,6 +345,54 @@ test('卡片 HP 正負值、追加傷害、裝備及區域套裝條件，只有�
   assert.equal(battle.equipmentHP(setup('normal'),defense),25);
   assert.equal(battle.equipmentHP(setup('worldBoss'),defense),15);
 });
+test('插卡 HP 明細按卡等、持武、職業線與有效套裝加總，實填 0 仍優先',()=>{
+  const planner=createPlanner(current.talents,db.jobs,db.version);
+  const plans=planner.readPlans({swordsman:{branch:2,points:{'2:hard_skin':5}}});
+  const t=planner.effects(plans,'royal_guard',{id:'bash'});
+  assert.equal(t.hpPct,15);
+  assert.deepEqual(t.hpNodes,[{name:'硬皮',points:5,value:15}]);
+  assert.equal(planner.effects(plans,'arch_bishop',{id:'heal'}).hpPct,undefined);
+  const lines=[],applied=[{...card(4462),index:5,factor:1.3},{...card(4143),index:5},card(4169)];
+  const cards=battle.deck(applied,rules,'normal',lines);
+  close(cards.hp,54.6+17.5-2);
+  const parts={entries:[{item:{id:22847,slot:'頭飾（上）'}},{item:{id:2311,slot:'盔甲'}}],
+    sets:[{tiers:[{effect:'最大 HP +7%',active:true}]},{hell:true,stats:{hpPct:3}}]};
+  const region=current.world.sets.find(s=>s.id==='S14'),mad=current.world.sets.find(s=>s.id==='S8');
+  const set=sets.evaluate([region,mad],[...region.cards,...mad.cards].map(card),{regionName:'聖骸遺跡'});
+  const gearHP=battle.equipmentHP({parts,set},defense,null,'normal',lines);
+  const subtotal=key=>lines.reduce((sum,r)=>sum+(r.source===key?r.value:0),0);
+  close(subtotal('cards'),cards.hp);
+  assert.equal(subtotal('gear'),8);
+  assert.equal(subtotal('sets'),7+3+10-15);
+  assert.equal(gearHP,13);
+  const settings={gearHP,hp:2};
+  const totals=battle.hpTotals({t},cards,settings);
+  close(totals.estimate,100.1);
+  close(totals.used,totals.estimate);
+  assert.equal(battle.hpTotals({t,stat:{actual:{hp:0}}},cards,settings).used,0);
+});
+test('踐踏與鐵血預覽共用實戰係數，顯示負值、門檻及不同卡等的增幅',()=>{
+  const picks=[{...card(4462),index:5},{...card(4700),index:5},card(4700)];
+  const deck=battle.deck(picks,rules);
+  const fx=hp=>battle.hpEffects(deck,hp,'normal');
+  assert.equal(fx(-2).needed,12);
+  assert.equal(fx(-2).stompGain,0);
+  assert.equal(fx(9.999).stacks,0);
+  assert.equal(fx(10).stacks,1);
+  assert.equal(fx(10).needed,10);
+  close(fx(87.1).hpDamage,1.72);
+  close(fx(87.1).stompFactor,3.979*(1+.871*.9948));
+  const next=battle.deck([...picks,{...card(4462),index:7}],rules);
+  close(battle.hpEffects(next,100,'worldBoss').stompFactor,13.5286*4.3823/2);
+  close(battle.hpEffects(next,100,'worldBoss').hpDamage,1.9);
+  close(battle.hpEffects(next,100,'pvp').hpDamage,1.45);
+  const bear=battle.deck([...picks,{...card(4074),index:5}],rules);
+  close(battle.hpEffects(bear,100,'normal').stompFactor,5.2038*2.301);
+  const result=run({...deck,normal:100,critical:100,crit:0,count:8,hp:87.1});
+  assert.equal(result.events.stomps,1);
+  close(result.sources.direct,8*172);
+  close(result.sources.stomp,Math.round(172*fx(87.1).stompFactor));
+});
 test('逐職業遍歷直擊技能，與技能面板完全相同，排除未學習、無法建模的技能',()=>{
   let tested=0;
   for(const s of db.skills){

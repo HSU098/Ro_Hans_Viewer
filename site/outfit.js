@@ -270,6 +270,65 @@ const HansOutfit=(()=>{
     let job='',mode='normal',entries=[],selected=[],parts,cache=new Map(),lastKey='',toggles={};
     const settings={strict:true,maxSockets:true,hand:'auto',enhance:true,giftSlot:''};
     const request=()=>{cache.clear();lastKey='';if(!syncing)refresh()};
+    const hpBox=el(root,'section','ho-hp');
+    hpBox.setAttribute('aria-label','最大 HP 加成合計與增傷效益');
+    const hpTop=el(hpBox,'div','ho-hp-top');
+    el(hpTop,'b',null,'最大 HP 加成合計');
+    const hpTotal=el(hpTop,'strong');
+    hpTotal.setAttribute('aria-live','polite');
+    const hpStatus=el(hpTop,'span');
+    const hpSources=el(hpBox,'div','ho-hp-sources');
+    const hpEffects=el(hpBox,'div','ho-hp-effects');
+    const hpInfo=el(hpBox,'details');
+    el(hpInfo,'summary',null,'來源明細與計算依據');
+    const hpDetail=el(hpInfo,'div','ho-hp-detail');
+    const formatHP=n=>Number(n.toFixed(4)).toLocaleString('zh-TW',{maximumFractionDigits:4});
+    const percent=n=>(n>0?'+':'')+formatHP(n)+'%';
+    const gainText=ratio=>percent(Number((100*ratio).toFixed(2)));
+    function showHP(lines,totals,cards,fx,setup,target){
+      const applied=setup.plan.applied;
+      const grade=(card,i)=>data.cards.tiers[card.tier][i];
+      const tier=(id,i)=>grade(applied.find(r=>r.card.id===id).card,i);
+      const measured=totals.actual!=null;
+      hpTotal.textContent=percent(totals.estimate);
+      hpStatus.textContent=measured?'效益採用實填 '+percent(totals.used)+'，取代合計':
+        totals.used<0?'增傷以 0% 計':'配裝推估';
+      hpSources.replaceChildren();hpEffects.replaceChildren();hpDetail.replaceChildren();
+      for(const [key,label] of Object.entries({cards:'卡片',talents:'天賦',sets:'套裝',gear:'裝備',extra:'額外'})){
+        const list=lines.filter(r=>r.source===key);
+        if(!list.length&&(key==='gear'||key==='extra'))continue;
+        const chip=el(hpSources,'span',null,label);
+        el(chip,'b',null,percent(list.reduce((sum,r)=>sum+r.value,0)));
+        for(const r of list){
+          const line=el(hpDetail,'div');
+          const suffix=r.card?' '+grade(r.card,r.index)+(r.copies>1?' ×'+r.copies+' 張':'')+(r.factor!==1?'（持武 ×'+r.factor+'）':''):'';
+          el(line,'span',null,label+' · '+r.name+suffix);
+          el(line,'b',null,percent(r.value));
+        }
+      }
+      function effect(title,gain,description){
+        const block=el(hpEffects,'div');
+        el(block,'b',null,title);
+        el(block,'strong',null,gain);
+        el(block,'small',null,description);
+      }
+      const bear=cards.effects035?.[4074],iron=cards.effects035?.[4700];
+      if(fx.stompBase){
+        const from=[];
+        if(cards.stomp>=0)from.push('猛瑪 '+tier(4462,cards.stomp));
+        if(bear)from.push('大腳熊 '+tier(4074,bear.grade)+' ×'+bear.nCards);
+        effect('冰原踐踏',gainText(fx.stompGain),from.join('＋')+' · 每 8 擊一次，平均單次傷害 ×'+formatHP(fx.stompBase)+' → ×'+formatHP(fx.stompFactor));
+      }else effect('猛瑪踐踏','未啟用',setup.plan.capacity['盾']?'盾牌插入硬石猛瑪卡片':'目前持武方式沒有可用盾孔');
+      if(iron){
+        effect('鐵血',gainText(fx.hpDamage-1),'異●幽靈劍士 '+tier(4700,iron.grade)+' ×'+iron.nCards+' 張 · '+fx.stacks+' 階，再加 '+formatHP(fx.needed)+' 個百分點可升一階（'+gainText(fx.per)+'）');
+      }else effect('鐵血','未啟用','盔甲插入異●幽靈劍士卡片');
+      if(target)el(hpDetail,'p',null,'輸出目標 · '+target);
+      for(const set of setup.set.rows)if(set.id==='S14'&&set.active&&!set.hpPct)el(hpDetail,'p',null,set.name+'限聖骸遺跡，本次未計入。');
+      el(hpDetail,'p',null,'只加總生效的最大 HP 百分比，含負值、卡片與裝備套裝。固定 HP、VIT、回血不計。區域套裝依輸出目標判定。');
+      el(hpDetail,'p',null,'HANS V0.36.0 · 鐵血每滿 10% 最大 HP 加成提升一階，同卡取最高等級乘張數。踐踏顯示平均單次傷害固定時，相較 0% 加成的單次增幅。兩項不能直接相加當作 DPS 提升。');
+      if(fx.stompBase)el(hpDetail,'p',null,'踐踏 HP 係數 '+formatHP(fx.scale)+'。平均單次傷害已反映鐵血時，踐踏不再乘一次鐵血。');
+      if(measured)el(hpDetail,'a',null,'前往能力值修改實填百分比 →').href='#abilities';
+    }
     const rack=el(root,'div','ho-rack');
     const top=el(rack,'div','ho-heading');
     const title=el(top,'b'),hands=select(top,'插卡持武方式');
@@ -864,7 +923,7 @@ const HansOutfit=(()=>{
         hand:state.hand??settings.hand,
         enhance:state.enhance??settings.enhance,giftSlot:state.giftSlot??settings.giftSlot,...ctx,job:id,toggles:{...toggles}});
     }
-    return {sync,read,show,snapshot,restore,preview,gear,openCards:cardUI.open,restorePanels:cardUI.restorePanels,setRaidGrades:cardUI.setRaidGrades,
+    return {sync,read,show,showHP,snapshot,restore,preview,gear,openCards:cardUI.open,restorePanels:cardUI.restorePanels,setRaidGrades:cardUI.setRaidGrades,
       element:()=>parts?.element||'',hands:()=>({...parts?.hands,grip:({single:'shield',bare:'single',two:'two',dual:'dual'})[maxSlots(gear,parts,job,settings.hand).hand]})};
   }
   return {apply,evaluate,mount,describe,socketPlan,maxSlots,cardEffectStatus};

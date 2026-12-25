@@ -153,7 +153,7 @@ const HansStrategy=(()=>{
    const extra=line(api.panel.base);extra.classList.add('ability-extras');
    extra.addEventListener('input',()=>{invalidate();app.remember()});
    const dot=control(extra,'dot','卡片外持續傷害 %',100000,0);
-   const hp=control(extra,'hp','額外最大 HP 加成 %',100000,0);
+   const hp=control(extra,'hp','額外最大 HP 加成 %（不含插卡、天賦、裝備與套裝）',100000,0);
    const flee=control(extra,'flee','額外閃避 %（不含裝備與插卡）',100000,0);
    const armor=control(extra,'armor','額外護甲（不含已列入的加成）',100000,0);
    const burnCrit=control(config,'burnCrit','縱火魔',[[0,'未啟用'],[1,'啟用燃燒爆擊']]);
@@ -209,14 +209,14 @@ const HansStrategy=(()=>{
    const trigger=btn(config,'重新模擬',renderBattle);
    const outcome=el(battle,'div');outcome.setAttribute('aria-live','polite');
    const modeOf=s=>s.mode||api.battle(s.boss).id;
-   function additions(s){
+   function additions(s,hpLines){
      const gearFlee=(s.item.setup?.parts.entries||[]).reduce((sum,e)=>sum+(e.reason?0:HansDefense.stats(e.item,e,catalog.gear.frontier,modeOf(s)).stats.flee||0),0);
      return {nearby:nearby.disabled?0:+nearby.value,spacing:+spacing.value,webOffset:+webOffset.value,markedKills:+marked.value===1,
        turretHaste:+turretHaste.value,basicDps:+basicDps.value,berserk:+berserk.value===1,startHp:startHp.parentElement.hidden?100:+startHp.value,enemyHp:+enemyHp.value,hitDistance:+hitDistance.value,
        targetUndead:+undead.value===1,elapsedMinutes:+elapsed.value,movement:movement.value,moveBonus:+moveBonus.value,
        pickOfferings:+pickup.value===1,nearKills:+nearKills.value===1,eliteGap:+eliteGap.value,executeGap:+executeGap.value,
        assumeCards:+assumeCards.value===1,absoluteHp:+absoluteHp.value,incomingHit:incomingHit.parentElement.hidden?0:+incomingHit.value,killGap:+killGap.value,dodgeGap:+dodgeGap.value,hurtGap:+hurtGap.value,clockStart:+clockStart.value,dot:+dot.value,hp:+hp.value,flee:+flee.value+gearFlee,
-       gearHP:HansBattle.equipmentHP(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),
+       gearHP:HansBattle.equipmentHP(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s),hpLines),
        gearArmor:HansBattle.equipmentArmor(s.item.setup,HansDefense,catalog.gear.frontier,modeOf(s)),armor:+armor.value};
    }
    function scenario(s){
@@ -1173,10 +1173,21 @@ const HansStrategy=(()=>{
      cancelSuggestion();syncSlots(s);
      displayRows=null;breakdown.replaceChildren();
      syncStaff(s);
-     if(s){
-       const a=additions(s),cards=HansBattle.deck(s.item.setup?.plan.applied||[],rules,modeOf(s));
-       procControls(cards);
-       api.panel.show(s,{hp:cards.hp+a.hp+a.gearHP,dot:cards.dot+a.dot,flee:cards.flee+a.flee,armor:cards.armor+a.armor+a.gearArmor});
+     // The socket preview does not require a learned attack or valid DPS inputs.
+     const item=s?.item??api.linksForJob()[0];
+     if(item){
+       const context=s??{item,mode:api.battle().id},lines=[];
+       const a=additions(context,lines),mode=modeOf(context);
+       const cards=HansBattle.deck(item.setup?.plan.applied||[],rules,mode,lines);
+       const totals=HansBattle.hpTotals(item,cards,a);
+       for(const {name,points,value} of item.t.hpNodes||[])lines.push({source:'talents',name:name+' '+points+' 點',value});
+       if(a.hp)lines.push({source:'extra',name:'能力值手動加成',value:a.hp});
+       if(!s)api.outfit.show(item.setup);
+       api.outfit.showHP(lines,totals,cards,HansBattle.hpEffects(cards,totals.used,mode),item.setup,s?.target);
+       if(s){
+         procControls(cards);
+         api.panel.show(s,{hp:totals.estimate,dot:cards.dot+a.dot,flee:cards.flee+a.flee,armor:cards.armor+a.armor+a.gearArmor});
+       }
      }
      intro.textContent=s?s.item.c.name+' · '+s.item.s.name+' · '+s.target+' · 採用目前天賦與配裝。':'請先選擇技能。';
      const fees=[];

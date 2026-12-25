@@ -2,6 +2,13 @@
 // Each stage keeps its own branch. Legacy levels are validated only when importing links.
 function createPlanner(trees,jobs,version){
  const rules=(typeof module==='object'&&module.exports?require('./talent-rules.js'):createTalentRules)(trees,jobs);
+ // V0.36.0 Ls / ST.maxHpPct passives. Only the unconditional percentage
+ // line qualifies, not flat HP, healing based on HP or Berserk's HP cap.
+ const hpRates=new Map();
+ for(const branches of Object.values(trees))for(const branch of branches)for(const n of branch.nodes){
+   const match=n.desc?.match(/^每點最大 HP \+([\d.]+)%$/);
+   if(match)hpRates.set(n,Number(match[1]));
+ }
  // Only import releases with verified identical node order and prerequisites.
  const verified=['0.28.42','0.29.0','0.31.1','0.31.2','0.31.3','0.32.0','0.33.0','0.33.1','0.33.2','0.34.0','0.35.0','0.36.0'];
  const compatible=v=>v===version||verified.indexOf(version)>=4&&verified.includes(v)&&verified.indexOf(v)<verified.indexOf(version);
@@ -198,6 +205,12 @@ function createPlanner(trees,jobs,version){
    if(index>=0&&has('mage/1/slow'))result.blocked='箭術轉換後的共享倍率待確認';
    for(const {n,v,key:k} of chosen){
      result.spent+=v;
+     if(hpRates.has(n)){
+       const value=hpRates.get(n)*v;
+       result.hpPct=(result.hpPct||0)+value;
+       (result.hpNodes??=[]).push({name:n.name,points:v,value});
+       continue;
+     }
      if(openingSkills[k]===s.id&&s.id)result.openingTalent=n.name;
      if(n.skill===s.id){
        result.specific+=v;

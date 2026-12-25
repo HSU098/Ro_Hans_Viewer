@@ -364,7 +364,7 @@ const HansBattle=(()=>{
    }
    return {before,after,advance,hurt(t){hurt=t},dodge(t){if(t>=dodgeReady){fox=t+4000;shots=3;dodgeReady=t+6000}}};
  }
- function deck(applied,rules,mode='normal'){
+ function deck(applied,rules,mode='normal',hpLines){
    const out={ifrit:-1,sealed:-1,stomp:-1,pharaoh:-1,gemini:-1,pharaohHero:false,geminiHero:false,
      duneyrr:-1,wootan:-1,packet:-1,dragon:false,sharedCap:false,armor:0,
      dot:0,hp:0,flee:0,burnCrit:false,duplicates:[],pending:[]};
@@ -397,7 +397,9 @@ const HansBattle=(()=>{
      if(rules.sharedCap?.includes(id))out.sharedCap=true;
      out.armor+=(rules.armor?.[id]?.[index]||0)*copies*factor;
      if(![4074,4124,4229,4699,4700,4706,4707,4089,4106,4121,4236,4403].includes(id)&&rules.pending.includes(id)&&!out.pending.includes(card.name))out.pending.push(card.name);
-     out.hp+=(rules.hp[id]?.[index]||0)*copies*factor;
+     const value=(rules.hp[id]?.[index]||0)*copies*factor;
+     out.hp+=value;
+     if(value)hpLines?.push({source:'cards',name:card.name,card,index,copies,factor,value});
      out.dot+=(rules.dot[id]?.[index]||0)*copies*factor;
      // RO_CMFB reads card affixes at unit strength even in a one-hand or
      // shield socket. AGI, sets and the final dodge rate are not inputs.
@@ -424,21 +426,44 @@ const HansBattle=(()=>{
    out.flee=Math.max(0,out.flee);
    return out;
  }
- function equipmentStat(key,setup,defense,frontier,mode){
+ function equipmentStat(key,setup,defense,frontier,mode,lines){
    let total=0;
+   function credit(source,name,value){
+     if(!value)return;
+     total+=value;
+     lines?.push({source,name,value});
+   }
    for(const entry of setup?.parts?.entries||[]){
-     if(!entry.reason)total+=defense.stats(entry.item,entry,frontier,mode).stats[key]||0;
+     if(!entry.reason)credit('gear',entry.item.name,defense.stats(entry.item,entry,frontier,mode).stats[key]);
    }
    for(const set of setup?.parts?.sets||[]){
-     if(set.hell){total+=set.stats[key]||0;continue}
+     if(set.hell){credit('sets',set.name,set.stats[key]);continue}
      const pattern=key==='armor'?/護甲 \+([\d.]+)(?![\d.%])/u:/最大 HP \+([\d.]+)%/u;
-     for(const tier of set.tiers)if(tier.active)total+=Number(tier.effect.match(pattern)?.[1]||0);
+     for(const tier of set.tiers)if(tier.active)credit('sets',set.name+' '+tier.pieces+' 件',Number(tier.effect.match(pattern)?.[1]||0));
    }
-   for(const set of setup?.set?.rows||[])total+=set[key]||0;
+   for(const set of setup?.set?.rows||[])credit('sets',set.name+' '+set.count+' 張',set[key]);
    return total;
  }
  const equipmentHP=(...args)=>equipmentStat('hpPct',...args);
  const equipmentArmor=(...args)=>equipmentStat('armor',...args);
+ // All inputs are percentage points. A measured panel value replaces the
+ // whole estimate, including talents, even when the player entered zero.
+ function hpTotals(item,cards,settings){
+   const estimate=cards.hp+(item.t?.hpPct||0)+(settings.gearHP||0)+(settings.hp||0);
+   const actual=item.stat?.actual?.hp;
+   return {estimate,actual,used:actual??estimate};
+ }
+ function hpEffects(cards,hp,mode){
+   const positive=Math.max(0,hp),iron=cards.effects035?.[4700];
+   const [power,scale]=cards.quakeParams||factors[cards.stomp]||[0,0];
+   const stompGain=positive/100*scale;
+   const stompBase=power*(limited(mode)?.5:1);
+   const step=iron?iron.step*100:0;
+   const stacks=iron?Math.floor(positive/100/iron.step+1e-9):0;
+   const per=iron?iron.per*iron.nCards*(['pvp','battlefield'].includes(mode)?.5:1):0;
+   return {stompBase,scale,stompGain,stompFactor:stompBase*(1+stompGain),
+     stacks,step,per,hpDamage:1+stacks*per,needed:iron?(stacks+1)*step-hp:0};
+ }
  function inputs(s,rules,mode,settings={}){
    const {item,x,long}=s;
    if(!x||!long||!item.t.learned)return null;
@@ -463,7 +488,7 @@ const HansBattle=(()=>{
      region:!!s.context?.region,armor:actual.armor??(cards.armor+(settings.gearArmor||0)+(settings.armor||0)),
      cd:v.before,cast:v.cast,cycle:long.cycle,castChance:clamp(o.twice),crit:clamp(o.rate),roleCrit,
      mult:Math.max(0,o.mult-(item.t.localCritical||0)),normal:x.normalHit,critical:x.criticalHit,followUp:item.stat?.jobBoost?.followUp||0,
-     dot:actual.dot??(cards.dot+(settings.dot||0)),hp:actual.hp??(cards.hp+(settings.hp||0)+(settings.gearHP||0)),gearHP:settings.gearHP||0,
+     dot:actual.dot??(cards.dot+(settings.dot||0)),hp:hpTotals(item,cards,settings).used,gearHP:settings.gearHP||0,
      burnCrit:cards.burnCrit||!!settings.burnCrit,flee:actual.flee??(cards.flee+(settings.flee||0)),
      mark:item.s.id==='dark_claw'?20:v.mark?.[0]||settings.mark||0,delay:settings.delay||0,interval:settings.interval||0,
      staff:settings.staff??null,seconds:settings.seconds||60};
@@ -1191,12 +1216,12 @@ const HansBattle=(()=>{
      if(!blades)return null;
      p={...p,blades};
    }
-   const {burn,factors}=effects(rules,model);
+   const {burn}=effects(rules,model);
    const mode=p.mode==='worldBoss'?2:['pvp','battlefield'].includes(p.mode)?1:0;
    const seconds=p.seconds,volley=p.skill==='adoramus',end=seconds*1000;
    // A rod has its own clock. A supplied final hit has no additional crit roll.
    const effects35=p.effects035||{},shared=p.sources035||{};
-   const iron=effects35[4700],flow=effects35[4705],barrage=effects35[4707],speed=effects35[4694];
+   const flow=effects35[4705],barrage=effects35[4707],speed=effects35[4694];
    const staff=p.staff,staffCrit=staff?.crit??0,staffRepeat=staff?.repeat??0,shots=[];
    if(staff!=null){
      if(!Number.isFinite(staff.damage)||staff.damage<0||!Number.isFinite(staff.first)||staff.first<0||
@@ -1218,10 +1243,8 @@ const HansBattle=(()=>{
    const canFire=p.ifrit>=0||p.sealed>=0&&(group?group.some(s=>s.area):p.area);
    const defaultFire=canFire&&p.critical>0?burn(fire):null;
    const tickFactor=p.burnCrit?1+clamp(p.roleCrit)*(p.mult+model.critOverflow(p.roleCrit,mode===1)-1):1;
-   const [power,hpScale]=p.quakeParams||factors[p.stomp]||[0,0];
-   const stompFactor=power*(1+Math.max(0,p.hp)/100*hpScale)*(mode?.5:1);
+   const {stompFactor,hpDamage}=hpEffects(p,p.hp,p.mode);
    const pharaoh=(p.pharaoh>=0?curses[p.pharaohHero&&!limited(p.mode)?1:0][p.pharaoh]:0)+(p.extraCurse||0);
-   const hpDamage=iron?1+Math.floor(Math.max(0,p.hp)/100/iron.step+1e-9)*iron.per*iron.nCards*(mode===1?.5:1):1;
    const flee=Math.max(0,Math.min(.5,(p.flee||0)/100));
    const gemini=p.gemini>=0?Math.min(.6,copiesByTier[p.gemini]*(1+flee*.8*(mode===1?.5:1))):0;
    if(!Number.isFinite(pharaoh+gemini))return null;
@@ -1756,6 +1779,6 @@ const HansBattle=(()=>{
    return {crowd,seconds,trials,sources,shockBy,events,bins,damage,dps:damage/seconds,rockPreview:rockPreview/trials,lastFiveDps:lastFive/trials/5,peakHit:peaks/trials,unpaid:unpaid/trials,unspent:unspent/trials,
      low:samples[Math.floor(.1*trials)],high:samples[Math.ceil(.9*trials)-1]};
  }
- return {effects,deck,inputs,simulate,lineup,equipmentHP,equipmentArmor,timing,hpTradeoff,hpToMatch,bladePlan,bladeTimeline,bladeAverage,poisonTicks,poisonWindow};
+ return {effects,deck,inputs,simulate,lineup,equipmentHP,equipmentArmor,hpTotals,hpEffects,timing,hpTradeoff,hpToMatch,bladePlan,bladeTimeline,bladeAverage,poisonTicks,poisonWindow};
 })();
 if(typeof module==='object'&&module.exports)module.exports=HansBattle;

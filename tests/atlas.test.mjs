@@ -1375,6 +1375,26 @@ test('公開說明隨頁離線提供，血祭保留 HANS 詳文與傭兵限制�
  assert.match(text(27298),/HANS 短文.*完整敘述待確認/);
 });
 
+test('異●卡浩與異●幽靈劍士的混插範例隨卡等變動，事實與推估分開',()=>{
+ const a=createAtlas(world,null,6);
+ for(const id of [4705,4700]){
+   const c=card(id),labels=a.gs.level(c).labels;
+   assert.equal(labels.length,9);
+   labels.forEach((grade,i)=>{
+     const v=a.gs.preview(c,grade),record=cardUI.cardText(c,v);
+     const text=cardUI.profile(c,a.gs,v,'',[c.slot]).replace(/<[^>]+>/g,'');
+     assert.ok(text.includes(record.text));
+     assert.match(text,/白話補充.*事實 · HANS V0\.36\.0.*最高卡等.*有效張數.*推估 · 一般模式/s);
+     const example=text.split('推估 · 一般模式')[1],per=world.card035[id].values[i].per;
+     assert.ok(example.includes(i?grade+'＋原卡':'兩張原卡'));
+     for(const n of [2,id===4705?20:10])assert.ok(example.includes('+'+Number((100*n*per).toFixed(4))+'%'),grade);
+     if(id===4705)assert.match(text,/回滿血.*每筆損血滿 5 秒.*剩 1 HP.*歸零.*雙重追加也只扣一次.*每次暴擊.*重置冷卻不扣血.*12 段.*78\.43%/s);
+     else assert.doesNotMatch(text,/血祭|鬼牌/);
+   });
+ }
+ for(const id of [4065,4133])assert.doesNotMatch(a.detail('cards',card(id)),/cd-stack/);
+});
+
 test('六周目清單與單卡比較依序列出所有改⁵以上等級，保留低階、限定卡和掉落原文',()=>{
  const {elements:e}=launchAtlas('#cards?q=4706');
  assert.equal(e.lap.value,'6');

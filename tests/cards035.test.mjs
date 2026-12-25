@@ -87,6 +87,20 @@ test('鬼牌可跨輪重置，同時命中的多次成功不可儲存，雙重�
  assert.equal(staff.events.jokerRolls,0);
  assert.equal(staff.events.casts,3);
 });
+test('血流和鐵血使用最高卡等乘張數，混插順序無關，兩個獨立倍率相乘',()=>{
+ for(const id of [4700,4705])for(let i=0;i<9;i++){
+   const high=[id,i],low=[id,0],effect=deck(high,low).effects035[id];
+   assert.deepEqual(effect,deck(low,high).effects035[id]);
+   assert.deepEqual(effect,deck([id,i,2]).effects035[id]);
+   assert.equal(effect.per,w.card035[id].values[i].per);
+   assert.equal(effect.nCards,2);
+ }
+ const mixed=deck([4700,0],[4700,5],[4705,5],[4705,0],[4706]);
+ const x=run(mixed,{hp:50,cycle:100,cd:100,absoluteHp:10000,delay:150,normal:10000});
+ assert.equal(x.events.bloodCosts,1);
+ assert.ok(Math.abs(x.events.peakFlow-7.2)<1e-8);
+ assert.equal(x.sources.direct,Math.round(10000*1.45*1.072));
+});
 test('血流採用近五秒實扣 HP，雙重追加不二次扣血，血祭至少留一點',()=>{
  const d=deck([4706],[4705]),s={cycle:100,cd:100,absoluteHp:10000,delay:150};
  const x=run(d,{...s,castChance:1});

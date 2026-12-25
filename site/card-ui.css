@@ -415,6 +415,9 @@ dialog #detail .cd-ability .cd-hans-note,dialog .modal .cd-ability .cd-hans-note
 .cd-simple .cd-caption strong{color:var(--gold);font-size:14px}
 dialog #detail .cd-simple p,dialog .modal .cd-simple p{font-size:14px;line-height:1.6;margin:4px 0 0}
 .cd-simple .cd-caption small{font-size:12px}
+.cd-stack .cd-caption{margin-top:7px}
+.cd-stack p+p{padding-top:5px;border-top:1px solid var(--line)}
+.cd-stack b,.cd-stack .cd-caption:last-of-type small{color:var(--gold)}
 
 /* Grade matrix. Keep source labels available to assistive technology. */
 #panel:has(.cd-profile){width:min(860px,94vw)}

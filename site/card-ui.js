@@ -122,7 +122,7 @@ const CardUI=(()=>{
    蛛網陷阱:'走動時留下蛛網，踩在網上的敵人持續受傷，頭目只受一半傷害。',
    熔岩外殼:'挨打後傷害周圍敵人，最大 HP 的百分比加成越高，傷害越高。',
    血祭:'只看這張卡的效果，第一張讓技能冷卻縮短 30%。再插一張，冷卻變成原本的 63%，每次施放改扣當下 HP 的 2.5%。血量越低，扣掉的 HP 就越少。',
-   血流:'看近期實際損失的血量占最大 HP 的比例。搭配血祭時，每次扣血按當下 HP 計算。',
+   血流:'每次算傷害時，回看最近 5 秒累積損失的 HP。回滿血仍有加成，每筆損血滿 5 秒才各自失效。',
    鬼牌:'暴擊有機會讓這一招立刻轉好。重置冷卻後仍需再次施放。',
    鐵血:'最大 HP 的百分比加成越高，增傷越多。固定增加幾點 HP 不算在這一項。',
    冰原踐踏:'看命中次數，同一招多段命中也能累積。踩地傷害看平均單次傷害與最大 HP 百分比加成。',
@@ -302,6 +302,29 @@ const CardUI=(()=>{
    });
    return list.length?'<div class="cd-facts">'+list.join('')+'</div>':'';
  }
+ // Viewer-only notes. Keep the HANS text and its search index unchanged.
+ function stackedAbility(c,v,record,note){
+   const flow=c.id===4705;
+   const rate=record.text.match(/傷害 \+([\d.]+)% × 插的張數/u)?.[1];
+   const value=n=>'+'+Number((Number(rate)*n).toFixed(4))+'%';
+   const facts=[
+     ['同卡混插',direct[c.id]+'卡片素質按各張卡等分別計入。']
+   ];
+   if(flow)facts.push(
+     ['哪些算損血','受傷與異●惡魔女僕「血祭」的實際扣血都算。瘋●狂暴木乃伊的召喚扣血不算。'],
+     ['剩 1 HP','血祭停扣，先前的加成仍保留到各筆到期。若連續 5 秒沒有新損血，血流增傷歸零。回血後可再扣血。'],
+     ['多段與雙重','血祭按施放扣目前 HP。一次讚頌打出多段，含雙重追加也只扣一次。普攻、增益技能不扣。'],
+     ['異●裘卡','讚頌每段對每隻敵人分別判定暴擊。每次暴擊都能判定鬼牌，雙重追加也算。重置冷卻不扣血，重新施放才再扣一次。鬼牌在 PvP、公會戰、主戰場及攻城不生效。']
+   );
+   const compare=rate?(v.i===0?'兩張原卡':escape(v.tag)+'＋原卡')+'，'+
+     (flow?'每損失 1% 最大 HP，血流增傷 ':'每滿 10% 最大 HP 加成，鐵血增傷 ')+
+     '<b>'+value(2)+'</b>。'+(flow?'近 5 秒累計損失 10%，即使已回滿，血流仍有 ':'最大 HP 加成 50% 可達 5 階，合計 ')+
+     '<b>'+value(flow?20:10)+'</b>。':'此卡等倍率待確認。';
+   return '<div class="cd-stack"><div class="cd-caption"><small>事實 · HANS V0.36.0</small></div>'+
+     '<p>'+escape(note)+'</p>'+facts.map(([label,body])=>'<p><b>'+label+'</b>　'+escape(body)+'</p>').join('')+
+     '<div class="cd-caption"><small>推估 · 一般模式</small></div><p>'+compare+'</p>'+
+     (flow?'<p>另插 1 張異●裘卡，假設讚頌打同一隻王，12 段全中且全暴擊。每次獨立判定 12%，至少一次成功約 <b>78.43%</b>。實際重施次數待確認。</p>':'')+'</div>';
+ }
  function ability(c,v,pending,limit=''){
    const record=cardText(c,v);
    const {source,text,more}=record;
@@ -315,13 +338,14 @@ const CardUI=(()=>{
    const origin=[labels[source],limit].filter(Boolean).join(' · ');
    const original=text?'<p class="cd-hans">'+highlight(text)+'</p>':'';
    const extra=more.map(line=>'<p class="cd-hans-note">'+highlight(line)+'</p>').join('');
-   const notes=[hint&&hint!==note?hint:'',damageHint(c,v.effect)].filter(Boolean);
+   const stacked=c.id===4705||c.id===4700;
+   const notes=[hint&&hint!==note?hint:'',!stacked&&damageHint(c,v.effect)].filter(Boolean);
    const link=mythLink(c.id);
    return '<section class="cd-special">'+title+
      '<div class="cd-ability"><div class="cd-caption"><strong>'+escape(origin)+'</strong></div>'+highlights(text)+original+extra+'</div>'+
      '<div class="cd-simple"><div class="cd-caption"><strong>白話補充</strong><small>圖鑑整理</small>'+
      (pending?'<small class="cd-pending">啟用待確認</small>':'')+'</div>'+
-     '<p>'+escape(note)+'</p>'+
+     (stacked?stackedAbility(c,v,record,note):'<p>'+escape(note)+'</p>')+
      (notes.length?'<details class="cd-original"><summary>機制補充</summary>'+notes.map(n=>'<div>'+escape(n)+'</div>').join('')+'</details>':'')+
      (link?'<div class="cd-links">'+link+'</div>':'')+'</div></section>';
  }
@@ -461,8 +485,8 @@ const CardUI=(()=>{
    4590:'疊滿後才放大後續命中，和馬來亞夜話共用一次增傷。',4601:'頭目或不死系被命中後疊層，下一擊才吃到新層數。',
    4678:'距上次受擊和上次伏擊都滿 2.5 秒才放大下一次主命中，多段不整招翻倍。',
    4684:'變身時增傷，結束後有短暫代價。',4690:'受擊累計達標後短暫增傷，冷卻中不累積。',
-   4700:'依最大 HP 加成每滿 10% 算一階。同卡按張數相加後乘一次。',
-   4705:'看最近 5 秒實際損血占最大 HP 的比例，包含血祭。不同於目前缺血量。',
+   4700:'最大 HP 加成每滿 10% 算一階。鐵血取最高卡等的每階增傷 × 有效張數。',
+   4705:'血流取最高卡等的增傷係數 × 有效張數。',
    4985:'比較敵人命中前剩餘 HP。低於 15% 才生效，頭目與非頭目分開。',
    4989:'看自己的 HP，低於 30% 才生效。',4992:'只計這一擊之前的霜咬層數，狼嚎觸發後歸零。',
    4993:'從開場每滿 60 秒增加一階。',4994:'擊倒菁英或頭目後，大爆竹帶來短暫增傷。',
